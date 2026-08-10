@@ -1,0 +1,198 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  VALID_STATUSES,
+  parseFrontmatter,
+  formatIssueFrontmatter,
+  validateIssueFrontmatter,
+  computeBucket,
+  nextIssueNumber,
+  slugify,
+  issueFilename,
+  formatIndexMarkdown,
+  isResolvedStatus,
+} from './scratch-tracker.mjs';
+
+test('parseFrontmatter extracts ordered fields and body from a valid block', () => {
+  const content =
+    '---\nTitle: Do the thing\nStatus: done\nBlocked by: none\n---\n\n## What to build\n';
+  const result = parseFrontmatter(content);
+  assert.deepEqual(result.fields, [
+    { key: 'Title', value: 'Do the thing' },
+    { key: 'Status', value: 'done' },
+    { key: 'Blocked by', value: 'none' },
+  ]);
+  assert.equal(result.body, '\n## What to build\n');
+});
+
+test('parseFrontmatter tolerates CRLF line endings (e.g. a Windows checkout without .gitattributes normalization)', () => {
+  const content =
+    '---\r\nTitle: Do the thing\r\nStatus: done\r\nBlocked by: none\r\n---\r\n\r\n## What to build\r\n';
+  const result = parseFrontmatter(content);
+  assert.deepEqual(result.fields, [
+    { key: 'Title', value: 'Do the thing' },
+    { key: 'Status', value: 'done' },
+    { key: 'Blocked by', value: 'none' },
+  ]);
+});
+
+test('parseFrontmatter splits only on the first colon, preserving colons in the value', () => {
+  const content =
+    '---\nTitle: `scripts/setup.mjs`: Node version check\nStatus: done\nBlocked by: none\n---\nbody';
+  const result = parseFrontmatter(content);
+  assert.equal(result.fields[0].value, '`scripts/setup.mjs`: Node version check');
+});
+
+test('parseFrontmatter returns null when content has no opening fence', () => {
+  assert.equal(parseFrontmatter('# Title\n\nStatus: done\n'), null);
+});
+
+test('parseFrontmatter returns null when the closing fence is missing', () => {
+  assert.equal(parseFrontmatter('---\nTitle: x\nStatus: done\n'), null);
+});
+
+test('formatIssueFrontmatter produces a block parseFrontmatter can round-trip', () => {
+  const block = formatIssueFrontmatter({
+    title: 'Do the thing',
+    status: 'ready-for-agent',
+    blockedBy: 'none',
+  });
+  const parsed = parseFrontmatter(block + '\nbody text');
+  assert.deepEqual(parsed.fields, [
+    { key: 'Title', value: 'Do the thing' },
+    { key: 'Status', value: 'ready-for-agent' },
+    { key: 'Blocked by', value: 'none' },
+  ]);
+});
+
+test('validateIssueFrontmatter accepts a well-formed file', () => {
+  const content =
+    formatIssueFrontmatter({
+      title: 'Do the thing',
+      status: 'done',
+      blockedBy: 'none',
+    }) + '\n## What to build\n';
+  assert.deepEqual(validateIssueFrontmatter(content), []);
+});
+
+test('validateIssueFrontmatter reports a missing frontmatter block', () => {
+  const errors = validateIssueFrontmatter('# Title\n\nStatus: done\n');
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /missing frontmatter block/i);
+});
+
+test('validateIssueFrontmatter reports fields out of order', () => {
+  const content = '---\nStatus: done\nTitle: x\nBlocked by: none\n---\nbody';
+  const errors = validateIssueFrontmatter(content);
+  assert.match(errors.join('\n'), /expected field order/i);
+});
+
+test('validateIssueFrontmatter reports a missing required field', () => {
+  const content = '---\nTitle: x\nStatus: done\n---\nbody';
+  const errors = validateIssueFrontmatter(content);
+  assert.match(errors.join('\n'), /expected field order/i);
+});
+
+test('validateIssueFrontmatter reports an invalid Status value', () => {
+  const content = '---\nTitle: x\nStatus: ready-for-review\nBlocked by: none\n---\nbody';
+  const errors = validateIssueFrontmatter(content);
+  assert.match(errors.join('\n'), /invalid Status/i);
+  assert.match(errors.join('\n'), new RegExp(VALID_STATUSES.join('|')));
+});
+
+test('validateIssueFrontmatter reports an empty Title or Blocked by', () => {
+  const content = '---\nTitle:\nStatus: done\nBlocked by:\n---\nbody';
+  const errors = validateIssueFrontmatter(content);
+  assert.match(errors.join('\n'), /Title/);
+  assert.match(errors.join('\n'), /Blocked by/);
+});
+
+test('computeBucket returns open for no issues', () => {
+  assert.equal(computeBucket([]), 'open');
+});
+
+test('computeBucket returns open when nothing is done or wontfix', () => {
+  assert.equal(computeBucket(['needs-triage', 'ready-for-agent']), 'open');
+});
+
+test('computeBucket returns wip when some but not all are done/wontfix', () => {
+  assert.equal(computeBucket(['done', 'ready-for-agent']), 'wip');
+  assert.equal(computeBucket(['done', 'wontfix', 'needs-triage']), 'wip');
+});
+
+test('computeBucket returns done when all are done or wontfix', () => {
+  assert.equal(computeBucket(['done', 'done']), 'done');
+  assert.equal(computeBucket(['done', 'wontfix']), 'done');
+  assert.equal(computeBucket(['wontfix']), 'done');
+});
+
+test('computeBucket treats resolved and superseded as resolved too', () => {
+  assert.equal(computeBucket(['resolved', 'superseded']), 'done');
+  assert.equal(computeBucket(['resolved', 'ready-for-agent']), 'wip');
+});
+
+test('isResolvedStatus is true for done/wontfix/resolved/superseded, false otherwise', () => {
+  assert.equal(isResolvedStatus('done'), true);
+  assert.equal(isResolvedStatus('wontfix'), true);
+  assert.equal(isResolvedStatus('resolved'), true);
+  assert.equal(isResolvedStatus('superseded'), true);
+  assert.equal(isResolvedStatus('ready-for-agent'), false);
+  assert.equal(isResolvedStatus('needs-triage'), false);
+});
+
+test('nextIssueNumber starts at 01 for an empty directory', () => {
+  assert.equal(nextIssueNumber([]), '01');
+});
+
+test('nextIssueNumber increments from the highest existing number, ignoring gaps', () => {
+  assert.equal(nextIssueNumber(['01-foo.md', '02-bar.md']), '03');
+  assert.equal(nextIssueNumber(['01-foo.md', '05-baz.md']), '06');
+});
+
+test('nextIssueNumber pads to two digits and grows naturally past 99', () => {
+  assert.equal(nextIssueNumber(['09-foo.md']), '10');
+  assert.equal(nextIssueNumber(['99-foo.md']), '100');
+});
+
+test('slugify lowercases, strips punctuation, and dashes spaces', () => {
+  assert.equal(slugify('Layout shell: full-bleed map'), 'layout-shell-full-bleed-map');
+  assert.equal(slugify('`scripts/setup.mjs` check'), 'scripts-setup-mjs-check');
+});
+
+test('issueFilename combines the number and slugified title', () => {
+  assert.equal(issueFilename('07', 'Stop swap'), '07-stop-swap.md');
+});
+
+test('formatIndexMarkdown groups entries under Open/In progress/Done headings', () => {
+  const md = formatIndexMarkdown([
+    { name: 'zeta-feature', bucket: 'open', doneCount: 0, totalCount: 3 },
+    { name: 'alpha-feature', bucket: 'wip', doneCount: 2, totalCount: 5 },
+    { name: 'beta-feature', bucket: 'done', doneCount: 4, totalCount: 4 },
+  ]);
+  assert.match(md, /## Open\n\n- \*\*zeta-feature\*\* — 0\/3 done/);
+  assert.match(md, /## In progress\n\n- \*\*alpha-feature\*\* — 2\/5 done/);
+  assert.match(md, /## Done\n\n- \*\*beta-feature\*\* — 4\/4 done/);
+});
+
+test('formatIndexMarkdown sorts entries alphabetically within a group', () => {
+  const md = formatIndexMarkdown([
+    { name: 'zebra', bucket: 'open', doneCount: 0, totalCount: 1 },
+    { name: 'apple', bucket: 'open', doneCount: 0, totalCount: 1 },
+  ]);
+  const appleIndex = md.indexOf('apple');
+  const zebraIndex = md.indexOf('zebra');
+  assert.ok(appleIndex < zebraIndex);
+});
+
+test("formatIndexMarkdown shows 'no tickets yet' for a dir with zero issues", () => {
+  const md = formatIndexMarkdown([
+    { name: 'fresh-idea', bucket: 'open', doneCount: 0, totalCount: 0 },
+  ]);
+  assert.match(md, /\*\*fresh-idea\*\* — no tickets yet/);
+});
+
+test("formatIndexMarkdown renders '_none_' for an empty group", () => {
+  const md = formatIndexMarkdown([{ name: 'solo', bucket: 'done', doneCount: 1, totalCount: 1 }]);
+  assert.match(md, /## Open\n\n_none_/);
+  assert.match(md, /## In progress\n\n_none_/);
+});
