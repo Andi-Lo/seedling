@@ -54,15 +54,15 @@ function renderDetail(issue, allIssues) {
   const wrapper = document.createElement('div');
   wrapper.className = 'issue-detail';
 
-  const body = document.createElement('div');
-  body.className = 'markdown-body';
-  body.innerHTML = issue.body ? marked.parse(issue.body) : '';
-  wrapper.appendChild(body);
-
   const blockedBy = document.createElement('p');
   blockedBy.className = 'issue-blocked-by';
   blockedBy.innerHTML = `<strong>Blocked by:</strong> ${renderBlockedByHtml(issue.blockedBy, issue.feature, allIssues)}`;
   wrapper.appendChild(blockedBy);
+
+  const body = document.createElement('div');
+  body.className = 'markdown-body';
+  body.innerHTML = issue.body ? marked.parse(issue.body) : '';
+  wrapper.appendChild(body);
 
   const commentsHeading = document.createElement('h3');
   commentsHeading.className = 'issue-comments-heading';

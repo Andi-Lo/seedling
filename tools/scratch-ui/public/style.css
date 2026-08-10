@@ -6,6 +6,7 @@
   --text: #e6edf3;
   --text-muted: #8b949e;
   --accent: #58a6ff;
+  --success: #3fb950;
 }
 
 * {
@@ -143,6 +144,35 @@ main {
 .markdown-body pre code {
   background: none;
   padding: 0;
+}
+
+.markdown-body input[type='checkbox'] {
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0 0.4rem 0 0;
+  border: 1.5px solid var(--text-muted);
+  border-radius: 3px;
+  vertical-align: middle;
+  position: relative;
+  top: -1px;
+}
+
+.markdown-body input[type='checkbox']:checked {
+  background: var(--success);
+  border-color: var(--success);
+}
+
+.markdown-body input[type='checkbox']:checked::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: -1px;
+  width: 4px;
+  height: 8px;
+  border: solid #ffffff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 
 .issue-blocked-by {
