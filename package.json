@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "scratch:new-issue": "node scripts/scratch-new-issue.mjs",
     "scratch:validate": "node scripts/scratch-validate-issues.mjs",
-    "scratch:index": "node scripts/scratch-index.mjs"
+    "scratch:index": "node scripts/scratch-index.mjs",
+    "scratch:ui": "node tools/scratch-ui/generator.mjs && node tools/scratch-ui/server.mjs"
   },
   "allowScripts": {
     "esbuild@0.28.1": true,
@@ -21,6 +22,7 @@
     "eslint": "^10.8.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.9.0",
+    "marked": "^18.0.9",
     "prettier": "^3.9.6",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "typescript-eslint": "^8.66.0"

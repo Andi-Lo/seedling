@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>.scratch issue tracker</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="page-header">
+      <h1>.scratch issues</h1>
+    </header>
+    <main>
+      <div class="tabs" role="tablist">
+        <button class="tab" data-tab="open" role="tab" aria-selected="true">Open</button>
+        <button class="tab" data-tab="closed" role="tab" aria-selected="false">Closed</button>
+      </div>
+      <ul id="issue-list" class="issue-list"></ul>
+    </main>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
