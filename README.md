@@ -1,11 +1,11 @@
-# ai-starter
+# Seedling
 
 A personal template for starting new [Claude Code](https://claude.com/claude-code) projects with a working set of conventions already wired in: synced agent skills, enforced formatting/linting on every edit, a lightweight local issue tracker, and a place for domain documentation to live.
 
 Use it via GitHub's **Use this template** button, or clone it directly:
 
 ```bash
-git clone https://github.com/<you>/ai-starter.git my-project
+git clone https://github.com/<you>/seedling.git my-project
 cd my-project
 npm install
 ```
