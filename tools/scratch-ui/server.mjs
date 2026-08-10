@@ -7,9 +7,27 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(__dirname, 'public');
 const repoRoot = join(__dirname, '..', '..');
-const markedFile = join(repoRoot, 'node_modules', 'marked', 'lib', 'marked.esm.js');
+const nodeModules = join(repoRoot, 'node_modules');
 
 const PORT = 3333;
+
+// Explicit allowlist of third-party browser assets served without a bundler —
+// each entry is a real, ready-to-import-or-<script>-tag file straight out of
+// its package, not something requiring a build step.
+const VENDOR_FILES = {
+  '/vendor/marked/marked.esm.js': join(nodeModules, 'marked', 'lib', 'marked.esm.js'),
+  '/vendor/prismjs/prism.js': join(nodeModules, 'prismjs', 'prism.js'),
+  '/vendor/prismjs/prism-bash.js': join(nodeModules, 'prismjs', 'components', 'prism-bash.js'),
+  '/vendor/prismjs/prism-json.js': join(nodeModules, 'prismjs', 'components', 'prism-json.js'),
+  '/vendor/prismjs/prism-typescript.js': join(
+    nodeModules,
+    'prismjs',
+    'components',
+    'prism-typescript.js',
+  ),
+  '/vendor/prismjs/prism-python.js': join(nodeModules, 'prismjs', 'components', 'prism-python.js'),
+  '/vendor/prismjs/prism-yaml.js': join(nodeModules, 'prismjs', 'components', 'prism-yaml.js'),
+};
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -47,8 +65,8 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const pathname = decodeURIComponent(url.pathname);
 
-  if (pathname === '/vendor/marked/marked.esm.js') {
-    serveFile(res, markedFile);
+  if (pathname in VENDOR_FILES) {
+    serveFile(res, VENDOR_FILES[pathname]);
     return;
   }
 

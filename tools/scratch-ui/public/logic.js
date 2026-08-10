@@ -84,3 +84,17 @@ export function blockedBySegments(blockedBy, feature, allIssues) {
 
   return segments;
 }
+
+const FRONTMATTER_FIELD_RE = /^([^:]+):\s?(.*)$/;
+
+// Splits a raw "--- ... ---" frontmatter block into per-line segments so it
+// can be rendered with the fence lines, field keys, and field values styled
+// differently — without re-parsing or reformatting the block's content.
+export function parseFrontmatterLines(raw) {
+  return raw.split('\n').map((line) => {
+    if (line.trim() === '---') return { type: 'fence', text: line };
+    const match = FRONTMATTER_FIELD_RE.exec(line);
+    if (!match) return { type: 'text', text: line };
+    return { type: 'field', key: match[1], value: match[2] };
+  });
+}

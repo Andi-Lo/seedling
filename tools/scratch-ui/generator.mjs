@@ -10,6 +10,14 @@ const outFile = join(__dirname, 'public', 'data.json');
 
 const ISSUE_FILENAME_RE = /^(\d+)-(.+)\.md$/;
 
+// Mirrors parseFrontmatter's own fence detection (scripts/lib/scratch-tracker.mjs)
+// to pull out the raw `--- ... ---` block verbatim, for display as-is in the UI.
+function extractFrontmatterBlock(content) {
+  const normalized = content.replace(/\r\n/g, '\n');
+  const closeIndex = normalized.indexOf('\n---', 4);
+  return normalized.slice(0, closeIndex + 4);
+}
+
 function listFeatureSlugs() {
   return readdirSync(scratchDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -36,6 +44,7 @@ function parseIssueFile(feature, issuesDir, filename) {
     status: byKey['Status'] ?? '',
     closed: isResolvedStatus(byKey['Status']),
     blockedBy: byKey['Blocked by'] || 'none',
+    frontmatter: extractFrontmatterBlock(content),
     body: parsed.body.trim(),
     createdAt: birthtime.toISOString(),
   };

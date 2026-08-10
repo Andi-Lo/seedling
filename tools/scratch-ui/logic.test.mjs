@@ -7,6 +7,7 @@ import {
   findIssueByRef,
   isBlocked,
   matchesQuery,
+  parseFrontmatterLines,
   parseSearchQuery,
   visibleIssues,
 } from './public/logic.js';
@@ -133,4 +134,31 @@ test('blockedBySegments handles multiple references with text in between', () =>
     { type: 'text', value: ', ' },
     { type: 'link', value: '05', target: allIssues[1] },
   ]);
+});
+
+test('parseFrontmatterLines tags fence lines and splits field lines into key/value', () => {
+  const raw = [
+    '---',
+    'Title: Example issue',
+    'Status: ready-for-agent',
+    'Blocked by: none',
+    '---',
+  ].join('\n');
+  assert.deepEqual(parseFrontmatterLines(raw), [
+    { type: 'fence', text: '---' },
+    { type: 'field', key: 'Title', value: 'Example issue' },
+    { type: 'field', key: 'Status', value: 'ready-for-agent' },
+    { type: 'field', key: 'Blocked by', value: 'none' },
+    { type: 'fence', text: '---' },
+  ]);
+});
+
+test('parseFrontmatterLines only splits on the first colon (values may contain colons)', () => {
+  const [, field] = parseFrontmatterLines('---\nTitle: Decide: v1 architecture\n---');
+  assert.deepEqual(field, { type: 'field', key: 'Title', value: 'Decide: v1 architecture' });
+});
+
+test('parseFrontmatterLines falls back to plain text for a line with no colon', () => {
+  const [, line] = parseFrontmatterLines('---\nnot a field line\n---');
+  assert.deepEqual(line, { type: 'text', text: 'not a field line' });
 });

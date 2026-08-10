@@ -25,6 +25,7 @@
     "marked": "^18.0.9",
     "prettier": "^3.9.6",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "prismjs": "^1.30.0",
     "typescript-eslint": "^8.66.0"
   }
 }

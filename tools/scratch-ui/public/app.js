@@ -1,5 +1,10 @@
 import { marked } from '/vendor/marked/marked.esm.js';
-import { blockedBySegments, filteredIssues } from './logic.js';
+import { blockedBySegments, filteredIssues, parseFrontmatterLines } from './logic.js';
+
+// Loaded as classic <script> tags in index.html (Prism ships no real ESM
+// build), so it's a global rather than an import — see server.mjs's
+// VENDOR_FILES for what's actually served.
+/* global Prism */
 
 // Single lookup table for status → emoji. Edit here to change how a status renders.
 const STATUS_EMOJI = {
@@ -40,6 +45,18 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
+function renderFrontmatterHtml(raw) {
+  return parseFrontmatterLines(raw)
+    .map((line) => {
+      if (line.type === 'fence') return `<span class="fm-fence">${escapeHtml(line.text)}</span>`;
+      if (line.type === 'field') {
+        return `<span class="fm-key">${escapeHtml(line.key)}</span><span class="fm-punct">:</span> <span class="fm-value">${escapeHtml(line.value)}</span>`;
+      }
+      return escapeHtml(line.text);
+    })
+    .join('\n');
+}
+
 function renderBlockedByHtml(blockedBy, feature, allIssues) {
   return blockedBySegments(blockedBy, feature, allIssues)
     .map((segment) =>
@@ -54,6 +71,11 @@ function renderDetail(issue, allIssues) {
   const wrapper = document.createElement('div');
   wrapper.className = 'issue-detail';
 
+  const frontmatter = document.createElement('pre');
+  frontmatter.className = 'frontmatter-block';
+  frontmatter.innerHTML = `<code>${renderFrontmatterHtml(issue.frontmatter)}</code>`;
+  wrapper.appendChild(frontmatter);
+
   const blockedBy = document.createElement('p');
   blockedBy.className = 'issue-blocked-by';
   blockedBy.innerHTML = `<strong>Blocked by:</strong> ${renderBlockedByHtml(issue.blockedBy, issue.feature, allIssues)}`;
@@ -63,6 +85,7 @@ function renderDetail(issue, allIssues) {
   body.className = 'markdown-body';
   body.innerHTML = issue.body ? marked.parse(issue.body) : '';
   wrapper.appendChild(body);
+  Prism.highlightAllUnder(body);
 
   return wrapper;
 }
