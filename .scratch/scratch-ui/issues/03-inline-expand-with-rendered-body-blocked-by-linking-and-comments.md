@@ -1,6 +1,6 @@
 ---
 Title: Inline expand with rendered body, blocked-by linking, and comments
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 ---
 
@@ -30,13 +30,13 @@ Full spec: `.scratch/scratch-ui/spec.md`.
 
 ## Acceptance criteria
 
-- [ ] Clicking a row expands it inline in the list (no page navigation)
-- [ ] Clicking an expanded row's header collapses it back
-- [ ] Description markdown renders via `marked` (headings, lists, code
+- [x] Clicking a row expands it inline in the list (no page navigation)
+- [x] Clicking an expanded row's header collapses it back
+- [x] Description markdown renders via `marked` (headings, lists, code
       blocks, links all render, not just plain text)
-- [ ] `Blocked by:` line always shown, including the literal `"none"` case
-- [ ] Bare/prefixed issue-number references in `Blocked by` resolve to
+- [x] `Blocked by:` line always shown, including the literal `"none"` case
+- [x] Bare/prefixed issue-number references in `Blocked by` resolve to
       working links when a same-feature issue with that number exists
-- [ ] Unresolvable `Blocked by` text renders as plain text, no errors
-- [ ] `Comments` section always shown; renders markdown when present,
+- [x] Unresolvable `Blocked by` text renders as plain text, no errors
+- [x] `Comments` section always shown; renders markdown when present,
       shows "(none yet)" placeholder when empty

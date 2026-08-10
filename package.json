@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "sync-skills": "node scripts/sync-skills.mjs",
-    "test:scripts": "node --test scripts/lib/*.test.mjs",
+    "test:scripts": "node --test scripts/lib/*.test.mjs tools/scratch-ui/*.test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",

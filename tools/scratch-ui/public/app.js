@@ -1,3 +1,6 @@
+import { marked } from '/vendor/marked/marked.esm.js';
+import { blockedBySegments, filteredIssues } from './logic.js';
+
 // Single lookup table for status → emoji. Edit here to change how a status renders.
 const STATUS_EMOJI = {
   'needs-triage': '🔍',
@@ -13,12 +16,10 @@ const STATUS_EMOJI = {
 
 const state = {
   tab: 'open',
+  query: '',
   issues: [],
+  expanded: new Set(),
 };
-
-export function visibleIssues({ tab, issues }) {
-  return issues.filter((issue) => (tab === 'closed' ? issue.closed : !issue.closed));
-}
 
 export function relativeTime(isoDate, now = Date.now()) {
   const diffMinutes = Math.max(0, Math.floor((now - new Date(isoDate).getTime()) / 60000));
@@ -29,22 +30,79 @@ export function relativeTime(isoDate, now = Date.now()) {
   return `${diffDays}d ago`;
 }
 
+function issueKey(issue) {
+  return `issue-${issue.feature}-${issue.number}`;
+}
+
 function escapeHtml(text) {
   const div = document.createElement('div');
   div.textContent = text;
   return div.innerHTML;
 }
 
-function renderRow(issue) {
+function renderBlockedByHtml(blockedBy, feature, allIssues) {
+  return blockedBySegments(blockedBy, feature, allIssues)
+    .map((segment) =>
+      segment.type === 'link'
+        ? `<a href="#${issueKey(segment.target)}">${escapeHtml(segment.value)}</a>`
+        : escapeHtml(segment.value),
+    )
+    .join('');
+}
+
+function renderDetail(issue, allIssues) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'issue-detail';
+
+  const body = document.createElement('div');
+  body.className = 'markdown-body';
+  body.innerHTML = issue.body ? marked.parse(issue.body) : '';
+  wrapper.appendChild(body);
+
+  const blockedBy = document.createElement('p');
+  blockedBy.className = 'issue-blocked-by';
+  blockedBy.innerHTML = `<strong>Blocked by:</strong> ${renderBlockedByHtml(issue.blockedBy, issue.feature, allIssues)}`;
+  wrapper.appendChild(blockedBy);
+
+  const commentsHeading = document.createElement('h3');
+  commentsHeading.className = 'issue-comments-heading';
+  commentsHeading.textContent = 'Comments';
+  wrapper.appendChild(commentsHeading);
+
+  const comments = document.createElement('div');
+  comments.className = 'markdown-body';
+  comments.innerHTML = issue.comments ? marked.parse(issue.comments) : escapeHtml('(none yet)');
+  wrapper.appendChild(comments);
+
+  return wrapper;
+}
+
+function renderRow(issue, allIssues) {
   const emoji = STATUS_EMOJI[issue.status] ?? '•';
+  const key = issueKey(issue);
+  const expanded = state.expanded.has(key);
+
   const li = document.createElement('li');
   li.className = 'issue-row';
-  li.innerHTML = `
+  li.id = key;
+
+  const header = document.createElement('div');
+  header.className = 'issue-row-header';
+  header.innerHTML = `
     <span class="issue-emoji" title="${escapeHtml(issue.status)}">${emoji}</span>
     <span class="issue-title">${escapeHtml(issue.title)}</span>
     <span class="issue-feature">${escapeHtml(issue.feature)}</span>
     <span class="issue-meta">#${escapeHtml(issue.number)} · opened ${relativeTime(issue.createdAt)}</span>
   `;
+  header.addEventListener('click', () => {
+    if (expanded) state.expanded.delete(key);
+    else state.expanded.add(key);
+    render();
+  });
+  li.appendChild(header);
+
+  if (expanded) li.appendChild(renderDetail(issue, allIssues));
+
   return li;
 }
 
@@ -52,14 +110,14 @@ function render() {
   const list = document.getElementById('issue-list');
   list.innerHTML = '';
 
-  const rows = visibleIssues(state);
+  const rows = filteredIssues(state);
   if (rows.length === 0) {
     const li = document.createElement('li');
     li.className = 'empty-state';
     li.textContent = 'No issues here.';
     list.appendChild(li);
   } else {
-    for (const issue of rows) list.appendChild(renderRow(issue));
+    for (const issue of rows) list.appendChild(renderRow(issue, state.issues));
   }
 
   for (const btn of document.querySelectorAll('.tab')) {
@@ -77,6 +135,11 @@ async function init() {
       render();
     });
   }
+
+  document.getElementById('search-input').addEventListener('input', (event) => {
+    state.query = event.target.value;
+    render();
+  });
 
   render();
 }

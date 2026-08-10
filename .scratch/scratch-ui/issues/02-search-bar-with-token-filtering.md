@@ -1,6 +1,6 @@
 ---
 Title: Search bar with token filtering
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 ---
 
@@ -28,14 +28,14 @@ Full spec: `.scratch/scratch-ui/spec.md`.
 
 ## Acceptance criteria
 
-- [ ] Typing free text filters rows by substring match on title/body
-- [ ] `status:ready-for-agent` (and other valid status values) filters to
+- [x] Typing free text filters rows by substring match on title/body
+- [x] `status:ready-for-agent` (and other valid status values) filters to
       matching status only
-- [ ] `feature:<slug>` filters to that feature only
-- [ ] `blocked:yes` shows only issues whose `Blocked by` isn't `"none"`;
+- [x] `feature:<slug>` filters to that feature only
+- [x] `blocked:yes` shows only issues whose `Blocked by` isn't `"none"`;
       `blocked:no` shows only issues whose `Blocked by` is `"none"`
-- [ ] Tokens combine (e.g. `status:needs-info feature:scratch-ui` narrows
+- [x] Tokens combine (e.g. `status:needs-info feature:scratch-ui` narrows
       by both)
-- [ ] Filtering respects the active Open/Closed tab from ticket 01
-- [ ] Query parsing/filtering logic lives in pure functions, not
+- [x] Filtering respects the active Open/Closed tab from ticket 01
+- [x] Query parsing/filtering logic lives in pure functions, not
       interleaved with DOM manipulation

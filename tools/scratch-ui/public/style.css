@@ -35,6 +35,29 @@ main {
   padding: 0 2rem 3rem;
 }
 
+.search-bar {
+  margin-bottom: 1rem;
+}
+
+.search-bar input {
+  width: 100%;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 0.9rem;
+  padding: 0.55rem 0.8rem;
+}
+
+.search-bar input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.search-bar input::placeholder {
+  color: var(--text-muted);
+}
+
 .tabs {
   display: flex;
   gap: 0.25rem;
@@ -68,10 +91,6 @@ main {
 }
 
 .issue-row {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--border);
 }
 
@@ -79,8 +98,69 @@ main {
   border-bottom: none;
 }
 
-.issue-row:hover {
+.issue-row-header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+}
+
+.issue-row-header:hover {
   background: var(--bg-raised);
+}
+
+.issue-detail {
+  padding: 0 1rem 1.25rem 2.6rem;
+  border-top: 1px solid var(--border);
+}
+
+.markdown-body {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.markdown-body :first-child {
+  margin-top: 1rem;
+}
+
+.markdown-body pre {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.75rem;
+  overflow-x: auto;
+}
+
+.markdown-body code {
+  background: var(--bg-raised);
+  border-radius: 4px;
+  padding: 0.1rem 0.3rem;
+  font-size: 0.85em;
+}
+
+.markdown-body pre code {
+  background: none;
+  padding: 0;
+}
+
+.issue-blocked-by {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.issue-blocked-by a,
+.markdown-body a {
+  color: var(--accent);
+}
+
+.issue-comments-heading {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 1rem 0 0.25rem;
 }
 
 .issue-emoji {

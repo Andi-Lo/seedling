@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  blockedBySegments,
+  extractIssueRefs,
+  filteredIssues,
+  findIssueByRef,
+  isBlocked,
+  matchesQuery,
+  parseSearchQuery,
+  visibleIssues,
+} from './public/logic.js';
+
+function issue(overrides = {}) {
+  return {
+    feature: 'scratch-ui',
+    number: '01',
+    title: 'Example issue',
+    status: 'ready-for-agent',
+    closed: false,
+    blockedBy: 'none',
+    body: 'some description text',
+    comments: '',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+test('isBlocked is false for "none" (any casing/whitespace) and true otherwise', () => {
+  assert.equal(isBlocked(issue({ blockedBy: 'none' })), false);
+  assert.equal(isBlocked(issue({ blockedBy: ' None ' })), false);
+  assert.equal(isBlocked(issue({ blockedBy: '03' })), true);
+});
+
+test('visibleIssues filters by tab using the precomputed closed flag', () => {
+  const issues = [issue({ closed: false }), issue({ closed: true })];
+  assert.equal(visibleIssues({ tab: 'open', issues }).length, 1);
+  assert.equal(visibleIssues({ tab: 'closed', issues }).length, 1);
+});
+
+test('parseSearchQuery extracts status/feature/blocked tokens and leftover free text', () => {
+  const parsed = parseSearchQuery(
+    'status:ready-for-agent feature:scratch-ui blocked:yes hello world',
+  );
+  assert.equal(parsed.status, 'ready-for-agent');
+  assert.equal(parsed.feature, 'scratch-ui');
+  assert.equal(parsed.blocked, 'yes');
+  assert.equal(parsed.text, 'hello world');
+});
+
+test('parseSearchQuery returns null text when only tokens are present', () => {
+  const parsed = parseSearchQuery('status:done');
+  assert.equal(parsed.text, null);
+});
+
+test('matchesQuery narrows by status (partial match), feature (exact), and blocked', () => {
+  const target = issue({ status: 'ready-for-agent', feature: 'scratch-ui', blockedBy: '03' });
+  assert.equal(matchesQuery(target, parseSearchQuery('status:ready')), true);
+  assert.equal(matchesQuery(target, parseSearchQuery('status:done')), false);
+  assert.equal(matchesQuery(target, parseSearchQuery('feature:scratch-ui')), true);
+  assert.equal(matchesQuery(target, parseSearchQuery('feature:other')), false);
+  assert.equal(matchesQuery(target, parseSearchQuery('blocked:yes')), true);
+  assert.equal(matchesQuery(target, parseSearchQuery('blocked:no')), false);
+});
+
+test('matchesQuery free text matches title or body substrings', () => {
+  const target = issue({ title: 'Fix the flux capacitor', body: 'details about wiring' });
+  assert.equal(matchesQuery(target, parseSearchQuery('flux')), true);
+  assert.equal(matchesQuery(target, parseSearchQuery('wiring')), true);
+  assert.equal(matchesQuery(target, parseSearchQuery('nope')), false);
+});
+
+test('filteredIssues combines the active tab with the search query', () => {
+  const issues = [
+    issue({ number: '01', closed: false, status: 'ready-for-agent' }),
+    issue({ number: '02', closed: false, status: 'needs-info' }),
+    issue({ number: '03', closed: true, status: 'done' }),
+  ];
+  const result = filteredIssues({ tab: 'open', query: 'status:needs-info', issues });
+  assert.deepEqual(
+    result.map((i) => i.number),
+    ['02'],
+  );
+});
+
+test('extractIssueRefs finds bare and prefixed numbers with their positions', () => {
+  assert.deepEqual(extractIssueRefs('blocked by 03'), [{ text: '03', index: 11 }]);
+  assert.deepEqual(extractIssueRefs('#03'), [{ text: '03', index: 1 }]);
+  assert.deepEqual(extractIssueRefs('03, 05'), [
+    { text: '03', index: 0 },
+    { text: '05', index: 4 },
+  ]);
+  assert.deepEqual(extractIssueRefs('none'), []);
+  assert.deepEqual(extractIssueRefs(''), []);
+});
+
+test('findIssueByRef matches within the same feature, normalizing zero-padding', () => {
+  const allIssues = [
+    issue({ feature: 'scratch-ui', number: '03' }),
+    issue({ feature: 'other-feature', number: '03' }),
+  ];
+  assert.equal(findIssueByRef('3', 'scratch-ui', allIssues)?.number, '03');
+  assert.equal(findIssueByRef('03', 'scratch-ui', allIssues)?.number, '03');
+  assert.equal(findIssueByRef('03', 'other-feature', allIssues)?.feature, 'other-feature');
+  assert.equal(findIssueByRef('99', 'scratch-ui', allIssues), null);
+});
+
+test('blockedBySegments returns a single text segment for "none"', () => {
+  assert.deepEqual(blockedBySegments('none', 'scratch-ui', []), [{ type: 'text', value: 'none' }]);
+});
+
+test('blockedBySegments resolves a reference to a link segment when the target exists', () => {
+  const allIssues = [issue({ feature: 'scratch-ui', number: '01' })];
+  assert.deepEqual(blockedBySegments('blocked by 01', 'scratch-ui', allIssues), [
+    { type: 'text', value: 'blocked by ' },
+    { type: 'link', value: '01', target: allIssues[0] },
+  ]);
+});
+
+test('blockedBySegments falls back to a text segment when the reference does not resolve', () => {
+  assert.deepEqual(blockedBySegments('ticket 99', 'scratch-ui', []), [
+    { type: 'text', value: 'ticket ' },
+    { type: 'text', value: '99' },
+  ]);
+});
+
+test('blockedBySegments handles multiple references with text in between', () => {
+  const allIssues = [
+    issue({ feature: 'scratch-ui', number: '03' }),
+    issue({ feature: 'scratch-ui', number: '05' }),
+  ];
+  assert.deepEqual(blockedBySegments('03, 05', 'scratch-ui', allIssues), [
+    { type: 'link', value: '03', target: allIssues[0] },
+    { type: 'text', value: ', ' },
+    { type: 'link', value: '05', target: allIssues[1] },
+  ]);
+});
