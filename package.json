@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "setup": "node scripts/setup.mjs",
     "sync-skills": "node scripts/sync-skills.mjs",
     "test:scripts": "node --test scripts/lib/*.test.mjs",
     "format": "prettier --write .",
