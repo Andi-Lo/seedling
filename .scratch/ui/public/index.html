@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>.scratch issue tracker</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="page-header">
+      <h1>.scratch issues</h1>
+    </header>
+    <main>
+      <div class="search-bar">
+        <input
+          id="search-input"
+          type="text"
+          placeholder="status:ready-for-agent feature:scratch-ui blocked:yes free text"
+          autocomplete="off"
+        />
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab" data-tab="open" role="tab" aria-selected="true">Open</button>
+        <button class="tab" data-tab="closed" role="tab" aria-selected="false">Closed</button>
+      </div>
+      <ul id="issue-list" class="issue-list"></ul>
+    </main>
+    <script src="/vendor/prismjs/prism.js"></script>
+    <script src="/vendor/prismjs/prism-bash.js"></script>
+    <script src="/vendor/prismjs/prism-json.js"></script>
+    <script src="/vendor/prismjs/prism-typescript.js"></script>
+    <script src="/vendor/prismjs/prism-python.js"></script>
+    <script src="/vendor/prismjs/prism-yaml.js"></script>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

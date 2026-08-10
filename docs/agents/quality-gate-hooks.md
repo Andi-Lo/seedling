@@ -11,7 +11,7 @@ prettier --write --ignore-unknown <file>
 eslint --fix <file>   # only for .ts/.mjs/.js files
 ```
 
-Also, for a file matching `.scratch/*/issues/*.md`, regenerates `.scratch/INDEX.md` (`node scripts/scratch-index.mjs`) — see `docs/agents/issue-tracker.md`. Same silent/best-effort treatment.
+Also, for a file matching `.scratch/issues/*/issues/*.md`, regenerates `.scratch/issues/INDEX.md` (`node .scratch/scripts/scratch-index.mjs`) — see `docs/agents/issue-tracker.md`. Same silent/best-effort treatment.
 
 Silent, best-effort (`2>/dev/null`) — keeps individual edits clean without blocking anything.
 
@@ -19,7 +19,7 @@ Silent, best-effort (`2>/dev/null`) — keeps individual edits clean without blo
 
 ```
 npm run lint
-node scripts/scratch-validate-issues.mjs
+node .scratch/scripts/scratch-validate-issues.mjs
 npm run test:scripts
 ```
 

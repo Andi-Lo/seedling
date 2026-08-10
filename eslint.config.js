@@ -32,10 +32,18 @@ export default tseslint.config(
     },
   },
   {
-    files: ['scripts/**/*.mjs'],
+    files: ['scripts/**/*.mjs', '.scratch/scripts/**/*.mjs', '.scratch/ui/**/*.mjs'],
     extends: [js.configs.recommended],
     languageOptions: {
       globals: globals.node,
+    },
+  },
+  {
+    files: ['.scratch/ui/public/**/*.js'],
+    extends: [js.configs.recommended],
+    languageOptions: {
+      globals: globals.browser,
+      sourceType: 'module',
     },
   },
   eslintConfigPrettier,
