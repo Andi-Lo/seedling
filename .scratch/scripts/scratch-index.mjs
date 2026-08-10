@@ -33,7 +33,7 @@ function buildEntry(scratchDir, name) {
 }
 
 function main() {
-  const scratchDir = '.scratch';
+  const scratchDir = '.scratch/issues';
   const dirs = readdirSync(scratchDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);

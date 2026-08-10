@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isResolvedStatus, parseFrontmatter } from '../../scripts/lib/scratch-tracker.mjs';
+import { isResolvedStatus, parseFrontmatter } from '../scripts/lib/scratch-tracker.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, '..', '..');
-const scratchDir = join(repoRoot, '.scratch');
+const scratchDir = join(repoRoot, '.scratch', 'issues');
 const outFile = join(__dirname, 'public', 'data.json');
 
 const ISSUE_FILENAME_RE = /^(\d+)-(.+)\.md$/;

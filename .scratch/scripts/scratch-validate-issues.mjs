@@ -3,7 +3,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { validateIssueFrontmatter } from './lib/scratch-tracker.mjs';
 
 function main() {
-  const issueFiles = globSync('.scratch/*/issues/*.md').sort();
+  const issueFiles = globSync('.scratch/issues/*/issues/*.md').sort();
 
   let errorCount = 0;
   for (const file of issueFiles) {
