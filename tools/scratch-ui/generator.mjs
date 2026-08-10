@@ -9,21 +9,11 @@ const scratchDir = join(repoRoot, '.scratch');
 const outFile = join(__dirname, 'public', 'data.json');
 
 const ISSUE_FILENAME_RE = /^(\d+)-(.+)\.md$/;
-const COMMENTS_HEADING_RE = /\n## Comments\n/;
 
 function listFeatureSlugs() {
   return readdirSync(scratchDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);
-}
-
-function splitComments(body) {
-  const match = COMMENTS_HEADING_RE.exec(body);
-  if (!match) return { description: body.trim(), comments: '' };
-  return {
-    description: body.slice(0, match.index).trim(),
-    comments: body.slice(match.index + match[0].length).trim(),
-  };
 }
 
 function parseIssueFile(feature, issuesDir, filename) {
@@ -36,7 +26,6 @@ function parseIssueFile(feature, issuesDir, filename) {
   if (!parsed) return null;
 
   const byKey = Object.fromEntries(parsed.fields.map((field) => [field.key, field.value]));
-  const { description, comments } = splitComments(parsed.body);
   const birthtime = statSync(filePath).birthtime;
 
   return {
@@ -47,8 +36,7 @@ function parseIssueFile(feature, issuesDir, filename) {
     status: byKey['Status'] ?? '',
     closed: isResolvedStatus(byKey['Status']),
     blockedBy: byKey['Blocked by'] || 'none',
-    body: description,
-    comments,
+    body: parsed.body.trim(),
     createdAt: birthtime.toISOString(),
   };
 }

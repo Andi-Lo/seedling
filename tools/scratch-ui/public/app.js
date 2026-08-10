@@ -64,16 +64,6 @@ function renderDetail(issue, allIssues) {
   body.innerHTML = issue.body ? marked.parse(issue.body) : '';
   wrapper.appendChild(body);
 
-  const commentsHeading = document.createElement('h3');
-  commentsHeading.className = 'issue-comments-heading';
-  commentsHeading.textContent = 'Comments';
-  wrapper.appendChild(commentsHeading);
-
-  const comments = document.createElement('div');
-  comments.className = 'markdown-body';
-  comments.innerHTML = issue.comments ? marked.parse(issue.comments) : escapeHtml('(none yet)');
-  wrapper.appendChild(comments);
-
   return wrapper;
 }
 

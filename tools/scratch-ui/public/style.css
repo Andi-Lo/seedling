@@ -185,14 +185,6 @@ main {
   color: var(--accent);
 }
 
-.issue-comments-heading {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  margin: 1rem 0 0.25rem;
-}
-
 .issue-emoji {
   flex-shrink: 0;
 }

@@ -20,7 +20,6 @@ function issue(overrides = {}) {
     closed: false,
     blockedBy: 'none',
     body: 'some description text',
-    comments: '',
     createdAt: '2026-01-01T00:00:00.000Z',
     ...overrides,
   };
