@@ -1,6 +1,6 @@
 ---
 Title: Update README and docs for the new bootstrap/update flows
-Status: ready-for-agent
+Status: done
 Blocked by: 05,06
 ---
 
