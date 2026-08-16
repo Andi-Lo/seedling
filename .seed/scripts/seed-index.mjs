@@ -7,7 +7,7 @@ import {
   isBlockedValue,
   isResolvedStatus,
   parseFrontmatter,
-} from './lib/scratch-tracker.mjs';
+} from './lib/seed-tracker.mjs';
 
 function readIssue(issuePath) {
   const content = readFileSync(issuePath, 'utf8');
@@ -21,8 +21,8 @@ function readIssue(issuePath) {
   };
 }
 
-function buildEntry(scratchDir, name) {
-  const issuesDir = path.join(scratchDir, name, 'issues');
+function buildEntry(seedDir, name) {
+  const issuesDir = path.join(seedDir, name, 'issues');
   if (!existsSync(issuesDir)) {
     return { name, bucket: 'open', doneCount: 0, totalCount: 0, issues: [] };
   }
@@ -49,14 +49,14 @@ function buildEntry(scratchDir, name) {
 }
 
 function main() {
-  const scratchDir = '.scratch/issues';
-  const dirs = readdirSync(scratchDir, { withFileTypes: true })
+  const seedDir = '.seed/issues';
+  const dirs = readdirSync(seedDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);
 
-  const entries = dirs.map((name) => buildEntry(scratchDir, name));
+  const entries = dirs.map((name) => buildEntry(seedDir, name));
   const markdown = formatIndexMarkdown(entries);
-  const indexPath = path.join(scratchDir, 'INDEX.md');
+  const indexPath = path.join(seedDir, 'INDEX.md');
 
   writeFileSync(indexPath, markdown);
   console.log(`Wrote ${indexPath} (${entries.length} feature dir(s)).`);

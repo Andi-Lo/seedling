@@ -4,14 +4,14 @@
   "type": "module",
   "scripts": {
     "sync-skills": "node scripts/sync-skills.mjs",
-    "test:scripts": "node --test scripts/lib/*.test.mjs .scratch/scripts/lib/*.test.mjs .scratch/ui/*.test.mjs",
+    "test:scripts": "node --test scripts/lib/*.test.mjs .seed/scripts/lib/*.test.mjs .seed/ui/*.test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
-    "scratch:new-issue": "node .scratch/scripts/scratch-new-issue.mjs",
-    "scratch:validate": "node .scratch/scripts/scratch-validate-issues.mjs",
-    "scratch:index": "node .scratch/scripts/scratch-index.mjs",
-    "scratch:ui": "node .scratch/ui/generator.mjs && node .scratch/ui/server.mjs"
+    "seed:new-issue": "node .seed/scripts/seed-new-issue.mjs",
+    "seed:validate": "node .seed/scripts/seed-validate-issues.mjs",
+    "seed:index": "node .seed/scripts/seed-index.mjs",
+    "seed:ui": "node .seed/ui/generator.mjs && node .seed/ui/server.mjs"
   },
   "allowScripts": {
     "esbuild@0.28.1": true,

@@ -7,7 +7,7 @@ import {
   issueFilename,
   nextIssueNumber,
   validateIssueFrontmatter,
-} from './lib/scratch-tracker.mjs';
+} from './lib/seed-tracker.mjs';
 
 function parseArgs(argv) {
   const positional = [];
@@ -33,7 +33,7 @@ function main() {
 
   if (!featureSlug || !title) {
     console.error(
-      'Usage: node .scratch/scripts/scratch-new-issue.mjs <feature-slug> <title> [--status <status>] [--blocked-by <NN,NN>]',
+      'Usage: node .seed/scripts/seed-new-issue.mjs <feature-slug> <title> [--status <status>] [--blocked-by <NN,NN>]',
     );
     process.exitCode = 1;
     return;
@@ -45,7 +45,7 @@ function main() {
     return;
   }
 
-  const featureDir = path.join('.scratch', 'issues', featureSlug);
+  const featureDir = path.join('.seed', 'issues', featureSlug);
   if (!existsSync(featureDir)) {
     console.error(
       `${featureDir} does not exist — create the feature's spec.md first (see docs/agents/issue-tracker.md).`,

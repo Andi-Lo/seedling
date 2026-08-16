@@ -32,14 +32,14 @@ export default tseslint.config(
     },
   },
   {
-    files: ['scripts/**/*.mjs', '.scratch/scripts/**/*.mjs', '.scratch/ui/**/*.mjs'],
+    files: ['scripts/**/*.mjs', '.seed/scripts/**/*.mjs', '.seed/ui/**/*.mjs'],
     extends: [js.configs.recommended],
     languageOptions: {
       globals: globals.node,
     },
   },
   {
-    files: ['.scratch/ui/public/**/*.js'],
+    files: ['.seed/ui/public/**/*.js'],
     extends: [js.configs.recommended],
     languageOptions: {
       globals: globals.browser,
