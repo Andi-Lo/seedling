@@ -36,6 +36,28 @@ npx seedling apply
 
 `apply` never silently overwrites a file you've customized. On every run it checks each seedling-owned file against a checksum recorded the last time `apply` touched it (in `.seedling-version`, written to your repo root): unchanged since last apply → updated to the new version; edited locally → left alone and printed in a `skipped` report for you to review and reconcile by hand. Once a file diverges, it stays opted out of automatic updates going forward.
 
+### Contributing a fix back
+
+If applying to a real project surfaces a gap in the generic tooling itself (not something specific to that project), fix it here rather than patching the consumer's copy — the file is meant to be updatable, and a local patch just becomes silent drift the next `apply` will skip. Land the fix, cut a new release (below), and re-apply in the consumer.
+
+## Releasing
+
+Every change consumers should receive needs a tagged release — there's no continuous propagation.
+
+```bash
+git tag -a v1.2.0 -m "v1.2.0: <what changed>"
+git push origin v1.2.0
+```
+
+If the change should also reach fresh `git clone`s via GitHub's **Use this template** button, rebuild the `template` branch from the same tag and push it:
+
+```bash
+npm run release:template-branch
+git push origin template
+```
+
+`release:template-branch` never pushes on its own — it only rebuilds the local branch — so a consumer-only fix (no fresh-scaffold impact) can skip this step.
+
 ## Features
 
 - **Skills sync** — symlinks agent skills from a personal skills library (e.g. `~/.agents/skills`) into `~/.claude/skills`, so every project picks up the same skill set without copying files.
