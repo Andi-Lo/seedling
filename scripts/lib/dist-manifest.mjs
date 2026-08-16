@@ -36,9 +36,18 @@ export const MANIFEST = {
     '.env.example',
     '.nvmrc',
     '.gitattributes',
-    '.gitignore',
   ],
 
+  // Content embedded directly in the manifest rather than read from a source file at
+  // build time. `CONTEXT.md`/`docs/adr/.gitkeep`/`.seed/issues/.gitkeep`/`data.json` are
+  // genuinely blank templates. `.gitignore` is different: it ships real, non-empty
+  // content, but can't go through the `copy` tier above — npm's git-dependency install
+  // strips `.gitignore`/`.npmignore` from the installed package tree (a long-standing
+  // npm-packlist behavior that treats them as packaging meta-files, not payload), so
+  // `buildDist` running inside an installed `node_modules/seedling` would find no source
+  // file to copy. Keeping the content here instead of at a real `.gitignore` path sidesteps
+  // that. Also intentionally omits the `/dist/` rule from this repo's own `.gitignore` —
+  // that's an artifact of seedling's own build, not something a consumer's repo needs.
   stub: {
     'CONTEXT.md': `# Project
 
@@ -49,6 +58,25 @@ _No terms defined yet — see \`docs/agents/domain.md\` and the \`/domain-modeli
     'docs/adr/.gitkeep': '',
     '.seed/issues/.gitkeep': '',
     '.seed/ui/public/data.json': '[]\n',
+    '.gitignore': `# Node modules and dependency files
+node_modules/
+/yarn.lock
+
+# Environment files
+/.env
+.env*.local
+
+# TypeScript cache
+*.tsbuildinfo
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# macOS
+.DS_Store
+`,
   },
 
   merge: 'package.json',
