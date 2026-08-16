@@ -1,0 +1,106 @@
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, rmSync } from 'node:fs';
+import path from 'node:path';
+import { MANIFEST } from './dist-manifest.mjs';
+
+const DEFAULT_WALK_EXCLUDES = new Set(['node_modules', '.git', 'dist']);
+
+/**
+ * Recursively lists every file under `dir`, returning paths relative to `dir` with
+ * forward slashes, skipping node_modules/.git/dist.
+ */
+export function listFilesRecursive(dir, baseDir = dir) {
+  const entries = readdirSync(dir, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    if (DEFAULT_WALK_EXCLUDES.has(entry.name)) continue;
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...listFilesRecursive(fullPath, baseDir));
+    } else {
+      files.push(path.relative(baseDir, fullPath).split(path.sep).join('/'));
+    }
+  }
+  return files;
+}
+
+/**
+ * Pure planning step: given the manifest and the list of file paths present in the
+ * source tree, decides what to copy verbatim, what to write as an empty stub, what to
+ * merge (package.json), and what's excluded (everything else present in the source).
+ */
+export function planBuild(manifest, sourceEntries) {
+  const ops = [];
+  const shipped = new Set();
+
+  for (const filePath of manifest.copy) {
+    ops.push({ type: 'copy', path: filePath });
+    shipped.add(filePath);
+  }
+
+  for (const [filePath, content] of Object.entries(manifest.stub)) {
+    ops.push({ type: 'stub', path: filePath, content });
+    shipped.add(filePath);
+  }
+
+  if (manifest.merge) {
+    ops.push({ type: 'merge', path: manifest.merge });
+    shipped.add(manifest.merge);
+  }
+
+  for (const filePath of sourceEntries) {
+    if (!shipped.has(filePath)) {
+      ops.push({ type: 'exclude', path: filePath });
+    }
+  }
+
+  return ops;
+}
+
+/**
+ * Pure transform: reduces a parsed source package.json down to a fragment containing
+ * only the keys the manifest says should merge into a consumer's package.json.
+ */
+export function buildPackageJsonFragment(sourcePackageJson, mergeKeys) {
+  const fragment = {};
+  for (const key of mergeKeys) {
+    if (sourcePackageJson[key] !== undefined) {
+      fragment[key] = sourcePackageJson[key];
+    }
+  }
+  return fragment;
+}
+
+function writeFile(filePath, content) {
+  mkdirSync(path.dirname(filePath), { recursive: true });
+  writeFileSync(filePath, content);
+}
+
+export function buildDist({ sourceDir, outDir, manifest = MANIFEST } = {}) {
+  if (!sourceDir || !outDir) {
+    throw new Error('buildDist requires both sourceDir and outDir');
+  }
+
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(outDir, { recursive: true });
+
+  const sourceEntries = listFilesRecursive(sourceDir);
+  const plan = planBuild(manifest, sourceEntries);
+
+  for (const op of plan) {
+    if (op.type === 'copy') {
+      const from = path.join(sourceDir, op.path);
+      const to = path.join(outDir, op.path);
+      mkdirSync(path.dirname(to), { recursive: true });
+      copyFileSync(from, to);
+    } else if (op.type === 'stub') {
+      writeFile(path.join(outDir, op.path), op.content);
+    } else if (op.type === 'merge') {
+      const sourcePackageJson = JSON.parse(readFileSync(path.join(sourceDir, op.path), 'utf8'));
+      const fragment = buildPackageJsonFragment(sourcePackageJson, manifest.mergeKeys);
+      writeFile(path.join(outDir, op.path), JSON.stringify(fragment, null, 2) + '\n');
+    }
+    // 'exclude' ops are informational only — nothing written to outDir.
+  }
+
+  return plan;
+}

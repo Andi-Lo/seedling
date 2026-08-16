@@ -1,0 +1,230 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { planApply, applyDist, mergePackageJson, VERSION_MARKER_FILE } from './dist-apply.mjs';
+
+test('planApply queues files missing from the target as toCreate, without calling classify', () => {
+  const plan = planApply(['a.txt', 'b.txt'], [], () => {
+    throw new Error('classify should not be called for missing entries');
+  });
+  assert.deepEqual(plan.toCreate, ['a.txt', 'b.txt']);
+  assert.deepEqual(plan.toUpdate, []);
+  assert.deepEqual(plan.skip, []);
+});
+
+test('planApply routes existing target files by classification', () => {
+  const classify = (p) => ({ a: 'matchesLastApplied', b: 'locallyEdited' })[p];
+  const plan = planApply(['a', 'b'], ['a', 'b'], classify);
+  assert.deepEqual(plan.toUpdate, ['a']);
+  assert.deepEqual(plan.skip, ['b']);
+});
+
+test('planApply never routes package.json through the general file plan, only sets mergePackageJson', () => {
+  const plan = planApply(['package.json', 'a.txt'], [], () => {
+    throw new Error('classify should not be called for missing entries');
+  });
+  assert.equal(plan.mergePackageJson, true);
+  assert.deepEqual(plan.toCreate, ['a.txt']);
+});
+
+test('planApply leaves mergePackageJson false when dist has no package.json', () => {
+  const plan = planApply(['a.txt'], [], () => 'matchesLastApplied');
+  assert.equal(plan.mergePackageJson, false);
+});
+
+test('mergePackageJson adds a seedling-owned script the consumer does not have', () => {
+  const merged = mergePackageJson({ scripts: {} }, { scripts: { 'seed:index': 'node x.mjs' } }, [
+    'scripts',
+  ]);
+  assert.deepEqual(merged.scripts, { 'seed:index': 'node x.mjs' });
+});
+
+test('mergePackageJson updates a seedling-owned script that changed upstream', () => {
+  const merged = mergePackageJson(
+    { scripts: { 'seed:index': 'node old.mjs' } },
+    { scripts: { 'seed:index': 'node new.mjs' } },
+    ['scripts'],
+  );
+  assert.deepEqual(merged.scripts, { 'seed:index': 'node new.mjs' });
+});
+
+test('mergePackageJson leaves a consumer-added script key alone', () => {
+  const merged = mergePackageJson(
+    { scripts: { build: 'webpack' } },
+    { scripts: { 'seed:index': 'node x.mjs' } },
+    ['scripts'],
+  );
+  assert.deepEqual(merged.scripts, { build: 'webpack', 'seed:index': 'node x.mjs' });
+});
+
+test('mergePackageJson never touches keys outside mergeKeys, e.g. name/private/dependencies', () => {
+  const merged = mergePackageJson(
+    { name: 'consumer-app', private: true, dependencies: { react: '^19.0.0' } },
+    { scripts: { 'seed:index': 'node x.mjs' }, devDependencies: { eslint: '^10.0.0' } },
+    ['scripts', 'devDependencies'],
+  );
+  assert.equal(merged.name, 'consumer-app');
+  assert.equal(merged.private, true);
+  assert.deepEqual(merged.dependencies, { react: '^19.0.0' });
+});
+
+function makeTempDirs() {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'dist-apply-test-'));
+  const distDir = path.join(root, 'dist');
+  const targetDir = path.join(root, 'target');
+  mkdirSync(distDir, { recursive: true });
+  mkdirSync(targetDir, { recursive: true });
+  return { root, distDir, targetDir };
+}
+
+test('applyDist creates every dist file on a first run against an empty target', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    mkdirSync(path.join(distDir, 'docs'), { recursive: true });
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'root tooling doc');
+    writeFileSync(path.join(distDir, 'docs', 'agents.md'), 'agent doc');
+    writeFileSync(path.join(distDir, 'package.json'), JSON.stringify({ scripts: { x: 'node x' } }));
+
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    assert.deepEqual(plan.toCreate.sort(), ['CLAUDE.md', 'docs/agents.md']);
+    assert.equal(plan.mergePackageJson, true);
+    assert.equal(readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'), 'root tooling doc');
+    assert.equal(readFileSync(path.join(targetDir, 'docs', 'agents.md'), 'utf8'), 'agent doc');
+
+    const targetPackageJson = JSON.parse(
+      readFileSync(path.join(targetDir, 'package.json'), 'utf8'),
+    );
+    assert.deepEqual(targetPackageJson.scripts, { x: 'node x' });
+
+    const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+    assert.equal(marker.ref, 'v1.0.0');
+    assert.ok(marker.files['CLAUDE.md']);
+    assert.ok(marker.files['docs/agents.md']);
+    assert.ok(marker.files['package.json']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist with dryRun computes the plan without writing anything', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'root tooling doc');
+    writeFileSync(path.join(distDir, 'package.json'), JSON.stringify({ scripts: {} }));
+
+    const plan = applyDist({ distDir, targetDir, dryRun: true });
+
+    assert.deepEqual(plan.toCreate, ['CLAUDE.md']);
+    assert.equal(existsSync(path.join(targetDir, 'CLAUDE.md')), false);
+    assert.equal(existsSync(path.join(targetDir, VERSION_MARKER_FILE)), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist updates a target file unchanged since last apply when dist content differs', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'first version');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'second version');
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
+
+    assert.deepEqual(plan.toUpdate, ['CLAUDE.md']);
+    assert.equal(readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'), 'second version');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist leaves a locally-edited file untouched and reports it in skip', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'first version');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'the consumer customized this');
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'second version');
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
+
+    assert.deepEqual(plan.skip, ['CLAUDE.md']);
+    assert.equal(
+      readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'),
+      'the consumer customized this',
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist keeps a skipped file locally-edited forever, even across repeated runs', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'first version');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'the consumer customized this');
+    applyDist({ distDir, targetDir, ref: 'v1.1.0' });
+
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'third version');
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.2.0' });
+
+    assert.deepEqual(plan.skip, ['CLAUDE.md']);
+    assert.equal(
+      readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'),
+      'the consumer customized this',
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist merge preserves a consumer-added script and the consumer dependencies across an update', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(
+      path.join(distDir, 'package.json'),
+      JSON.stringify({
+        scripts: { 'seed:index': 'node old.mjs' },
+        devDependencies: { eslint: '^10.0.0' },
+      }),
+    );
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    const targetPackageJsonPath = path.join(targetDir, 'package.json');
+    const afterFirst = JSON.parse(readFileSync(targetPackageJsonPath, 'utf8'));
+    afterFirst.scripts.build = 'webpack';
+    afterFirst.dependencies = { react: '^19.0.0' };
+    writeFileSync(targetPackageJsonPath, JSON.stringify(afterFirst));
+
+    writeFileSync(
+      path.join(distDir, 'package.json'),
+      JSON.stringify({
+        scripts: { 'seed:index': 'node new.mjs' },
+        devDependencies: { eslint: '^10.1.0' },
+      }),
+    );
+    applyDist({ distDir, targetDir, ref: 'v1.1.0' });
+
+    const final = JSON.parse(readFileSync(targetPackageJsonPath, 'utf8'));
+    assert.deepEqual(final.scripts, { build: 'webpack', 'seed:index': 'node new.mjs' });
+    assert.deepEqual(final.devDependencies, { eslint: '^10.1.0' });
+    assert.deepEqual(final.dependencies, { react: '^19.0.0' });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist throws a clear error when the dist directory does not exist', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  rmSync(distDir, { recursive: true, force: true });
+  try {
+    assert.throws(() => applyDist({ distDir, targetDir }), /dist directory does not exist/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

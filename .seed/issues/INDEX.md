@@ -8,6 +8,14 @@ _none_
 
 ## In progress
 
+- **dist-distribution** — 4/7 done
+  - 01 — Rename package to seedling — done
+  - 02 — Build dist/ from the four-tier manifest — done (blocked)
+  - 03 — Apply script - first-run scaffold — done (blocked)
+  - 04 — Apply script - update flow (skip-and-report + package.json merge) — done (blocked)
+  - 05 — End-to-end git-URL install verification — ready-for-agent (blocked)
+  - 06 — Template branch bootstrap unification — ready-for-agent (blocked)
+  - 07 — Update README and docs for the new bootstrap/update flows — ready-for-agent (blocked)
 - **scaffold-alignment** — 3/4 done
   - 01 — Add wayfinder ticket scaffolding to seed-new-issue.mjs — done
   - 02 — Enforce ticket creation through the script via a PreToolUse hook — done (blocked)
