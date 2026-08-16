@@ -17,4 +17,5 @@ _none_
 ## Done
 
 - **branding** — 3/3 done
+- **dist-distribution** — 7/7 done
 - **scratch-ui** — 4/4 done

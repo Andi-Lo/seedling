@@ -1,9 +1,15 @@
 {
-  "name": "ai-starter",
+  "name": "seedling",
   "private": true,
   "type": "module",
+  "bin": {
+    "seedling": "./bin/seedling.mjs"
+  },
   "scripts": {
     "sync-skills": "node scripts/sync-skills.mjs",
+    "build": "node scripts/build.mjs",
+    "prepare": "node scripts/build.mjs",
+    "release:template-branch": "node scripts/release-template-branch.mjs",
     "test:scripts": "node --test scripts/lib/*.test.mjs .seed/scripts/lib/*.test.mjs .seed/ui/*.test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

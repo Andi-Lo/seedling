@@ -2,6 +2,9 @@
 node_modules/
 /yarn.lock
 
+# Generated distribution output (see npm run build)
+/dist/
+
 # Environment files
 /.env
 .env*.local
