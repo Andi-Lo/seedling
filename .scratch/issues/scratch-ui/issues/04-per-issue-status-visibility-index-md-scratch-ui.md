@@ -1,6 +1,6 @@
 ---
 Title: Per-issue status visibility (INDEX.md + scratch-ui)
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -13,9 +13,9 @@ Two visibility improvements on top of the existing `scratch-ui` viewer:
 
 ## Acceptance criteria
 
-- [ ] `node .scratch/scripts/scratch-index.mjs` regenerates `INDEX.md` with a nested, ascending-by-number issue list under every open/in-progress Feature; Done Features remain a single rollup line
-- [ ] Nested issue lines show `NN — Title — status`, with `(blocked)` appended when the issue's `Blocked by` value isn't `none`
-- [ ] `scratch-tracker.test.mjs` covers the new per-issue rendering (including the blocked marker and the done-features-stay-collapsed behavior)
-- [ ] In `scratch-ui`, clicking a row's feature tag sets `feature:<slug>` in the search box without discarding other existing tokens/free text
-- [ ] Clicking the same feature tag again while it's the active filter clears only the `feature:` token
-- [ ] No persistent sidebar/feature-nav element is added
+- [x] `node .scratch/scripts/scratch-index.mjs` regenerates `INDEX.md` with a nested, ascending-by-number issue list under every open/in-progress Feature; Done Features remain a single rollup line
+- [x] Nested issue lines show `NN — Title — status`, with `(blocked)` appended when the issue's `Blocked by` value isn't `none`
+- [x] `scratch-tracker.test.mjs` covers the new per-issue rendering (including the blocked marker and the done-features-stay-collapsed behavior)
+- [x] In `scratch-ui`, clicking a row's feature tag sets `feature:<slug>` in the search box without discarding other existing tokens/free text
+- [x] Clicking the same feature tag again while it's the active filter clears only the `feature:` token
+- [x] No persistent sidebar/feature-nav element is added
