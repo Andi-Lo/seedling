@@ -10,6 +10,16 @@ export const VALID_STATUSES = [
   'claimed',
 ];
 
+export const VALID_TICKET_TYPES = ['research', 'prototype', 'grilling', 'task'];
+
+export function defaultStatusForType(type) {
+  return type === 'research' ? 'ready-for-agent' : 'needs-triage';
+}
+
+export function formatWayfinderBody(type) {
+  return `\nType: ${type}\n\n## Question\n\nTODO\n`;
+}
+
 // Statuses that mean "nothing outstanding here" for rollup purposes.
 const RESOLVED_STATUSES = new Set(['done', 'wontfix', 'resolved', 'superseded']);
 

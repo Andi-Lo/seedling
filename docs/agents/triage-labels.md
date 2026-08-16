@@ -14,6 +14,8 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 | _(none — repo-specific)_   | `superseded`         | Work will not proceed under this ticket; replaced by a newer ticket that covers the same goal differently. Pair with a `Superseded by: NN` line near the top of the ticket. |
 | _(none — repo-specific)_   | `claimed`            | Wayfinder-only: a decision ticket has been picked up and is being worked, but isn't `resolved` yet. See `issue-tracker.md`'s Wayfinding section.                            |
 
+A freshly-charted, unclaimed wayfinder ticket doesn't get its own status — it starts at the ordinary `needs-triage` or `ready-for-agent` role above, chosen by the ticket's `Type:` line (HITL types default to `needs-triage`, `research` defaults to `ready-for-agent`). See `issue-tracker.md`'s "Wayfinding operations" section for the full rule.
+
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
 Edit the right-hand column to match whatever vocabulary you actually use.

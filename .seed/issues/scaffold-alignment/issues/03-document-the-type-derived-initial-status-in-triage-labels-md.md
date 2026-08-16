@@ -1,6 +1,6 @@
 ---
 Title: Document the type-derived initial status in triage-labels.md
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 ---
 
@@ -10,6 +10,6 @@ Update `docs/agents/triage-labels.md`'s `claimed`/`resolved` rows (or add a shor
 
 ## Acceptance criteria
 
-- [ ] `triage-labels.md` states the type-derived default for fresh wayfinder tickets
-- [ ] The note cross-references `docs/agents/issue-tracker.md`'s "Wayfinding operations" section rather than duplicating its wording
-- [ ] `npm run format` / `npm run lint` pass (docs-only change, but keep the gate green)
+- [x] `triage-labels.md` states the type-derived default for fresh wayfinder tickets
+- [x] The note cross-references `docs/agents/issue-tracker.md`'s "Wayfinding operations" section rather than duplicating its wording
+- [x] `npm run format` / `npm run lint` pass (docs-only change, but keep the gate green)
