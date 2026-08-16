@@ -8,8 +8,12 @@ _none_
 
 ## In progress
 
-_none_
+- **scratch-ui** — 3/4 done
+  - 01 — Generate, serve, and launch the base issue list — done
+  - 02 — Search bar with token filtering — done (blocked)
+  - 03 — Inline expand with rendered body, blocked-by linking, and comments — done (blocked)
+  - 04 — Per-issue status visibility (INDEX.md + scratch-ui) — ready-for-agent
 
 ## Done
 
-- **scratch-ui** — 3/3 done
+_none_

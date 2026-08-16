@@ -270,6 +270,12 @@ main {
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 0.1rem 0.6rem;
+  cursor: pointer;
+}
+
+.issue-feature:hover {
+  border-color: var(--accent);
+  color: var(--text);
 }
 
 .issue-meta {

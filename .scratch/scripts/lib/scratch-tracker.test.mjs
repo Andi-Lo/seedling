@@ -11,6 +11,7 @@ import {
   issueFilename,
   formatIndexMarkdown,
   isResolvedStatus,
+  isBlockedValue,
 } from './scratch-tracker.mjs';
 
 test('parseFrontmatter extracts ordered fields and body from a valid block', () => {
@@ -213,4 +214,57 @@ test("formatIndexMarkdown renders '_none_' for an empty group", () => {
   const md = formatIndexMarkdown([{ name: 'solo', bucket: 'done', doneCount: 1, totalCount: 1 }]);
   assert.match(md, /## Open\n\n_none_/);
   assert.match(md, /## In progress\n\n_none_/);
+});
+
+test('formatIndexMarkdown nests per-issue lines under an open/wip entry, ascending by number', () => {
+  const md = formatIndexMarkdown([
+    {
+      name: 'my-feature',
+      bucket: 'wip',
+      doneCount: 1,
+      totalCount: 2,
+      issues: [
+        { number: '02', title: 'Second thing', status: 'needs-triage', blocked: false },
+        { number: '01', title: 'First thing', status: 'done', blocked: false },
+      ],
+    },
+  ]);
+  const firstIndex = md.indexOf('01 — First thing — done');
+  const secondIndex = md.indexOf('02 — Second thing — needs-triage');
+  assert.ok(firstIndex > -1 && secondIndex > -1);
+  assert.ok(firstIndex < secondIndex);
+});
+
+test('formatIndexMarkdown appends a (blocked) marker for blocked issues', () => {
+  const md = formatIndexMarkdown([
+    {
+      name: 'my-feature',
+      bucket: 'open',
+      doneCount: 0,
+      totalCount: 1,
+      issues: [{ number: '01', title: 'Blocked thing', status: 'needs-info', blocked: true }],
+    },
+  ]);
+  assert.match(md, /- 01 — Blocked thing — needs-info \(blocked\)/);
+});
+
+test('formatIndexMarkdown does not nest issue lines under a done entry', () => {
+  const md = formatIndexMarkdown([
+    {
+      name: 'my-feature',
+      bucket: 'done',
+      doneCount: 1,
+      totalCount: 1,
+      issues: [{ number: '01', title: 'Finished thing', status: 'done', blocked: false }],
+    },
+  ]);
+  assert.doesNotMatch(md, /Finished thing/);
+  assert.match(md, /\*\*my-feature\*\* — 1\/1 done/);
+});
+
+test('isBlockedValue is false for "none" (any casing/whitespace), true otherwise', () => {
+  assert.equal(isBlockedValue('none'), false);
+  assert.equal(isBlockedValue(' None '), false);
+  assert.equal(isBlockedValue('03'), true);
+  assert.equal(isBlockedValue(''), false);
 });

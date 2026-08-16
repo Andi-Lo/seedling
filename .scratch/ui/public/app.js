@@ -1,5 +1,10 @@
 import { marked } from '/vendor/marked/marked.esm.js';
-import { blockedBySegments, filteredIssues, parseFrontmatterLines } from './logic.js';
+import {
+  blockedBySegments,
+  filteredIssues,
+  parseFrontmatterLines,
+  toggleFeatureToken,
+} from './logic.js';
 
 // Loaded as classic <script> tags in index.html (Prism ships no real ESM
 // build), so it's a global rather than an import — see server.mjs's
@@ -104,12 +109,18 @@ function renderRow(issue, allIssues) {
   header.innerHTML = `
     <span class="issue-emoji" title="${escapeHtml(issue.status)}">${emoji}</span>
     <span class="issue-title">${escapeHtml(issue.title)}</span>
-    <span class="issue-feature">${escapeHtml(issue.feature)}</span>
+    <span class="issue-feature" title="Filter to ${escapeHtml(issue.feature)}">${escapeHtml(issue.feature)}</span>
     <span class="issue-meta">#${escapeHtml(issue.number)} · opened ${relativeTime(issue.createdAt)}</span>
   `;
   header.addEventListener('click', () => {
     if (expanded) state.expanded.delete(key);
     else state.expanded.add(key);
+    render();
+  });
+  header.querySelector('.issue-feature').addEventListener('click', (event) => {
+    event.stopPropagation();
+    state.query = toggleFeatureToken(state.query, issue.feature);
+    document.getElementById('search-input').value = state.query;
     render();
   });
   li.appendChild(header);

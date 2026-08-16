@@ -1,4 +1,11 @@
 {
   "version": "0.0.1",
-  "configurations": []
+  "configurations": [
+    {
+      "name": "scratch-ui",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [".scratch/ui/server.mjs"],
+      "port": 3333
+    }
+  ]
 }

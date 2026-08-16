@@ -9,6 +9,7 @@ import {
   matchesQuery,
   parseFrontmatterLines,
   parseSearchQuery,
+  toggleFeatureToken,
   visibleIssues,
 } from './public/logic.js';
 
@@ -68,6 +69,38 @@ test('matchesQuery free text matches title or body substrings', () => {
   assert.equal(matchesQuery(target, parseSearchQuery('flux')), true);
   assert.equal(matchesQuery(target, parseSearchQuery('wiring')), true);
   assert.equal(matchesQuery(target, parseSearchQuery('nope')), false);
+});
+
+test('toggleFeatureToken sets the token on an empty query', () => {
+  assert.equal(toggleFeatureToken('', 'scratch-ui'), 'feature:scratch-ui');
+});
+
+test('toggleFeatureToken clears the token when the same feature is already active', () => {
+  assert.equal(toggleFeatureToken('feature:scratch-ui', 'scratch-ui'), '');
+});
+
+test('toggleFeatureToken clears only the feature token, preserving other tokens/text', () => {
+  const result = toggleFeatureToken('status:done feature:scratch-ui hello', 'scratch-ui');
+  const parsed = parseSearchQuery(result);
+  assert.equal(parsed.feature, null);
+  assert.equal(parsed.status, 'done');
+  assert.equal(parsed.text, 'hello');
+});
+
+test('toggleFeatureToken replaces a different active feature token, preserving other tokens/text', () => {
+  const result = toggleFeatureToken('status:done feature:scratch-ui hello', 'other-feature');
+  const parsed = parseSearchQuery(result);
+  assert.equal(parsed.feature, 'other-feature');
+  assert.equal(parsed.status, 'done');
+  assert.equal(parsed.text, 'hello');
+});
+
+test('toggleFeatureToken adds the token when none is present, preserving existing text', () => {
+  const result = toggleFeatureToken('status:done hello', 'scratch-ui');
+  const parsed = parseSearchQuery(result);
+  assert.equal(parsed.feature, 'scratch-ui');
+  assert.equal(parsed.status, 'done');
+  assert.equal(parsed.text, 'hello');
 });
 
 test('filteredIssues combines the active tab with the search query', () => {

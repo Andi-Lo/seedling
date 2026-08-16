@@ -32,6 +32,21 @@ export function matchesQuery(issue, parsed) {
   return true;
 }
 
+const FEATURE_TOKEN_RE = /feature:\S+/gi;
+
+// Toggles a "feature:<slug>" token into a search query: clears it if that
+// feature is already the active filter, otherwise replaces any existing
+// feature: token (or appends one) while preserving other tokens/free text.
+export function toggleFeatureToken(query, slug) {
+  const existing = query.match(FEATURE_TOKEN_RE) ?? [];
+  const isActive = existing.some(
+    (token) => token.slice('feature:'.length).toLowerCase() === slug.toLowerCase(),
+  );
+  const withoutFeature = query.replace(FEATURE_TOKEN_RE, ' ').replace(/\s+/g, ' ').trim();
+  if (isActive) return withoutFeature;
+  return withoutFeature ? `${withoutFeature} feature:${slug}` : `feature:${slug}`;
+}
+
 export function filteredIssues(state) {
   const parsed = parseSearchQuery(state.query ?? '');
   return visibleIssues(state).filter((issue) => matchesQuery(issue, parsed));

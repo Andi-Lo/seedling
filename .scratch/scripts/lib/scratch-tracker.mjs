@@ -17,6 +17,10 @@ export function isResolvedStatus(status) {
   return RESOLVED_STATUSES.has(status);
 }
 
+export function isBlockedValue(blockedBy) {
+  return Boolean(blockedBy) && blockedBy.trim().toLowerCase() !== 'none';
+}
+
 const REQUIRED_FIELD_ORDER = ['Title', 'Status', 'Blocked by'];
 
 export function parseFrontmatter(content) {
@@ -126,10 +130,20 @@ export function formatIndexMarkdown(entries) {
   for (const entry of entries) groups[entry.bucket].push(entry);
   for (const group of Object.values(groups)) group.sort((a, b) => a.name.localeCompare(b.name));
 
+  const renderIssueLine = (issue) => {
+    const marker = issue.blocked ? ' (blocked)' : '';
+    return `  - ${issue.number} — ${issue.title} — ${issue.status}${marker}`;
+  };
+
   const renderEntry = (entry) => {
     const progress =
       entry.totalCount === 0 ? 'no tickets yet' : `${entry.doneCount}/${entry.totalCount} done`;
-    return `- **${entry.name}** — ${progress}`;
+    const lines = [`- **${entry.name}** — ${progress}`];
+    if (entry.bucket !== 'done' && entry.issues?.length > 0) {
+      const sorted = [...entry.issues].sort((a, b) => Number(a.number) - Number(b.number));
+      for (const issue of sorted) lines.push(renderIssueLine(issue));
+    }
+    return lines.join('\n');
   };
 
   const lines = [
