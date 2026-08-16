@@ -81,4 +81,22 @@ yarn-error.log*
 
   merge: 'package.json',
   mergeKeys: ['scripts', 'devDependencies'],
+
+  // Within the `scripts` merge key, only these entries ship — not seedling's whole
+  // `scripts` object. `build`, `prepare`, and `release:template-branch` invoke files
+  // (`scripts/build.mjs`, `scripts/release-template-branch.mjs`, `scripts/lib/dist-*.mjs`)
+  // that are maintainer-only and never appear in the `copy` tier above. Merging them into a
+  // consumer's package.json would give them an unrunnable `prepare` script that crashes
+  // their next `npm install`.
+  consumerScripts: [
+    'sync-skills',
+    'test:scripts',
+    'format',
+    'format:check',
+    'lint',
+    'seed:new-issue',
+    'seed:validate',
+    'seed:index',
+    'seed:ui',
+  ],
 };

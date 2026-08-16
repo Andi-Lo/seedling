@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { planBuild, buildDist, buildPackageJsonFragment } from './dist-build.mjs';
+import { MANIFEST } from './dist-manifest.mjs';
 
 test('planBuild queues a copy op for every manifest.copy entry', () => {
   const manifest = { copy: ['a.txt', 'b.txt'], stub: {}, merge: null, mergeKeys: [] };
@@ -42,6 +44,28 @@ test('buildPackageJsonFragment keeps only the requested keys that are present', 
     ['scripts', 'devDependencies'],
   );
   assert.deepEqual(fragment, { scripts: { build: 'node build.mjs' } });
+});
+
+test('buildPackageJsonFragment narrows scripts to the allowlist, dropping maintainer-only entries', () => {
+  const fragment = buildPackageJsonFragment(
+    {
+      scripts: {
+        'seed:index': 'node .seed/scripts/seed-index.mjs',
+        build: 'node scripts/build.mjs',
+        prepare: 'node scripts/build.mjs',
+      },
+    },
+    ['scripts'],
+    ['seed:index'],
+  );
+  assert.deepEqual(fragment, { scripts: { 'seed:index': 'node .seed/scripts/seed-index.mjs' } });
+});
+
+test('buildPackageJsonFragment ships the whole scripts object when no allowlist is given', () => {
+  const fragment = buildPackageJsonFragment({ scripts: { build: 'node scripts/build.mjs' } }, [
+    'scripts',
+  ]);
+  assert.deepEqual(fragment, { scripts: { build: 'node scripts/build.mjs' } });
 });
 
 function makeTempDirs() {
@@ -154,6 +178,29 @@ test('buildDist clears a pre-existing outDir before rebuilding', () => {
     buildDist({ sourceDir, outDir, manifest });
 
     assert.equal(existsSync(path.join(outDir, 'stale.txt')), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a real build never ships a script whose target file is missing from dist/', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const root = mkdtempSync(path.join(os.tmpdir(), 'dist-build-real-manifest-test-'));
+  const outDir = path.join(root, 'dist');
+  try {
+    buildDist({ sourceDir: repoRoot, outDir, manifest: MANIFEST });
+
+    const shippedPackageJson = JSON.parse(readFileSync(path.join(outDir, 'package.json'), 'utf8'));
+    for (const command of Object.values(shippedPackageJson.scripts)) {
+      for (const token of command.split(/\s+/).filter((t) => t.endsWith('.mjs'))) {
+        // Glob tokens (e.g. scripts/lib/*.test.mjs) — just check the directory exists.
+        const checkPath = token.includes('*') ? path.dirname(token) : token;
+        assert.ok(
+          existsSync(path.join(outDir, checkPath)),
+          `script command "${command}" references "${token}", which isn't in dist/`,
+        );
+      }
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

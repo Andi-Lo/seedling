@@ -58,12 +58,25 @@ export function planBuild(manifest, sourceEntries) {
 
 /**
  * Pure transform: reduces a parsed source package.json down to a fragment containing
- * only the keys the manifest says should merge into a consumer's package.json.
+ * only the keys the manifest says should merge into a consumer's package.json. Within
+ * `scripts`, further narrows to `scriptsAllowlist` when given — seedling's own
+ * maintainer-only scripts (e.g. `build`, `prepare`) invoke files that never ship in
+ * `dist/`, so copying the whole `scripts` object verbatim would hand consumers scripts
+ * they can't run.
  */
-export function buildPackageJsonFragment(sourcePackageJson, mergeKeys) {
+export function buildPackageJsonFragment(sourcePackageJson, mergeKeys, scriptsAllowlist) {
   const fragment = {};
   for (const key of mergeKeys) {
-    if (sourcePackageJson[key] !== undefined) {
+    if (sourcePackageJson[key] === undefined) continue;
+    if (key === 'scripts' && scriptsAllowlist) {
+      const scripts = {};
+      for (const scriptName of scriptsAllowlist) {
+        if (sourcePackageJson.scripts[scriptName] !== undefined) {
+          scripts[scriptName] = sourcePackageJson.scripts[scriptName];
+        }
+      }
+      fragment.scripts = scripts;
+    } else {
       fragment[key] = sourcePackageJson[key];
     }
   }
@@ -96,7 +109,11 @@ export function buildDist({ sourceDir, outDir, manifest = MANIFEST } = {}) {
       writeFile(path.join(outDir, op.path), op.content);
     } else if (op.type === 'merge') {
       const sourcePackageJson = JSON.parse(readFileSync(path.join(sourceDir, op.path), 'utf8'));
-      const fragment = buildPackageJsonFragment(sourcePackageJson, manifest.mergeKeys);
+      const fragment = buildPackageJsonFragment(
+        sourcePackageJson,
+        manifest.mergeKeys,
+        manifest.consumerScripts,
+      );
       writeFile(path.join(outDir, op.path), JSON.stringify(fragment, null, 2) + '\n');
     }
     // 'exclude' ops are informational only — nothing written to outDir.
