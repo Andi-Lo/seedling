@@ -3,7 +3,10 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   VALID_STATUSES,
+  VALID_TICKET_TYPES,
+  defaultStatusForType,
   formatIssueFrontmatter,
+  formatWayfinderBody,
   issueFilename,
   nextIssueNumber,
   validateIssueFrontmatter,
@@ -11,30 +14,42 @@ import {
 
 function parseArgs(argv) {
   const positional = [];
-  let status = 'needs-triage';
+  let status;
   let blockedBy = 'none';
+  let type;
 
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--status') {
       status = argv[++i];
     } else if (argv[i] === '--blocked-by') {
       blockedBy = argv[++i];
+    } else if (argv[i] === '--type') {
+      type = argv[++i];
     } else {
       positional.push(argv[i]);
     }
   }
 
   const [featureSlug, title] = positional;
-  return { featureSlug, title, status, blockedBy };
+  if (status === undefined) {
+    status = type ? defaultStatusForType(type) : 'needs-triage';
+  }
+  return { featureSlug, title, status, blockedBy, type };
 }
 
 function main() {
-  const { featureSlug, title, status, blockedBy } = parseArgs(process.argv.slice(2));
+  const { featureSlug, title, status, blockedBy, type } = parseArgs(process.argv.slice(2));
 
   if (!featureSlug || !title) {
     console.error(
-      'Usage: node .seed/scripts/seed-new-issue.mjs <feature-slug> <title> [--status <status>] [--blocked-by <NN,NN>]',
+      'Usage: node .seed/scripts/seed-new-issue.mjs <feature-slug> <title> [--status <status>] [--blocked-by <NN,NN>] [--type <research|prototype|grilling|task>]',
     );
+    process.exitCode = 1;
+    return;
+  }
+
+  if (type !== undefined && !VALID_TICKET_TYPES.includes(type)) {
+    console.error(`Invalid --type "${type}" — must be one of: ${VALID_TICKET_TYPES.join(', ')}`);
     process.exitCode = 1;
     return;
   }
@@ -63,7 +78,9 @@ function main() {
 
   const content =
     formatIssueFrontmatter({ title, status, blockedBy }) +
-    '\n## What to build\n\nTODO\n\n## Acceptance criteria\n\n- [ ] TODO\n';
+    (type
+      ? formatWayfinderBody(type)
+      : '\n## What to build\n\nTODO\n\n## Acceptance criteria\n\n- [ ] TODO\n');
 
   const errors = validateIssueFrontmatter(content);
   if (errors.length > 0) {

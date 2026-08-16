@@ -2,8 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   VALID_STATUSES,
+  VALID_TICKET_TYPES,
   parseFrontmatter,
   formatIssueFrontmatter,
+  formatWayfinderBody,
+  defaultStatusForType,
   validateIssueFrontmatter,
   computeBucket,
   nextIssueNumber,
@@ -267,4 +270,23 @@ test('isBlockedValue is false for "none" (any casing/whitespace), true otherwise
   assert.equal(isBlockedValue(' None '), false);
   assert.equal(isBlockedValue('03'), true);
   assert.equal(isBlockedValue(''), false);
+});
+
+test('defaultStatusForType returns ready-for-agent for research', () => {
+  assert.equal(defaultStatusForType('research'), 'ready-for-agent');
+});
+
+test('defaultStatusForType returns needs-triage for prototype, grilling, and task', () => {
+  assert.equal(defaultStatusForType('prototype'), 'needs-triage');
+  assert.equal(defaultStatusForType('grilling'), 'needs-triage');
+  assert.equal(defaultStatusForType('task'), 'needs-triage');
+});
+
+test('VALID_TICKET_TYPES lists the four wayfinder types', () => {
+  assert.deepEqual(VALID_TICKET_TYPES, ['research', 'prototype', 'grilling', 'task']);
+});
+
+test('formatWayfinderBody emits the Type line and a TODO Question section', () => {
+  const body = formatWayfinderBody('research');
+  assert.equal(body, '\nType: research\n\n## Question\n\nTODO\n');
 });

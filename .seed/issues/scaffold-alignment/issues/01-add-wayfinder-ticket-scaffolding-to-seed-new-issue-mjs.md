@@ -1,6 +1,6 @@
 ---
 Title: Add wayfinder ticket scaffolding to seed-new-issue.mjs
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -31,9 +31,9 @@ Omitting `--type` keeps today's behavior (the `## What to build` / `## Acceptanc
 
 ## Acceptance criteria
 
-- [ ] `node .seed/scripts/seed-new-issue.mjs <feature> "<title>" --type research` scaffolds a file with `Type: research`, `## Question`, and `Status: ready-for-agent`
-- [ ] `node .seed/scripts/seed-new-issue.mjs <feature> "<title>" --type grilling` scaffolds `Status: needs-triage`
-- [ ] `--type task --status ready-for-agent` overrides the type-derived default (covers the AFK-task case)
-- [ ] An invalid `--type` value fails with a clear error, same pattern as the existing invalid `--status` check
-- [ ] Existing `to-tickets`-style invocations (no `--type`) are unaffected — covered by a regression test
-- [ ] `npm run test:scripts` passes, including new tests for the `--type` flag
+- [x] `node .seed/scripts/seed-new-issue.mjs <feature> "<title>" --type research` scaffolds a file with `Type: research`, `## Question`, and `Status: ready-for-agent`
+- [x] `node .seed/scripts/seed-new-issue.mjs <feature> "<title>" --type grilling` scaffolds `Status: needs-triage`
+- [x] `--type task --status ready-for-agent` overrides the type-derived default (covers the AFK-task case)
+- [x] An invalid `--type` value fails with a clear error, same pattern as the existing invalid `--status` check
+- [x] Existing `to-tickets`-style invocations (no `--type`) are unaffected — covered by a regression test
+- [x] `npm run test:scripts` passes, including new tests for the `--type` flag
