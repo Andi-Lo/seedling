@@ -1,2 +1,8 @@
 dist/
 node_modules/
+
+# Other Claude Code sessions' worktrees — see eslint.config.js's ignores for why
+.claude/worktrees/**
+
+# Ignore auto updated skills
+.claude/skills/**
