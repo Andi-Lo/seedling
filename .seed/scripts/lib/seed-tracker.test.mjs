@@ -111,21 +111,26 @@ test('validateIssueFrontmatter reports an empty Title or Blocked by', () => {
   assert.match(errors.join('\n'), /Blocked by/);
 });
 
-test('validateIssueFrontmatter rejects a Title containing ": " (breaks GitHub\'s YAML front-matter preview)', () => {
+test('validateIssueFrontmatter rejects a Title containing ": " when checkColonRule is on (breaks GitHub\'s YAML front-matter preview)', () => {
   const content = '---\nTitle: Decide: v1 architecture\nStatus: done\nBlocked by: none\n---\nbody';
-  const errors = validateIssueFrontmatter(content);
+  const errors = validateIssueFrontmatter(content, { checkColonRule: true });
   assert.match(errors.join('\n'), /Title must not contain ": "/);
 });
 
-test('validateIssueFrontmatter rejects a Blocked by value containing ": "', () => {
+test('validateIssueFrontmatter rejects a Blocked by value containing ": " when checkColonRule is on', () => {
   const content =
     '---\nTitle: Do the thing\nStatus: done\nBlocked by: waiting on: design\n---\nbody';
-  const errors = validateIssueFrontmatter(content);
+  const errors = validateIssueFrontmatter(content, { checkColonRule: true });
   assert.match(errors.join('\n'), /Blocked by must not contain ": "/);
 });
 
 test('validateIssueFrontmatter accepts a colon not followed by a space (not the YAML-breaking pattern)', () => {
   const content = '---\nTitle: See RFC:1234\nStatus: done\nBlocked by: none\n---\nbody';
+  assert.deepEqual(validateIssueFrontmatter(content, { checkColonRule: true }), []);
+});
+
+test('validateIssueFrontmatter ignores the colon rule by default (checkColonRule off), for repos with pre-existing violations', () => {
+  const content = '---\nTitle: Decide: v1 architecture\nStatus: done\nBlocked by: none\n---\nbody';
   assert.deepEqual(validateIssueFrontmatter(content), []);
 });
 

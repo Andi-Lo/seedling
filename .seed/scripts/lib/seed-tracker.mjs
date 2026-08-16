@@ -64,7 +64,12 @@ export function formatIssueFrontmatter({ title, status, blockedBy }) {
   return `---\nTitle: ${title}\nStatus: ${status}\nBlocked by: ${blockedBy}\n---\n`;
 }
 
-export function validateIssueFrontmatter(content) {
+// `checkColonRule` defaults off: a repo can accumulate tickets that predate this rule (GitHub
+// renders frontmatter as YAML, and ": " inside a value breaks its parser). Bulk-fixing them is a
+// separate concern from validating new tickets, so the default (unflagged) run stays lenient;
+// pass `checkColonRule: true` to opt in (e.g. via seed-validate-issues.mjs --strict) once a repo's
+// existing tickets are clean.
+export function validateIssueFrontmatter(content, { checkColonRule = false } = {}) {
   const parsed = parseFrontmatter(content);
   if (!parsed) return ['missing frontmatter block (file must start with a --- ... --- fence)'];
 
@@ -85,13 +90,13 @@ export function validateIssueFrontmatter(content) {
 
   if (!byKey['Title']) errors.push('Title must not be empty');
   if (!byKey['Blocked by']) errors.push('Blocked by must not be empty (use "none" if unblocked)');
-  if (byKey['Title']?.includes(': ')) {
+  if (checkColonRule && byKey['Title']?.includes(': ')) {
     errors.push(
       'Title must not contain ": " (colon followed by space) — GitHub renders this file\'s ' +
         'frontmatter as YAML and that breaks its parser; reword (e.g. use "-" instead of ":")',
     );
   }
-  if (byKey['Blocked by']?.includes(': ')) {
+  if (checkColonRule && byKey['Blocked by']?.includes(': ')) {
     errors.push(
       'Blocked by must not contain ": " (colon followed by space) — GitHub renders this ' +
         'file\'s frontmatter as YAML and that breaks its parser; reword (e.g. use "-" instead of ":")',
