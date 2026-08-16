@@ -12,7 +12,7 @@ import {
   formatIndexMarkdown,
   isResolvedStatus,
   isBlockedValue,
-} from './scratch-tracker.mjs';
+} from './seed-tracker.mjs';
 
 test('parseFrontmatter extracts ordered fields and body from a valid block', () => {
   const content =

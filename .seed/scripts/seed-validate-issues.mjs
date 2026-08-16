@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import { globSync, readFileSync } from 'node:fs';
-import { validateIssueFrontmatter } from './lib/scratch-tracker.mjs';
+import { validateIssueFrontmatter } from './lib/seed-tracker.mjs';
 
 function main() {
-  const issueFiles = globSync('.scratch/issues/*/issues/*.md').sort();
+  const issueFiles = globSync('.seed/issues/*/issues/*.md').sort();
 
   let errorCount = 0;
   for (const file of issueFiles) {

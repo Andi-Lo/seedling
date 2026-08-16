@@ -84,7 +84,7 @@ server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
     console.error(
       `Port ${PORT} is already in use. Stop whatever's using it (maybe a previous ` +
-        `scratch-ui instance?) and try again.`,
+        `seed-ui instance?) and try again.`,
     );
     process.exit(1);
   }
@@ -93,6 +93,6 @@ server.on('error', (err) => {
 
 server.listen(PORT, () => {
   const url = `http://localhost:${PORT}`;
-  console.log(`scratch-ui serving at ${url}`);
+  console.log(`seed-ui serving at ${url}`);
   openBrowser(url);
 });

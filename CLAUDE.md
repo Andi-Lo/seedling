@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues and specs live as markdown files under `.scratch/<feature-slug>/` (no `gh` CLI available on this machine). See `docs/agents/issue-tracker.md`.
+Issues and specs live as markdown files under `.seed/<feature-slug>/` (no `gh` CLI available on this machine). See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 
@@ -18,6 +18,6 @@ Before considering any code change done, run from the repo root:
 Hooks are enforce via Claude Code hooks in `.claude/settings.json`:
 
 - `PostToolUse` on `Write|Edit` runs `prettier --write` on the touched file, plus `eslint --fix` for `.ts`/`.mjs`/`.js` files.
-- `Stop` runs `npm run lint`, `scratch-validate-issues.mjs`, and `npm run test:scripts` before a turn can end, and blocks completion (feeding the error back) if any fail.
+- `Stop` runs `npm run lint`, `seed-validate-issues.mjs`, and `npm run test:scripts` before a turn can end, and blocks completion (feeding the error back) if any fail.
 
 To change what's enforced (e.g. add tests to the `Stop` gate, drop the per-edit auto-fix, adjust the timeout), edit `.claude/settings.json` directly — see `docs/agents/quality-gate-hooks.md` for the exact commands and how they were verified. Run these gates yourself when working outside Claude Code (no hook coverage there).

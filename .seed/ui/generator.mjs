@@ -1,16 +1,16 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isResolvedStatus, parseFrontmatter } from '../scripts/lib/scratch-tracker.mjs';
+import { isResolvedStatus, parseFrontmatter } from '../scripts/lib/seed-tracker.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, '..', '..');
-const scratchDir = join(repoRoot, '.scratch', 'issues');
+const seedDir = join(repoRoot, '.seed', 'issues');
 const outFile = join(__dirname, 'public', 'data.json');
 
 const ISSUE_FILENAME_RE = /^(\d+)-(.+)\.md$/;
 
-// Mirrors parseFrontmatter's own fence detection (scripts/lib/scratch-tracker.mjs)
+// Mirrors parseFrontmatter's own fence detection (scripts/lib/seed-tracker.mjs)
 // to pull out the raw `--- ... ---` block verbatim, for display as-is in the UI.
 function extractFrontmatterBlock(content) {
   const normalized = content.replace(/\r\n/g, '\n');
@@ -19,7 +19,7 @@ function extractFrontmatterBlock(content) {
 }
 
 function listFeatureSlugs() {
-  return readdirSync(scratchDir, { withFileTypes: true })
+  return readdirSync(seedDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);
 }
@@ -53,7 +53,7 @@ function parseIssueFile(feature, issuesDir, filename) {
 function collectIssues() {
   const issues = [];
   for (const feature of listFeatureSlugs()) {
-    const issuesDir = join(scratchDir, feature, 'issues');
+    const issuesDir = join(seedDir, feature, 'issues');
     let entries;
     try {
       entries = readdirSync(issuesDir, { withFileTypes: true });
@@ -74,4 +74,4 @@ function collectIssues() {
 
 const issues = collectIssues();
 writeFileSync(outFile, JSON.stringify(issues, null, 2));
-console.log(`scratch-ui: wrote ${issues.length} issue(s) to ${outFile}`);
+console.log(`seed-ui: wrote ${issues.length} issue(s) to ${outFile}`);
