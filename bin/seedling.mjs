@@ -1,19 +1,26 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
 import { applyDist } from '../scripts/lib/dist-apply.mjs';
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-function resolveRef() {
+/**
+ * Reads the git ref pinned in the consumer's own `"seedling": "github:<owner>/seedling#<ref>"`
+ * dependency entry. Deliberately doesn't shell out to `git` inside the installed package —
+ * npm strips `.git` from a git dependency's installed tree, so there's nothing to describe.
+ */
+function resolveRef(targetDir) {
   try {
-    return execFileSync('git', ['-C', packageRoot, 'describe', '--tags', '--always'], {
-      encoding: 'utf8',
-    }).trim();
+    const pkg = JSON.parse(readFileSync(path.join(targetDir, 'package.json'), 'utf8'));
+    const spec = pkg.dependencies?.seedling ?? pkg.devDependencies?.seedling;
+    const hashIndex = spec?.lastIndexOf('#') ?? -1;
+    if (hashIndex !== -1) return spec.slice(hashIndex + 1);
   } catch {
-    return 'unknown';
+    // fall through to 'unknown'
   }
+  return 'unknown';
 }
 
 const [, , command] = process.argv;
@@ -23,10 +30,12 @@ if (command !== 'apply') {
   process.exit(1);
 }
 
+const targetDir = process.cwd();
+
 const result = applyDist({
   distDir: path.join(packageRoot, 'dist'),
-  targetDir: process.cwd(),
-  ref: resolveRef(),
+  targetDir,
+  ref: resolveRef(targetDir),
 });
 
 for (const filePath of result.toCreate) console.log(`created  ${filePath}`);
