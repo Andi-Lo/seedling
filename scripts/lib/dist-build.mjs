@@ -83,7 +83,10 @@ export function buildPackageJsonFragment(sourcePackageJson, mergeKeys, scriptsAl
   return fragment;
 }
 
-function writeFile(filePath, content) {
+/**
+ * Writes `content` to `filePath`, creating any missing parent directories first.
+ */
+export function writeFile(filePath, content) {
   mkdirSync(path.dirname(filePath), { recursive: true });
   writeFileSync(filePath, content);
 }

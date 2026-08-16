@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { listFilesRecursive } from './dist-build.mjs';
+import { listFilesRecursive, writeFile } from './dist-build.mjs';
 
 export const VERSION_MARKER_FILE = '.seedling-version';
 
@@ -62,11 +62,6 @@ export function mergePackageJson(targetPackageJson, distFragment, mergeKeys) {
     merged[key] = { ...(targetPackageJson[key] ?? {}), ...distFragment[key] };
   }
   return merged;
-}
-
-function writeFile(filePath, content) {
-  mkdirSync(path.dirname(filePath), { recursive: true });
-  writeFileSync(filePath, content);
 }
 
 export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {}) {
