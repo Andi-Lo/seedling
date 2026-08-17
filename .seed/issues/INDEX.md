@@ -13,14 +13,9 @@ _none_
   - 02 — Enforce ticket creation through the script via a PreToolUse hook — done (blocked)
   - 03 — Document the type-derived initial status in triage-labels.md — done (blocked)
   - 04 — Fix to-tickets SKILL.md stale local-tracker section — ready-for-agent
-- **scratch-ui** — 4/5 done
-  - 01 — Generate, serve, and launch the base issue list — done
-  - 02 — Search bar with token filtering — done (blocked)
-  - 03 — Inline expand with rendered body, blocked-by linking, and comments — done (blocked)
-  - 04 — Per-issue status visibility (INDEX.md + scratch-ui) — done
-  - 05 — seed-ui tab counts, sort modes, and live reload — ready-for-agent
 
 ## Done
 
 - **branding** — 3/3 done
 - **dist-distribution** — 7/7 done
+- **scratch-ui** — 5/5 done

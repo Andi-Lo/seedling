@@ -1,6 +1,6 @@
 ---
 Title: seed-ui tab counts, sort modes, and live reload
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
