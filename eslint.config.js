@@ -32,7 +32,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['scripts/**/*.mjs', '.seed/scripts/**/*.mjs', '.seed/ui/**/*.mjs'],
+    files: [
+      'scripts/**/*.mjs',
+      '.seed/scripts/**/*.mjs',
+      '.seed/ui/**/*.mjs',
+      '.claude/hooks/**/*.mjs',
+    ],
     extends: [js.configs.recommended],
     languageOptions: {
       globals: globals.node,

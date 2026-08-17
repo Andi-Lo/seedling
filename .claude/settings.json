@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq -c '\n  .tool_input.command as $c\n  | ($c | test(\"npm (run )?(test|build)|vitest|jest|tsc\\\\b\")) as $noisy\n  | ($c | test(\"\\\\|\")) as $has_pipe\n  | if ($noisy and ($has_pipe | not)) then\n      {hookSpecificOutput: {hookEventName: \"PreToolUse\", permissionDecision: \"allow\", updatedInput: {command: ($c + \" 2>&1 | tail -n 150\")}}}\n    else {} end\n'",
+            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/bash-noise-trim.mjs",
             "statusMessage": "Trimming noisy test/build output..."
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq -c '\n  .tool_input.file_path as $f\n  | ($f | test(\"(^|/)\\\\.env($|\\\\.)\")) as $is_env\n  | if $is_env then\n      {hookSpecificOutput: {hookEventName: \"PreToolUse\", permissionDecision: \"deny\", permissionDecisionReason: (\"Editing env files is blocked: \" + $f)}}\n    else {} end\n'",
+            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/env-block.mjs",
             "statusMessage": "Checking for .env file edits..."
           }
         ]
@@ -26,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq -r '.tool_input.file_path // empty' | { read -r f; [ -n \"$f\" ] || { echo '{}'; exit 0; }; norm=$(printf '%s' \"$f\" | tr '\\' '/'); if echo \"$norm\" | grep -qE '(^|/)\\.seed/issues/[^/]+/issues/[^/]+\\.md$' && [ ! -e \"$f\" ]; then jq -n --arg f \"$f\" '{hookSpecificOutput: {hookEventName: \"PreToolUse\", permissionDecision: \"deny\", permissionDecisionReason: (\"New ticket files must be created via scripts/seed-new-issue.mjs, not Write directly: \" + $f)}}'; else echo '{}'; fi; }",
+            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/ticket-creation-guard.mjs",
             "statusMessage": "Checking ticket file creation goes through seed-new-issue.mjs..."
           }
         ]
@@ -38,7 +38,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq -r '.tool_input.file_path // empty' | { read -r f; [ -n \"$f\" ] || exit 0; npx prettier --write --ignore-unknown \"$f\" 2>/dev/null; case \"$f\" in *.ts|*.mjs|*.js) npx eslint --fix \"$f\" 2>/dev/null ;; esac; case \"$f\" in */.seed/issues/*/issues/*.md|.seed/issues/*/issues/*.md) node .seed/scripts/seed-index.mjs 2>/dev/null ;; esac; }; true",
+            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/format-and-index.mjs",
             "statusMessage": "Formatting and linting changed file..."
           }
         ]
@@ -59,7 +59,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "output=$(npm run lint 2>&1 && node .seed/scripts/seed-validate-issues.mjs 2>&1 && npm run test:scripts 2>&1); gate_status=$?; if [ $gate_status -ne 0 ]; then jq -n --arg reason \"$output\" '{decision:\"block\", reason: (\"Quality gate failed (lint/tests) - fix before finishing:\\n\" + $reason)}'; else echo '{}'; fi",
+            "command": "output=$(npm run lint 2>&1 && node .seed/scripts/seed-validate-issues.mjs 2>&1 && npm run test:scripts 2>&1); gate_status=$?; if [ $gate_status -ne 0 ]; then printf '%s' \"$output\" | node $CLAUDE_PROJECT_DIR/.claude/hooks/report-gate-failure.mjs; else echo '{}'; fi",
             "statusMessage": "Running lint and test quality gate...",
             "timeout": 90
           }
