@@ -96,8 +96,7 @@ function onIssuesChanged() {
 }
 
 // { recursive: true } needs Node 22+ to be reliable on Linux (solid on macOS/
-// Windows since much earlier) — see package.json's engines.node and README's
-// Prerequisites.
+// Windows since much earlier) — see package.json's engines.node.
 function watchIssues() {
   try {
     watch(seedDir, { recursive: true }, onIssuesChanged);

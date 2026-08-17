@@ -85,7 +85,7 @@ yarn-error.log*
   },
 
   merge: 'package.json',
-  mergeKeys: ['scripts', 'devDependencies'],
+  mergeKeys: ['scripts', 'devDependencies', 'engines'],
 
   // Within the `scripts` merge key, only these entries ship — not seedling's whole
   // `scripts` object. `build`, `prepare`, and `release:template-branch` invoke files
