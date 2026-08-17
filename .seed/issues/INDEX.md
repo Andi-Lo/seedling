@@ -19,3 +19,4 @@ _none_
 - **branding** — 3/3 done
 - **dist-distribution** — 7/7 done
 - **scratch-ui** — 5/5 done
+- **ticket-closure** — 3/3 done

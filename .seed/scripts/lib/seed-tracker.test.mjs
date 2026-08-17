@@ -15,6 +15,7 @@ import {
   formatIndexMarkdown,
   isResolvedStatus,
   isBlockedValue,
+  checkTicketAcStatus,
 } from './seed-tracker.mjs';
 
 test('parseFrontmatter extracts ordered fields and body from a valid block', () => {
@@ -294,4 +295,87 @@ test('VALID_TICKET_TYPES lists the four wayfinder types', () => {
 test('formatWayfinderBody emits the Type line and a TODO Question section', () => {
   const body = formatWayfinderBody('research');
   assert.equal(body, '\nType: research\n\n## Question\n\nTODO\n');
+});
+
+test('checkTicketAcStatus flags Status: done with unchecked AC boxes as a problem', () => {
+  const content =
+    formatIssueFrontmatter({ title: 'x', status: 'done', blockedBy: 'none' }) +
+    '\n## Acceptance criteria\n\n- [x] one\n- [ ] two\n';
+  const result = checkTicketAcStatus(content);
+  assert.deepEqual(result, {
+    status: 'done',
+    hasAcSection: true,
+    checked: 1,
+    total: 2,
+    problem: true,
+  });
+});
+
+test('checkTicketAcStatus flags Status: resolved with unchecked AC boxes as a problem', () => {
+  const content =
+    formatIssueFrontmatter({ title: 'x', status: 'resolved', blockedBy: 'none' }) +
+    '\n## Acceptance criteria\n\n- [ ] one\n';
+  assert.equal(checkTicketAcStatus(content).problem, true);
+});
+
+test('checkTicketAcStatus does not flag Status: done once every AC box is checked', () => {
+  const content =
+    formatIssueFrontmatter({ title: 'x', status: 'done', blockedBy: 'none' }) +
+    '\n## Acceptance criteria\n\n- [x] one\n- [x] two\n';
+  const result = checkTicketAcStatus(content);
+  assert.deepEqual(result, {
+    status: 'done',
+    hasAcSection: true,
+    checked: 2,
+    total: 2,
+    problem: false,
+  });
+});
+
+test('checkTicketAcStatus does not flag wontfix/superseded regardless of AC checkbox state', () => {
+  for (const status of ['wontfix', 'superseded']) {
+    const content =
+      formatIssueFrontmatter({ title: 'x', status, blockedBy: 'none' }) +
+      '\n## Acceptance criteria\n\n- [ ] one\n';
+    assert.equal(checkTicketAcStatus(content).problem, false);
+  }
+});
+
+test('checkTicketAcStatus does not flag non-terminal statuses regardless of AC checkbox state', () => {
+  const content =
+    formatIssueFrontmatter({ title: 'x', status: 'ready-for-agent', blockedBy: 'none' }) +
+    '\n## Acceptance criteria\n\n- [ ] one\n';
+  assert.equal(checkTicketAcStatus(content).problem, false);
+});
+
+test('checkTicketAcStatus reports hasAcSection: false for wayfinder-shaped tickets (## Answer, not ## Acceptance criteria)', () => {
+  const content =
+    formatIssueFrontmatter({ title: 'x', status: 'resolved', blockedBy: 'none' }) +
+    '\nType: research\n\n## Question\n\nWhat?\n\n## Answer\n\nBecause.\n';
+  const result = checkTicketAcStatus(content);
+  assert.deepEqual(result, {
+    status: 'resolved',
+    hasAcSection: false,
+    checked: 0,
+    total: 0,
+    problem: false,
+  });
+});
+
+test('checkTicketAcStatus only counts checkboxes within the Acceptance criteria section, not later sections', () => {
+  const content =
+    formatIssueFrontmatter({ title: 'x', status: 'done', blockedBy: 'none' }) +
+    '\n## Acceptance criteria\n\n- [x] one\n\n## Comments\n\n- [ ] not an AC box\n';
+  const result = checkTicketAcStatus(content);
+  assert.deepEqual(result, {
+    status: 'done',
+    hasAcSection: true,
+    checked: 1,
+    total: 1,
+    problem: false,
+  });
+});
+
+test('checkTicketAcStatus returns null for a file with no parseable frontmatter', () => {
+  assert.equal(checkTicketAcStatus('# Title\n\nno frontmatter here\n'), null);
 });

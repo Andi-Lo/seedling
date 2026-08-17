@@ -42,6 +42,16 @@
             "statusMessage": "Formatting and linting changed file..."
           }
         ]
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .seed/scripts/seed-check-ticket-hook.mjs",
+            "statusMessage": "Checking ticket Status against acceptance criteria..."
+          }
+        ]
       }
     ],
     "Stop": [

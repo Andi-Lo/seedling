@@ -1,6 +1,6 @@
 # Quality gate hooks
 
-Prettier/ESLint/typecheck ([see `CLAUDE.md`](../../CLAUDE.md#code-quality-gates)) are enforced inside Claude Code via two hooks in `.claude/settings.json`, rather than a git pre-commit hook or CI (neither exists yet for this repo).
+Prettier/ESLint/typecheck ([see `CLAUDE.md`](../../CLAUDE.md#code-quality-gates)) are enforced inside Claude Code via hooks in `.claude/settings.json`, rather than a git pre-commit hook or CI (neither exists yet for this repo).
 
 ## What's configured
 
@@ -14,6 +14,8 @@ eslint --fix <file>   # only for .ts/.mjs/.js files
 Also, for a file matching `.seed/issues/*/issues/*.md`, regenerates `.seed/issues/INDEX.md` (`node .seed/scripts/seed-index.mjs`) — see `docs/agents/issue-tracker.md`. Same silent/best-effort treatment.
 
 Silent, best-effort (`2>/dev/null`) — keeps individual edits clean without blocking anything.
+
+**`PostToolUse` on `Write|Edit`, ticket AC/status gate** — a second hook on the same event, `node .seed/scripts/seed-check-ticket-hook.mjs`, reads the tool call's own JSON payload from stdin. It only acts when **this specific edit's new content** (`tool_input.new_string` for `Edit`, `tool_input.content` for `Write`) introduces a `Status: done` or `Status: resolved` line into a `.seed/issues/*/issues/*.md` file — an edit to an unrelated part of a file that's already in that state (e.g. one of the pre-existing drifted tickets) does not trigger it. On match, it runs `node .seed/scripts/seed-check-ticket.mjs <file>` (see `docs/agents/issue-tracker.md`) against the file as written; if that warns because an AC box is still unchecked, the hook returns `{"decision": "block", "reason": "<script output>"}`, same-turn feedback that stops the turn from ending until the boxes are checked or `Status` is set back to a non-terminal value. `wontfix`/`superseded` are exempt, as are tickets with no `## Acceptance criteria` section (wayfinder-shaped tickets use `## Answer` instead).
 
 **`Stop`** — before Claude can end a turn, runs:
 
@@ -34,6 +36,7 @@ Edit `.claude/settings.json` directly (see the `update-config` skill for hook sc
 - **Drop the per-edit auto-fix** — remove the `PostToolUse` entry if you'd rather review formatting/lint diffs yourself before they're silently applied.
 - **Loosen the `Stop` gate to a warning instead of a block** — drop the `decision: "block"` and just return `{"systemMessage": "..."}` so it's visible but non-blocking.
 - **Scope the auto-fix to fewer files** — the `PostToolUse` command runs on any file Claude touches; add a path check (e.g. `case "$f" in src/*|scripts/*)`) if you want it narrower.
+- **Loosen the ticket AC/status gate to a warning** — edit `seed-check-ticket-hook.mjs`'s catch branch to print `{"systemMessage": reason}` instead of `{"decision": "block", "reason": reason}`, or remove its `PostToolUse` entry entirely to drop the check. To also require it on plain `Status:` edits that don't happen through a scoped `Edit`/`Write` (e.g. a Bash `sed`), you'd need a separate check in the `Stop` gate — not currently wired.
 
 After editing, validate the JSON and that the hook is wired to the right event/matcher:
 
