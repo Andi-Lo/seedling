@@ -5,6 +5,9 @@
   "bin": {
     "seedling": "./bin/seedling.mjs"
   },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "sync-skills": "node scripts/sync-skills.mjs",
     "build": "node scripts/build.mjs",
@@ -17,7 +20,7 @@
     "seed:new-issue": "node .seed/scripts/seed-new-issue.mjs",
     "seed:validate": "node .seed/scripts/seed-validate-issues.mjs",
     "seed:index": "node .seed/scripts/seed-index.mjs",
-    "seed:ui": "node .seed/ui/generator.mjs && node .seed/ui/server.mjs"
+    "seed:ui": "node .seed/ui/server.mjs"
   },
   "allowScripts": {
     "esbuild@0.28.1": true,

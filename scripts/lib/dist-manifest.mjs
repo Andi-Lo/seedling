@@ -46,6 +46,7 @@ export const MANIFEST = {
     '.seed/ui/logic.test.mjs',
     '.seed/ui/public/app.js',
     '.seed/ui/public/logic.js',
+    '.seed/ui/public/localStorage.js',
     '.seed/ui/public/style.css',
     '.seed/ui/public/index.html',
     'eslint.config.js',
@@ -102,7 +103,7 @@ yarn-error.log*
   },
 
   merge: 'package.json',
-  mergeKeys: ['scripts', 'devDependencies'],
+  mergeKeys: ['scripts', 'devDependencies', 'engines'],
 
   // Within the `scripts` merge key, only these entries ship — not seedling's whole
   // `scripts` object. `build`, `prepare`, and `release:template-branch` invoke files
