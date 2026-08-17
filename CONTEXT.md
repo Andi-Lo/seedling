@@ -19,3 +19,4 @@ A single ticket file, `.seed/issues/<feature-slug>/issues/NN-<slug>.md`, with `T
 ## Flagged ambiguities
 
 - "epic" was used to mean the same grouping as **Feature** (a `.seed/issues/<feature-slug>/` directory) — resolved: use **Feature**, since that's the term already load-bearing in code (`seed-tracker.mjs`, `data.json`).
+- An **Issue**'s `NN` number is scoped to its own **Feature** directory, not globally unique across the tracker — two different Features both have a "#01". Sorting or displaying issues "by number" across Features only makes sense grouped by Feature first, then by number within it.

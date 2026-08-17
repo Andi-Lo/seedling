@@ -9,6 +9,8 @@ import {
   matchesQuery,
   parseFrontmatterLines,
   parseSearchQuery,
+  sortIssues,
+  tabCounts,
   toggleFeatureToken,
   visibleIssues,
 } from './public/logic.js';
@@ -37,6 +39,11 @@ test('visibleIssues filters by tab using the precomputed closed flag', () => {
   const issues = [issue({ closed: false }), issue({ closed: true })];
   assert.equal(visibleIssues({ tab: 'open', issues }).length, 1);
   assert.equal(visibleIssues({ tab: 'closed', issues }).length, 1);
+});
+
+test('visibleIssues returns every issue for the "all" tab', () => {
+  const issues = [issue({ closed: false }), issue({ closed: true })];
+  assert.equal(visibleIssues({ tab: 'all', issues }).length, 2);
 });
 
 test('parseSearchQuery extracts status/feature/blocked tokens and leftover free text', () => {
@@ -114,6 +121,80 @@ test('filteredIssues combines the active tab with the search query', () => {
     result.map((i) => i.number),
     ['02'],
   );
+});
+
+test('filteredIssues sorts the tab/query-filtered result by the requested mode', () => {
+  const issues = [
+    issue({ number: '01', createdAt: '2026-01-02T00:00:00.000Z' }),
+    issue({ number: '02', createdAt: '2026-01-03T00:00:00.000Z' }),
+    issue({ number: '03', createdAt: '2026-01-01T00:00:00.000Z' }),
+  ];
+  const result = filteredIssues({ tab: 'open', query: '', sort: 'oldest', issues });
+  assert.deepEqual(
+    result.map((i) => i.number),
+    ['03', '01', '02'],
+  );
+});
+
+test('sortIssues "newest" orders by createdAt descending', () => {
+  const issues = [
+    issue({ number: '01', createdAt: '2026-01-01T00:00:00.000Z' }),
+    issue({ number: '02', createdAt: '2026-01-03T00:00:00.000Z' }),
+    issue({ number: '03', createdAt: '2026-01-02T00:00:00.000Z' }),
+  ];
+  assert.deepEqual(
+    sortIssues(issues, 'newest').map((i) => i.number),
+    ['02', '03', '01'],
+  );
+});
+
+test('sortIssues "oldest" orders by createdAt ascending', () => {
+  const issues = [
+    issue({ number: '01', createdAt: '2026-01-01T00:00:00.000Z' }),
+    issue({ number: '02', createdAt: '2026-01-03T00:00:00.000Z' }),
+    issue({ number: '03', createdAt: '2026-01-02T00:00:00.000Z' }),
+  ];
+  assert.deepEqual(
+    sortIssues(issues, 'oldest').map((i) => i.number),
+    ['01', '03', '02'],
+  );
+});
+
+test('sortIssues "number" groups by feature alphabetically, then ascending by number within each group', () => {
+  const issues = [
+    issue({ feature: 'zeta', number: '02' }),
+    issue({ feature: 'alpha', number: '03' }),
+    issue({ feature: 'zeta', number: '01' }),
+    issue({ feature: 'alpha', number: '01' }),
+  ];
+  assert.deepEqual(
+    sortIssues(issues, 'number').map((i) => `${i.feature}#${i.number}`),
+    ['alpha#01', 'alpha#03', 'zeta#01', 'zeta#02'],
+  );
+});
+
+test('sortIssues does not mutate the input array', () => {
+  const issues = [
+    issue({ number: '01', createdAt: '2026-01-01T00:00:00.000Z' }),
+    issue({ number: '02', createdAt: '2026-01-02T00:00:00.000Z' }),
+  ];
+  const original = [...issues];
+  sortIssues(issues, 'oldest');
+  assert.deepEqual(issues, original);
+});
+
+test('tabCounts reports open/closed/all counts scoped to the current search query, independent of the active tab', () => {
+  const issues = [
+    issue({ number: '01', closed: false, status: 'ready-for-agent' }),
+    issue({ number: '02', closed: false, status: 'needs-info' }),
+    issue({ number: '03', closed: true, status: 'done' }),
+  ];
+  assert.deepEqual(tabCounts({ tab: 'open', query: '', issues }), { open: 2, closed: 1, all: 3 });
+  assert.deepEqual(tabCounts({ tab: 'closed', query: 'status:needs-info', issues }), {
+    open: 1,
+    closed: 0,
+    all: 1,
+  });
 });
 
 test('extractIssueRefs finds bare and prefixed numbers with their positions', () => {

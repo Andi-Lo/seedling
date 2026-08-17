@@ -19,9 +19,23 @@
           autocomplete="off"
         />
       </div>
-      <div class="tabs" role="tablist">
-        <button class="tab" data-tab="open" role="tab" aria-selected="true">Open</button>
-        <button class="tab" data-tab="closed" role="tab" aria-selected="false">Closed</button>
+      <div class="tabs-bar">
+        <div class="tabs" role="tablist">
+          <button class="tab" data-tab="open" role="tab" aria-selected="true">
+            Open <span class="tab-count"></span>
+          </button>
+          <button class="tab" data-tab="closed" role="tab" aria-selected="false">
+            Closed <span class="tab-count"></span>
+          </button>
+          <button class="tab" data-tab="all" role="tab" aria-selected="false">
+            All <span class="tab-count"></span>
+          </button>
+        </div>
+        <select id="sort-select" aria-label="Sort issues">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="number">Issue number</option>
+        </select>
       </div>
       <ul id="issue-list" class="issue-list"></ul>
     </main>

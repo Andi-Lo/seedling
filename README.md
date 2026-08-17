@@ -81,7 +81,7 @@ git push origin template
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22+ (required by `.seed/ui`'s live-reload, which relies on recursive `fs.watch` — reliable on Linux only from Node 22 onward)
 - [Claude Code](https://claude.com/claude-code)
 
 ### Sync your skills library

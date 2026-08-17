@@ -5,7 +5,10 @@ export function isBlocked(issue) {
   return issue.blockedBy.trim().toLowerCase() !== 'none';
 }
 
+export const TABS = ['open', 'closed', 'all'];
+
 export function visibleIssues({ tab, issues }) {
+  if (tab === 'all') return issues;
   return issues.filter((issue) => (tab === 'closed' ? issue.closed : !issue.closed));
 }
 
@@ -47,9 +50,45 @@ export function toggleFeatureToken(query, slug) {
   return withoutFeature ? `${withoutFeature} feature:${slug}` : `feature:${slug}`;
 }
 
+// Query-only filtering, independent of the active tab — shared by filteredIssues
+// (the row list) and tabCounts (which needs "how many match this query" per tab,
+// not just the currently-selected one).
+function queryFilteredIssues({ query, issues }) {
+  const parsed = parseSearchQuery(query ?? '');
+  return issues.filter((issue) => matchesQuery(issue, parsed));
+}
+
 export function filteredIssues(state) {
-  const parsed = parseSearchQuery(state.query ?? '');
-  return visibleIssues(state).filter((issue) => matchesQuery(issue, parsed));
+  const queried = queryFilteredIssues(state);
+  const tabbed = visibleIssues({ tab: state.tab, issues: queried });
+  return sortIssues(tabbed, state.sort);
+}
+
+// Open/closed/all counts scoped to the current search query, so tab badges can
+// show "how many match my search" for every tab, not just the active one.
+export function tabCounts(state) {
+  const queried = queryFilteredIssues(state);
+  return {
+    open: visibleIssues({ tab: 'open', issues: queried }).length,
+    closed: visibleIssues({ tab: 'closed', issues: queried }).length,
+    all: queried.length,
+  };
+}
+
+const SORT_COMPARATORS = {
+  newest: (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+  oldest: (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
+  // Issue numbers reset per Feature, so a meaningful "by number" order groups
+  // by Feature (alphabetically) first, then ascends by number within it.
+  number: (a, b) =>
+    a.feature.localeCompare(b.feature) || parseInt(a.number, 10) - parseInt(b.number, 10),
+};
+
+export const SORT_MODES = Object.keys(SORT_COMPARATORS);
+
+export function sortIssues(issues, mode) {
+  const comparator = SORT_COMPARATORS[mode] ?? SORT_COMPARATORS.newest;
+  return [...issues].sort(comparator);
 }
 
 // Extracts bare/prefixed issue-number references from a "Blocked by" value,

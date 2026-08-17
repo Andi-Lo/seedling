@@ -69,14 +69,24 @@ main {
   color: var(--text-muted);
 }
 
-.tabs {
+.tabs-bar {
   display: flex;
-  gap: 0.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   border-bottom: 1px solid var(--border);
   margin-bottom: 1rem;
 }
 
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+}
+
 .tab {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   background: none;
   border: none;
   color: var(--text-muted);
@@ -90,6 +100,30 @@ main {
   color: var(--text);
   border-bottom-color: var(--accent);
   font-weight: 600;
+}
+
+.tab-count {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.05rem 0.5rem;
+}
+
+#sort-select {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 0.85rem;
+  padding: 0.4rem 0.6rem;
+  cursor: pointer;
+}
+
+#sort-select:focus {
+  outline: none;
+  border-color: var(--accent);
 }
 
 .issue-list {

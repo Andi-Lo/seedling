@@ -5,7 +5,7 @@ import { isResolvedStatus, parseFrontmatter } from '../scripts/lib/seed-tracker.
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, '..', '..');
-const seedDir = join(repoRoot, '.seed', 'issues');
+export const seedDir = join(repoRoot, '.seed', 'issues');
 const outFile = join(__dirname, 'public', 'data.json');
 
 const ISSUE_FILENAME_RE = /^(\d+)-(.+)\.md$/;
@@ -72,6 +72,13 @@ function collectIssues() {
   return issues;
 }
 
-const issues = collectIssues();
-writeFileSync(outFile, JSON.stringify(issues, null, 2));
-console.log(`seed-ui: wrote ${issues.length} issue(s) to ${outFile}`);
+export function generateData() {
+  const issues = collectIssues();
+  writeFileSync(outFile, JSON.stringify(issues, null, 2));
+  console.log(`seed-ui: wrote ${issues.length} issue(s) to ${outFile}`);
+  return issues;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  generateData();
+}
