@@ -1,8 +1,10 @@
 import { exec } from 'node:child_process';
+import { watch } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { generateData, seedDir } from './generator.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(__dirname, 'public');
@@ -10,6 +12,7 @@ const repoRoot = join(__dirname, '..', '..');
 const nodeModules = join(repoRoot, 'node_modules');
 
 const PORT = 3333;
+const WATCH_DEBOUNCE_MS = 200;
 
 // Explicit allowlist of third-party browser assets served without a bundler —
 // each entry is a real, ready-to-import-or-<script>-tag file straight out of
@@ -61,9 +64,56 @@ function openBrowser(url) {
   });
 }
 
+// Connected /events (Server-Sent Events) clients, notified whenever
+// .seed/issues changes so the browser can refetch data.json without a
+// manual reload.
+const sseClients = new Set();
+
+function handleEvents(req, res) {
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache',
+    Connection: 'keep-alive',
+  });
+  res.write('\n');
+  sseClients.add(res);
+  req.on('close', () => sseClients.delete(res));
+}
+
+function broadcastChange() {
+  for (const client of sseClients) client.write('data: changed\n\n');
+}
+
+// A save can fire several fs events in quick succession (editors, git
+// checkouts) — collapse a burst into a single regenerate-and-notify cycle.
+let watchTimer = null;
+function onIssuesChanged() {
+  clearTimeout(watchTimer);
+  watchTimer = setTimeout(() => {
+    generateData();
+    broadcastChange();
+  }, WATCH_DEBOUNCE_MS);
+}
+
+// { recursive: true } needs Node 22+ to be reliable on Linux (solid on macOS/
+// Windows since much earlier) — see package.json's engines.node and README's
+// Prerequisites.
+function watchIssues() {
+  try {
+    watch(seedDir, { recursive: true }, onIssuesChanged);
+  } catch (err) {
+    console.error(`Could not watch ${seedDir} for changes: ${err.message}`);
+  }
+}
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const pathname = decodeURIComponent(url.pathname);
+
+  if (pathname === '/events') {
+    handleEvents(req, res);
+    return;
+  }
 
   if (pathname in VENDOR_FILES) {
     serveFile(res, VENDOR_FILES[pathname]);
@@ -90,6 +140,9 @@ server.on('error', (err) => {
   }
   throw err;
 });
+
+generateData();
+watchIssues();
 
 server.listen(PORT, () => {
   const url = `http://localhost:${PORT}`;

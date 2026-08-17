@@ -3,8 +3,10 @@ import {
   blockedBySegments,
   filteredIssues,
   parseFrontmatterLines,
+  tabCounts,
   toggleFeatureToken,
 } from './logic.js';
+import { loadPersistedView, savePersistedView } from './localStorage.js';
 
 // Loaded as classic <script> tags in index.html (Prism ships no real ESM
 // build), so it's a global rather than an import — see server.mjs's
@@ -26,10 +28,15 @@ const STATUS_EMOJI = {
 
 const state = {
   tab: 'open',
+  sort: 'newest',
   query: '',
   issues: [],
   expanded: new Set(),
 };
+
+function persistView() {
+  savePersistedView({ tab: state.tab, sort: state.sort, query: state.query });
+}
 
 export function relativeTime(isoDate, now = Date.now()) {
   const diffMinutes = Math.max(0, Math.floor((now - new Date(isoDate).getTime()) / 60000));
@@ -121,6 +128,7 @@ function renderRow(issue, allIssues) {
     event.stopPropagation();
     state.query = toggleFeatureToken(state.query, issue.feature);
     document.getElementById('search-input').value = state.query;
+    persistView();
     render();
   });
   li.appendChild(header);
@@ -144,27 +152,59 @@ function render() {
     for (const issue of rows) list.appendChild(renderRow(issue, state.issues));
   }
 
+  const counts = tabCounts(state);
   for (const btn of document.querySelectorAll('.tab')) {
     btn.setAttribute('aria-selected', String(btn.dataset.tab === state.tab));
+    const countEl = btn.querySelector('.tab-count');
+    if (countEl) countEl.textContent = counts[btn.dataset.tab];
   }
 }
 
-async function init() {
+async function loadIssues() {
   const response = await fetch('data.json');
   state.issues = await response.json();
+}
+
+function watchForChanges() {
+  const source = new EventSource('/events');
+  source.addEventListener('message', async () => {
+    await loadIssues();
+    render();
+  });
+}
+
+async function init() {
+  const persisted = loadPersistedView();
+  state.tab = persisted.tab;
+  state.sort = persisted.sort;
+  state.query = persisted.query;
+
+  await loadIssues();
+
+  document.getElementById('search-input').value = state.query;
+  document.getElementById('sort-select').value = state.sort;
 
   for (const btn of document.querySelectorAll('.tab')) {
     btn.addEventListener('click', () => {
       state.tab = btn.dataset.tab;
+      persistView();
       render();
     });
   }
 
   document.getElementById('search-input').addEventListener('input', (event) => {
     state.query = event.target.value;
+    persistView();
     render();
   });
 
+  document.getElementById('sort-select').addEventListener('change', (event) => {
+    state.sort = event.target.value;
+    persistView();
+    render();
+  });
+
+  watchForChanges();
   render();
 }
 

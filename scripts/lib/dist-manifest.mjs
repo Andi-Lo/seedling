@@ -28,6 +28,7 @@ export const MANIFEST = {
     '.seed/ui/logic.test.mjs',
     '.seed/ui/public/app.js',
     '.seed/ui/public/logic.js',
+    '.seed/ui/public/localStorage.js',
     '.seed/ui/public/style.css',
     '.seed/ui/public/index.html',
     'eslint.config.js',
