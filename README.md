@@ -25,6 +25,15 @@ npx seedling apply
 
 `npm install` triggers seedling's `prepare` script, which builds a `dist/` containing only the generic tooling tier. `npx seedling apply` then copies `dist/`'s files into your repo: creating anything missing, and merging seedling's `scripts`/`devDependencies` into your `package.json` without touching anything else in it (your own `name`, `dependencies`, and any scripts/deps seedling doesn't own are left alone).
 
+If your npm setup gates install/lifecycle scripts behind an allowlist, `npm install` will warn that seedling's `prepare` script wasn't run and needs approval. Approving it after the fact isn't enough on its own — npm only re-links/reinstalls packages whose resolution actually changed, so a package already sitting in `node_modules` with a blocked `prepare` script won't get it re-run just because you approved it. Force a fresh install of the package once it's approved:
+
+```bash
+rm -rf node_modules/seedling
+npm install
+```
+
+If `node_modules/seedling/dist` is still missing after that (on a pinned tag older than the fix for this), it's because seedling shipped without a `.npmignore` — npm's git-dependency packing step falls back to `.gitignore` when none exists, which excludes `/dist/` and strips the freshly-built output right back out before it reaches you. Pin a tag that includes the `.npmignore` fix (see [ADR 0001](docs/adr/0001-distribution-via-git-url-dependency.md)); there's no consumer-side workaround for this one.
+
 ### Updating later
 
 Bump the pinned tag in your `package.json` and re-run:
