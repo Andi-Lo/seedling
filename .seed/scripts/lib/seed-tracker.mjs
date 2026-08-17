@@ -111,6 +111,43 @@ export function validateIssueFrontmatter(content, { checkColonRule = false } = {
   return errors;
 }
 
+const AC_HEADING = '## Acceptance criteria';
+
+// Statuses where the ticket claims the work (and its acceptance criteria) is settled — the only
+// ones `checkTicketAcStatus` holds to "every box must be checked". `wontfix`/`superseded` are
+// terminal too, but legitimately carry unmet AC (abandoned or replaced work).
+const TERMINAL_STATUSES_REQUIRING_AC = new Set(['done', 'resolved']);
+
+function countAcCheckboxes(body) {
+  const headingIndex = body.indexOf(AC_HEADING);
+  if (headingIndex === -1) return null;
+
+  const afterHeading = body.slice(headingIndex + AC_HEADING.length);
+  const nextHeadingIndex = afterHeading.search(/\n##\s/);
+  const section = nextHeadingIndex === -1 ? afterHeading : afterHeading.slice(0, nextHeadingIndex);
+
+  const boxes = section.match(/- \[[ xX]\]/g) || [];
+  const checked = section.match(/- \[[xX]\]/g) || [];
+  return { checked: checked.length, total: boxes.length };
+}
+
+// Compares a ticket's `Status:` against its `## Acceptance criteria` checkboxes. Returns null if
+// the file has no parseable frontmatter. `hasAcSection: false` covers wayfinder-shaped tickets
+// (which use `## Answer` instead, per docs/agents/issue-tracker.md) — nothing to verify there.
+export function checkTicketAcStatus(content) {
+  const parsed = parseFrontmatter(content);
+  if (!parsed) return null;
+
+  const status = parsed.fields.find((f) => f.key === 'Status')?.value;
+  const ac = countAcCheckboxes(parsed.body);
+  if (ac === null) {
+    return { status, hasAcSection: false, checked: 0, total: 0, problem: false };
+  }
+
+  const problem = TERMINAL_STATUSES_REQUIRING_AC.has(status) && ac.checked < ac.total;
+  return { status, hasAcSection: true, checked: ac.checked, total: ac.total, problem };
+}
+
 export function computeBucket(statuses) {
   if (statuses.length === 0) return 'open';
   const doneCount = statuses.filter(isResolvedStatus).length;
