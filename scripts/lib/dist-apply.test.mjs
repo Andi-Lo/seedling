@@ -3,7 +3,14 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { planApply, applyDist, mergePackageJson, VERSION_MARKER_FILE } from './dist-apply.mjs';
+import {
+  planApply,
+  applyDist,
+  applyFromSource,
+  mergePackageJson,
+  VERSION_MARKER_FILE,
+} from './dist-apply.mjs';
+import { fileURLToPath } from 'node:url';
 
 test('planApply queues files missing from the target as toCreate, without calling classify', () => {
   const plan = planApply(['a.txt', 'b.txt'], [], () => {
@@ -214,6 +221,59 @@ test('applyDist merge preserves a consumer-added script and the consumer depende
     assert.deepEqual(final.scripts, { build: 'webpack', 'seed:index': 'node new.mjs' });
     assert.deepEqual(final.devDependencies, { eslint: '^10.1.0' });
     assert.deepEqual(final.dependencies, { react: '^19.0.0' });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyFromSource builds dist/ from packageRoot at invocation time, with no pre-built dist/ required', () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'apply-from-source-test-'));
+  const packageRoot = path.join(root, 'package');
+  const targetDir = path.join(root, 'target');
+  mkdirSync(packageRoot, { recursive: true });
+  mkdirSync(targetDir, { recursive: true });
+  try {
+    writeFileSync(path.join(packageRoot, 'CLAUDE.md'), 'tooling doc');
+    writeFileSync(
+      path.join(packageRoot, 'package.json'),
+      JSON.stringify({ scripts: { lint: 'eslint .' } }),
+    );
+    assert.equal(existsSync(path.join(packageRoot, 'dist')), false);
+
+    const manifest = {
+      copy: ['CLAUDE.md'],
+      stub: {},
+      merge: 'package.json',
+      mergeKeys: ['scripts'],
+    };
+
+    const plan = applyFromSource({ packageRoot, targetDir, ref: 'v1.0.0', manifest });
+
+    assert.deepEqual(plan.toCreate, ['CLAUDE.md']);
+    assert.equal(readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'), 'tooling doc');
+    const targetPackageJson = JSON.parse(
+      readFileSync(path.join(targetDir, 'package.json'), 'utf8'),
+    );
+    assert.deepEqual(targetPackageJson.scripts, { lint: 'eslint .' });
+
+    // No dist/ was ever left behind in packageRoot — it only ever existed in a scratch temp dir.
+    assert.equal(existsSync(path.join(packageRoot, 'dist')), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyFromSource works against the real repo tree, exercising the real MANIFEST end to end', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const root = mkdtempSync(path.join(os.tmpdir(), 'apply-from-source-real-test-'));
+  const targetDir = path.join(root, 'target');
+  mkdirSync(targetDir, { recursive: true });
+  try {
+    const plan = applyFromSource({ packageRoot: repoRoot, targetDir, ref: 'v1.0.0' });
+
+    assert.ok(plan.toCreate.includes('CLAUDE.md'));
+    assert.equal(plan.mergePackageJson, true);
+    assert.equal(existsSync(path.join(targetDir, VERSION_MARKER_FILE)), true);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
