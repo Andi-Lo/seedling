@@ -183,6 +183,19 @@ test('buildDist clears a pre-existing outDir before rebuilding', () => {
   }
 });
 
+test('a real build ships a non-empty .nvmrc', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const root = mkdtempSync(path.join(os.tmpdir(), 'dist-build-nvmrc-test-'));
+  const outDir = path.join(root, 'dist');
+  try {
+    buildDist({ sourceDir: repoRoot, outDir, manifest: MANIFEST });
+
+    assert.notEqual(readFileSync(path.join(outDir, '.nvmrc'), 'utf8').trim(), '');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('a real build never ships a script whose target file is missing from dist/', () => {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const root = mkdtempSync(path.join(os.tmpdir(), 'dist-build-real-manifest-test-'));
