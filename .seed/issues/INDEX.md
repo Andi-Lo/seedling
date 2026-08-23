@@ -17,7 +17,7 @@ _none_
 ## Done
 
 - **branding** — 3/3 done
-- **dist-distribution** — 7/7 done
+- **dist-distribution** — 8/8 done
 - **portable-hook-scripts** — 1/1 done
 - **scratch-ui** — 5/5 done
 - **ticket-closure** — 3/3 done

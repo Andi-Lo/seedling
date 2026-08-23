@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { applyDist } from '../scripts/lib/dist-apply.mjs';
+import { applyFromSource } from '../scripts/lib/dist-apply.mjs';
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -32,8 +32,8 @@ if (command !== 'apply') {
 
 const targetDir = process.cwd();
 
-const result = applyDist({
-  distDir: path.join(packageRoot, 'dist'),
+const result = applyFromSource({
+  packageRoot,
   targetDir,
   ref: resolveRef(targetDir),
 });

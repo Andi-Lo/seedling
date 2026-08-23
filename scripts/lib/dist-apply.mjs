@@ -1,7 +1,8 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import os from 'node:os';
 import path from 'node:path';
-import { listFilesRecursive, writeFile } from './dist-build.mjs';
+import { listFilesRecursive, writeFile, buildDist } from './dist-build.mjs';
 
 export const VERSION_MARKER_FILE = '.seedling-version';
 
@@ -123,4 +124,30 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {
   writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files });
 
   return plan;
+}
+
+/**
+ * Builds `dist/` fresh into a scratch temp dir from `packageRoot`'s own source tree, then
+ * applies it — so `apply` never depends on a pre-built `dist/` already sitting on disk
+ * (which previously required npm's `prepare` lifecycle script to have run first).
+ */
+export function applyFromSource({
+  packageRoot,
+  targetDir,
+  ref = null,
+  dryRun = false,
+  manifest,
+} = {}) {
+  if (!packageRoot) {
+    throw new Error('applyFromSource requires packageRoot');
+  }
+
+  const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'seedling-dist-'));
+  try {
+    const distDir = path.join(tempRoot, 'dist');
+    buildDist({ sourceDir: packageRoot, outDir: distDir, manifest });
+    return applyDist({ distDir, targetDir, ref, dryRun });
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
 }
