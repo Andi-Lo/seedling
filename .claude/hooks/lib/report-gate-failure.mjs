@@ -1,9 +1,9 @@
-// Stop gate: turn captured failure output from a project's lint/test command chain into a
-// blocking hook decision. Pure formatting function — see .claude/hooks/report-gate-failure.mjs
-// for the stdin/stdout CLI wrapper any project's Stop command chain can pipe failure text into.
-export function buildGateFailureDecision(reason) {
+// Stop gate: turn one failing step's own captured output into a blocking hook decision. Pure
+// formatting function — see .claude/hooks/run-quality-gate.mjs for the runner that executes each
+// step in .claude/hooks/lib/quality-gate-steps.mjs and calls this only for the one that failed.
+export function buildGateFailureDecision(stepName, output) {
   return {
     decision: 'block',
-    reason: `Quality gate failed (lint/tests) - fix before finishing:\n${reason}`,
+    reason: `Quality gate step "${stepName}" failed - fix before finishing:\n${output}`,
   };
 }
