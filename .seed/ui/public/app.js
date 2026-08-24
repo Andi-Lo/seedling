@@ -34,6 +34,51 @@ const state = {
   expanded: new Set(),
 };
 
+const COPY_ICON =
+  '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="5.5" y="5.5" width="9" height="9" rx="1.5"/><path d="M3.5 10.5h-1A1 1 0 0 1 1.5 9.5v-7A1 1 0 0 1 2.5 1.5h7a1 1 0 0 1 1 1v1"/></svg>';
+const CHECK_ICON =
+  '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 8.5 6 12.5 14 3.5"/></svg>';
+const COPY_FEEDBACK_MS = 1500;
+
+function createCopyButton(label, value) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'copy-btn';
+  button.title = `Copy ${label}`;
+  button.setAttribute('aria-label', `Copy ${label}`);
+
+  const setIcon = (icon) => {
+    button.innerHTML = `${icon}<span class="copy-btn-label">${label}</span>`;
+  };
+  setIcon(COPY_ICON);
+
+  button.addEventListener('click', async (event) => {
+    event.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch (error) {
+      console.error('seed-ui: failed to copy to clipboard', error);
+      return;
+    }
+    button.classList.add('copied');
+    setIcon(CHECK_ICON);
+    setTimeout(() => {
+      button.classList.remove('copied');
+      setIcon(COPY_ICON);
+    }, COPY_FEEDBACK_MS);
+  });
+
+  return button;
+}
+
+function createCopyActions(issue) {
+  const container = document.createElement('div');
+  container.className = 'issue-copy-actions';
+  container.appendChild(createCopyButton('path', issue.relativePath));
+  container.appendChild(createCopyButton('file', issue.fileName));
+  return container;
+}
+
 function persistView() {
   savePersistedView({ tab: state.tab, sort: state.sort, query: state.query });
 }
@@ -83,6 +128,8 @@ function renderDetail(issue, allIssues) {
   const wrapper = document.createElement('div');
   wrapper.className = 'issue-detail';
 
+  wrapper.appendChild(createCopyActions(issue));
+
   const frontmatter = document.createElement('pre');
   frontmatter.className = 'frontmatter-block';
   frontmatter.innerHTML = `<code>${renderFrontmatterHtml(issue.frontmatter)}</code>`;
@@ -131,6 +178,7 @@ function renderRow(issue, allIssues) {
     persistView();
     render();
   });
+  header.appendChild(createCopyActions(issue));
   li.appendChild(header);
 
   if (expanded) li.appendChild(renderDetail(issue, allIssues));

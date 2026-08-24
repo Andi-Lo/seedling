@@ -319,6 +319,48 @@ main {
   color: var(--text-muted);
 }
 
+.issue-copy-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.3rem;
+}
+
+.issue-row-header .issue-copy-actions {
+  margin-left: 0.6rem;
+}
+
+.issue-detail .issue-copy-actions {
+  margin-top: 1rem;
+}
+
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  padding: 0.2rem 0.5rem;
+  cursor: pointer;
+}
+
+.copy-btn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.copy-btn.copied {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.copy-btn svg {
+  display: block;
+  flex-shrink: 0;
+}
+
 .empty-state {
   padding: 2rem 1rem;
   text-align: center;

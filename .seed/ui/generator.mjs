@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isResolvedStatus, parseFrontmatter } from '../scripts/lib/seed-tracker.mjs';
 
@@ -47,6 +47,8 @@ function parseIssueFile(feature, issuesDir, filename) {
     frontmatter: extractFrontmatterBlock(content),
     body: parsed.body.trim(),
     createdAt: birthtime.toISOString(),
+    relativePath: relative(repoRoot, filePath).split(sep).join('/'),
+    fileName: filename,
   };
 }
 
