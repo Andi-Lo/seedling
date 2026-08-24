@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues and specs live as markdown files under `.seed/<feature-slug>/` (no `gh` CLI available on this machine). See `docs/agents/issue-tracker.md`.
+Issues and specs live as markdown files under `.seed/<feature-slug>/` — the files are the tracker, not GitHub Issues, so don't reach for `gh issue` to find or close work. See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 
