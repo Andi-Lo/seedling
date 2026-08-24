@@ -68,16 +68,15 @@ flowchart LR
     M1["<b>master</b><br/>01, 02 and 05 done"]
     subgraph WT["one worktree — branch claude/&lt;slug&gt;"]
         direction LR
-        W1["session 1<br/>seed:start 01 → work<br/>→ seed:close 01"]
-        W2["session 2 (/clear)<br/>seed:start 02 → work<br/>+ finding → ticket 05,<br/>closed right here"]
-        W1 --> W2
+        W1["<b>ticket 01</b><br/>start → implement → close"]
+        W2["<b>ticket 02</b><br/>start → implement → close<br/><i>finding on the way → ticket 05,<br/>closed here too</i>"]
+        W1 -->|"/clear"| W2
     end
-    M0 ==> M1
     M0 -->|"branch out"| W1
     W2 -->|"PR, merge"| M1
 ```
 
-_The branching model: master is the thick lane — tickets are born there, and your main checkout stays there. One worktree carries the batch, a fresh session per ticket inside it, and comes home through a PR that carries every closed ticket's `done` status. Ticket 05 in the second session is a [finding](#when-something-turns-up-mid-ticket) — its ticket is created and closed right where it was found._
+_The branching model: tickets are born on master, and your main checkout stays there. One worktree carries the batch — one fresh session per ticket, `/clear` between them — and comes home through a PR that carries every closed ticket's `done` status. Ticket 05 is a [finding](#when-something-turns-up-mid-ticket) — its ticket is created and closed right where it was found._
 
 ## Phase 3 — implement: one ticket, one branch, one session
 
