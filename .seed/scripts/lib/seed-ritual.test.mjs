@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { parseCloseArgs, closureCommitSubject } from './seed-close.mjs';
+import { parseCloseArgs, closureCommitSubject, terminalStatusRefusal } from './seed-close.mjs';
 import { buildCommitMessage } from './seed-git.mjs';
 import { resolveTicket } from './seed-ticket.mjs';
 
@@ -93,17 +93,45 @@ test('parseCloseArgs defaults to Status: done and the flag-free ticket path', ()
     ticketPath: TICKET,
     status: 'done',
     message: undefined,
-    note: undefined,
+    noteFile: undefined,
     errors: [],
   });
 });
 
-test('parseCloseArgs reads --status, --message, and --note', () => {
-  const parsed = parseCloseArgs([TICKET, '--status', 'wontfix', '-m', 'Subject', '--note', 'Why']);
+test('parseCloseArgs reads --status, --message, and --note-file', () => {
+  const parsed = parseCloseArgs([
+    TICKET,
+    '--status',
+    'wontfix',
+    '-m',
+    'Subject',
+    '--note-file',
+    'note.md',
+  ]);
   assert.equal(parsed.status, 'wontfix');
   assert.equal(parsed.message, 'Subject');
-  assert.equal(parsed.note, 'Why');
+  assert.equal(parsed.noteFile, 'note.md');
   assert.deepEqual(parsed.errors, []);
+});
+
+test('parseCloseArgs rejects the old --note flag, explaining the truncation it caused', () => {
+  const parsed = parseCloseArgs([TICKET, '--note', 'some text']);
+  assert.match(parsed.errors.join(), /--note is gone/);
+  assert.match(parsed.errors.join(), /truncates/);
+  assert.match(parsed.errors.join(), /--note-file/);
+  // The consumed value must not be mistaken for a second ticket path on top of the real error.
+  assert.doesNotMatch(parsed.errors.join(), /expected one ticket path/);
+});
+
+test('terminalStatusRefusal refuses every terminal status and allows the rest', () => {
+  for (const status of ['done', 'resolved', 'wontfix', 'superseded']) {
+    const refusal = terminalStatusRefusal({ ticket: TICKET, status });
+    assert.match(refusal, new RegExp(`already "${status}"`));
+    assert.match(refusal, /seed:new-issue/);
+  }
+  for (const status of ['claimed', 'ready-for-agent', 'needs-triage']) {
+    assert.equal(terminalStatusRefusal({ ticket: TICKET, status }), null);
+  }
 });
 
 test('parseCloseArgs rejects a missing path, an extra path, and a non-terminal status', () => {
@@ -262,11 +290,13 @@ test('seed-close allows wontfix with unmet acceptance criteria, matching the exi
   }
 });
 
-test('seed-close --note records the note on the ticket and splits the closing commit', () => {
+test('seed-close --note-file records the note on the ticket and splits the closing commit', () => {
   const repo = makeRepo();
   try {
     writeFileSync(path.join(repo, 'src.mjs'), 'export const thing = 1;\n');
-    run('seed-close.mjs', [TICKET, '-m', 'Do the thing', '--note', 'Verified on staging.'], repo);
+    const notePath = path.join(repo, 'note.md');
+    writeFileSync(notePath, 'Verified on staging.\n');
+    run('seed-close.mjs', [TICKET, '-m', 'Do the thing', '--note-file', notePath], repo);
 
     assert.match(read(repo, TICKET), /## Comments\n\nVerified on staging\.\n/);
     assert.deepEqual(subjects(repo), ['Close ticket 01: Do the thing', 'Do the thing', 'Initial']);
@@ -292,11 +322,86 @@ test('seed-close --note records the note on the ticket and splits the closing co
   }
 });
 
-test('seed-close --note commits the closure alone when there is no implementation work left', () => {
+test('seed-close --note-file commits the closure alone when there is no implementation work left', () => {
   const repo = makeRepo();
   try {
-    run('seed-close.mjs', [TICKET, '--note', 'Landed in an earlier commit.'], repo);
+    const notePath = path.join(repo, 'note.md');
+    writeFileSync(notePath, 'Landed in an earlier commit.\n');
+    run('seed-close.mjs', [TICKET, '--note-file', notePath], repo);
     assert.deepEqual(subjects(repo), ['Close ticket 01: Do the thing', 'Initial']);
+    // The note file is scaffolding for the command, not repo content.
+    assert.doesNotMatch(git(['log', '--name-only', '--format='], repo), /note\.md/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+// The regression this flag exists for: a note is normally several paragraphs, and passing that as
+// a command-line value lost everything after the first newline once `npm run` forwarded it.
+test('seed-close --note-file keeps every paragraph of a multi-paragraph note', () => {
+  const repo = makeRepo();
+  try {
+    const notePath = path.join(repo, 'note.md');
+    writeFileSync(notePath, 'First paragraph.\n\nSecond paragraph.\n\nThird paragraph.\n');
+    run('seed-close.mjs', [TICKET, '-m', 'Do the thing', '--note-file', notePath], repo);
+
+    const ticket = read(repo, TICKET);
+    const body = git(['log', '-1', '--format=%B', 'HEAD'], repo);
+    for (const paragraph of ['First paragraph.', 'Second paragraph.', 'Third paragraph.']) {
+      assert.match(ticket, new RegExp(paragraph), `ticket lost: ${paragraph}`);
+      assert.match(body, new RegExp(paragraph), `commit body lost: ${paragraph}`);
+    }
+  } finally {
+    cleanup(repo);
+  }
+});
+
+// A note written outside the repo needs no staging exclusion, and naming an outside path to
+// `git add` is fatal — on Windows that includes a note on another drive, where path.relative
+// returns an absolute path rather than one starting with "..".
+test('seed-close accepts a --note-file kept outside the repository', () => {
+  const repo = makeRepo();
+  const noteDir = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'seed-note-')));
+  try {
+    const notePath = path.join(noteDir, 'note.md');
+    writeFileSync(notePath, 'Recorded from outside the working tree.\n');
+    run('seed-close.mjs', [TICKET, '-m', 'Do the thing', '--note-file', notePath], repo);
+    assert.match(read(repo, TICKET), /Recorded from outside the working tree\./);
+    assert.deepEqual(subjects(repo), ['Close ticket 01: Do the thing', 'Initial']);
+  } finally {
+    cleanup(repo);
+    rmSync(noteDir, { recursive: true, force: true });
+  }
+});
+
+test('seed-close refuses a ticket that is already closed, pointing at a new ticket instead', () => {
+  const repo = makeRepo();
+  try {
+    run('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
+    const output = runExpectingFailure('seed-close.mjs', [TICKET, '-m', 'Again'], repo);
+    assert.match(output, /already "done"/);
+    assert.match(output, /seed:new-issue/);
+    assert.deepEqual(subjects(repo), ['Do the thing', 'Initial']);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close reports a --note-file that is missing or empty', () => {
+  const repo = makeRepo();
+  try {
+    const missing = path.join(repo, 'nope.md');
+    assert.match(
+      runExpectingFailure('seed-close.mjs', [TICKET, '--note-file', missing], repo),
+      /no such file/,
+    );
+    const empty = path.join(repo, 'empty.md');
+    writeFileSync(empty, '   \n');
+    assert.match(
+      runExpectingFailure('seed-close.mjs', [TICKET, '--note-file', empty], repo),
+      /is empty/,
+    );
+    assert.match(read(repo, TICKET), /Status: ready-for-agent/);
   } finally {
     cleanup(repo);
   }

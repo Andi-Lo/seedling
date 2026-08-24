@@ -47,3 +47,17 @@ The harness-coupled Skills are then realigned to `.seed/` and made to defer to `
 `seed:close <ticket>` verifies the acceptance criteria via the existing `seed-check-ticket.mjs`, flips `Status:`, regenerates and stages `INDEX.md` (derived from the ticket the command just changed, so it is part of the same logical change), stages the work, and bundles it into the implementation commit with a `Ticket:` trailer — closing a traceability gap, since no implementation commit currently names its ticket. `--note` is the single escape hatch for a **Closure note**: it takes the `## Comments` body and splits the commit.
 
 `CLAUDE.md` gains a short section naming the pipeline phases and these two commands.
+
+### 4. Findings during implementation (ticket 07)
+
+The ritual above covers the two ends of a ticket and says nothing about the middle, so a finding that arrives mid-implementation is reasoned about from scratch every time. Five findings across the first two sessions to use the ritual produced five different resolutions, two of which shipped work no ticket describes.
+
+The sorting test is counterfactual, not size-based: **would this problem still exist if this ticket had never been written?** If no, it is a shortcoming of what the ticket is delivering and is fixed inside it — that is ordinary code review, and routing it elsewhere is the ceremony that makes a process get abandoned. If yes, it is pre-existing and needs its own ticket, after which fixing it now on the same branch (closed with its own trailer) and leaving it on the frontier are equally correct.
+
+Recording first is what makes the second choice safe, and it is the half that has actually been failing. The trivial case keeps an escape valve calibrated against a judgement developers already make: if it is not worth a line in the PR description, it needs no ticket.
+
+The framing matters as much as the rule. A ticket here is a **receipt, not a cycle** — two commands on the branch you are already on, never grill → spec → review → separate PR. The objection this design first drew was to the ceremony it appeared to demand, not to the recording, so the wording says so explicitly.
+
+Considered and rejected: a dedicated `seed:finding` command wrapping the two existing ones. It would save a command and stamp the originating ticket automatically, but `seed-new-issue.mjs` plus `seed-close` already do the work, and the load-bearing part is the rule, not more machinery. Revisit if the two-command form proves heavy in practice.
+
+Two mechanical holes are closed alongside it, both defects in §3's work found after ticket 04 closed: `seed-close` re-closing an already-terminal ticket (how a mislabelled note reached a `done` ticket), and `--note` taking its text as a command-line argument, which `npm run` silently truncates at the first newline — losing every paragraph but the first of the only kind of note worth writing.
