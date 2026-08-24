@@ -19,6 +19,8 @@ Never append a finding to the ticket you're on, and never to a closed one — a 
 
 A ticket here is a **receipt, not a cycle**: two commands on the branch you're already on, never a fresh grill → spec → review → PR round.
 
+`docs/WORKFLOW.md` walks the whole pipeline end to end, for a human who needs the shape of it rather than the rule.
+
 ### Domain docs
 
 Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.

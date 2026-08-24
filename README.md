@@ -64,6 +64,7 @@ git push origin template
 - **Quality gates enforced by hooks, not convention** — [.claude/settings.json](.claude/settings.json) wires Prettier and ESLint to run on every file Claude writes or edits, and blocks Claude from ending a turn if lint or tests fail. See [docs/agents/quality-gate-hooks.md](docs/agents/quality-gate-hooks.md).
 - **Environment verified before the first edit** — a `SessionStart` hook checks the Node version and that dependencies actually resolve, and points at `npm run setup` if not. See [docs/agents/quality-gate-hooks.md](docs/agents/quality-gate-hooks.md).
 - **Local issue tracker** — specs and tickets live as markdown files under `.seed/`, no external tracker required. See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
+- **A worked-out workflow** — how an idea becomes a spec, tickets, commits with a `Ticket:` trailer, and what to do when something unexpected turns up mid-ticket. See [docs/WORKFLOW.md](docs/WORKFLOW.md).
 - **Domain docs convention** — a place for a glossary (`CONTEXT.md`) and architecture decision records (`docs/adr/`) that agents are expected to read before making changes. See [docs/agents/domain.md](docs/agents/domain.md).
 
 > [!NOTE]
@@ -117,6 +118,7 @@ These are seedling's own maintainer-facing scripts — for the consumer-facing `
 
 ## Documentation
 
+- [docs/WORKFLOW.md](docs/WORKFLOW.md) — the tutorial: the four phases, the commands, and the findings rule. Start here.
 - [CLAUDE.md](CLAUDE.md) — instructions Claude reads at the start of every session
 - [docs/agents/](docs/agents/) — how the issue tracker, domain docs, and quality gates are meant to be used
 - [docs/adr/](docs/adr/) — architecture decision records, added as decisions get made

@@ -57,6 +57,7 @@ export const MANIFEST = {
     'scripts/lib/reap.mjs',
     'scripts/lib/reap.test.mjs',
     'CLAUDE.md',
+    'docs/WORKFLOW.md',
     'docs/agents/domain.md',
     'docs/agents/issue-tracker.md',
     'docs/agents/quality-gate-hooks.md',

@@ -14,7 +14,7 @@ _none_
 
 - **branding** — 3/3 done
 - **dist-distribution** — 8/8 done
-- **harness-hardening** — 11/11 done
+- **harness-hardening** — 18/18 done
 - **portable-hook-scripts** — 1/1 done
 - **scaffold-alignment** — 4/4 done
 - **scratch-ui** — 5/5 done
