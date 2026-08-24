@@ -1,15 +1,20 @@
 #!/usr/bin/env node
 // Closes work on a ticket in one command: verifies the acceptance criteria with the existing
 // single-ticket checker, sets the terminal status, regenerates and stages the tracker index,
-// stages the work, and commits it with a `Ticket:` trailer. A Closure note (`--note`) is the one
-// exception to bundling — it splits the closure into its own commit. See CONTEXT.md and
+// stages the work, and commits it with a `Ticket:` trailer. A Closure note (`--note-file`) is the
+// one exception to bundling — it splits the closure into its own commit. See CONTEXT.md and
 // docs/agents/issue-tracker.md.
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { appendClosureNote, setFrontmatterStatus } from './lib/seed-tracker.mjs';
 import { resolveTicket } from './lib/seed-ticket.mjs';
-import { CLOSE_USAGE, closureCommitSubject, parseCloseArgs } from './lib/seed-close.mjs';
+import {
+  CLOSE_USAGE,
+  closureCommitSubject,
+  parseCloseArgs,
+  terminalStatusRefusal,
+} from './lib/seed-close.mjs';
 import {
   SESSION_STORE_PATH,
   closeBinding,
@@ -41,7 +46,7 @@ function runScript(name, args, cwd) {
 }
 
 function main() {
-  const { ticketPath, status, message, note, errors } = parseCloseArgs(process.argv.slice(2));
+  const { ticketPath, status, message, noteFile, errors } = parseCloseArgs(process.argv.slice(2));
   if (errors.length > 0) {
     for (const error of errors) console.error(error);
     return fail(CLOSE_USAGE);
@@ -53,6 +58,16 @@ function main() {
   const resolved = resolveTicket(root, ticketPath);
   if (resolved.error) return fail(resolved.error);
   const { absolute, ticket, parts, content: original, title } = resolved;
+
+  const refusal = terminalStatusRefusal({ ticket, status: resolved.status });
+  if (refusal) return fail(refusal);
+
+  let note;
+  if (noteFile !== undefined) {
+    if (!existsSync(noteFile)) return fail(`${noteFile}: no such file (--note-file)`);
+    note = readFileSync(noteFile, 'utf8').trim();
+    if (!note) return fail(`${noteFile}: is empty (--note-file)`);
+  }
 
   const withStatus = setFrontmatterStatus(original, status);
   writeFileSync(absolute, note ? appendClosureNote(withStatus, note) : withStatus);
@@ -74,8 +89,20 @@ function main() {
   const trailerTicket = ticket;
   const committed = [];
 
-  // The session store is machine-local state about who claimed what; it must never reach a commit.
+  // Never staged: the session store is machine-local state about who claimed what, and the note
+  // file is scaffolding for this one command — its content belongs in the ticket and the commit
+  // message, not as a file in the repo. A note written inside the working tree would otherwise be
+  // swept up by the same `git add -A` that stages the work.
+  // A note kept outside the repo needs no exclusion, and naming one to `git add` is a fatal error.
+  // On Windows that case includes a different drive, where `path.relative` returns an absolute
+  // path rather than anything starting with `..` — so both tests are needed.
   const neverStage = [SESSION_STORE_PATH.split(path.sep).join('/')];
+  if (noteFile !== undefined) {
+    const relativeNote = path.relative(root, path.resolve(noteFile));
+    const insideRepo =
+      relativeNote !== '' && !relativeNote.startsWith('..') && !path.isAbsolute(relativeNote);
+    if (insideRepo) neverStage.push(relativeNote.split(path.sep).join('/'));
+  }
 
   // Git is the one step that can fail for reasons this script can't anticipate (hooks, a locked
   // index, an unconfigured identity). Report what git said and what was already committed, rather
@@ -107,7 +134,8 @@ function main() {
     for (const line of committed) console.error(`  already committed: ${line}`);
     return fail(
       `${ticket}: git failed during close — the ticket is set to "${status}" on disk, but the ` +
-        'commit above is incomplete. Fix the git problem, then commit by hand or re-run.',
+        'commit above is incomplete. Fix the git problem, then commit by hand — re-running is ' +
+        'refused now that the status is terminal, so set Status back first if you want that.',
     );
   }
 

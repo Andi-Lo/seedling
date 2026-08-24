@@ -6,21 +6,33 @@ export const TERMINAL_STATUSES = VALID_STATUSES.filter(isResolvedStatus);
 
 export const CLOSE_USAGE =
   'Usage: node .seed/scripts/seed-close.mjs <ticket-path> [--status <status>] ' +
-  '[--message <subject>] [--note <text>]';
+  '[--message <subject>] [--note-file <path>]';
 
+// A Closure note arrives as a file path, never as the text itself. `npm run` forwards arguments
+// through a shell that truncates any value at its first newline, silently — so a multi-paragraph
+// note (the only kind worth writing) lost everything after paragraph one, in both the ticket and
+// the commit body, with no error. `--note` is kept only to say that, since the docs and every
+// agent that read them name the old flag.
 export function parseCloseArgs(argv) {
   const positional = [];
   const errors = [];
   let status = 'done';
   let message;
-  let note;
+  let noteFile;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--status' || arg === '-s') status = argv[++i];
     else if (arg === '--message' || arg === '-m') message = argv[++i];
-    else if (arg === '--note' || arg === '-n') note = argv[++i];
-    else if (arg.startsWith('-')) errors.push(`unknown option "${arg}"`);
+    else if (arg === '--note-file') noteFile = argv[++i];
+    else if (arg === '--note' || arg === '-n') {
+      i++;
+      errors.push(
+        '--note is gone: `npm run` silently truncates an argument at its first newline, which ' +
+          'dropped every paragraph but the first. Write the note to a file and pass ' +
+          '--note-file <path>.',
+      );
+    } else if (arg.startsWith('-')) errors.push(`unknown option "${arg}"`);
     else positional.push(arg);
   }
 
@@ -33,9 +45,23 @@ export function parseCloseArgs(argv) {
     );
   }
   if (message !== undefined && !message.trim()) errors.push('--message needs a subject');
-  if (note !== undefined && !note.trim()) errors.push('--note needs text');
+  if (noteFile !== undefined && !noteFile.trim()) errors.push('--note-file needs a path');
 
-  return { ticketPath: positional[0], status, message, note, errors };
+  return { ticketPath: positional[0], status, message, noteFile, errors };
+}
+
+// Refuses a ticket that is already closed. A closed ticket is a historical record: anything found
+// afterwards is a new ticket referencing it, never an amendment to this one (see CLAUDE.md). The
+// message names the two real recovery paths, because the one case where re-closing is legitimate —
+// a close whose git step failed partway, leaving the status set but nothing committed — otherwise
+// looks identical from here.
+export function terminalStatusRefusal({ ticket, status }) {
+  if (!isResolvedStatus(status)) return null;
+  return (
+    `${ticket}: Status is already "${status}" — a closed ticket is a record, not a place to ` +
+    'add to. Found something new? `npm run seed:new-issue` and close that instead. Recovering ' +
+    'from a close whose commit failed? Set Status back by hand first.'
+  );
 }
 
 // A Closure note splits the commit (see CONTEXT.md), so the second commit needs its own subject.

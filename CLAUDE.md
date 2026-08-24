@@ -4,6 +4,17 @@
 
 Issues and specs live as markdown files under `.seed/<feature-slug>/` — the files are the tracker, not GitHub Issues, so don't reach for `gh issue` to find or close work. See `docs/agents/issue-tracker.md`.
 
+### Findings during implementation
+
+Something turns up while you're working a ticket. Ask: **would this problem still exist if this ticket had never been written?**
+
+- **No** — it's a shortcoming of what you're delivering. Fix it in this ticket. That's ordinary review; don't open anything.
+- **Yes** — it's pre-existing. Give it its own ticket (`npm run seed:new-issue`), then either fix it now on the same branch and close it with `seed:close` (its own commit, its own trailer), or leave it `ready-for-agent` and move on.
+
+Never append a finding to the ticket you're on, and never to a closed one — a closed ticket is a record, so anything found later is a new ticket that references it. Not worth mentioning in the PR description? Then it needs no ticket.
+
+A ticket here is a **receipt, not a cycle**: two commands on the branch you're already on, never a fresh grill → spec → review → PR round.
+
 ### Domain docs
 
 Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
