@@ -60,7 +60,7 @@ git push origin template
 
 ## Features
 
-- **Skill set** — 32 agent Skills (`implement`, `tdd`, `grill-with-docs`, `code-review`, and the rest) vendored into `skills/` and shipped into your `.claude/skills/` by `apply`, versioned and released alongside the tooling they drive. See [ADR 0004](docs/adr/0004-seedling-owns-skill-content.md).
+- **Skill set** — 33 agent Skills (`implement`, `tdd`, `grill-with-docs`, `code-review`, and the rest) vendored into `skills/` and shipped into your `.claude/skills/` by `apply`, versioned and released alongside the tooling they drive. See [ADR 0004](docs/adr/0004-seedling-owns-skill-content.md).
 - **Quality gates enforced by hooks, not convention** — [.claude/settings.json](.claude/settings.json) wires Prettier and ESLint to run on every file Claude writes or edits, and blocks Claude from ending a turn if lint or tests fail. See [docs/agents/quality-gate-hooks.md](docs/agents/quality-gate-hooks.md).
 - **Environment verified before the first edit** — a `SessionStart` hook checks the Node version and that dependencies actually resolve, and points at `npm run setup` if not. See [docs/agents/quality-gate-hooks.md](docs/agents/quality-gate-hooks.md).
 - **Local issue tracker** — specs and tickets live as markdown files under `.seed/`, no external tracker required. See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
