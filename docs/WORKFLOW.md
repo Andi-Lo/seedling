@@ -62,6 +62,13 @@ Each ticket carries two sections that matter:
 
 **The tickets land on master.** Commit the spec and the ticket files there before any implementation branch exists. The tracker is shared state — the frontier is only a frontier if every session and every branch sees the same one. A ticket that lives only on a feature branch is invisible work.
 
+## Phase 3 — implement: a worktree for the batch, a session per ticket
+
+Two lifetimes are at play here, and they're different:
+
+- **The worktree lives for a batch.** When implementation on a feature starts, branch off master into a git worktree (`claude/<short-slug>` is the branch convention). Your main checkout never leaves master — the tracker stays current there, and parallel work doesn't fight over one working directory. The worktree then carries ticket after ticket until its batch ships.
+- **The session lives for one ticket.** Each ticket starts with a fresh context window (`/clear` between tickets — [context handling](#context-handling) says why) and a fresh claim.
+
 ```mermaid
 flowchart LR
     M0["<b>master</b><br/>spec + tickets 01–03<br/>land here first"]
@@ -76,14 +83,9 @@ flowchart LR
     W2 -->|"PR, merge"| M1
 ```
 
-_The branching model: tickets are born on master, and your main checkout stays there. One worktree carries the batch — one fresh session per ticket, `/clear` between them — and comes home through a PR that carries every closed ticket's `done` status. Ticket 05 is a [finding](#when-something-turns-up-mid-ticket) — its ticket is created and closed right where it was found._
+_Both lifetimes drawn: one worktree carrying the batch, one fresh session per ticket inside it, coming home through a PR that carries every closed ticket's `done` status. Ticket 05 is a [finding](#when-something-turns-up-mid-ticket) — its ticket is created and closed right where it was found._
 
-## Phase 3 — implement: one ticket, one branch, one session
-
-Two lifetimes are at play here, and they're different:
-
-- **The worktree lives for a batch.** When implementation on a feature starts, branch off master into a git worktree (`claude/<short-slug>` is the branch convention). Your main checkout never leaves master — the tracker stays current there, and parallel work doesn't fight over one working directory. The worktree then carries ticket after ticket until its batch ships.
-- **The session lives for one ticket.** Each ticket starts with a fresh context window (`/clear` between tickets — each is self-contained by construction, so the last one's context is disposable) and a fresh claim:
+Claiming is the session's first act:
 
 ### `seed:start`
 
@@ -135,7 +137,7 @@ Useful flags:
 
 After the close commit, one decision: **open the PR now, or keep going?** The committed work is safe on the branch either way — a branch can accumulate a few closed tickets before it ships, each with its own trailer, so nothing blurs together. Opening the PR is the review round; merging it is what carries every closed ticket's `done` status back to master. One mechanical fact to keep in mind: a PR tracks its branch head, so anything you commit after opening it joins the review.
 
-**Either way, the next ticket starts the same:** `/clear`, then `seed:start` the next frontier ticket, in the same worktree. The session binding is per-session and per-worktree (`.seed/.sessions.json`, gitignored), so a fresh session simply claims anew — nothing carries over, and nothing needs to. A new worktree is only needed when work should land in a _different_ PR than the branch you're standing on.
+**Either way, the next ticket starts the same:** `/clear`, then `seed:start` the next frontier ticket, in the same worktree. The session binding is per-session and per-worktree, so a fresh session simply claims anew — nothing carries over, and nothing needs to. A new worktree is only needed when work should land in a _different_ PR than the branch you're standing on.
 
 What doesn't happen is a branch that lingers: once nothing more is naturally joining it, it goes up.
 
