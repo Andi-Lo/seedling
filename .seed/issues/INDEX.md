@@ -8,23 +8,13 @@ _none_
 
 ## In progress
 
-- **harness-hardening** — 9/11 done
-  - 01 — Make the harness verify and repair its own environment — ready-for-agent
-  - 02 — Ship the skill set from seedling — done
-  - 03 — Realign the shipped skills and enforce the contract — done (blocked)
-  - 04 — Add the seed-start and seed-close ritual — done
-  - 05 — Wire the pipeline into implement and CLAUDE.md — done (blocked)
-  - 06 — Fix the unwired quality gate and its garbled failure message — done
-  - 07 — Define what happens when a finding arrives mid-ticket — done
-  - 08 — Keep the README script table from drifting — done
-  - 09 — Make the shipped skill set usable inside seedling — done
-  - 10 — Bring comment style in line with the code-comments skill — ready-for-agent (blocked)
-  - 11 — Fix manifest coverage reporting stub-tier and generated files — done
+_none_
 
 ## Done
 
 - **branding** — 3/3 done
 - **dist-distribution** — 8/8 done
+- **harness-hardening** — 11/11 done
 - **portable-hook-scripts** — 1/1 done
 - **scaffold-alignment** — 4/4 done
 - **scratch-ui** — 5/5 done

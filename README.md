@@ -11,7 +11,7 @@ Use GitHub's **Use this template** button — it clones from seedling's `templat
 ```bash
 git clone https://github.com/<you>/seedling.git my-project
 cd my-project
-npm install
+npm run setup
 ```
 
 ## Adding seedling to an existing project
@@ -62,6 +62,7 @@ git push origin template
 
 - **Skill set** — 32 agent Skills (`implement`, `tdd`, `grill-with-docs`, `code-review`, and the rest) vendored into `skills/` and shipped into your `.claude/skills/` by `apply`, versioned and released alongside the tooling they drive. See [ADR 0004](docs/adr/0004-seedling-owns-skill-content.md).
 - **Quality gates enforced by hooks, not convention** — [.claude/settings.json](.claude/settings.json) wires Prettier and ESLint to run on every file Claude writes or edits, and blocks Claude from ending a turn if lint or tests fail. See [docs/agents/quality-gate-hooks.md](docs/agents/quality-gate-hooks.md).
+- **Environment verified before the first edit** — a `SessionStart` hook checks the Node version and that dependencies actually resolve, and points at `npm run setup` if not. See [docs/agents/quality-gate-hooks.md](docs/agents/quality-gate-hooks.md).
 - **Local issue tracker** — specs and tickets live as markdown files under `.seed/`, no external tracker required. See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
 - **Domain docs convention** — a place for a glossary (`CONTEXT.md`) and architecture decision records (`docs/adr/`) that agents are expected to read before making changes. See [docs/agents/domain.md](docs/agents/domain.md).
 
@@ -98,6 +99,8 @@ These are seedling's own maintainer-facing scripts — for the consumer-facing `
 
 | Script                            | Description                                         |
 | --------------------------------- | --------------------------------------------------- |
+| `npm run setup`                   | Verifies the Node version and installs dependencies |
+| `npm run reap`                    | Removes local branches/worktrees merged to default  |
 | `npm run format`                  | Formats the repo with Prettier                      |
 | `npm run format:check`            | Checks formatting without writing                   |
 | `npm run lint`                    | Lints with ESLint                                   |

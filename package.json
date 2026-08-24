@@ -9,6 +9,8 @@
     "node": ">=22"
   },
   "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "reap": "node scripts/reap.mjs",
     "build": "node scripts/build.mjs",
     "release:template-branch": "node scripts/release-template-branch.mjs",
     "skills:sync": "node scripts/generate-claude-skills.mjs",

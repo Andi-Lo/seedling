@@ -1,9 +1,5 @@
 #!/usr/bin/env node
-// Closes work on a ticket in one command: verifies the acceptance criteria with the existing
-// single-ticket checker, sets the terminal status, regenerates and stages the tracker index,
-// stages the work, and commits it with a `Ticket:` trailer. A Closure note (`--note-file`) is the
-// one exception to bundling — it splits the closure into its own commit. See CONTEXT.md and
-// docs/agents/issue-tracker.md.
+// Closes work on a ticket in one command. See CONTEXT.md and docs/agents/issue-tracker.md.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -72,9 +68,8 @@ function main() {
   const withStatus = setFrontmatterStatus(original, status);
   writeFileSync(absolute, note ? appendClosureNote(withStatus, note) : withStatus);
 
-  // The checker's contract is "this file's Status against this file's boxes", so the new status
-  // has to be on disk before it has anything to check. Restore on refusal, so a ticket never
-  // survives a failed close carrying a terminal status it hasn't earned.
+  // seed-check-ticket.mjs checks the file on disk, so the new status must be written before it
+  // runs; restore it on refusal so a ticket never keeps a terminal status it hasn't earned.
   try {
     process.stdout.write(runScript('seed-check-ticket.mjs', [absolute], root));
   } catch (error) {
@@ -89,13 +84,10 @@ function main() {
   const trailerTicket = ticket;
   const committed = [];
 
-  // Never staged: the session store is machine-local state about who claimed what, and the note
-  // file is scaffolding for this one command — its content belongs in the ticket and the commit
-  // message, not as a file in the repo. A note written inside the working tree would otherwise be
-  // swept up by the same `git add -A` that stages the work.
-  // A note kept outside the repo needs no exclusion, and naming one to `git add` is a fatal error.
-  // On Windows that case includes a different drive, where `path.relative` returns an absolute
-  // path rather than anything starting with `..` — so both tests are needed.
+  // The session store is machine-local and never committed. A note file inside the working tree
+  // would otherwise be swept up by `git add -A`; one outside the repo needs no exclusion, and
+  // naming it to `git add` is a fatal error — on Windows a different drive makes `path.relative`
+  // return an absolute path rather than one starting with `..`, so both checks below are needed.
   const neverStage = [SESSION_STORE_PATH.split(path.sep).join('/')];
   if (noteFile !== undefined) {
     const relativeNote = path.relative(root, path.resolve(noteFile));
@@ -104,9 +96,8 @@ function main() {
     if (insideRepo) neverStage.push(relativeNote.split(path.sep).join('/'));
   }
 
-  // Git is the one step that can fail for reasons this script can't anticipate (hooks, a locked
-  // index, an unconfigured identity). Report what git said and what was already committed, rather
-  // than a stack trace over a half-finished closure.
+  // Report what git said and what was already committed, rather than a stack trace over a
+  // half-finished closure.
   try {
     if (note) {
       stageAll(root, [...neverStage, ticket, INDEX_PATH]);
