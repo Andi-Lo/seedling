@@ -4,9 +4,11 @@ How work moves through this repo, from a vague idea to a merged commit — which
 
 This is the tutorial. Read it top to bottom once; after that you'll only come back for the [decision table](#when-to-reach-for-what) at the end. It is not a reference for the tracker's file format (that's [docs/agents/issue-tracker.md](agents/issue-tracker.md)), not the rulebook the agent loads (that's [CLAUDE.md](../CLAUDE.md)), and not the full skill map (that's `/ask-matt` — the router this workflow is a path through).
 
+One framing note: the `seed:*` scripts named below are steps the **agent** runs, not commands for you to type — the pipeline is AI-invoked end to end, and the quality gates around it are enforced by hooks. What each script does as a command is catalogued in the README's scripts table; here they appear for what they contribute to the pipeline.
+
 ## The one-paragraph version
 
-Work is tracked as markdown files in `.seed/`, committed alongside the code. An idea gets **grilled** into a spec, the spec gets cut into **tickets**, and the ticket files land on master — so the open work is visible from anywhere, before any branch exists. Then you branch out into a **git worktree** and work the frontier there, ticket by ticket, each in a fresh session: `npm run seed:start` claims it, `/implement` builds it, `npm run seed:close` verifies it and writes the commit — stamped with a `Ticket:` trailer, the only thing connecting a commit to the reason it exists. When the batch is complete, the branch goes up as a PR, and merging it carries the closed tickets' `done` status back to master. Everything else below is the detail of those four phases, plus what to do when something unexpected turns up in the middle of one.
+Work is tracked as markdown files in `.seed/`, committed alongside the code. An idea gets **grilled** into a spec, the spec gets cut into **tickets**, and the ticket files land on master — so the open work is visible from anywhere, before any branch exists. Then you branch out into a **git worktree** and work the frontier there, ticket by ticket, each in a fresh session: `seed:start` claims it, `/implement` builds it, `seed:close` verifies it and writes the commit — stamped with a `Ticket:` trailer, the only thing connecting a commit to the reason it exists. When the batch is complete, the branch goes up as a PR, and merging it carries the closed tickets' `done` status back to master. Everything else below is the detail of those four phases, plus what to do when something unexpected turns up in the middle of one.
 
 ## The pipeline
 
@@ -21,7 +23,7 @@ flowchart LR
     D -.->|"next ticket,<br/>fresh session"| C
 ```
 
-_The four phases. `npm run seed:start` prints your position — `grill -> tickets -> [implement] -> close` — every time you claim a ticket._
+_The four phases. `seed:start` prints the position — `grill -> tickets -> [implement] -> close` — every time a ticket is claimed._
 
 The phases are sequential per **feature**, not per repo — you can be implementing feature A while feature B is still being grilled. Most days you live in the `implement → close` loop on the right, because the left half already ran.
 
@@ -47,13 +49,7 @@ When the frontier is empty — no question left silently assumed — run `/to-sp
 
 `/to-tickets` breaks the spec into **tracer-bullet tickets**: vertical slices, each cutting a narrow but _complete_ path through every layer, each demoable on its own, each sized to fit one fresh context window. Not horizontal layers — a "do the schema" ticket followed by a "do the API" ticket delivers nothing until the last one lands.
 
-Each ticket declares its **blocking edges** — the tickets that must finish first, recorded in `Blocked by:` frontmatter. The set of tickets whose blockers are all done is the **frontier**: what can start right now. The agent proposes the breakdown, you challenge granularity and edges, and only the approved set gets published:
-
-```bash
-npm run seed:new-issue -- <feature-slug> "Add the thing that does the thing"
-```
-
-That scaffolds `.seed/issues/<feature-slug>/issues/NN-<slug>.md` with the frontmatter correct and the number taken — numbered in dependency order, blockers first. Prefer it over hand-writing the file; a malformed header fails the next lint gate.
+Each ticket declares its **blocking edges** — the tickets that must finish first, recorded in `Blocked by:` frontmatter. The set of tickets whose blockers are all done is the **frontier**: what can start right now. The agent proposes the breakdown, you challenge granularity and edges, and only the approved set gets published — one `seed:new-issue` call per ticket, each scaffolding `.seed/issues/<feature-slug>/issues/NN-<slug>.md` with the frontmatter correct and the number taken, in dependency order, blockers first. Hand-writing the files is the error-prone path; a malformed header fails the next lint gate.
 
 Each ticket carries two sections that matter:
 
@@ -89,17 +85,9 @@ Claiming is the session's first act:
 
 ### `seed:start`
 
-```bash
-npm run seed:start -- .seed/issues/<feature>/issues/NN-<slug>.md
-```
+The agent opens the ticket with `seed:start`, which sets `Status: claimed`, regenerates the tracker index, records which session is working which ticket (in `.seed/.sessions.json`, machine-local), and prints the pipeline position. It refuses a ticket that's already finished; running it twice on the same ticket is a harmless re-claim.
 
-This sets `Status: claimed`, regenerates the tracker index, records which session is working which ticket (in `.seed/.sessions.json`, machine-local), and prints your pipeline position. It refuses a ticket that's already finished; running it twice on the same ticket is a harmless re-claim.
-
-Then `/implement` builds the ticket — driving `/tdd` internally where seams were pre-agreed, one red-green slice at a time, and asking you before handing non-trivial work to `/code-review` — the review round is real for anything substantial and skipped for simple work; QA against the acceptance criteria is never skipped, because `seed:close` enforces it. Two gates run whether you ask or not, if you're inside Claude Code: every file written gets formatted and lint-fixed, and a turn can't end while lint or the test suite is red. Working outside Claude Code, run them yourself:
-
-```bash
-npm run format && npm run lint && npm run test:scripts
-```
+Then `/implement` builds the ticket — driving `/tdd` internally where seams were pre-agreed, one red-green slice at a time, and asking you before handing non-trivial work to `/code-review` — the review round is real for anything substantial and skipped for simple work; QA against the acceptance criteria is never skipped, because `seed:close` enforces it. Formatting, lint, and the test suite are enforced by the harness itself: hooks fix up every file the agent writes and block a turn from ending while anything is red (see [docs/agents/quality-gate-hooks.md](agents/quality-gate-hooks.md)).
 
 This phase is also where the unexpected happens — a bug in code you didn't touch, a stale comment, a test passing by luck. That fork has [its own section](#when-something-turns-up-mid-ticket) below.
 
@@ -107,11 +95,7 @@ This phase is also where the unexpected happens — a bug in code you didn't tou
 
 ### `seed:close`
 
-```bash
-npm run seed:close -- .seed/issues/<feature>/issues/NN-<slug>.md -m "What changed"
-```
-
-One command does five things in order: verifies every acceptance-criteria box is checked (and stops, leaving the ticket untouched, if one isn't), sets the terminal status, regenerates and stages the index, stages your work, and commits with a `Ticket: <path>` trailer.
+The agent closes the ticket with `seed:close`, which does five things in order: verifies every acceptance-criteria box is checked (and stops, leaving the ticket untouched, if one isn't), sets the terminal status, regenerates and stages the index, stages your work, and commits with a `Ticket: <path>` trailer.
 
 ```mermaid
 flowchart TD
@@ -181,15 +165,7 @@ _The findings fork. The test is counterfactual, not size-based — a two-line fi
 
 The half that actually fails in practice is the recording, not the fixing — which is why the ticket comes first and the fix-or-defer choice comes second.
 
-**A ticket here is a receipt, not a cycle.** This is the point people get wrong and then abandon the process over. It is two commands on the branch you're already on:
-
-```bash
-npm run seed:new-issue -- <feature> "Fix the arg mismatch" --status claimed
-# ...fix it...
-npm run seed:close -- .seed/issues/<feature>/issues/NN-fix-the-arg-mismatch.md -m "Fix the arg mismatch"
-```
-
-Same branch, same PR, no separate review round, no fresh grill → spec → tickets loop. If that's what you thought was being demanded, it isn't.
+**A ticket here is a receipt, not a cycle.** This is the point people get wrong and then abandon the process over. It is two script calls on the branch the agent is already on — `seed:new-issue` to write the receipt, then the fix, then `seed:close` to stamp it. Same branch, same PR, no separate review round, no fresh grill → spec → tickets loop. If that's what you thought was being demanded, it isn't.
 
 **The escape valve.** Not everything deserves a file. The calibration is a judgement you already make: _if it isn't worth a line in the PR description, it doesn't need a ticket._ A typo in a comment is not a finding.
 
@@ -197,24 +173,23 @@ Same branch, same PR, no separate review round, no fresh grill → spec → tick
 
 ## When to reach for what
 
-| You want to…                                       | Reach for                                       |
-| -------------------------------------------------- | ----------------------------------------------- |
-| Sharpen a vague idea, in this repo                 | `/grill-with-docs`                              |
-| Answer a design question that needs runnable code  | `/prototype`, bridged by `/handoff`             |
-| Turn a settled conversation into a spec            | `/to-spec`                                      |
-| Turn a spec into tickets                           | `/to-tickets`, publishing via `seed:new-issue`  |
-| See everything outstanding                         | `.seed/issues/INDEX.md`, or `npm run seed:ui`   |
-| Start a batch of implementation work               | a worktree off master                           |
-| Start work on a ticket                             | `/clear`, then `npm run seed:start`             |
-| Build the claimed ticket                           | `/implement`                                    |
-| Finish work on a ticket                            | `npm run seed:close -- <path> -m "<subject>"`   |
-| Record something you found but aren't fixing now   | `npm run seed:new-issue` — then move on         |
-| Abandon a ticket                                   | `npm run seed:close -- <path> --status wontfix` |
-| Handle incoming bugs and requests you didn't write | `/triage` — never on tickets `/to-tickets` made |
-| Decide what to do at a phase boundary              | `skills/ask-matt/PHASE-BOUNDARIES.md`           |
-| Find the right skill for anything else             | `/ask-matt`                                     |
+| You want to…                                       | Reach for                                                |
+| -------------------------------------------------- | -------------------------------------------------------- |
+| Sharpen a vague idea, in this repo                 | `/grill-with-docs`                                       |
+| Answer a design question that needs runnable code  | `/prototype`, bridged by `/handoff`                      |
+| Turn a settled conversation into a spec            | `/to-spec`                                               |
+| Turn a spec into tickets                           | `/to-tickets`, publishing via `seed:new-issue`           |
+| See everything outstanding                         | `.seed/issues/INDEX.md`, or the `seed:ui` viewer         |
+| Start a batch of implementation work               | a worktree off master                                    |
+| Start work on a ticket                             | `/clear`, then `/implement` — it claims via `seed:start` |
+| Finish work on a ticket                            | `seed:close`                                             |
+| Record something you found but aren't fixing now   | a `seed:new-issue` receipt — then move on                |
+| Abandon a ticket                                   | `seed:close` with `--status wontfix`                     |
+| Handle incoming bugs and requests you didn't write | `/triage` — never on tickets `/to-tickets` made          |
+| Decide what to do at a phase boundary              | `skills/ask-matt/PHASE-BOUNDARIES.md`                    |
+| Find the right skill for anything else             | `/ask-matt`                                              |
 
-Two things deliberately have no command. **Reopening a closed ticket** — file a new one that references it. **Editing `INDEX.md`** — it's generated; `npm run seed:index` rebuilds it.
+Two things deliberately have no path here. **Reopening a closed ticket** — file a new one that references it. **Editing `INDEX.md`** — it's generated; `seed:index` rebuilds it.
 
 ## Why it's shaped this way
 
