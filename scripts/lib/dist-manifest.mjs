@@ -105,6 +105,7 @@ export const MANIFEST = {
     'scripts/lib/dist-apply.test.mjs',
     'scripts/lib/ticket-path-parity.test.mjs',
     'scripts/lib/manifest-coverage.test.mjs',
+    'scripts/lib/readme-scripts.test.mjs',
   ],
 
   // Content embedded directly in the manifest rather than read from a source file at
