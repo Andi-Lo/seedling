@@ -35,6 +35,11 @@ export const MANIFEST = {
     '.claude/hooks/lib/bash-noise-trim.test.mjs',
     '.claude/hooks/lib/report-gate-failure.mjs',
     '.claude/hooks/lib/report-gate-failure.test.mjs',
+    '.claude/hooks/run-quality-gate.mjs',
+    '.claude/hooks/lib/quality-gate-runner.mjs',
+    '.claude/hooks/lib/quality-gate-runner.test.mjs',
+    '.claude/hooks/lib/quality-gate-steps.mjs',
+    '.claude/hooks/lib/quality-gate-steps.test.mjs',
     'CLAUDE.md',
     'docs/agents/domain.md',
     'docs/agents/issue-tracker.md',
@@ -100,13 +105,6 @@ export const MANIFEST = {
     'scripts/lib/dist-apply.test.mjs',
     'scripts/lib/ticket-path-parity.test.mjs',
     'scripts/lib/manifest-coverage.test.mjs',
-    // Pre-existing, not yet wired into .claude/settings.json's Stop hook (which still runs
-    // lint/validate/test inline) -- out of scope for the manifest work this list is part of.
-    '.claude/hooks/run-quality-gate.mjs',
-    '.claude/hooks/lib/quality-gate-runner.mjs',
-    '.claude/hooks/lib/quality-gate-runner.test.mjs',
-    '.claude/hooks/lib/quality-gate-steps.mjs',
-    '.claude/hooks/lib/quality-gate-steps.test.mjs',
   ],
 
   // Content embedded directly in the manifest rather than read from a source file at
