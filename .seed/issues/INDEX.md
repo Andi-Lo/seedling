@@ -8,8 +8,8 @@ _none_
 
 ## In progress
 
-- **harness-hardening** — 9/11 done
-  - 01 — Make the harness verify and repair its own environment — ready-for-agent
+- **harness-hardening** — 10/11 done
+  - 01 — Make the harness verify and repair its own environment — done
   - 02 — Ship the skill set from seedling — done
   - 03 — Realign the shipped skills and enforce the contract — done (blocked)
   - 04 — Add the seed-start and seed-close ritual — done
