@@ -6,7 +6,7 @@ This is the tutorial. Read it top to bottom once; after that you'll only come ba
 
 ## The one-paragraph version
 
-Work is tracked as markdown files in `.seed/`, committed alongside the code. An idea gets **grilled** into a spec, the spec gets cut into **tickets**, and the ticket files land on master — so the open work is visible from anywhere, before any branch exists. Then each ticket gets its own branch and its own fresh session: `npm run seed:start` claims it, `/implement` builds it, `npm run seed:close` verifies it and writes the commit — stamped with a `Ticket:` trailer, the only thing connecting a commit to the reason it exists. The branch goes up as a PR, and merging it carries the ticket's `done` status back to master. Everything else below is the detail of those four phases, plus what to do when something unexpected turns up in the middle of one.
+Work is tracked as markdown files in `.seed/`, committed alongside the code. An idea gets **grilled** into a spec, the spec gets cut into **tickets**, and the ticket files land on master — so the open work is visible from anywhere, before any branch exists. Then you branch out into a **git worktree** and work the frontier there, ticket by ticket, each in a fresh session: `npm run seed:start` claims it, `/implement` builds it, `npm run seed:close` verifies it and writes the commit — stamped with a `Ticket:` trailer, the only thing connecting a commit to the reason it exists. When the batch is complete, the branch goes up as a PR, and merging it carries the closed tickets' `done` status back to master. Everything else below is the detail of those four phases, plus what to do when something unexpected turns up in the middle of one.
 
 ## The pipeline
 
@@ -65,20 +65,26 @@ Each ticket carries two sections that matter:
 ```mermaid
 flowchart LR
     M0["<b>master</b><br/>spec + tickets 01–03<br/>land here first"]
-    M1["<b>master</b><br/>01 done"]
-    M2["<b>master</b><br/>02 and 05 done"]
-    B1["<b>claude/ticket-01</b> — worktree<br/>work, then seed:close 01<br/><i>commit + trailer</i>"]
-    B2["<b>claude/ticket-02</b> — worktree<br/>work, then seed:close 02<br/>+ finding → ticket 05,<br/>closed on this same branch"]
-    M0 ==> M1 ==> M2
-    M0 -->|"worktree out"| B1 -->|"PR, merge"| M1
-    M1 -->|"worktree out"| B2 -->|"PR, merge"| M2
+    M1["<b>master</b><br/>01, 02 and 05 done"]
+    subgraph WT["one worktree — branch claude/&lt;slug&gt;"]
+        direction LR
+        W1["session 1<br/>seed:start 01 → work<br/>→ seed:close 01"]
+        W2["session 2 (/clear)<br/>seed:start 02 → work<br/>+ finding → ticket 05,<br/>closed right here"]
+        W1 --> W2
+    end
+    M0 ==> M1
+    M0 -->|"branch out"| W1
+    W2 -->|"PR, merge"| M1
 ```
 
-_The branching model: master is the thick lane — tickets are born there, and your main checkout stays there. Implementation branches out below, usually as a git worktree, and comes home through a PR, carrying the `done` status with it. Ticket 05 on the second branch is a [finding](#when-something-turns-up-mid-ticket) — its ticket is created and closed right where it was found._
+_The branching model: master is the thick lane — tickets are born there, and your main checkout stays there. One worktree carries the batch, a fresh session per ticket inside it, and comes home through a PR that carries every closed ticket's `done` status. Ticket 05 in the second session is a [finding](#when-something-turns-up-mid-ticket) — its ticket is created and closed right where it was found._
 
 ## Phase 3 — implement: one ticket, one branch, one session
 
-Each ticket starts three things fresh: a branch off master (`claude/<short-slug>` is the convention, usually checked out as a **git worktree** so your main checkout never leaves master — the tracker stays visible there, and parallel tickets don't fight over one working directory), a context window (`/clear` between tickets — each ticket is self-contained by construction, so the last one's context is disposable), and a claim:
+Two lifetimes are at play here, and they're different:
+
+- **The worktree lives for a batch.** When implementation on a feature starts, branch off master into a git worktree (`claude/<short-slug>` is the branch convention). Your main checkout never leaves master — the tracker stays current there, and parallel work doesn't fight over one working directory. The worktree then carries ticket after ticket until its batch ships.
+- **The session lives for one ticket.** Each ticket starts with a fresh context window (`/clear` between tickets — each is self-contained by construction, so the last one's context is disposable) and a fresh claim:
 
 ### `seed:start`
 
@@ -88,7 +94,7 @@ npm run seed:start -- .seed/issues/<feature>/issues/NN-<slug>.md
 
 This sets `Status: claimed`, regenerates the tracker index, records which session is working which ticket (in `.seed/.sessions.json`, machine-local), and prints your pipeline position. It refuses a ticket that's already finished; running it twice on the same ticket is a harmless re-claim.
 
-Then `/implement` builds the ticket — driving `/tdd` internally where seams were pre-agreed, one red-green slice at a time, and asking you before handing non-trivial work to `/code-review`. Two gates run whether you ask or not, if you're inside Claude Code: every file written gets formatted and lint-fixed, and a turn can't end while lint or the test suite is red. Working outside Claude Code, run them yourself:
+Then `/implement` builds the ticket — driving `/tdd` internally where seams were pre-agreed, one red-green slice at a time, and asking you before handing non-trivial work to `/code-review` — the review round is real for anything substantial and skipped for simple work; QA against the acceptance criteria is never skipped, because `seed:close` enforces it. Two gates run whether you ask or not, if you're inside Claude Code: every file written gets formatted and lint-fixed, and a turn can't end while lint or the test suite is red. Working outside Claude Code, run them yourself:
 
 ```bash
 npm run format && npm run lint && npm run test:scripts
@@ -128,10 +134,9 @@ Useful flags:
 
 **Closing is one-way.** `seed:close` refuses a ticket that's already terminal. A closed ticket is a record, not a document you keep editing; anything learned afterwards is a new ticket that references it. There is no reopen, and that's deliberate.
 
-After the close commit you have a choice, and both halves are normal:
+After the close commit, one decision: **open the PR now, or keep going?** The committed work is safe on the branch either way — a branch can accumulate a few closed tickets before it ships, each with its own trailer, so nothing blurs together. Opening the PR is the review round; merging it is what carries every closed ticket's `done` status back to master. One mechanical fact to keep in mind: a PR tracks its branch head, so anything you commit after opening it joins the review.
 
-- **Pull the next frontier ticket** into a fresh session (`/clear`) — on this same branch when it's a natural continuation of the work in hand, or a fresh worktree when it isn't. A branch can accumulate a few closed tickets before it ships; each carries its own trailer, so nothing blurs together.
-- **Open the PR.** That's the review round, and merging it is what carries every closed ticket's `done` status back to master.
+**Either way, the next ticket starts the same:** `/clear`, then `seed:start` the next frontier ticket, in the same worktree. The session binding is per-session and per-worktree (`.seed/.sessions.json`, gitignored), so a fresh session simply claims anew — nothing carries over, and nothing needs to. A new worktree is only needed when work should land in a _different_ PR than the branch you're standing on.
 
 What doesn't happen is a branch that lingers: once nothing more is naturally joining it, it goes up.
 
@@ -191,21 +196,22 @@ Same branch, same PR, no separate review round, no fresh grill → spec → tick
 
 ## When to reach for what
 
-| You want to…                                       | Reach for                                        |
-| -------------------------------------------------- | ------------------------------------------------ |
-| Sharpen a vague idea, in this repo                 | `/grill-with-docs`                               |
-| Answer a design question that needs runnable code  | `/prototype`, bridged by `/handoff`              |
-| Turn a settled conversation into a spec            | `/to-spec`                                       |
-| Turn a spec into tickets                           | `/to-tickets`, publishing via `seed:new-issue`   |
-| See everything outstanding                         | `.seed/issues/INDEX.md`, or `npm run seed:ui`    |
-| Start work on a ticket                             | a worktree off master, then `npm run seed:start` |
-| Build the claimed ticket                           | `/implement`                                     |
-| Finish work on a ticket                            | `npm run seed:close -- <path> -m "<subject>"`    |
-| Record something you found but aren't fixing now   | `npm run seed:new-issue` — then move on          |
-| Abandon a ticket                                   | `npm run seed:close -- <path> --status wontfix`  |
-| Handle incoming bugs and requests you didn't write | `/triage` — never on tickets `/to-tickets` made  |
-| Decide what to do at a phase boundary              | `skills/ask-matt/PHASE-BOUNDARIES.md`            |
-| Find the right skill for anything else             | `/ask-matt`                                      |
+| You want to…                                       | Reach for                                       |
+| -------------------------------------------------- | ----------------------------------------------- |
+| Sharpen a vague idea, in this repo                 | `/grill-with-docs`                              |
+| Answer a design question that needs runnable code  | `/prototype`, bridged by `/handoff`             |
+| Turn a settled conversation into a spec            | `/to-spec`                                      |
+| Turn a spec into tickets                           | `/to-tickets`, publishing via `seed:new-issue`  |
+| See everything outstanding                         | `.seed/issues/INDEX.md`, or `npm run seed:ui`   |
+| Start a batch of implementation work               | a worktree off master                           |
+| Start work on a ticket                             | `/clear`, then `npm run seed:start`             |
+| Build the claimed ticket                           | `/implement`                                    |
+| Finish work on a ticket                            | `npm run seed:close -- <path> -m "<subject>"`   |
+| Record something you found but aren't fixing now   | `npm run seed:new-issue` — then move on         |
+| Abandon a ticket                                   | `npm run seed:close -- <path> --status wontfix` |
+| Handle incoming bugs and requests you didn't write | `/triage` — never on tickets `/to-tickets` made |
+| Decide what to do at a phase boundary              | `skills/ask-matt/PHASE-BOUNDARIES.md`           |
+| Find the right skill for anything else             | `/ask-matt`                                     |
 
 Two things deliberately have no command. **Reopening a closed ticket** — file a new one that references it. **Editing `INDEX.md`** — it's generated; `npm run seed:index` rebuilds it.
 
