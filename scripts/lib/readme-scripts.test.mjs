@@ -1,8 +1,5 @@
-// Maintainer-side guard, not part of any shipped bundle — README.md is seedling's own front door
-// and never reaches a consumer's tree. The "Available scripts" table is an inventory of every npm
-// script, and inventories drift silently: it has now missed a newly added script twice, once when
-// `seed:ui` landed and again when the start/close ritual added two more. Same footgun the dist
-// manifest had, closed the same way — a failing test rather than a convention asking for care.
+// Maintainer-only: README.md never reaches a consumer's tree, so this sits in the manifest's
+// exclude tier rather than shipping.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,8 +7,7 @@ import path from 'node:path';
 
 const repoRoot = path.resolve(import.meta.dirname, '..', '..');
 
-// Scripts that deliberately stay out of the table. Keeping this list here rather than allowing a
-// silent omission means skipping one is a visible decision someone had to write down.
+// Opting a script out has to be written down; a silent omission is what this guards against.
 const UNDOCUMENTED = [];
 
 test('every npm script appears in the README script table', () => {
