@@ -1,7 +1,4 @@
-// The session-to-ticket binding: which ticket the current Claude Code session claimed via
-// `seed-start.mjs`. Everything a session needs to know about itself lives here — the store's
-// shape, the pipeline phases printed at claim time, and the decision the `Stop` gate makes from
-// it. See docs/agents/issue-tracker.md.
+// The session-to-ticket binding claimed via `seed-start.mjs`. See docs/agents/issue-tracker.md.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { isResolvedStatus } from './seed-tracker.mjs';
@@ -9,8 +6,6 @@ import { isResolvedStatus } from './seed-tracker.mjs';
 // Repo-relative, gitignored: a binding is about one machine's one session, never shared history.
 export const SESSION_STORE_PATH = path.join('.seed', '.sessions.json');
 
-// The phases a piece of work moves through in this repo — `seed-start` prints the position so a
-// cold-started agent knows what came before it and what has to come after.
 export const PIPELINE_PHASES = ['grill', 'tickets', 'implement', 'close'];
 
 const PRUNE_AFTER_DAYS = 14;
@@ -21,10 +16,9 @@ export function formatPipeline(currentPhase) {
   );
 }
 
-// Claude Code exports the session id to every Bash tool call, and passes the same id to hooks as
-// `session_id` — that pairing is what lets `seed-start` (a Bash command) and the `Stop` gate (a
-// hook) agree on which session is which. Outside Claude Code there is no session, so everything
-// shares one well-known key rather than failing.
+// Claude Code passes the same session id to Bash tool calls and to hooks as `session_id`, which
+// is what lets `seed-start` and the `Stop` gate agree on which session is which. Outside Claude
+// Code there is no session id, so everything shares one well-known key.
 export function resolveSessionId(env) {
   return env.CLAUDE_CODE_SESSION_ID || env.CLAUDE_SESSION_ID || 'local';
 }
@@ -37,9 +31,8 @@ export function bindSession(store, { sessionId, ticket, now }) {
   return withSession(store, sessionId, { ticket, claimedAt: now, updatedAt: now });
 }
 
-// Keyed by ticket rather than session id: the close may well run in a different session from the
-// one that claimed it (a resumed session gets a new id), and the point is only to stop the gate
-// nagging about a ticket that is now closed.
+// Keyed by ticket, not session id: a resumed session gets a new id, so the close may run under a
+// different session than the one that claimed it.
 export function closeBinding(store, { ticket, now }) {
   const entry = Object.entries(store.sessions).find(([, record]) => record.ticket === ticket);
   if (!entry) return store;
@@ -59,9 +52,8 @@ export function pruneSessions(store, now) {
   return { ...store, sessions };
 }
 
-// The `Stop` gate's whole decision, as data. It never blocks — a missing binding means the agent
-// forgot (or never needed) `seed:start`, which is a nudge, not a fault. `statusOf` reads the bound
-// ticket's `Status:` and returns null when the file is gone.
+// Never blocks: a missing binding means the agent forgot (or never needed) `seed:start`, which is
+// a nudge, not a fault. `statusOf` returns null when the bound ticket's file is gone.
 export function buildSessionWarning({ sessionId, store, statusOf }) {
   const silent = { kind: null, message: null };
   const record = store.sessions[sessionId];

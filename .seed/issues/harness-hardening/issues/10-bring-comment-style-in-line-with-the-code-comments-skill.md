@@ -1,6 +1,6 @@
 ---
 Title: Bring comment style in line with the code-comments skill
-Status: ready-for-agent
+Status: done
 Blocked by: 09
 ---
 
@@ -24,8 +24,8 @@ This is deliberately not a rewrite of every comment in the repo — the scope is
 
 ## Acceptance criteria
 
-- [ ] Comments in the files listed above carry a constraint, an invariant, a workaround, or a rejected alternative — nothing that only narrates how the code got here
-- [ ] Rejected-alternative and cross-bundle-duplication notes survive in trimmed form, since the Skill sanctions them
-- [ ] No comment describes behaviour the adjacent code no longer has
-- [ ] The full script suite still passes, and no test's meaning depends on a deleted comment
-- [ ] `npm run format` and `npm run lint` pass
+- [x] Comments in the files listed above carry a constraint, an invariant, a workaround, or a rejected alternative — nothing that only narrates how the code got here
+- [x] Rejected-alternative and cross-bundle-duplication notes survive in trimmed form, since the Skill sanctions them
+- [x] No comment describes behaviour the adjacent code no longer has
+- [x] The full script suite still passes, and no test's meaning depends on a deleted comment
+- [x] `npm run format` and `npm run lint` pass

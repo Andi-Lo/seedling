@@ -1,14 +1,11 @@
-// Turning a ticket path typed on the command line into the facts both halves of the ritual need.
-// seed-start.mjs and seed-close.mjs ask the same six questions of the same argument — does the
-// file exist, is it even a ticket, does it parse, what is its Title and Status — so they ask them
-// here rather than each in their own words.
+// Shared by seed-start.mjs and seed-close.mjs so both resolve and validate a ticket path the same way.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseFrontmatter, parseTicketPath } from './seed-tracker.mjs';
 
-// Returns either `{ error }` (the caller prints it and exits non-zero) or the resolved ticket:
-// its absolute path, its repo-relative path with forward slashes (the form used in the `Ticket:`
-// commit trailer and the session store), its parsed path parts, and its content and frontmatter.
+// Returns `{ error }` on failure, else the resolved ticket: absolute path, repo-relative path
+// (forward-slashed — the form used in the `Ticket:` trailer and session store), parsed path
+// parts, content, and frontmatter fields.
 export function resolveTicket(root, ticketArg) {
   const absolute = path.resolve(ticketArg);
   const ticket = path.relative(root, absolute).split(path.sep).join('/');
