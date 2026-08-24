@@ -64,15 +64,17 @@ Each ticket carries two sections that matter:
 
 ```mermaid
 flowchart LR
-    M0["<b>master</b><br/>spec + tickets 01–03<br/>committed here first —<br/>your main checkout stays here"]
-    B1["<b>claude/ticket-01</b> (worktree)<br/>work, then seed:close 01<br/><i>commit + trailer</i>"]
+    M0["<b>master</b><br/>spec + tickets 01–03<br/>land here first"]
     M1["<b>master</b><br/>01 done"]
-    B2["<b>claude/ticket-02</b> (worktree)<br/>work, then seed:close 02<br/>+ finding → ticket 05,<br/>closed on this same branch"]
     M2["<b>master</b><br/>02 and 05 done"]
-    M0 -->|"worktree out"| B1 -->|"PR, merge"| M1 -->|"worktree out"| B2 -->|"PR, merge"| M2
+    B1["<b>claude/ticket-01</b> — worktree<br/>work, then seed:close 01<br/><i>commit + trailer</i>"]
+    B2["<b>claude/ticket-02</b> — worktree<br/>work, then seed:close 02<br/>+ finding → ticket 05,<br/>closed on this same branch"]
+    M0 ==> M1 ==> M2
+    M0 -->|"worktree out"| B1 -->|"PR, merge"| M1
+    M1 -->|"worktree out"| B2 -->|"PR, merge"| M2
 ```
 
-_The branching model: tickets are born on master, implementation branches out — usually as a git worktree, so the main checkout never leaves master — and comes home through a PR, carrying the `done` status with it. Ticket 05 on the second branch is a [finding](#when-something-turns-up-mid-ticket) — its ticket is created and closed right where it was found._
+_The branching model: master is the thick lane — tickets are born there, and your main checkout stays there. Implementation branches out below, usually as a git worktree, and comes home through a PR, carrying the `done` status with it. Ticket 05 on the second branch is a [finding](#when-something-turns-up-mid-ticket) — its ticket is created and closed right where it was found._
 
 ## Phase 3 — implement: one ticket, one branch, one session
 
