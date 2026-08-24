@@ -20,3 +20,23 @@ A single ticket file, `.seed/issues/<feature-slug>/issues/NN-<slug>.md`, with `T
 
 - "epic" was used to mean the same grouping as **Feature** (a `.seed/issues/<feature-slug>/` directory) — resolved: use **Feature**, since that's the term already load-bearing in code (`seed-tracker.mjs`, `data.json`).
 - An **Issue**'s `NN` number is scoped to its own **Feature** directory, not globally unique across the tracker — two different Features both have a "#01". Sorting or displaying issues "by number" across Features only makes sense grouped by Feature first, then by number within it.
+
+**Skill**:
+A directory under `skills/<skill-name>/` containing a `SKILL.md` and any bundled resources, shipped into a consumer's `.claude/skills/` by `apply`. Seedling owns skill _content_, not just a mechanism for fetching it — a skill is versioned, tested, and released with the harness it drives, on the same footing as a hook or a tracker script.
+_Avoid_: Prompt, command, agent — a Skill is none of these; `.claude/agents/` holds subagent definitions and is a separate concern.
+
+**Harness-coupled Skill**:
+A Skill that reads or writes something seedling defines — `.seed/` paths, the `Status:` vocabulary, `docs/agents/`, or the quality gates. Distinguished from a Skill that merely ships alongside them (`tdd`, `clean-code`), which has no opinion about this repo's conventions. Only harness-coupled Skills can go stale when seedling changes; both kinds ship.
+_Avoid_: Core skill, workflow skill — both were used loosely for the same idea; the coupling test ("does it reference something seedling creates?") is the one that decides what the contract test must check.
+
+## Relationships (skills)
+
+- The harness ships a **Skill set** — the transitive closure of every Skill that a **Harness-coupled Skill** invokes, so no shipped Skill references one that is absent.
+
+**Closure note**:
+Information recorded when an **Issue** is closed that did not exist when its implementation was written — a deliberate deviation from what the Issue asked for, or verification evidence gathered afterwards. Rare: 3 of this repo's first 24 Issues carried one. A Closure note is a single concept with two surfaces — it is written into the Issue's `## Comments` section _and_ splits the closing commit away from the implementation commit. An ordinary closure has neither.
+_Avoid_: Comment — `## Comments` is where a Closure note is stored, not what it is; treating the heading as the concept is what made "should I write Comments?" and "should I split the commit?" look like two unrelated decisions.
+
+## Relationships (closure)
+
+- Closing an **Issue** bundles its status change into the implementation commit, unless the closure carries a **Closure note**, which splits it.
