@@ -28,3 +28,7 @@ Retire the symlink-based skill sync in the same move. It can't serve cloud or ep
 - [x] An ADR records that seedling owns Skill content, naming the rejected alternative and why
 - [x] The symlink-based skill sync is retired to an archived location with an explanatory header, and no longer offered as a consumer script
 - [x] `npm run format` and `npm run lint` pass, and the manifest changes are covered by tests
+
+## Comments
+
+While building the manifest-coverage test for this ticket, found three unwired hook files (.claude/hooks/run-quality-gate.mjs, .claude/hooks/lib/quality-gate-runner.mjs, .claude/hooks/lib/quality-gate-steps.mjs) from an unrelated prior commit (9b91489). Investigated at the user's request:
