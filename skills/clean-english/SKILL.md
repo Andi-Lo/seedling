@@ -1,42 +1,38 @@
 ---
 name: clean-english
-description: Vigorous writing guidelines for clarity and directness. Use when writing documentation, code comments, READMEs, markdown, or any prose for humans or systems. Consult before publishing or committing. Agents should apply this whenever crafting explanations, examples, or guidance text.
+description: Vigorous-writing rules for prose committed to a repository — markdown docs, READMEs, ADRs, code comments, commit messages, and PR descriptions. Use when writing or revising any of those. Does not cover chat replies, generated code, or user-facing product copy.
 ---
 
-Write with clarity and vigor: one idea per sentence, direct verbs, no unnecessary words, no restatement.
+Write with clarity and vigor: one idea per sentence, direct verbs, every word load-bearing.
 
-## The core rules: vigorous writing
+## The rules
 
-**One claim per sentence.** Split compound sentences that bundle unrelated ideas. Readers parse one idea at a time; multiple claims force re-reading.
+**One claim per sentence.** Split sentences that bundle unrelated ideas. Readers parse one idea at a time; extra claims force re-reading.
 
-**Lead with the point.** State conclusions first, then supporting detail. Readers skim beginnings; put the essential fact where they will find it.
+**Lead with the point.** State the conclusion first, then the supporting detail. Readers skim beginnings, so put the essential fact where they will find it.
 
-**Use active voice.** Make the actor the subject: "The loader parses the config file" instead of "The config file is parsed by the loader." Active voice clarifies who does what.
+**Make the actor the subject.** "The loader parses the config file", not "The config file is parsed by the loader." The reader learns who acts, not just what happened.
 
-**Choose direct verbs over weak phrasing.** Replace nominalizations: "decide" not "make a decision", "validate" not "perform validation of". Verbs carry weight; buried nouns do not.
+**Carry the action in a verb.** "decide", not "make a decision"; "validate", not "perform validation of". Verbs carry weight; nouns built from verbs bury it.
 
-**Avoid restatement.** Say the point once in its strongest form. Don't rephrase it in different words, introduce it with "in other words," or hedge it with "which means." Restatement reads as doubt.
+**Say it once, in its strongest form.** State the point and move on. A second pass in different words — "in other words", "which means" — reads as doubt that the first landed.
 
-**Delete filler words.** Remove words that carry no meaning: "basically", "essentially", "very", "really", "just", "simply", "easily". Also: "it is important to note that" → delete or state the fact directly. Filler weakens prose.
+**End on the concrete point.** Close each sentence where its meaning lands, ahead of trailing qualifiers and vague elaboration. Commit to what you've said.
 
-**Don't hedge or drift.** End each sentence on its concrete point. Don't let it trail into qualifiers, caveats, or vague elaboration that adds no new information. Commit to what you've said.
+**Keep every word load-bearing.** A word earns its place by changing the sentence when removed. "basically", "essentially", "very", "really", "just", "simply", "easily", and "it is important to note that" fail that test.
 
-**Define jargon on first use.** Spell out acronyms and unfamiliar terms the first time they appear, or replace them with plain terms. Don't assume the reader shares your vocabulary.
+**Put statements in positive form.** Say what is true: "This flag skips the cache warm-up", not "This flag doesn't disable caching." Readers resolve a positive claim in one pass and a negated one in two.
 
-**Use second person.** Write to "you," not "the user" or an impersonal construction. "Configure your API key" is clearer than "The API key must be configured."
+**Define jargon on first use.** Spell out acronyms and unfamiliar terms the first time they appear, or reach for plain ones instead.
 
-## Checklist: when reviewing prose
+**Match person to the artefact.** Docs, READMEs, and guides address a reader: write to "you" — "Configure your API key" beats "The API key must be configured." Code comments, ADRs, and commit messages address no one: name the subject instead — "The loader retries twice", "We chose Postgres because…".
 
-1. **Split sentences with multiple ideas.** Each sentence should carry one claim.
-2. **Lead with the main point.** Supporting detail comes after, not before.
-3. **Make the actor the subject.** Watch for passive voice that obscures who acts.
-4. **Use strong verbs.** Hunt for nominalizations ("make a decision" → "decide").
-5. **Check for restatement.** Flag phrases like "in other words" that echo the point.
-6. **Delete filler words.** Search for "basically", "essentially", "just", "simply", "easily".
-7. **End decisively.** Trim hedges and vague elaboration that adds no new info.
-8. **Define jargon on first use.** Acronyms and unfamiliar terms need explanation.
-9. **Use second person.** Write to "you", not "the user" or impersonal voice.
+**Give list items one grammatical form.** All imperatives, or all noun phrases, or all third-person verbs — one shape per list.
 
-Vigor is a choice: if breaking a rule serves clarity (and the rule is not a hard boundary), break it. But make the choice visible — know what you're doing and why.
+**Use one term per concept.** Settle on "endpoint" or "route" or "handler" and keep it. Alternating synonyms makes the reader infer that two words name one thing.
 
-For detailed examples, rules, and research sources, see [RULES.md](RULES.md).
+**State the condition before the instruction.** "After you confirm all fields are filled in, click Save." The reader knows what to check before learning what to do.
+
+**Pitch at the reader's level.** Work out what your reader already knows before writing. Experts skim past explained basics; newcomers stall on assumed ones.
+
+[RULES.md](RULES.md) holds the before/after examples, a symptom-to-rule diagnostic table for review passes, and the sources behind each rule.
