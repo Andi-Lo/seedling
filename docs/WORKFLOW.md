@@ -62,21 +62,16 @@ Each ticket carries two sections that matter:
 **The tickets land on master.** Commit the spec and the ticket files there before any implementation branch exists. The tracker is shared state — the frontier is only a frontier if every session and every branch sees the same one. A ticket that lives only on a feature branch is invisible work.
 
 ```mermaid
-gitGraph
-    commit id: "…"
-    commit id: "spec + tickets 01-03" type: HIGHLIGHT
-    branch claude/ticket-01
-    commit id: "01: work + close"
-    checkout main
-    merge claude/ticket-01
-    branch claude/ticket-02
-    commit id: "02: work + close"
-    commit id: "05: finding, own trailer"
-    checkout main
-    merge claude/ticket-02
+flowchart LR
+    M0["<b>master</b><br/>spec + tickets 01–03<br/>committed here first"]
+    B1["<b>claude/ticket-01</b><br/>work, then seed:close 01<br/><i>commit + trailer</i>"]
+    M1["<b>master</b><br/>merge — 01 done"]
+    B2["<b>claude/ticket-02</b><br/>work, then seed:close 02<br/>+ finding → ticket 05,<br/>closed on this same branch"]
+    M2["<b>master</b><br/>merge — 02 and 05 done"]
+    M0 -->|branch out| B1 -->|merge back| M1 -->|branch out| B2 -->|merge back| M2
 ```
 
-_The branching model: tickets are born on master, implementation branches out per ticket and merges back. The lone commit on ticket 02's branch is a [finding](#when-something-turns-up-mid-ticket) — its ticket is created and closed right on the branch it was found on._
+_The branching model: tickets are born on master, implementation branches out per ticket and merges back, carrying the `done` status with it. Ticket 05 on the second branch is a [finding](#when-something-turns-up-mid-ticket) — its ticket is created and closed right where it was found._
 
 ## Phase 3 — implement: one ticket, one branch, one session
 

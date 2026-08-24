@@ -8,7 +8,7 @@ _none_
 
 ## In progress
 
-- **harness-hardening** — 8/13 done
+- **harness-hardening** — 9/14 done
   - 01 — Make the harness verify and repair its own environment — ready-for-agent
   - 02 — Ship the skill set from seedling — done
   - 03 — Realign the shipped skills and enforce the contract — ready-for-agent (blocked)
@@ -22,6 +22,7 @@ _none_
   - 11 — Fix manifest coverage reporting stub-tier and generated files — done
   - 12 — Document the ticket workflow as a developer tutorial — done
   - 13 — Align the workflow tutorial with the skill flow and branching model — done
+  - 14 — Replace the unreadable gitGraph in the workflow tutorial — done
 - **scaffold-alignment** — 3/4 done
   - 01 — Add wayfinder ticket scaffolding to seed-new-issue.mjs — done
   - 02 — Enforce ticket creation through the script via a PreToolUse hook — done (blocked)
