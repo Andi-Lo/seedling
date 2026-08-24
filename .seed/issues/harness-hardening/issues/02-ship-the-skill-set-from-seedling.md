@@ -1,6 +1,6 @@
 ---
 Title: Ship the skill set from seedling
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -20,11 +20,11 @@ Retire the symlink-based skill sync in the same move. It can't serve cloud or ep
 
 ## Acceptance criteria
 
-- [ ] The dist manifest supports a directory entry that ships an entire tree, scoped to the Skill directory; all other tiers remain explicit file lists
-- [ ] A test fails the build when a file under the tooling/script/doc directories is neither listed in the flat tier nor explicitly excluded
-- [ ] The 32-Skill set lives in this repo and ships through the apply flow into a consumer's Skill directory
-- [ ] The set excludes the upstream setup Skill and includes the three Skills the router Skill references, so no shipped Skill references an absent one
-- [ ] The upstream MIT notice ships with the set
-- [ ] An ADR records that seedling owns Skill content, naming the rejected alternative and why
-- [ ] The symlink-based skill sync is retired to an archived location with an explanatory header, and no longer offered as a consumer script
-- [ ] `npm run format` and `npm run lint` pass, and the manifest changes are covered by tests
+- [x] The dist manifest supports a directory entry that ships an entire tree, scoped to the Skill directory; all other tiers remain explicit file lists
+- [x] A test fails the build when a file under the tooling/script/doc directories is neither listed in the flat tier nor explicitly excluded
+- [x] The 32-Skill set lives in this repo and ships through the apply flow into a consumer's Skill directory
+- [x] The set excludes the upstream setup Skill and includes the three Skills the router Skill references, so no shipped Skill references an absent one
+- [x] The upstream MIT notice ships with the set
+- [x] An ADR records that seedling owns Skill content, naming the rejected alternative and why
+- [x] The symlink-based skill sync is retired to an archived location with an explanatory header, and no longer offered as a consumer script
+- [x] `npm run format` and `npm run lint` pass, and the manifest changes are covered by tests

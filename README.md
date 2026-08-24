@@ -1,6 +1,6 @@
 # Seedling
 
-A personal template for starting new [Claude Code](https://claude.com/claude-code) projects with a working set of conventions already wired in: synced agent skills, enforced formatting/linting on every edit, a lightweight local issue tracker, and a place for domain documentation to live.
+A personal template for starting new [Claude Code](https://claude.com/claude-code) projects with a working set of conventions already wired in: a vendored agent Skill set, enforced formatting/linting on every edit, a lightweight local issue tracker, and a place for domain documentation to live.
 
 There are two ways to get it, depending on whether you're starting a project or already have one. Both start from the exact same curated set of files — see [ADR 0001](docs/adr/0001-distribution-via-git-url-dependency.md) for why.
 
@@ -60,7 +60,7 @@ git push origin template
 
 ## Features
 
-- **Skills sync** — symlinks agent skills from a personal skills library (e.g. `~/.agents/skills`) into `~/.claude/skills`, so every project picks up the same skill set without copying files.
+- **Skill set** — 32 agent Skills (`implement`, `tdd`, `grill-with-docs`, `code-review`, and the rest) vendored into `skills/` and shipped into your `.claude/skills/` by `apply`, versioned and released alongside the tooling they drive. See [ADR 0004](docs/adr/0004-seedling-owns-skill-content.md).
 - **Quality gates enforced by hooks, not convention** — [.claude/settings.json](.claude/settings.json) wires Prettier and ESLint to run on every file Claude writes or edits, and blocks Claude from ending a turn if lint or tests fail. See [docs/agents/quality-gate-hooks.md](docs/agents/quality-gate-hooks.md).
 - **Local issue tracker** — specs and tickets live as markdown files under `.seed/`, no external tracker required. See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
 - **Domain docs convention** — a place for a glossary (`CONTEXT.md`) and architecture decision records (`docs/adr/`) that agents are expected to read before making changes. See [docs/agents/domain.md](docs/agents/domain.md).
@@ -75,27 +75,6 @@ git push origin template
 - Node.js 22+ (required by `.seed/ui`'s live-reload, which relies on recursive `fs.watch` — reliable on Linux only from Node 22 onward)
 - [Claude Code](https://claude.com/claude-code)
 
-### Sync your skills library
-
-Copy [.env.example](.env.example) to `.env` and point it at your skills library:
-
-```bash
-cp .env.example .env
-```
-
-```
-SKILLS_SOURCE_DIR="C:\Users\<you>\.agents\skills"
-SKILLS_TARGET_DIR="C:\Users\<you>\.claude\skills"
-```
-
-Then run:
-
-```bash
-npm run sync-skills
-```
-
-Pass `--dry-run` to preview the plan without touching the filesystem, or `--prune` to remove dangling links whose source skill no longer exists.
-
 ## Project structure
 
 ```
@@ -108,7 +87,8 @@ Pass `--dry-run` to preview the plan without touching the filesystem, or `--prun
 ├── docs/
 │   ├── adr/                  # architecture decision records
 │   └── agents/                # how the agent skills should use this repo's conventions
-├── scripts/                  # build/apply/release tooling, tracker, skills-sync, plus tests
+├── scripts/                  # build/apply/release tooling, tracker, plus tests
+├── skills/                   # the vendored agent Skill set (ADR 0004), shipped as one tree
 └── .seed/                     # local issue tracker (one directory per feature)
 ```
 
@@ -122,11 +102,10 @@ These are seedling's own maintainer-facing scripts — for the consumer-facing `
 | `npm run format:check`            | Checks formatting without writing                   |
 | `npm run lint`                    | Lints with ESLint                                   |
 | `npm run test:scripts`            | Runs the test suite for `scripts/`                  |
-| `npm run sync-skills`             | Symlinks agent skills into `~/.claude/skills`       |
 | `npm run seed:new-issue`          | Scaffolds a new issue file under `.seed/`           |
 | `npm run seed:validate`           | Validates issue frontmatter across `.seed/`         |
 | `npm run seed:index`              | Regenerates `.seed/INDEX.md`                        |
-| `npm run build`                   | Builds `dist/` from the four-tier manifest          |
+| `npm run build`                   | Builds `dist/` from the manifest                    |
 | `npm run release:template-branch` | Rebuilds the `template` branch from a fresh `dist/` |
 
 ## Documentation
@@ -135,3 +114,4 @@ These are seedling's own maintainer-facing scripts — for the consumer-facing `
 - [docs/agents/](docs/agents/) — how the issue tracker, domain docs, and quality gates are meant to be used
 - [docs/adr/](docs/adr/) — architecture decision records, added as decisions get made
 - [ADR 0001](docs/adr/0001-distribution-via-git-url-dependency.md) — why seedling ships as a git-URL dependency with a curated `dist/` and a manual apply script, instead of an npm registry package or a git submodule/subtree
+- [ADR 0004](docs/adr/0004-seedling-owns-skill-content.md) — why seedling vendors the Skill set itself rather than shipping just a mechanism for fetching it

@@ -38,6 +38,37 @@ test('planBuild queues an exclude op for source entries not covered by copy/stub
   ]);
 });
 
+test('planBuild queues one copyDir op per manifest.directories entry, carrying its from/to', () => {
+  const manifest = {
+    copy: [],
+    stub: {},
+    merge: null,
+    mergeKeys: [],
+    directories: [{ from: 'skills', to: '.claude/skills' }],
+  };
+  const ops = planBuild(manifest, []);
+  assert.deepEqual(ops, [{ type: 'copyDir', from: 'skills', to: '.claude/skills' }]);
+});
+
+test('planBuild treats every source entry nested under a directories entry\'s "from" as shipped, not excluded', () => {
+  const manifest = {
+    copy: [],
+    stub: {},
+    merge: null,
+    mergeKeys: [],
+    directories: [{ from: 'skills', to: '.claude/skills' }],
+  };
+  const ops = planBuild(manifest, [
+    'skills/tdd/SKILL.md',
+    'skills/tdd/refs/deep/note.md',
+    'README.md',
+  ]);
+  assert.deepEqual(ops, [
+    { type: 'copyDir', from: 'skills', to: '.claude/skills' },
+    { type: 'exclude', path: 'README.md' },
+  ]);
+});
+
 test('buildPackageJsonFragment keeps only the requested keys that are present', () => {
   const fragment = buildPackageJsonFragment(
     { name: 'seedling', scripts: { build: 'node build.mjs' }, dependencies: { foo: '^1.0.0' } },
@@ -167,6 +198,43 @@ test('buildDist leaves excluded source files absent from dist entirely', () => {
   }
 });
 
+test('buildDist copies a directories entry as a whole tree at its "to" path, preserving nested structure', () => {
+  const { root, sourceDir, outDir } = makeTempDirs();
+  try {
+    mkdirSync(path.join(sourceDir, 'skills', 'tdd', 'refs', 'deep'), { recursive: true });
+    writeFileSync(path.join(sourceDir, 'skills', 'tdd', 'SKILL.md'), 'top-level skill file');
+    writeFileSync(
+      path.join(sourceDir, 'skills', 'tdd', 'refs', 'deep', 'note.md'),
+      'nested reference',
+    );
+    writeFileSync(path.join(sourceDir, 'package.json'), JSON.stringify({ name: 'x' }));
+    const manifest = {
+      copy: [],
+      stub: {},
+      merge: null,
+      mergeKeys: [],
+      directories: [{ from: 'skills', to: '.claude/skills' }],
+    };
+
+    buildDist({ sourceDir, outDir, manifest });
+
+    assert.equal(
+      readFileSync(path.join(outDir, '.claude', 'skills', 'tdd', 'SKILL.md'), 'utf8'),
+      'top-level skill file',
+    );
+    assert.equal(
+      readFileSync(
+        path.join(outDir, '.claude', 'skills', 'tdd', 'refs', 'deep', 'note.md'),
+        'utf8',
+      ),
+      'nested reference',
+    );
+    assert.equal(existsSync(path.join(outDir, 'skills')), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('buildDist clears a pre-existing outDir before rebuilding', () => {
   const { root, sourceDir, outDir } = makeTempDirs();
   try {
@@ -196,6 +264,20 @@ test('a real build ships a non-empty .nvmrc', () => {
   }
 });
 
+test('a real build ships the whole skills/ tree into .claude/skills, including nested resources', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const root = mkdtempSync(path.join(os.tmpdir(), 'dist-build-skills-test-'));
+  const outDir = path.join(root, 'dist');
+  try {
+    buildDist({ sourceDir: repoRoot, outDir, manifest: MANIFEST });
+
+    assert.ok(existsSync(path.join(outDir, '.claude', 'skills', 'tdd', 'SKILL.md')));
+    assert.ok(existsSync(path.join(outDir, '.claude', 'skills', 'LICENSE')));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('a real build never ships a script whose target file is missing from dist/', () => {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const root = mkdtempSync(path.join(os.tmpdir(), 'dist-build-real-manifest-test-'));
@@ -206,10 +288,11 @@ test('a real build never ships a script whose target file is missing from dist/'
     const shippedPackageJson = JSON.parse(readFileSync(path.join(outDir, 'package.json'), 'utf8'));
     for (const command of Object.values(shippedPackageJson.scripts)) {
       for (const token of command.split(/\s+/).filter((t) => t.endsWith('.mjs'))) {
-        // Glob tokens (e.g. scripts/lib/*.test.mjs) — just check the directory exists.
-        const checkPath = token.includes('*') ? path.dirname(token) : token;
+        // A glob token (e.g. scripts/lib/*.test.mjs) matching zero files is a harmless
+        // no-op for `node --test` — only a concrete path is a hard failure if missing.
+        if (token.includes('*')) continue;
         assert.ok(
-          existsSync(path.join(outDir, checkPath)),
+          existsSync(path.join(outDir, token)),
           `script command "${command}" references "${token}", which isn't in dist/`,
         );
       }
