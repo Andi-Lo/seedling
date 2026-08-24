@@ -221,3 +221,54 @@ export function formatIndexMarkdown(entries) {
 
   return lines.join('\n');
 }
+
+// Rewrites the `Status:` line inside the frontmatter fence only — a `Status: done` line further
+// down in the body (tickets about the tracker itself routinely quote one) is left alone. Returns
+// null when the file has no parseable frontmatter, matching `checkTicketAcStatus`. Output is
+// always LF, per `.gitattributes`.
+export function setFrontmatterStatus(content, status) {
+  const parsed = parseFrontmatter(content);
+  if (!parsed) return null;
+
+  const block = parsed.fields
+    .map((field) => (field.key === 'Status' ? `Status: ${status}` : `${field.key}: ${field.value}`))
+    .join('\n');
+  return `---\n${block}\n---\n${parsed.body}`;
+}
+
+const COMMENTS_HEADING = '## Comments';
+
+// Appends a Closure note (see CONTEXT.md) to the ticket's `## Comments` section, creating the
+// section when it doesn't exist. Inserts at the end of that section rather than the end of the
+// file, so a ticket whose `## Comments` is followed by another H2 keeps the note in the right one.
+export function appendClosureNote(content, note) {
+  const normalized = content.replace(/\r\n/g, '\n');
+  const trimmedNote = note.trim();
+  const headingIndex = normalized.indexOf(COMMENTS_HEADING);
+
+  if (headingIndex === -1) {
+    return `${normalized.replace(/\n*$/, '\n')}\n${COMMENTS_HEADING}\n\n${trimmedNote}\n`;
+  }
+
+  const afterHeading = normalized.slice(headingIndex + COMMENTS_HEADING.length);
+  const nextHeadingOffset = afterHeading.search(/\n##\s/);
+  const sectionEnd =
+    nextHeadingOffset === -1
+      ? normalized.length
+      : headingIndex + COMMENTS_HEADING.length + nextHeadingOffset;
+
+  const section = normalized.slice(0, sectionEnd).replace(/\n*$/, '\n');
+  const rest = normalized.slice(sectionEnd).replace(/^\n*/, '');
+  return `${section}\n${trimmedNote}\n${rest === '' ? '' : `\n${rest}`}`;
+}
+
+const TICKET_PATH_PATTERN = /(?:^|\/)\.seed\/issues\/([^/]+)\/issues\/(\d+)-([^/]+)\.md$/;
+
+// Splits a ticket path into the three things every caller needs to name it: its Feature slug, its
+// number (scoped to that Feature, not globally unique — see CONTEXT.md), and its own slug.
+// Returns null for any path that isn't a ticket file. Tolerates Windows separators.
+export function parseTicketPath(filePath) {
+  const match = TICKET_PATH_PATTERN.exec(filePath.split('\\').join('/'));
+  if (!match) return null;
+  return { feature: match[1], number: match[2], slug: match[3] };
+}

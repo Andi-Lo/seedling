@@ -62,6 +62,11 @@
             "command": "output=$(npm run lint 2>&1 && node .seed/scripts/seed-validate-issues.mjs 2>&1 && npm run test:scripts 2>&1); gate_status=$?; if [ $gate_status -ne 0 ]; then printf '%s' \"$output\" | node $CLAUDE_PROJECT_DIR/.claude/hooks/report-gate-failure.mjs; else echo '{}'; fi",
             "statusMessage": "Running lint and test quality gate...",
             "timeout": 90
+          },
+          {
+            "type": "command",
+            "command": "node $CLAUDE_PROJECT_DIR/.seed/scripts/seed-session-hook.mjs",
+            "statusMessage": "Checking which ticket this session claimed..."
           }
         ]
       }
