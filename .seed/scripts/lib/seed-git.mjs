@@ -1,0 +1,61 @@
+// Git plumbing for `seed-close.mjs`: staging, committing, and the one commit-message shape this
+// repo's closures use. Every call takes an explicit `cwd` (the repo root) so pathspecs mean the
+// same thing no matter which directory the command was invoked from.
+import { execFileSync } from 'node:child_process';
+
+export function git(args, cwd) {
+  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+export function repoRoot(cwd) {
+  try {
+    return git(['rev-parse', '--show-toplevel'], cwd).trim();
+  } catch {
+    return null;
+  }
+}
+
+export function isIgnored(cwd, filePath) {
+  try {
+    git(['check-ignore', '-q', '--', filePath], cwd);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Stages every change in the tree except the given repo-relative paths. `:(exclude)` is git's own
+// pathspec magic, so the exclusion happens inside `git add` rather than by enumerating files here.
+// An already-ignored path is dropped from the pathspec first: naming one at all — even to exclude
+// it — makes `git add` refuse the whole command ("The following paths are ignored by one of your
+// .gitignore files"), and it needed no excluding in the first place.
+export function stageAll(cwd, excludes = []) {
+  const applicable = excludes.filter((filePath) => !isIgnored(cwd, filePath));
+  git(['add', '-A', '--', '.', ...applicable.map((p) => `:(exclude)${p}`)], cwd);
+}
+
+export function stagePaths(cwd, paths) {
+  git(['add', '--', ...paths], cwd);
+}
+
+export function hasStagedChanges(cwd) {
+  try {
+    git(['diff', '--cached', '--quiet'], cwd);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+export function commit(cwd, message) {
+  git(['commit', '-m', message], cwd);
+}
+
+// The `Ticket:` trailer is the traceability half of the ritual: before it, no implementation
+// commit in this repo named the ticket it closed.
+export function buildCommitMessage({ subject, body, ticket }) {
+  const parts = [subject.trim()];
+  if (body && body.trim()) parts.push(body.trim());
+  parts.push(`Ticket: ${ticket}`);
+  return parts.join('\n\n') + '\n';
+}

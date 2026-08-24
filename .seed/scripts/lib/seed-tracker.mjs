@@ -221,3 +221,82 @@ export function formatIndexMarkdown(entries) {
 
   return lines.join('\n');
 }
+
+// Rewrites the `Status:` line inside the frontmatter fence only — a `Status: done` line further
+// down in the body (tickets about the tracker itself routinely quote one) is left alone. Returns
+// null when the file has no parseable frontmatter, matching `checkTicketAcStatus`. Output is
+// always LF, per `.gitattributes`.
+export function setFrontmatterStatus(content, status) {
+  const parsed = parseFrontmatter(content);
+  if (!parsed) return null;
+
+  const block = parsed.fields
+    .map((field) => (field.key === 'Status' ? `Status: ${status}` : `${field.key}: ${field.value}`))
+    .join('\n');
+  return `---\n${block}\n---\n${parsed.body}`;
+}
+
+const COMMENTS_HEADING = '## Comments';
+
+// Appends a Closure note (see CONTEXT.md) to the ticket's `## Comments` section, creating the
+// section when it doesn't exist. Inserts at the end of that section rather than the end of the
+// file, so a ticket whose `## Comments` is followed by another H2 keeps the note in the right one.
+export function appendClosureNote(content, note) {
+  const normalized = content.replace(/\r\n/g, '\n');
+  const trimmedNote = note.trim();
+  const headingIndex = normalized.indexOf(COMMENTS_HEADING);
+
+  if (headingIndex === -1) {
+    return `${normalized.replace(/\n*$/, '\n')}\n${COMMENTS_HEADING}\n\n${trimmedNote}\n`;
+  }
+
+  const afterHeading = normalized.slice(headingIndex + COMMENTS_HEADING.length);
+  const nextHeadingOffset = afterHeading.search(/\n##\s/);
+  const sectionEnd =
+    nextHeadingOffset === -1
+      ? normalized.length
+      : headingIndex + COMMENTS_HEADING.length + nextHeadingOffset;
+
+  const section = normalized.slice(0, sectionEnd).replace(/\n*$/, '\n');
+  const rest = normalized.slice(sectionEnd).replace(/^\n*/, '');
+  return `${section}\n${trimmedNote}\n${rest === '' ? '' : `\n${rest}`}`;
+}
+
+// The one encoding of "this path is a ticket file" for the whole `.seed/` bundle. Two different
+// questions are asked of it, and keeping them one regex apart is deliberate:
+//
+//   - *Gating* ("should this hook look at this edit at all?") wants every file a repo actually
+//     keeps under an `issues/` directory, so it stays permissive about the filename.
+//   - *Parsing* ("which Feature and which number is this?") additionally needs the `NN-` prefix,
+//     and answers null without one, since there is no number to report.
+//
+// Every ticket file ever committed to this repo matches the strict shape, and `seed-new-issue.mjs`
+// (the only sanctioned creator — see `ticket-creation-guard.mjs`) can structurally only produce
+// it. The gate is still the permissive one on purpose: a file the strict pattern would miss is
+// exactly the file a status/AC gate should not silently skip.
+//
+// `.claude/hooks/lib/paths.mjs` carries its own copy of the permissive pattern rather than
+// importing this — see the note there for why that duplication is deliberate.
+const TICKET_PATH_PATTERN = /(?:^|\/)\.seed\/issues\/([^/]+)\/issues\/([^/]+)\.md$/;
+const NUMBERED_FILENAME_PATTERN = /^(\d+)-(.+)$/;
+
+function matchTicketPath(filePath) {
+  // `tool_input.file_path` arrives with backslash separators on Windows, so normalize first.
+  return TICKET_PATH_PATTERN.exec(filePath.split('\\').join('/'));
+}
+
+export function isTicketFilePath(filePath) {
+  return matchTicketPath(filePath) !== null;
+}
+
+// Splits a ticket path into the three things every caller needs to name it: its Feature slug, its
+// number (scoped to that Feature, not globally unique — see CONTEXT.md), and its own slug.
+// Returns null for any path that isn't a numbered ticket file.
+export function parseTicketPath(filePath) {
+  const match = matchTicketPath(filePath);
+  if (!match) return null;
+
+  const numbered = NUMBERED_FILENAME_PATTERN.exec(match[2]);
+  if (!numbered) return null;
+  return { feature: match[1], number: numbered[1], slug: numbered[2] };
+}

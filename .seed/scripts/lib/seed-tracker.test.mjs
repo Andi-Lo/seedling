@@ -16,6 +16,10 @@ import {
   isResolvedStatus,
   isBlockedValue,
   checkTicketAcStatus,
+  setFrontmatterStatus,
+  appendClosureNote,
+  parseTicketPath,
+  isTicketFilePath,
 } from './seed-tracker.mjs';
 
 test('parseFrontmatter extracts ordered fields and body from a valid block', () => {
@@ -378,4 +382,106 @@ test('checkTicketAcStatus only counts checkboxes within the Acceptance criteria 
 
 test('checkTicketAcStatus returns null for a file with no parseable frontmatter', () => {
   assert.equal(checkTicketAcStatus('# Title\n\nno frontmatter here\n'), null);
+});
+
+test('setFrontmatterStatus rewrites the Status line inside the frontmatter block', () => {
+  const content =
+    '---\nTitle: Do the thing\nStatus: ready-for-agent\nBlocked by: none\n---\n\n## What to build\n';
+  assert.equal(
+    setFrontmatterStatus(content, 'claimed'),
+    '---\nTitle: Do the thing\nStatus: claimed\nBlocked by: none\n---\n\n## What to build\n',
+  );
+});
+
+test('setFrontmatterStatus leaves a Status-looking line in the body alone', () => {
+  const content =
+    '---\nTitle: x\nStatus: claimed\nBlocked by: none\n---\n\nThe hook matches `Status: done` lines.\n';
+  const result = setFrontmatterStatus(content, 'done');
+  assert.match(result, /^---\nTitle: x\nStatus: done\n/);
+  assert.match(result, /The hook matches `Status: done` lines\.\n$/);
+});
+
+test('setFrontmatterStatus normalizes CRLF input to LF', () => {
+  const content = '---\r\nTitle: x\r\nStatus: claimed\r\nBlocked by: none\r\n---\r\n\r\nbody\r\n';
+  assert.equal(
+    setFrontmatterStatus(content, 'done'),
+    '---\nTitle: x\nStatus: done\nBlocked by: none\n---\n\nbody\n',
+  );
+});
+
+test('setFrontmatterStatus returns null when there is no parseable frontmatter', () => {
+  assert.equal(setFrontmatterStatus('no frontmatter\n', 'done'), null);
+});
+
+test('appendClosureNote adds a Comments section when the ticket has none', () => {
+  const content =
+    '---\nTitle: x\nStatus: done\nBlocked by: none\n---\n\n## What to build\n\nStuff.\n';
+  assert.equal(
+    appendClosureNote(content, 'Verified against staging after the merge.'),
+    content + '\n## Comments\n\nVerified against staging after the merge.\n',
+  );
+});
+
+test('appendClosureNote appends into an existing Comments section', () => {
+  const content =
+    '---\nTitle: x\nStatus: done\nBlocked by: none\n---\n\n## Comments\n\nEarlier note.\n';
+  assert.equal(
+    appendClosureNote(content, 'Later note.'),
+    '---\nTitle: x\nStatus: done\nBlocked by: none\n---\n\n## Comments\n\nEarlier note.\n\nLater note.\n',
+  );
+});
+
+test('appendClosureNote inserts inside the Comments section, not at the end of the file', () => {
+  const content =
+    '---\nTitle: x\nStatus: done\nBlocked by: none\n---\n\n## Comments\n\nEarlier note.\n\n## Blocked by\n\nNothing.\n';
+  assert.equal(
+    appendClosureNote(content, 'Later note.'),
+    '---\nTitle: x\nStatus: done\nBlocked by: none\n---\n\n## Comments\n\nEarlier note.\n\nLater note.\n\n## Blocked by\n\nNothing.\n',
+  );
+});
+
+test('parseTicketPath splits a ticket path into feature, number, and slug', () => {
+  assert.deepEqual(parseTicketPath('.seed/issues/harness-hardening/issues/04-do-the-thing.md'), {
+    feature: 'harness-hardening',
+    number: '04',
+    slug: 'do-the-thing',
+  });
+});
+
+test('parseTicketPath handles absolute Windows paths', () => {
+  assert.deepEqual(parseTicketPath(String.raw`I:\repo\.seed\issues\demo\issues\01-x.md`), {
+    feature: 'demo',
+    number: '01',
+    slug: 'x',
+  });
+});
+
+test('parseTicketPath returns null for a non-ticket path', () => {
+  assert.equal(parseTicketPath('.seed/issues/demo/spec.md'), null);
+  assert.equal(parseTicketPath('docs/agents/issue-tracker.md'), null);
+});
+
+test('parseTicketPath returns null for a ticket file with no NN- prefix', () => {
+  assert.equal(parseTicketPath('.seed/issues/demo/issues/notes.md'), null);
+  assert.equal(parseTicketPath('.seed/issues/demo/issues/05-.md'), null);
+});
+
+test('isTicketFilePath matches any .md directly inside an issues directory', () => {
+  assert.equal(isTicketFilePath('.seed/issues/demo/issues/01-do-the-thing.md'), true);
+  assert.equal(isTicketFilePath(String.raw`I:\repo\.seed\issues\demo\issues\01-x.md`), true);
+});
+
+test('isTicketFilePath stays permissive where parseTicketPath does not', () => {
+  // The gate must not skip a file just because it lacks a number — see the note in seed-tracker.
+  for (const filePath of ['.seed/issues/demo/issues/notes.md', '.seed/issues/demo/issues/05-.md']) {
+    assert.equal(isTicketFilePath(filePath), true);
+    assert.equal(parseTicketPath(filePath), null);
+  }
+});
+
+test('isTicketFilePath rejects specs, the index, and files outside an issues directory', () => {
+  assert.equal(isTicketFilePath('.seed/issues/demo/spec.md'), false);
+  assert.equal(isTicketFilePath('.seed/issues/INDEX.md'), false);
+  assert.equal(isTicketFilePath('.seed/issues/demo/issues/nested/01-deep.md'), false);
+  assert.equal(isTicketFilePath('docs/agents/issue-tracker.md'), false);
 });

@@ -8,6 +8,12 @@ _none_
 
 ## In progress
 
+- **harness-hardening** — 1/5 done
+  - 01 — Make the harness verify and repair its own environment — ready-for-agent
+  - 02 — Ship the skill set from seedling — ready-for-agent
+  - 03 — Realign the shipped skills and enforce the contract — ready-for-agent (blocked)
+  - 04 — Add the seed-start and seed-close ritual — done
+  - 05 — Wire the pipeline into implement and CLAUDE.md — ready-for-agent (blocked)
 - **scaffold-alignment** — 3/4 done
   - 01 — Add wayfinder ticket scaffolding to seed-new-issue.mjs — done
   - 02 — Enforce ticket creation through the script via a PreToolUse hook — done (blocked)
