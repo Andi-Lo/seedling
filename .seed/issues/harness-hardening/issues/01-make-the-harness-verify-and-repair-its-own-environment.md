@@ -6,7 +6,7 @@ Blocked by: none
 
 ## What to build
 
-Starting a session in a checkout that isn't ready — most commonly a fresh worktree with no installed dependencies — currently produces two silent-then-loud failures: the per-edit format/lint hook skips its work without saying anything (every step is wrapped in a swallow-everything `catch`), and then the `Stop` gate hard-blocks the turn with a raw package-manager error, at the point the agent has the least context left to interpret it.
+Starting a session in a checkout that isn't ready — a fresh clone, a checkout where dependencies were never installed, or a worktree created outside the repo root — currently produces two silent-then-loud failures: the per-edit format/lint hook skips its work without saying anything (every step is wrapped in a swallow-everything `catch`), and then the `Stop` gate hard-blocks the turn with a raw package-manager error, at the point the agent has the least context left to interpret it.
 
 After this ticket, the harness tells you what's missing and how to fix it **before the first edit**, and a formatting step that can't run because the tool isn't installed is never silent. A missing-dependency fault and a best-effort failure ("this file can't be parsed") are different things and must be reported differently — the first is an environment fault the gate exists to prevent, the second is genuinely optional.
 
