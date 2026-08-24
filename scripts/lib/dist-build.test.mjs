@@ -4,7 +4,12 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { planBuild, buildDist, buildPackageJsonFragment } from './dist-build.mjs';
+import {
+  planBuild,
+  buildDist,
+  buildPackageJsonFragment,
+  unaccountedManifestFiles,
+} from './dist-build.mjs';
 import { MANIFEST } from './dist-manifest.mjs';
 
 test('planBuild queues a copy op for every manifest.copy entry', () => {
@@ -300,4 +305,34 @@ test('a real build never ships a script whose target file is missing from dist/'
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+const COVERAGE_MANIFEST = {
+  copy: ['scripts/shipped.mjs'],
+  exclude: ['scripts/maintainer-only.mjs'],
+  stub: { 'scripts/generated.json': '[]\n' },
+  directories: [{ from: 'skills', to: '.claude/skills' }],
+};
+
+test('unaccountedManifestFiles reports a monitored file no tier covers', () => {
+  assert.deepEqual(
+    unaccountedManifestFiles(COVERAGE_MANIFEST, ['scripts/forgotten.mjs'], ['scripts']),
+    ['scripts/forgotten.mjs'],
+  );
+});
+
+test('unaccountedManifestFiles counts the copy, exclude, and stub tiers as coverage', () => {
+  const files = ['scripts/shipped.mjs', 'scripts/maintainer-only.mjs', 'scripts/generated.json'];
+  assert.deepEqual(unaccountedManifestFiles(COVERAGE_MANIFEST, files, ['scripts']), []);
+});
+
+test('unaccountedManifestFiles counts a file inside a directories tree as covered', () => {
+  assert.deepEqual(
+    unaccountedManifestFiles(COVERAGE_MANIFEST, ['skills/a/SKILL.md'], ['scripts', 'skills']),
+    [],
+  );
+});
+
+test('unaccountedManifestFiles ignores files outside the monitored directories', () => {
+  assert.deepEqual(unaccountedManifestFiles(COVERAGE_MANIFEST, ['README.md'], ['scripts']), []);
 });

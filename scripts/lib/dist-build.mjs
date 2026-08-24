@@ -24,6 +24,34 @@ export function listFilesRecursive(dir, baseDir = dir) {
 }
 
 /**
+ * Files under `monitoredDirs` that no manifest tier accounts for. Every tier counts as
+ * coverage, not just `copy` and `exclude` — a path can equally be a `stub` or sit inside a
+ * `directories` tree.
+ *
+ * @param {string[]} filePaths repo-relative, forward-slash paths; pass tracked files only,
+ *   since a generated artifact is not a manifest candidate.
+ * @returns {string[]} the unaccounted paths, in the order given
+ */
+export function unaccountedManifestFiles(manifest, filePaths, monitoredDirs) {
+  const accounted = new Set([
+    ...manifest.copy,
+    ...(manifest.exclude ?? []),
+    ...Object.keys(manifest.stub ?? {}),
+  ]);
+  const shippedTrees = (manifest.directories ?? []).map((entry) => `${entry.from}/`);
+
+  const isMonitored = (filePath) =>
+    monitoredDirs.some((dir) => filePath === dir || filePath.startsWith(`${dir}/`));
+
+  return filePaths
+    .filter(isMonitored)
+    .filter(
+      (filePath) =>
+        !accounted.has(filePath) && !shippedTrees.some((root) => filePath.startsWith(root)),
+    );
+}
+
+/**
  * Pure planning step: given the manifest and the list of file paths present in the
  * source tree, decides what to copy verbatim, what to write as an empty stub, what to
  * merge (package.json), what whole directories to copy at a possibly-renamed path, and
