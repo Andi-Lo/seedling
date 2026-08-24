@@ -128,6 +128,23 @@ export function writeFile(filePath, content) {
   writeFileSync(filePath, content);
 }
 
+/**
+ * Copies every file under `fromDir` to the same relative path under `toDir`, byte-for-byte,
+ * creating directories as needed, and returns the relative paths copied. Shared by
+ * buildDist's `copyDir` op and scripts/lib/skills-mirror.mjs, which both need to copy a
+ * whole directory tree verbatim.
+ */
+export function copyTree(fromDir, toDir) {
+  const relFiles = listFilesRecursive(fromDir);
+  for (const relFile of relFiles) {
+    const from = path.join(fromDir, relFile);
+    const to = path.join(toDir, relFile);
+    mkdirSync(path.dirname(to), { recursive: true });
+    copyFileSync(from, to);
+  }
+  return relFiles;
+}
+
 export function buildDist({ sourceDir, outDir, manifest = MANIFEST } = {}) {
   if (!sourceDir || !outDir) {
     throw new Error('buildDist requires both sourceDir and outDir');
@@ -156,13 +173,7 @@ export function buildDist({ sourceDir, outDir, manifest = MANIFEST } = {}) {
       );
       writeFile(path.join(outDir, op.path), JSON.stringify(fragment, null, 2) + '\n');
     } else if (op.type === 'copyDir') {
-      const fromDir = path.join(sourceDir, op.from);
-      for (const relFile of listFilesRecursive(fromDir)) {
-        const from = path.join(fromDir, relFile);
-        const to = path.join(outDir, op.to, relFile);
-        mkdirSync(path.dirname(to), { recursive: true });
-        copyFileSync(from, to);
-      }
+      copyTree(path.join(sourceDir, op.from), path.join(outDir, op.to));
     }
     // 'exclude' ops are informational only — nothing written to outDir.
   }

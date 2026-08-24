@@ -98,6 +98,13 @@ export const MANIFEST = {
     'scripts/archive/sync-skills/lib/skills-sync.test.mjs',
     'scripts/build.mjs',
     'scripts/release-template-branch.mjs',
+    // Mirrors skills/ into this repo's own .claude/skills/ so a session working on seedling
+    // itself can discover its Skills — a problem only seedling's own checkout has, since a
+    // consumer gets .claude/skills/ from the `directories` tier above at apply time instead.
+    // See docs/adr/0004-seedling-owns-skill-content.md.
+    'scripts/generate-claude-skills.mjs',
+    'scripts/lib/skills-mirror.mjs',
+    'scripts/lib/skills-mirror.test.mjs',
     'scripts/lib/dist-manifest.mjs',
     'scripts/lib/dist-build.mjs',
     'scripts/lib/dist-build.test.mjs',

@@ -6,3 +6,7 @@ node_modules/
 
 # Vendored Skill content (see skills/LICENSE) — preserve as shipped, don't reformat
 skills/**
+
+# Generated mirror of skills/ so Claude Code can discover it here (see docs/adr/
+# 0004-seedling-owns-skill-content.md) — reformatting it would desync it from its source
+.claude/skills/**

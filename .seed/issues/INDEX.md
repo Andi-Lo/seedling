@@ -8,7 +8,7 @@ _none_
 
 ## In progress
 
-- **harness-hardening** — 6/11 done
+- **harness-hardening** — 7/11 done
   - 01 — Make the harness verify and repair its own environment — ready-for-agent
   - 02 — Ship the skill set from seedling — done
   - 03 — Realign the shipped skills and enforce the contract — ready-for-agent (blocked)
@@ -17,7 +17,7 @@ _none_
   - 06 — Fix the unwired quality gate and its garbled failure message — done
   - 07 — Define what happens when a finding arrives mid-ticket — done
   - 08 — Keep the README script table from drifting — done
-  - 09 — Make the shipped skill set usable inside seedling — ready-for-agent
+  - 09 — Make the shipped skill set usable inside seedling — done
   - 10 — Bring comment style in line with the code-comments skill — ready-for-agent (blocked)
   - 11 — Fix manifest coverage reporting stub-tier and generated files — done
 - **scaffold-alignment** — 3/4 done

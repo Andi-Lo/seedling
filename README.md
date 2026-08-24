@@ -110,6 +110,7 @@ These are seedling's own maintainer-facing scripts — for the consumer-facing `
 | `npm run seed:ui`                 | Serves the local tracker viewer                     |
 | `npm run build`                   | Builds `dist/` from the manifest                    |
 | `npm run release:template-branch` | Rebuilds the `template` branch from a fresh `dist/` |
+| `npm run skills:sync`             | Regenerates `.claude/skills/` from `skills/`        |
 
 ## Documentation
 
