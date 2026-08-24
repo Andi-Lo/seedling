@@ -31,4 +31,9 @@ Retire the symlink-based skill sync in the same move. It can't serve cloud or ep
 
 ## Comments
 
-While building the manifest-coverage test for this ticket, found three unwired hook files (.claude/hooks/run-quality-gate.mjs, .claude/hooks/lib/quality-gate-runner.mjs, .claude/hooks/lib/quality-gate-steps.mjs) from an unrelated prior commit (9b91489). Investigated at the user's request:
+While building the manifest-coverage test for this ticket, found three unwired hook files (`.claude/hooks/run-quality-gate.mjs`, `.claude/hooks/lib/quality-gate-runner.mjs`, `.claude/hooks/lib/quality-gate-steps.mjs`) from an unrelated prior commit (9b91489). Investigated at the user's request:
+
+- `GATE_STEPS` listed `npm --prefix packages/bikepacking-mcp`/`packages/web` steps that don't exist in this repo — copied from a consumer project without adapting.
+- Found a live bug: `report-gate-failure.mjs`'s CLI wrapper still called `buildGateFailureDecision` with one argument after its signature grew to two, so any real Stop-gate failure produced a garbled reason (`"...failed:\nundefined"`) — already shipping to consumers via the manifest.
+
+Fixed in a separate commit (ac8b3ad): rewrote `GATE_STEPS` to this repo's actual three steps, wired `run-quality-gate.mjs` into `settings.json`'s `Stop` hook in place of the old shell one-liner, fixed the CLI wrapper's argument, and shipped the three previously-excluded files through the manifest.
