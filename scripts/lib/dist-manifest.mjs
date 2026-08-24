@@ -47,6 +47,7 @@ export const MANIFEST = {
     '.seed/scripts/lib/seed-tracker.test.mjs',
     '.seed/scripts/lib/seed-new-issue.test.mjs',
     '.seed/scripts/lib/seed-check-ticket.test.mjs',
+    '.seed/scripts/lib/seed-check-ticket-hook.test.mjs',
     '.seed/scripts/lib/seed-session.mjs',
     '.seed/scripts/lib/seed-session.test.mjs',
     '.seed/scripts/lib/seed-close.mjs',

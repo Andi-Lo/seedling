@@ -5,6 +5,7 @@
 // file and turns a warning into a blocking decision. See docs/agents/quality-gate-hooks.md.
 import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { isTicketFilePath } from './lib/seed-tracker.mjs';
 
 const PASS = '{}\n';
 
@@ -31,11 +32,12 @@ function main() {
     return;
   }
 
-  // Keep this pattern in sync with the two other ticket-path encodings in .claude/settings.json
-  // (the PreToolUse creation guard and the PostToolUse formatter's path case) — each runs in a
-  // different context (grep/case vs. JS regex) so there's no single shared source of truth.
-  const normalized = filePath.replace(/\\/g, '/');
-  if (!/(^|\/)\.seed\/issues\/[^/]+\/issues\/[^/]+\.md$/.test(normalized)) {
+  // Path matching lives in lib/seed-tracker.mjs, the canonical encoding for the `.seed/` bundle.
+  // (An earlier version of this comment pointed at two more encodings inside .claude/settings.json
+  // — the PreToolUse creation guard and the PostToolUse formatter's path case. Those were jq/grep
+  // pipelines, and ADR 0002 replaced them with Node scripts that share .claude/hooks/lib/paths.mjs;
+  // settings.json now carries no path patterns at all.)
+  if (!isTicketFilePath(filePath)) {
     process.stdout.write(PASS);
     return;
   }

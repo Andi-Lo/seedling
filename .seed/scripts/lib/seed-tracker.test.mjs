@@ -19,6 +19,7 @@ import {
   setFrontmatterStatus,
   appendClosureNote,
   parseTicketPath,
+  isTicketFilePath,
 } from './seed-tracker.mjs';
 
 test('parseFrontmatter extracts ordered fields and body from a valid block', () => {
@@ -458,4 +459,29 @@ test('parseTicketPath handles absolute Windows paths', () => {
 test('parseTicketPath returns null for a non-ticket path', () => {
   assert.equal(parseTicketPath('.seed/issues/demo/spec.md'), null);
   assert.equal(parseTicketPath('docs/agents/issue-tracker.md'), null);
+});
+
+test('parseTicketPath returns null for a ticket file with no NN- prefix', () => {
+  assert.equal(parseTicketPath('.seed/issues/demo/issues/notes.md'), null);
+  assert.equal(parseTicketPath('.seed/issues/demo/issues/05-.md'), null);
+});
+
+test('isTicketFilePath matches any .md directly inside an issues directory', () => {
+  assert.equal(isTicketFilePath('.seed/issues/demo/issues/01-do-the-thing.md'), true);
+  assert.equal(isTicketFilePath(String.raw`I:\repo\.seed\issues\demo\issues\01-x.md`), true);
+});
+
+test('isTicketFilePath stays permissive where parseTicketPath does not', () => {
+  // The gate must not skip a file just because it lacks a number — see the note in seed-tracker.
+  for (const filePath of ['.seed/issues/demo/issues/notes.md', '.seed/issues/demo/issues/05-.md']) {
+    assert.equal(isTicketFilePath(filePath), true);
+    assert.equal(parseTicketPath(filePath), null);
+  }
+});
+
+test('isTicketFilePath rejects specs, the index, and files outside an issues directory', () => {
+  assert.equal(isTicketFilePath('.seed/issues/demo/spec.md'), false);
+  assert.equal(isTicketFilePath('.seed/issues/INDEX.md'), false);
+  assert.equal(isTicketFilePath('.seed/issues/demo/issues/nested/01-deep.md'), false);
+  assert.equal(isTicketFilePath('docs/agents/issue-tracker.md'), false);
 });

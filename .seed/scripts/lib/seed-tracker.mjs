@@ -262,13 +262,41 @@ export function appendClosureNote(content, note) {
   return `${section}\n${trimmedNote}\n${rest === '' ? '' : `\n${rest}`}`;
 }
 
-const TICKET_PATH_PATTERN = /(?:^|\/)\.seed\/issues\/([^/]+)\/issues\/(\d+)-([^/]+)\.md$/;
+// The one encoding of "this path is a ticket file" for the whole `.seed/` bundle. Two different
+// questions are asked of it, and keeping them one regex apart is deliberate:
+//
+//   - *Gating* ("should this hook look at this edit at all?") wants every file a repo actually
+//     keeps under an `issues/` directory, so it stays permissive about the filename.
+//   - *Parsing* ("which Feature and which number is this?") additionally needs the `NN-` prefix,
+//     and answers null without one, since there is no number to report.
+//
+// Every ticket file ever committed to this repo matches the strict shape, and `seed-new-issue.mjs`
+// (the only sanctioned creator — see `ticket-creation-guard.mjs`) can structurally only produce
+// it. The gate is still the permissive one on purpose: a file the strict pattern would miss is
+// exactly the file a status/AC gate should not silently skip.
+//
+// `.claude/hooks/lib/paths.mjs` carries its own copy of the permissive pattern rather than
+// importing this — see the note there for why that duplication is deliberate.
+const TICKET_PATH_PATTERN = /(?:^|\/)\.seed\/issues\/([^/]+)\/issues\/([^/]+)\.md$/;
+const NUMBERED_FILENAME_PATTERN = /^(\d+)-(.+)$/;
+
+function matchTicketPath(filePath) {
+  // `tool_input.file_path` arrives with backslash separators on Windows, so normalize first.
+  return TICKET_PATH_PATTERN.exec(filePath.split('\\').join('/'));
+}
+
+export function isTicketFilePath(filePath) {
+  return matchTicketPath(filePath) !== null;
+}
 
 // Splits a ticket path into the three things every caller needs to name it: its Feature slug, its
 // number (scoped to that Feature, not globally unique — see CONTEXT.md), and its own slug.
-// Returns null for any path that isn't a ticket file. Tolerates Windows separators.
+// Returns null for any path that isn't a numbered ticket file.
 export function parseTicketPath(filePath) {
-  const match = TICKET_PATH_PATTERN.exec(filePath.split('\\').join('/'));
+  const match = matchTicketPath(filePath);
   if (!match) return null;
-  return { feature: match[1], number: match[2], slug: match[3] };
+
+  const numbered = NUMBERED_FILENAME_PATTERN.exec(match[2]);
+  if (!numbered) return null;
+  return { feature: match[1], number: numbered[1], slug: numbered[2] };
 }
