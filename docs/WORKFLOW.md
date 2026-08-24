@@ -8,7 +8,7 @@ The `seed:*` scripts below are steps the **agent** runs, not commands for you to
 
 ## The one-paragraph version
 
-Work is tracked as markdown files in `.seed/`, committed with the code. An idea is **grilled** into a spec, the spec is cut into **tickets**, and the ticket files land on master — open work is visible everywhere before any branch exists. You then branch into a **git worktree** and work the frontier ticket by ticket, each in a fresh session: `seed:start` claims it, `/implement` builds it, `seed:close` verifies it and writes the commit, stamped with a `Ticket:` trailer — the only link between a commit and its reason. When the batch is complete, the branch goes up as a PR; merging it carries the `done` statuses back to master.
+Work is tracked as markdown files in `.seed/`, committed with the code. An idea is **grilled** into a spec, the spec is cut into **tickets**, and the ticket files land on master — open work is visible everywhere before any branch exists. You then branch into a **git worktree** and work the tickets in dependency order, each in a fresh session: `seed:start` claims it, `/implement` builds it, `seed:close` verifies it and writes the commit, stamped with a `Ticket:` trailer — the only link between a commit and its reason. When the batch is complete, the branch goes up as a PR; merging it carries the `done` statuses back to master.
 
 ## The pipeline
 
@@ -35,7 +35,7 @@ You have an idea, and it is fuzzier than you think. This phase finds that out ch
 
 Start `/grill-with-docs`. It interviews you in rounds: every currently answerable question arrives as a numbered batch with a recommended answer, and your answers unblock the next round. The division of labour is strict — **facts are the agent's job, decisions are yours**. Anything the codebase can answer, the agent looks up.
 
-The interview leaves a paper trail. Sharpened terms update `CONTEXT.md` inline; a decision that is hard to reverse, surprising without context, and a real trade-off becomes an ADR under `docs/adr/`. That trail is why `/grill-with-docs` beats its stateless sibling `/grill-me`, which is for plans with no repo under them.
+The interview leaves a paper trail. Sharpened terms update `CONTEXT.md` inline; a decision that is hard to reverse, surprising without context, and a real trade-off becomes an Architecture Decision Record (ADR) under `docs/adr/`. That trail is why `/grill-with-docs` beats its stateless sibling `/grill-me`, which is for plans with no repo under them.
 
 Not every question is settled by talking:
 
@@ -43,13 +43,13 @@ Not every question is settled by talking:
 - **Reading legwork** goes to `/research`, a background agent that leaves a cited file while you keep grilling.
 - An effort **too foggy for one session** is `/wayfinder` territory: map the decisions first, rejoin this pipeline when the way is clear.
 
-When the frontier is empty — nothing left silently assumed — run `/to-spec`. No interview; it synthesizes the thread into `.seed/issues/<feature-slug>/spec.md`: problem, solution, user stories, settled decisions, what's out of scope, and what was rejected, with reasons. Six months on, the rejected alternatives are the only part you can't reconstruct from the code.
+When nothing is left silently assumed, run `/to-spec`. No interview; it synthesizes the thread into `.seed/issues/<feature-slug>/spec.md`: problem, solution, user stories, settled decisions, what's out of scope, and what was rejected, with reasons. Six months on, the rejected alternatives are the only part you can't reconstruct from the code.
 
 ## Phase 2 — tickets: cut the spec into tracer bullets
 
 `/to-tickets` cuts the spec into **tracer-bullet tickets**: vertical slices, each a narrow but _complete_ path through every layer, demoable on its own, sized for one fresh context window. Never horizontal layers — a "schema" ticket followed by an "API" ticket delivers nothing until the last one lands.
 
-Each ticket names its **blocking edges** in `Blocked by:` frontmatter. Tickets whose blockers are all done form the **frontier**: what can start now. The agent proposes the breakdown, you challenge granularity and edges, and the approved set is published — one `seed:new-issue` call per ticket, scaffolding `.seed/issues/<feature-slug>/issues/NN-<slug>.md` in dependency order, blockers first.
+Each ticket names its **blocking edges** in `Blocked by:` frontmatter. Tickets whose blockers are all done form the **frontier**: what can start now. The agent proposes the breakdown, you challenge granularity and edges, then one `seed:new-issue` call per ticket publishes the approved set, scaffolding `.seed/issues/<feature-slug>/issues/NN-<slug>.md` in dependency order, blockers first.
 
 Two sections carry the weight:
 
@@ -85,7 +85,7 @@ _Both lifetimes: one worktree for the batch, a fresh session per ticket, one PR 
 
 The agent claims the ticket with `seed:start`: `Status: claimed`, index regenerated, session-to-ticket binding recorded (`.seed/.sessions.json`, machine-local), pipeline position printed. It refuses finished tickets; claiming twice is harmless.
 
-`/implement` then builds — `/tdd` at the pre-agreed seams, one red-green slice at a time. Substantial work goes through `/code-review`; simple work skips it. QA against the acceptance criteria is never skipped, because `seed:close` enforces it. Formatting, lint, and tests are hook-enforced: files are fixed as they're written, and a turn cannot end red ([docs/agents/quality-gate-hooks.md](agents/quality-gate-hooks.md)).
+`/implement` then builds — `/tdd` at the pre-agreed seams, one red-green slice at a time. Substantial work goes through `/code-review`; simple work skips it. `seed:close` enforces QA against the acceptance criteria. Formatting, lint, and tests are hook-enforced: files are fixed as they're written, and a turn cannot end red ([docs/agents/quality-gate-hooks.md](agents/quality-gate-hooks.md)).
 
 This phase is where the unexpected happens — a bug in untouched code, a stale comment. That fork has [its own section](#when-something-turns-up-mid-ticket).
 
@@ -93,7 +93,7 @@ This phase is where the unexpected happens — a bug in untouched code, a stale 
 
 ### `seed:close`
 
-The agent closes the ticket with `seed:close`, five steps in order: verify every acceptance box (stop, ticket untouched, if one is open), set the terminal status, regenerate and stage the index, stage the work, commit with a `Ticket: <path>` trailer.
+The agent closes the ticket with `seed:close`, five steps in order: verify every acceptance box, set the terminal status, regenerate and stage the index, stage the work, commit with a `Ticket: <path>` trailer. If a box is open, the script stops and leaves the ticket untouched.
 
 ```mermaid
 flowchart TD
@@ -117,7 +117,7 @@ Flags:
 
 **Closing is one-way.** `seed:close` refuses a terminal ticket. A closed ticket is a record; anything learned later is a new ticket referencing it. There is no reopen, deliberately.
 
-After the close commit, one decision: **PR now, or keep going?** The work is safe on the branch either way — a branch can hold several closed tickets, each with its own trailer. The PR is the review round, and its merge carries the `done` statuses to master. Note that a PR tracks its branch head: commits added after opening join the review.
+After the close commit, one decision: **PR now, or keep going?** The work is safe on the branch either way — a branch can hold several closed tickets, each with its own trailer. The PR is the review round, and its merge carries the `done` statuses to master. A PR tracks its branch head: commits added after opening join the review.
 
 **The next ticket starts the same either way:** `/clear`, then claim the next frontier ticket in the same worktree. Bindings are per-session, so a fresh session claims cleanly. A new worktree is only for work that belongs in a _different_ PR.
 
@@ -127,7 +127,7 @@ Branches don't linger: when nothing more joins one, it goes up.
 
 Both rules here come from the **smart zone** — the ~150k-token window inside which the model still reasons sharply.
 
-**Grill through tickets: one unbroken window.** The spec needs the grilling verbatim, and the tickets need the spec's reasoning verbatim; every compaction turns a primary source into a lossy summary. Don't `/compact` or `/clear` between `/grill-with-docs`, `/to-spec`, and `/to-tickets`. Nearing the smart zone early? `/compact` at a phase boundary, never mid-phase.
+**Grill through tickets: one unbroken window.** The spec needs the grilling verbatim, and the tickets need the spec's reasoning verbatim; every compaction turns a primary source into a lossy summary. Keep `/grill-with-docs`, `/to-spec`, and `/to-tickets` inside a single window. Nearing the smart zone early? `/compact` at a phase boundary, never mid-phase.
 
 **Implement: a fresh window per ticket.** `/clear` between tickets. Tickets were sized for this — self-contained, own acceptance criteria, one window. Dragging the last session along spends smart zone on noise.
 
@@ -192,9 +192,9 @@ Two things deliberately have no path here. **Reopening a closed ticket** — fil
 The trade-offs, so you don't re-litigate them:
 
 - **Files, not GitHub Issues.** The tracker travels with the repo, works offline, diffs in review, needs no auth. Cost: no cross-repo view, no notifications. See [docs/agents/issue-tracker.md](agents/issue-tracker.md).
-- **Tickets on master, work on branches.** The frontier is shared state; a ticket visible on one branch only is invisible work. Branches are usually worktrees, and they come home through a PR. The one exception: a finding's ticket is born where the finding was.
+- **Tickets on master, work on branches.** Branches are usually worktrees, and they come home through a PR. The one exception: a finding's ticket is born where the finding was.
 - **A trailer, not a branch name.** Branch names die at merge; the `Ticket:` trailer survives in history, so `git log` can answer "why does this code exist".
-- **Close is one-way.** A reopenable ticket becomes a thread, and threads grow until nobody reads them. Records stay small because they're immutable.
+- **One-way close.** A reopenable ticket becomes a thread, and threads grow until nobody reads them. Records stay small because they're immutable.
 - **One window for grill → tickets, a fresh one per implement.** The thinking phases need each other verbatim; the building phases were cut to need nothing but the ticket.
 - **The counterfactual test, not a size test.** "Small enough to just fix?" invites a fresh argument every time — it produced five different answers to five similar findings. "Did this ticket cause it?" has one answer, the same one tomorrow.
 - **No `seed:finding` command.** Considered, rejected: the two existing scripts already do the work, and the load-bearing part is the rule, not machinery. Revisit if the two-call form proves heavy.
