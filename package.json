@@ -9,7 +9,6 @@
     "node": ">=22"
   },
   "scripts": {
-    "sync-skills": "node scripts/sync-skills.mjs",
     "build": "node scripts/build.mjs",
     "release:template-branch": "node scripts/release-template-branch.mjs",
     "test:scripts": "node --test --test-reporter=dot scripts/lib/*.test.mjs .seed/scripts/lib/*.test.mjs .seed/ui/*.test.mjs .claude/hooks/lib/*.test.mjs",

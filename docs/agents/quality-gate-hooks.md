@@ -16,7 +16,9 @@ Each hook splits into a pure decision function in `.claude/hooks/lib/<name>.mjs`
 
 **`bash-noise-trim.mjs`** (`PreToolUse`, matcher `Bash`) — for a noisy, unpiped `npm (run) test|build`/`vitest`/`jest`/`tsc` command, rewrites it to append `2>&1 | tail -n 150` so its output doesn't flood the transcript.
 
-**`report-gate-failure.mjs`** — not wired to an event directly; a project's `Stop` command chain pipes captured failure text into it (only on failure) to build the blocking decision JSON. Shared across projects since the failure-reporting shape is the same everywhere, even though the commands that produce the failure (lint/typecheck/test) are project-owned. See "`Stop`" below.
+**`report-gate-failure.mjs`** — not wired to an event directly; `run-quality-gate.mjs` calls its pure `buildGateFailureDecision(stepName, output)` function directly (see "`Stop`" below) rather than shelling out to this CLI wrapper. The wrapper itself stays useful for a project whose `Stop` gate is still a shell command chain rather than `run-quality-gate.mjs`'s step runner: pipe the chain's captured failure text into it (only on failure) to build the same blocking decision JSON, reported generically as step `"checks"` since a shell chain doesn't know which of its steps failed by name.
+
+**`run-quality-gate.mjs`** (`Stop`) — runs each step in `.claude/hooks/lib/quality-gate-steps.mjs`'s `GATE_STEPS` in order via `.claude/hooks/lib/quality-gate-runner.mjs`'s `runGateSteps`, stopping at the first failure. Prints `{}` if every step passes, or a blocking decision built from `report-gate-failure.mjs`'s `buildGateFailureDecision` carrying only the failing step's own captured output — never the output of a step that already passed, and never a step that never ran. See "`Stop`" below.
 
 **`seed-check-ticket-hook.mjs`** (`PostToolUse`, matcher `Write|Edit`, lives at `.seed/scripts/seed-check-ticket-hook.mjs` rather than `.claude/hooks/` since it's tracker-specific, not generic hook plumbing) — a second hook on the same event as `format-and-index.mjs`. Reads the tool call's own JSON payload from stdin and only acts when **this specific edit's new content** (`tool_input.new_string` for `Edit`, `tool_input.content` for `Write`) introduces a `Status: done` or `Status: resolved` line into a `.seed/issues/*/issues/*.md` file — an edit to an unrelated part of a file that's already in that state does not trigger it. On match, it runs `node .seed/scripts/seed-check-ticket.mjs <file>` (see `docs/agents/issue-tracker.md`) against the file as written; if that warns because an AC box is still unchecked, the hook returns `{"decision": "block", "reason": "<script output>"}`. `wontfix`/`superseded` are exempt, as are tickets with no `## Acceptance criteria` section (wayfinder-shaped tickets use `## Answer` instead). This was the proof-of-concept the rest of `.claude/hooks/` generalizes.
 
@@ -24,17 +26,17 @@ Each hook splits into a pure decision function in `.claude/hooks/lib/<name>.mjs`
 
 ## `Stop`
 
-Before Claude can end a turn, runs:
+Before Claude can end a turn, `node $CLAUDE_PROJECT_DIR/.claude/hooks/run-quality-gate.mjs` runs each named step in `.claude/hooks/lib/quality-gate-steps.mjs`'s `GATE_STEPS`, in order, stopping at the first failure:
 
 ```
-npm run lint
-node .seed/scripts/seed-validate-issues.mjs
-npm run test:scripts
+lint               npm run lint
+issue frontmatter  node .seed/scripts/seed-validate-issues.mjs
+test:scripts       npm run test:scripts
 ```
 
-This template ships as a single package with no `typecheck` or app-level `test` script yet. If you split code into `packages/*` sub-packages later, add `npm --prefix packages/<name> run typecheck` / `test` calls back into the chain (see "Reconfiguring").
+This template ships as a single package with no `typecheck` or app-level `test` script yet. If you split code into `packages/*` sub-packages later, add `npm --prefix packages/<name> run typecheck` / `test` steps to `GATE_STEPS` (see "Reconfiguring").
 
-If any step fails, the captured output is piped into `node $CLAUDE_PROJECT_DIR/.claude/hooks/report-gate-failure.mjs`, which prints `{"decision": "block", "reason": "<failure output>"}` — stopping the turn from ending and feeding the failure back to Claude to fix. This is the actual enforcement mechanism — `CLAUDE.md` alone is guidance Claude could in principle ignore; this hook can't be.
+If a step fails, `run-quality-gate.mjs` prints `{"decision": "block", "reason": "<that step's own captured output>"}` — stopping the turn from ending and feeding only the failing step's own output back to Claude to fix, not the output of any step that already passed or one that never ran. This is the actual enforcement mechanism — `CLAUDE.md` alone is guidance Claude could in principle ignore; this hook can't be.
 
 ## Manually verifying a hook's stdin/stdout wiring
 
@@ -44,6 +46,7 @@ There's no automated harness for hook wiring itself (only the pure decision func
 node -e "process.stdout.write(JSON.stringify({tool_input:{file_path:'.env'}}))" | node .claude/hooks/env-block.mjs
 node -e "process.stdout.write(JSON.stringify({tool_input:{command:'npm test'}}))" | node .claude/hooks/bash-noise-trim.mjs
 printf 'lint failed: 2 errors' | node .claude/hooks/report-gate-failure.mjs
+node .claude/hooks/run-quality-gate.mjs   # no stdin needed — runs GATE_STEPS directly against the repo on disk
 ```
 
 Simulate the `tool_input` shape the real hook event would carry (`file_path`, `command`, `new_string`/`content`, etc. depending on the hook), pipe it in, and inspect the JSON printed to stdout. Follow up with a real `Write`/`Edit`/`Bash` tool call against a disposable path/value as the final check — the stdin simulation proves the script's own logic, the real call proves the wiring in `.claude/settings.json` actually invokes it.
@@ -53,7 +56,8 @@ Simulate the `tool_input` shape the real hook event would carry (`file_path`, `c
 Edit `.claude/settings.json` directly (see the `update-config` skill for hook schema details). Things you might want to change:
 
 - **Drop the per-edit auto-fix** — remove the `PostToolUse` entry pointing at `format-and-index.mjs` if you'd rather review formatting/lint diffs yourself before they're silently applied.
-- **Loosen the `Stop` gate to a warning instead of a block** — instead of piping failure output into `report-gate-failure.mjs`, print `{"systemMessage": "..."}` so it's visible but non-blocking.
+- **Add or remove a `Stop` gate step** — edit `GATE_STEPS` in `.claude/hooks/lib/quality-gate-steps.mjs` directly; no `.claude/settings.json` change needed. This is the reconfiguration point the "This template ships as a single package" note above points at.
+- **Loosen the `Stop` gate to a warning instead of a block** — edit `run-quality-gate.mjs`'s `main()` to print `{"systemMessage": "..."}` on failure instead of the `buildGateFailureDecision` result, so it's visible but non-blocking.
 - **Scope the auto-fix to fewer files** — edit `planFormatAndIndex` in `.claude/hooks/lib/format-and-index.mjs` to add a path check if you want it narrower than "every file Claude touches."
 - **Loosen the ticket AC/status gate to a warning** — edit `seed-check-ticket-hook.mjs`'s catch branch to print `{"systemMessage": reason}` instead of `{"decision": "block", "reason": reason}`, or remove its `PostToolUse` entry entirely to drop the check. To also require it on plain `Status:` edits that don't happen through a scoped `Edit`/`Write` (e.g. a Bash `sed`), you'd need a separate check in the `Stop` gate — not currently wired.
 

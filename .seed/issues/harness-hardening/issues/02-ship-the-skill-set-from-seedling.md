@@ -1,6 +1,6 @@
 ---
 Title: Ship the skill set from seedling
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -20,11 +20,20 @@ Retire the symlink-based skill sync in the same move. It can't serve cloud or ep
 
 ## Acceptance criteria
 
-- [ ] The dist manifest supports a directory entry that ships an entire tree, scoped to the Skill directory; all other tiers remain explicit file lists
-- [ ] A test fails the build when a file under the tooling/script/doc directories is neither listed in the flat tier nor explicitly excluded
-- [ ] The 32-Skill set lives in this repo and ships through the apply flow into a consumer's Skill directory
-- [ ] The set excludes the upstream setup Skill and includes the three Skills the router Skill references, so no shipped Skill references an absent one
-- [ ] The upstream MIT notice ships with the set
-- [ ] An ADR records that seedling owns Skill content, naming the rejected alternative and why
-- [ ] The symlink-based skill sync is retired to an archived location with an explanatory header, and no longer offered as a consumer script
-- [ ] `npm run format` and `npm run lint` pass, and the manifest changes are covered by tests
+- [x] The dist manifest supports a directory entry that ships an entire tree, scoped to the Skill directory; all other tiers remain explicit file lists
+- [x] A test fails the build when a file under the tooling/script/doc directories is neither listed in the flat tier nor explicitly excluded
+- [x] The 32-Skill set lives in this repo and ships through the apply flow into a consumer's Skill directory
+- [x] The set excludes the upstream setup Skill and includes the three Skills the router Skill references, so no shipped Skill references an absent one
+- [x] The upstream MIT notice ships with the set
+- [x] An ADR records that seedling owns Skill content, naming the rejected alternative and why
+- [x] The symlink-based skill sync is retired to an archived location with an explanatory header, and no longer offered as a consumer script
+- [x] `npm run format` and `npm run lint` pass, and the manifest changes are covered by tests
+
+## Comments
+
+While building the manifest-coverage test for this ticket, found three unwired hook files (`.claude/hooks/run-quality-gate.mjs`, `.claude/hooks/lib/quality-gate-runner.mjs`, `.claude/hooks/lib/quality-gate-steps.mjs`) from an unrelated prior commit (9b91489). Investigated at the user's request:
+
+- `GATE_STEPS` listed `npm --prefix packages/bikepacking-mcp`/`packages/web` steps that don't exist in this repo — copied from a consumer project without adapting.
+- Found a live bug: `report-gate-failure.mjs`'s CLI wrapper still called `buildGateFailureDecision` with one argument after its signature grew to two, so any real Stop-gate failure produced a garbled reason (`"...failed:\nundefined"`) — already shipping to consumers via the manifest.
+
+Fixed in a separate commit (ac8b3ad): rewrote `GATE_STEPS` to this repo's actual three steps, wired `run-quality-gate.mjs` into `settings.json`'s `Stop` hook in place of the old shell one-liner, fixed the CLI wrapper's argument, and shipped the three previously-excluded files through the manifest.

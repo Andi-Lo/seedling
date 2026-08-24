@@ -26,11 +26,14 @@ export function listFilesRecursive(dir, baseDir = dir) {
 /**
  * Pure planning step: given the manifest and the list of file paths present in the
  * source tree, decides what to copy verbatim, what to write as an empty stub, what to
- * merge (package.json), and what's excluded (everything else present in the source).
+ * merge (package.json), what whole directories to copy at a possibly-renamed path, and
+ * what's excluded (everything else present in the source, not already covered by a
+ * directories entry).
  */
 export function planBuild(manifest, sourceEntries) {
   const ops = [];
   const shipped = new Set();
+  const directories = manifest.directories ?? [];
 
   for (const filePath of manifest.copy) {
     ops.push({ type: 'copy', path: filePath });
@@ -47,10 +50,16 @@ export function planBuild(manifest, sourceEntries) {
     shipped.add(manifest.merge);
   }
 
+  for (const dir of directories) {
+    ops.push({ type: 'copyDir', from: dir.from, to: dir.to });
+  }
+
+  const isUnderShippedDir = (filePath) =>
+    directories.some((dir) => filePath === dir.from || filePath.startsWith(`${dir.from}/`));
+
   for (const filePath of sourceEntries) {
-    if (!shipped.has(filePath)) {
-      ops.push({ type: 'exclude', path: filePath });
-    }
+    if (shipped.has(filePath) || isUnderShippedDir(filePath)) continue;
+    ops.push({ type: 'exclude', path: filePath });
   }
 
   return ops;
@@ -118,6 +127,14 @@ export function buildDist({ sourceDir, outDir, manifest = MANIFEST } = {}) {
         manifest.consumerScripts,
       );
       writeFile(path.join(outDir, op.path), JSON.stringify(fragment, null, 2) + '\n');
+    } else if (op.type === 'copyDir') {
+      const fromDir = path.join(sourceDir, op.from);
+      for (const relFile of listFilesRecursive(fromDir)) {
+        const from = path.join(fromDir, relFile);
+        const to = path.join(outDir, op.to, relFile);
+        mkdirSync(path.dirname(to), { recursive: true });
+        copyFileSync(from, to);
+      }
     }
     // 'exclude' ops are informational only — nothing written to outDir.
   }

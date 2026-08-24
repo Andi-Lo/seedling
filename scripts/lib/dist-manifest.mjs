@@ -1,9 +1,17 @@
 /**
- * The four-tier manifest describing what `buildDist` ships into `dist/`.
+ * The manifest describing what `buildDist` ships into `dist/`.
  * See docs/adr/0001-distribution-via-git-url-dependency.md and .seed/issues/dist-distribution/spec.md.
  *
- * Maintained by hand: a new generic tooling file must be added to `copy` (or `stub`) here,
- * or it silently won't ship.
+ * `copy`/`stub`/`merge` are maintained by hand: a new generic tooling file must be added to
+ * `copy` (or `stub`) here, or it silently won't ship. `exclude` closes that gap for files
+ * under the tool/script/doc directories specifically -- scripts/lib/manifest-coverage.test.mjs
+ * fails the build if a file there is in neither list, so a forgotten entry is a red test
+ * instead of a silent no-op.
+ *
+ * `directories` ships a whole tree as one line instead of hand-listing every file in it --
+ * scoped to `skills/` only (see docs/adr/0004-seedling-owns-skill-content.md), because the
+ * likeliest failure there is "a Skill ships whose SKILL.md links to a file that didn't come
+ * with it": present, invoked, quietly broken. Every other tier stays an explicit list.
  */
 export const MANIFEST = {
   copy: [
@@ -27,14 +35,16 @@ export const MANIFEST = {
     '.claude/hooks/lib/bash-noise-trim.test.mjs',
     '.claude/hooks/lib/report-gate-failure.mjs',
     '.claude/hooks/lib/report-gate-failure.test.mjs',
+    '.claude/hooks/run-quality-gate.mjs',
+    '.claude/hooks/lib/quality-gate-runner.mjs',
+    '.claude/hooks/lib/quality-gate-runner.test.mjs',
+    '.claude/hooks/lib/quality-gate-steps.mjs',
+    '.claude/hooks/lib/quality-gate-steps.test.mjs',
     'CLAUDE.md',
     'docs/agents/domain.md',
     'docs/agents/issue-tracker.md',
     'docs/agents/quality-gate-hooks.md',
     'docs/agents/triage-labels.md',
-    'scripts/sync-skills.mjs',
-    'scripts/lib/skills-sync.mjs',
-    'scripts/lib/skills-sync.test.mjs',
     '.seed/scripts/seed-index.mjs',
     '.seed/scripts/seed-new-issue.mjs',
     '.seed/scripts/seed-validate-issues.mjs',
@@ -68,6 +78,33 @@ export const MANIFEST = {
     '.env.example',
     '.nvmrc',
     '.gitattributes',
+  ],
+
+  // Directories shipped as a whole tree, one line each, rather than hand-listed file by
+  // file. Scoped to `skills/` only — see the module header above. `from` is this repo's own
+  // source location; `to` is where it lands in a consumer's tree — a consumer's Skills must
+  // land at `.claude/skills/` for Claude Code to discover them (see CONTEXT.md's Skill
+  // definition), which this repo's own `skills/` source location is not.
+  directories: [{ from: 'skills', to: '.claude/skills' }],
+
+  // Files under the tool/script/doc directories that scripts/lib/manifest-coverage.test.mjs
+  // checks and that deliberately don't ship: each one either drives the build/apply
+  // machinery itself (part of the installed npm package via the git-dependency mechanism,
+  // never copied into a consumer's own tree — see ADR 0003) or tests something that only
+  // makes sense against seedling's own repo tree.
+  exclude: [
+    'scripts/archive/sync-skills/sync-skills.mjs',
+    'scripts/archive/sync-skills/lib/skills-sync.mjs',
+    'scripts/archive/sync-skills/lib/skills-sync.test.mjs',
+    'scripts/build.mjs',
+    'scripts/release-template-branch.mjs',
+    'scripts/lib/dist-manifest.mjs',
+    'scripts/lib/dist-build.mjs',
+    'scripts/lib/dist-build.test.mjs',
+    'scripts/lib/dist-apply.mjs',
+    'scripts/lib/dist-apply.test.mjs',
+    'scripts/lib/ticket-path-parity.test.mjs',
+    'scripts/lib/manifest-coverage.test.mjs',
   ],
 
   // Content embedded directly in the manifest rather than read from a source file at
@@ -128,7 +165,6 @@ yarn-error.log*
   // consumer's package.json would give them an unrunnable `prepare` script that crashes
   // their next `npm install`.
   consumerScripts: [
-    'sync-skills',
     'test:scripts',
     'format',
     'format:check',

@@ -279,6 +279,22 @@ test('applyFromSource works against the real repo tree, exercising the real MANI
   }
 });
 
+test('applyFromSource lands the Skill set at .claude/skills in the target repo, discoverable by Claude Code', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const root = mkdtempSync(path.join(os.tmpdir(), 'apply-from-source-skills-test-'));
+  const targetDir = path.join(root, 'target');
+  mkdirSync(targetDir, { recursive: true });
+  try {
+    applyFromSource({ packageRoot: repoRoot, targetDir, ref: 'v1.0.0' });
+
+    assert.equal(existsSync(path.join(targetDir, '.claude', 'skills', 'tdd', 'SKILL.md')), true);
+    assert.equal(existsSync(path.join(targetDir, '.claude', 'skills', 'LICENSE')), true);
+    assert.equal(existsSync(path.join(targetDir, 'skills')), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('applyDist throws a clear error when the dist directory does not exist', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   rmSync(distDir, { recursive: true, force: true });

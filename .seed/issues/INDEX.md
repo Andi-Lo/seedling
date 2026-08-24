@@ -8,9 +8,9 @@ _none_
 
 ## In progress
 
-- **harness-hardening** — 1/5 done
+- **harness-hardening** — 2/5 done
   - 01 — Make the harness verify and repair its own environment — ready-for-agent
-  - 02 — Ship the skill set from seedling — ready-for-agent
+  - 02 — Ship the skill set from seedling — done
   - 03 — Realign the shipped skills and enforce the contract — ready-for-agent (blocked)
   - 04 — Add the seed-start and seed-close ritual — done
   - 05 — Wire the pipeline into implement and CLAUDE.md — ready-for-agent (blocked)
