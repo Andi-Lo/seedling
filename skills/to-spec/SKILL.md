@@ -73,3 +73,7 @@ A description of the things that are out of scope for this spec.
 Any further notes about the feature.
 
 </spec-template>
+
+## Ending the phase
+
+Commit the published spec to the default branch — planning artifacts land there before implementation starts, not on a feature branch. Next phase: `/to-tickets`.

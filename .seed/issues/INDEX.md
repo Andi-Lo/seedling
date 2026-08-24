@@ -8,12 +8,12 @@ _none_
 
 ## In progress
 
-- **harness-hardening** — 8/11 done
+- **harness-hardening** — 9/11 done
   - 01 — Make the harness verify and repair its own environment — ready-for-agent
   - 02 — Ship the skill set from seedling — done
   - 03 — Realign the shipped skills and enforce the contract — done (blocked)
   - 04 — Add the seed-start and seed-close ritual — done
-  - 05 — Wire the pipeline into implement and CLAUDE.md — ready-for-agent (blocked)
+  - 05 — Wire the pipeline into implement and CLAUDE.md — done (blocked)
   - 06 — Fix the unwired quality gate and its garbled failure message — done
   - 07 — Define what happens when a finding arrives mid-ticket — done
   - 08 — Keep the README script table from drifting — done

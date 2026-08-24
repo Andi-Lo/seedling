@@ -1,6 +1,6 @@
 ---
 Title: Wire the pipeline into implement and CLAUDE.md
-Status: ready-for-agent
+Status: done
 Blocked by: 03, 04
 ---
 
@@ -24,11 +24,11 @@ Blocked by 03 as well as 04: both this ticket and 03 edit the implementation Ski
 
 ## Acceptance criteria
 
-- [ ] The implementation Skill's first step claims the ticket it was invoked with
-- [ ] The implementation Skill's close-out step runs the close command, replacing the current vague commit instruction
-- [ ] Each phase Skill ends by naming the phase that follows it
-- [ ] The always-loaded instructions name the pipeline phases and the two ritual commands, without restating the tracker layout
-- [ ] A fresh session given only a ticket path claims it on start and closes it on finish, without re-deriving conventions from git history
-- [ ] Each phase's terminal state is documented — what it leaves behind, and that planning artifacts land on the default branch before implementation starts
-- [ ] The contract test from ticket 03 still passes against the edited Skills
-- [ ] `npm run format` and `npm run lint` pass
+- [x] The implementation Skill's first step claims the ticket it was invoked with
+- [x] The implementation Skill's close-out step runs the close command, replacing the current vague commit instruction
+- [x] Each phase Skill ends by naming the phase that follows it
+- [x] The always-loaded instructions name the pipeline phases and the two ritual commands, without restating the tracker layout
+- [x] A fresh session given only a ticket path claims it on start and closes it on finish, without re-deriving conventions from git history
+- [x] Each phase's terminal state is documented — what it leaves behind, and that planning artifacts land on the default branch before implementation starts
+- [x] The contract test from ticket 03 still passes against the edited Skills
+- [x] `npm run format` and `npm run lint` pass
