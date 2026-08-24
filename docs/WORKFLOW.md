@@ -1,14 +1,14 @@
 # The workflow
 
-How work moves through this repo, from a vague idea to a merged commit — which skill drives each phase, which command each phase ends with, and where your context window fits in.
+How work moves through this repo, from vague idea to merged commit: which skill drives each phase, what each phase produces, and where your context window fits in.
 
-This is the tutorial. Read it top to bottom once; after that you'll only come back for the [decision table](#when-to-reach-for-what) at the end. It is not a reference for the tracker's file format (that's [docs/agents/issue-tracker.md](agents/issue-tracker.md)), not the rulebook the agent loads (that's [CLAUDE.md](../CLAUDE.md)), and not the full skill map (that's `/ask-matt` — the router this workflow is a path through).
+Read it top to bottom once; after that, the [decision table](#when-to-reach-for-what) at the end is all you need. It is not a reference for the tracker's file format ([docs/agents/issue-tracker.md](agents/issue-tracker.md)), the agent's rulebook ([CLAUDE.md](../CLAUDE.md)), or the full skill map (`/ask-matt`).
 
-One framing note: the `seed:*` scripts named below are steps the **agent** runs, not commands for you to type — the pipeline is AI-invoked end to end, and the quality gates around it are enforced by hooks. What each script does as a command is catalogued in the README's scripts table; here they appear for what they contribute to the pipeline.
+The `seed:*` scripts below are steps the **agent** runs, not commands for you to type. The pipeline is AI-invoked end to end, and hooks enforce the quality gates around it. The README's scripts table documents each script as a command; here they appear for what they contribute to the pipeline.
 
 ## The one-paragraph version
 
-Work is tracked as markdown files in `.seed/`, committed alongside the code. An idea gets **grilled** into a spec, the spec gets cut into **tickets**, and the ticket files land on master — so the open work is visible from anywhere, before any branch exists. Then you branch out into a **git worktree** and work the frontier there, ticket by ticket, each in a fresh session: `seed:start` claims it, `/implement` builds it, `seed:close` verifies it and writes the commit — stamped with a `Ticket:` trailer, the only thing connecting a commit to the reason it exists. When the batch is complete, the branch goes up as a PR, and merging it carries the closed tickets' `done` status back to master. Everything else below is the detail of those four phases, plus what to do when something unexpected turns up in the middle of one.
+Work is tracked as markdown files in `.seed/`, committed with the code. An idea is **grilled** into a spec, the spec is cut into **tickets**, and the ticket files land on master — open work is visible everywhere before any branch exists. You then branch into a **git worktree** and work the frontier ticket by ticket, each in a fresh session: `seed:start` claims it, `/implement` builds it, `seed:close` verifies it and writes the commit, stamped with a `Ticket:` trailer — the only link between a commit and its reason. When the batch is complete, the branch goes up as a PR; merging it carries the `done` statuses back to master.
 
 ## The pipeline
 
@@ -25,45 +25,45 @@ flowchart LR
 
 _The four phases. `seed:start` prints the position — `grill -> tickets -> [implement] -> close` — every time a ticket is claimed._
 
-The phases are sequential per **feature**, not per repo — you can be implementing feature A while feature B is still being grilled. Most days you live in the `implement → close` loop on the right, because the left half already ran.
+The phases are sequential per **feature**, not per repo: feature A can be in implement while feature B is still being grilled. Most days you live in the `implement → close` loop; the left half already ran.
 
-The phases also differ in _who they need_. Grill and tickets are conversations — the agent asks, you decide. Implement and close are mostly the agent working, with you reviewing. That split is why the context rules below treat the two halves differently.
+They also differ in who they need. Grill and tickets are conversations — the agent asks, you decide. Implement and close are the agent working, you reviewing. That split drives the context rules below.
 
 ## Phase 1 — grill: sharpen the idea into a spec
 
-You have an idea, and it is fuzzier than you think. This phase exists to find that out cheaply, before it becomes code.
+You have an idea, and it is fuzzier than you think. This phase finds that out cheaply, before it becomes code.
 
-Start `/grill-with-docs`. It interviews you in rounds: every question you can answer _now_ comes as a numbered batch, each with the agent's recommended answer, and your answers unblock the next round. The division of labour is strict — **facts are the agent's job, decisions are yours**. Anything the codebase can answer, the agent looks up instead of asking.
+Start `/grill-with-docs`. It interviews you in rounds: every currently answerable question arrives as a numbered batch with a recommended answer, and your answers unblock the next round. The division of labour is strict — **facts are the agent's job, decisions are yours**. Anything the codebase can answer, the agent looks up.
 
-The interview is stateful. As terms sharpen, `CONTEXT.md` (the domain glossary) updates inline; when a decision is hard to reverse, surprising without context, _and_ the result of a real trade-off, it becomes an ADR under `docs/adr/`. That paper trail is the reason to prefer `/grill-with-docs` over its stateless sibling `/grill-me`, which is for plans with no repo under them.
+The interview leaves a paper trail. Sharpened terms update `CONTEXT.md` inline; a decision that is hard to reverse, surprising without context, and a real trade-off becomes an ADR under `docs/adr/`. That trail is why `/grill-with-docs` beats its stateless sibling `/grill-me`, which is for plans with no repo under them.
 
-Some questions can't be settled by talking:
+Not every question is settled by talking:
 
-- A question that needs a **runnable answer** — does this state model feel right, what should this UI look like — detours through `/prototype`: `/handoff` out to a scratch directory, build the throwaway, `/handoff` the answer back.
-- A question that needs **reading legwork** goes to `/research`, a background agent that leaves a cited file while you keep grilling.
-- An effort **too foggy to hold in one session at all** isn't a grilling candidate yet — that's `/wayfinder` territory, which maps decisions first and merges back onto this pipeline when the way is clear.
+- A question that needs a **runnable answer** — does this state model feel right? — detours through `/prototype`: `/handoff` out to a scratch directory, build the throwaway, `/handoff` the answer back.
+- **Reading legwork** goes to `/research`, a background agent that leaves a cited file while you keep grilling.
+- An effort **too foggy for one session** is `/wayfinder` territory: map the decisions first, rejoin this pipeline when the way is clear.
 
-When the frontier is empty — no question left silently assumed — run `/to-spec`. It doesn't interview; it synthesizes the thread you just had into `.seed/issues/<feature-slug>/spec.md`: problem, solution, user stories, the implementation and testing decisions you settled, what's out of scope — and what was considered and rejected, with the reason. Six months on, the rejected alternatives are the only part you can't reconstruct from the code.
+When the frontier is empty — nothing left silently assumed — run `/to-spec`. No interview; it synthesizes the thread into `.seed/issues/<feature-slug>/spec.md`: problem, solution, user stories, settled decisions, what's out of scope, and what was rejected, with reasons. Six months on, the rejected alternatives are the only part you can't reconstruct from the code.
 
 ## Phase 2 — tickets: cut the spec into tracer bullets
 
-`/to-tickets` breaks the spec into **tracer-bullet tickets**: vertical slices, each cutting a narrow but _complete_ path through every layer, each demoable on its own, each sized to fit one fresh context window. Not horizontal layers — a "do the schema" ticket followed by a "do the API" ticket delivers nothing until the last one lands.
+`/to-tickets` cuts the spec into **tracer-bullet tickets**: vertical slices, each a narrow but _complete_ path through every layer, demoable on its own, sized for one fresh context window. Never horizontal layers — a "schema" ticket followed by an "API" ticket delivers nothing until the last one lands.
 
-Each ticket declares its **blocking edges** — the tickets that must finish first, recorded in `Blocked by:` frontmatter. The set of tickets whose blockers are all done is the **frontier**: what can start right now. The agent proposes the breakdown, you challenge granularity and edges, and only the approved set gets published — one `seed:new-issue` call per ticket, each scaffolding `.seed/issues/<feature-slug>/issues/NN-<slug>.md` with the frontmatter correct and the number taken, in dependency order, blockers first. Hand-writing the files is the error-prone path; a malformed header fails the next lint gate.
+Each ticket names its **blocking edges** in `Blocked by:` frontmatter. Tickets whose blockers are all done form the **frontier**: what can start now. The agent proposes the breakdown, you challenge granularity and edges, and the approved set is published — one `seed:new-issue` call per ticket, scaffolding `.seed/issues/<feature-slug>/issues/NN-<slug>.md` in dependency order, blockers first.
 
-Each ticket carries two sections that matter:
+Two sections carry the weight:
 
-- `## What to build` — the end-to-end behaviour this ticket makes work, not an implementation plan.
-- `## Acceptance criteria` — checkboxes, and **they are load-bearing**: `seed:close` refuses to close a ticket with an unchecked box, so they are the contract that decides when you're allowed to stop. Write them as things you could observe — "`npm run test:scripts` passes" is checkable; "the code is clean" is not.
+- `## What to build` — the end-to-end behaviour, not an implementation plan.
+- `## Acceptance criteria` — checkboxes, and **load-bearing**: `seed:close` refuses a ticket with an unchecked box. Write them observable — "`npm run test:scripts` passes" is checkable; "the code is clean" is not.
 
-**The tickets land on master.** Commit the spec and the ticket files there before any implementation branch exists. The tracker is shared state — the frontier is only a frontier if every session and every branch sees the same one. A ticket that lives only on a feature branch is invisible work.
+**Tickets land on master**, before any implementation branch exists. The tracker is shared state: the frontier only works if every session sees the same one. A ticket that lives only on a feature branch is invisible work.
 
 ## Phase 3 — implement: a worktree for the batch, a session per ticket
 
-Two lifetimes are at play here, and they're different:
+Two lifetimes:
 
-- **The worktree lives for a batch.** When implementation on a feature starts, branch off master into a git worktree (`claude/<short-slug>` is the branch convention). Your main checkout never leaves master — the tracker stays current there, and parallel work doesn't fight over one working directory. The worktree then carries ticket after ticket until its batch ships.
-- **The session lives for one ticket.** Each ticket starts with a fresh context window (`/clear` between tickets — [context handling](#context-handling) says why) and a fresh claim.
+- **The worktree lives for a batch.** Branch off master into a git worktree (`claude/<short-slug>`). The main checkout stays on master — the tracker stays current there, and parallel work gets its own directory. The worktree carries ticket after ticket until the batch ships.
+- **The session lives for one ticket.** Each ticket gets a fresh context window (`/clear`; [why below](#context-handling)) and a fresh claim.
 
 ```mermaid
 flowchart LR
@@ -79,23 +79,21 @@ flowchart LR
     W2 -->|"PR, merge"| M1
 ```
 
-_Both lifetimes drawn: one worktree carrying the batch, one fresh session per ticket inside it, coming home through a PR that carries every closed ticket's `done` status. Ticket 05 is a [finding](#when-something-turns-up-mid-ticket) — its ticket is created and closed right where it was found._
-
-Claiming is the session's first act:
+_Both lifetimes: one worktree for the batch, a fresh session per ticket, one PR home. Ticket 05 is a [finding](#when-something-turns-up-mid-ticket) — created and closed where it was found._
 
 ### `seed:start`
 
-The agent opens the ticket with `seed:start`, which sets `Status: claimed`, regenerates the tracker index, records which session is working which ticket (in `.seed/.sessions.json`, machine-local), and prints the pipeline position. It refuses a ticket that's already finished; running it twice on the same ticket is a harmless re-claim.
+The agent claims the ticket with `seed:start`: `Status: claimed`, index regenerated, session-to-ticket binding recorded (`.seed/.sessions.json`, machine-local), pipeline position printed. It refuses finished tickets; claiming twice is harmless.
 
-Then `/implement` builds the ticket — driving `/tdd` internally where seams were pre-agreed, one red-green slice at a time, and asking you before handing non-trivial work to `/code-review` — the review round is real for anything substantial and skipped for simple work; QA against the acceptance criteria is never skipped, because `seed:close` enforces it. Formatting, lint, and the test suite are enforced by the harness itself: hooks fix up every file the agent writes and block a turn from ending while anything is red (see [docs/agents/quality-gate-hooks.md](agents/quality-gate-hooks.md)).
+`/implement` then builds — `/tdd` at the pre-agreed seams, one red-green slice at a time. Substantial work goes through `/code-review`; simple work skips it. QA against the acceptance criteria is never skipped, because `seed:close` enforces it. Formatting, lint, and tests are hook-enforced: files are fixed as they're written, and a turn cannot end red ([docs/agents/quality-gate-hooks.md](agents/quality-gate-hooks.md)).
 
-This phase is also where the unexpected happens — a bug in code you didn't touch, a stale comment, a test passing by luck. That fork has [its own section](#when-something-turns-up-mid-ticket) below.
+This phase is where the unexpected happens — a bug in untouched code, a stale comment. That fork has [its own section](#when-something-turns-up-mid-ticket).
 
 ## Phase 4 — close: verify and commit
 
 ### `seed:close`
 
-The agent closes the ticket with `seed:close`, which does five things in order: verifies every acceptance-criteria box is checked (and stops, leaving the ticket untouched, if one isn't), sets the terminal status, regenerates and stages the index, stages your work, and commits with a `Ticket: <path>` trailer.
+The agent closes the ticket with `seed:close`, five steps in order: verify every acceptance box (stop, ticket untouched, if one is open), set the terminal status, regenerate and stage the index, stage the work, commit with a `Ticket: <path>` trailer.
 
 ```mermaid
 flowchart TD
@@ -111,37 +109,35 @@ flowchart TD
 
 _What `seed:close` does. The note branch on the right is rare — see below._
 
-Useful flags:
+Flags:
 
-- `--status` defaults to `done`. It also takes `wontfix` and `superseded`, which skip the acceptance-criteria check — a ticket you're abandoning was never going to satisfy them.
-- `--message` defaults to the ticket's title, which is usually right.
-- `--note-file <path>` is for a **closure note**: something that did not exist when you wrote the implementation — a deliberate deviation from what the ticket asked for, or verification performed afterwards. It writes the file into the ticket's `## Comments` **and** splits the closure into its own commit, because those are one signal rather than two decisions. Roughly one closure in eight needs it. It takes a file rather than a string on purpose: `npm run` silently truncates any argument at its first newline, and a note worth writing is more than one paragraph.
+- `--status` defaults to `done`; `wontfix` and `superseded` skip the acceptance check — an abandoned ticket was never going to pass it.
+- `--message` defaults to the ticket's title.
+- `--note-file <path>` attaches a **closure note**: information that didn't exist when the implementation was written — a deliberate deviation, or after-the-fact verification. It lands in the ticket's `## Comments` **and** splits the closure into its own commit: one signal, two surfaces. Rare — about one closure in eight. A file, not a string, because `npm run` silently truncates arguments at the first newline.
 
-**Closing is one-way.** `seed:close` refuses a ticket that's already terminal. A closed ticket is a record, not a document you keep editing; anything learned afterwards is a new ticket that references it. There is no reopen, and that's deliberate.
+**Closing is one-way.** `seed:close` refuses a terminal ticket. A closed ticket is a record; anything learned later is a new ticket referencing it. There is no reopen, deliberately.
 
-After the close commit, one decision: **open the PR now, or keep going?** The committed work is safe on the branch either way — a branch can accumulate a few closed tickets before it ships, each with its own trailer, so nothing blurs together. Opening the PR is the review round; merging it is what carries every closed ticket's `done` status back to master. One mechanical fact to keep in mind: a PR tracks its branch head, so anything you commit after opening it joins the review.
+After the close commit, one decision: **PR now, or keep going?** The work is safe on the branch either way — a branch can hold several closed tickets, each with its own trailer. The PR is the review round, and its merge carries the `done` statuses to master. Note that a PR tracks its branch head: commits added after opening join the review.
 
-**Either way, the next ticket starts the same:** `/clear`, then `seed:start` the next frontier ticket, in the same worktree. The session binding is per-session and per-worktree, so a fresh session simply claims anew — nothing carries over, and nothing needs to. A new worktree is only needed when work should land in a _different_ PR than the branch you're standing on.
+**The next ticket starts the same either way:** `/clear`, then claim the next frontier ticket in the same worktree. Bindings are per-session, so a fresh session claims cleanly. A new worktree is only for work that belongs in a _different_ PR.
 
-What doesn't happen is a branch that lingers: once nothing more is naturally joining it, it goes up.
+Branches don't linger: when nothing more joins one, it goes up.
 
 ## Context handling
 
-The two halves of the pipeline have opposite context rules, and both come from the same constraint: the **smart zone**, the window (~150k tokens) inside which the model still reasons sharply.
+Both rules here come from the **smart zone** — the ~150k-token window inside which the model still reasons sharply.
 
-**Grill through tickets runs in one unbroken window.** The spec wants the grilling verbatim, and the tickets want the spec's reasoning verbatim — each step needs the previous one as a **primary source**, and every compaction turns a primary source into a lossy summary of itself. Don't `/compact` or `/clear` between `/grill-with-docs`, `/to-spec`, and `/to-tickets`. If the session approaches the smart zone before the tickets exist, don't push on degraded — `/compact` at the nearest phase boundary, never mid-phase, and carry on.
+**Grill through tickets: one unbroken window.** The spec needs the grilling verbatim, and the tickets need the spec's reasoning verbatim; every compaction turns a primary source into a lossy summary. Don't `/compact` or `/clear` between `/grill-with-docs`, `/to-spec`, and `/to-tickets`. Nearing the smart zone early? `/compact` at a phase boundary, never mid-phase.
 
-**Implement starts fresh every time.** `/clear` between tickets. This is what the tickets were sized for — each is self-contained, carries its own acceptance criteria, and fits one window — so nothing from the last ticket's session is needed, and dragging it along just spends smart zone on noise.
+**Implement: a fresh window per ticket.** `/clear` between tickets. Tickets were sized for this — self-contained, own acceptance criteria, one window. Dragging the last session along spends smart zone on noise.
 
-At any other boundary, the full decision is a five-option tree — continue, `/clear`, `/handoff`, subagent, `/compact`, in that order, with `/compact` the default rather than the first reach — written up in `skills/ask-matt/PHASE-BOUNDARIES.md`. The two rules above are that tree's two most common answers, precomputed.
+Every other boundary is a five-option tree — continue, `/clear`, `/handoff`, subagent, `/compact`, in that order — written up in `skills/ask-matt/PHASE-BOUNDARIES.md`. The two rules above are its most common answers, precomputed.
 
 ## When something turns up mid-ticket
 
-This is the part that used to get re-argued every session, so it's worth reading even if you skimmed the rest.
+The part that used to be re-argued every session.
 
-You're implementing a ticket and notice something wrong — a bug in code you didn't touch, a stale comment, a test that only passes by luck. Six questions compete at once: in scope, fix or defer, which commit, which branch, which PR, recorded where.
-
-There is one question, and the rest follow from it:
+Mid-ticket, something looks wrong — a bug in untouched code, a stale comment, a test passing by luck. Six questions compete: in scope, fix or defer, which commit, which branch, which PR, recorded where. One question answers them all:
 
 > **Would this problem still exist if this ticket had never been written?**
 
@@ -159,17 +155,17 @@ flowchart TD
 
 _The findings fork. The test is counterfactual, not size-based — a two-line fix and a two-day fix sort the same way._
 
-**No — it wouldn't exist without this ticket.** Then it's a shortcoming of what you're delivering. Fix it right here. This is ordinary code review; a reviewer who finds a gap in your work expects you to close it in your branch, not to file paperwork. Open nothing.
+**No — this ticket caused it.** A shortcoming of the delivery. Fix it here; that's ordinary code review. Open nothing.
 
-**Yes — it was already broken.** Then it's pre-existing work that happens to have been discovered by you. Give it its own ticket. Then choose freely: fix it now on the branch you're already on and close it with its own commit and its own trailer, or leave it `ready-for-agent` and carry on. Both are correct. (This is the one case where a ticket is born on a branch instead of master — it merges into the tracker with the rest of the branch.)
+**Yes — it predates the ticket.** Give it its own ticket, then choose freely: fix it now on the same branch and `seed:close` it (own commit, own trailer), or leave it `ready-for-agent` and move on. Both are correct. This is the one case where a ticket is born on a branch — it merges into the tracker with the rest.
 
-The half that actually fails in practice is the recording, not the fixing — which is why the ticket comes first and the fix-or-defer choice comes second.
+What fails in practice is the recording, not the fixing. So the ticket comes first, the fix-or-defer choice second.
 
-**A ticket here is a receipt, not a cycle.** This is the point people get wrong and then abandon the process over. It is two script calls on the branch the agent is already on — `seed:new-issue` to write the receipt, then the fix, then `seed:close` to stamp it. Same branch, same PR, no separate review round, no fresh grill → spec → tickets loop. If that's what you thought was being demanded, it isn't.
+**A receipt, not a cycle.** Two script calls on the branch the agent is already on: `seed:new-issue` for the receipt, the fix, `seed:close` for the stamp. Same branch, same PR, no review round, no fresh grill → spec → tickets loop.
 
-**The escape valve.** Not everything deserves a file. The calibration is a judgement you already make: _if it isn't worth a line in the PR description, it doesn't need a ticket._ A typo in a comment is not a finding.
+**The escape valve.** Not worth a line in the PR description? Then it needs no ticket. A typo in a comment is not a finding.
 
-**Never append to the ticket you're on.** A finding is not an amendment to the thing that found it. And never to a closed one — that one's not a convention, it's enforced; `seed:close` will refuse.
+**Never append to the ticket you're on.** A finding is not an amendment to what found it. Never to a closed one either — `seed:close` enforces that.
 
 ## When to reach for what
 
@@ -193,12 +189,12 @@ Two things deliberately have no path here. **Reopening a closed ticket** — fil
 
 ## Why it's shaped this way
 
-Short version of the trade-offs, so you don't re-litigate them:
+The trade-offs, so you don't re-litigate them:
 
-- **Files, not GitHub Issues.** The tracker travels with the repo, works offline, diffs in review, and needs no auth. Cost: no cross-repo view, no notifications. See [docs/agents/issue-tracker.md](agents/issue-tracker.md).
-- **Tickets on master, work on branches.** The frontier is shared state; a ticket only visible on one branch is invisible work. The one exception is a finding's ticket, born where the finding was. Branches are usually worktrees — the main checkout never leaves master — and they come home through a PR, not a direct merge.
-- **A trailer, not a branch name.** Branch names get deleted after merge; the `Ticket:` trailer survives in history forever, which makes `git log` answer "why does this code exist".
+- **Files, not GitHub Issues.** The tracker travels with the repo, works offline, diffs in review, needs no auth. Cost: no cross-repo view, no notifications. See [docs/agents/issue-tracker.md](agents/issue-tracker.md).
+- **Tickets on master, work on branches.** The frontier is shared state; a ticket visible on one branch only is invisible work. Branches are usually worktrees, and they come home through a PR. The one exception: a finding's ticket is born where the finding was.
+- **A trailer, not a branch name.** Branch names die at merge; the `Ticket:` trailer survives in history, so `git log` can answer "why does this code exist".
 - **Close is one-way.** A reopenable ticket becomes a thread, and threads grow until nobody reads them. Records stay small because they're immutable.
-- **One window for grill → tickets, a fresh one per implement.** The thinking phases need each other verbatim; the building phases were deliberately cut to need nothing but the ticket.
-- **The counterfactual test, not a size test.** "Is it small enough to just fix?" invites a fresh argument every time and produced five different answers to five similar findings. "Did this ticket cause it?" has one answer, and it's the same answer tomorrow.
-- **No `seed:finding` command.** Considered — it would save a command and stamp the originating ticket automatically. Rejected because the two existing commands already do the work, and the load-bearing part is the rule, not more machinery. Worth revisiting if the two-command form proves heavy.
+- **One window for grill → tickets, a fresh one per implement.** The thinking phases need each other verbatim; the building phases were cut to need nothing but the ticket.
+- **The counterfactual test, not a size test.** "Small enough to just fix?" invites a fresh argument every time — it produced five different answers to five similar findings. "Did this ticket cause it?" has one answer, the same one tomorrow.
+- **No `seed:finding` command.** Considered, rejected: the two existing scripts already do the work, and the load-bearing part is the rule, not machinery. Revisit if the two-call form proves heavy.
