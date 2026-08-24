@@ -1,6 +1,6 @@
 ---
 Title: Fix to-tickets SKILL.md stale local-tracker section
-Status: ready-for-agent
+Status: superseded
 Blocked by: none
 ---
 
@@ -14,5 +14,9 @@ Held back for now: the user is planning to move skills from the global `~/.claud
 
 ## Acceptance criteria
 
-- [ ] `to-tickets/SKILL.md`'s local-tracker section no longer mentions `.scratch/`
-- [ ] It defers to the target repo's own tracker doc (e.g. `docs/agents/issue-tracker.md`) rather than hardcoding a layout, so it stays correct across repos with different tracker conventions
+- [x] `to-tickets/SKILL.md`'s local-tracker section no longer mentions `.scratch/`
+- [x] It defers to the target repo's own tracker doc (e.g. `docs/agents/issue-tracker.md`) rather than hardcoding a layout, so it stays correct across repos with different tracker conventions
+
+## Comments
+
+Superseded by `.seed/issues/harness-hardening/issues/03-realign-the-shipped-skills-and-enforce-the-contract.md`, which does this work (and more — the full Skill set realignment) against the Skills now that they live in this repo under `skills/`, rather than at `~/.claude/skills`.

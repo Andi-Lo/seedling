@@ -8,10 +8,10 @@ _none_
 
 ## In progress
 
-- **harness-hardening** — 7/11 done
+- **harness-hardening** — 8/11 done
   - 01 — Make the harness verify and repair its own environment — ready-for-agent
   - 02 — Ship the skill set from seedling — done
-  - 03 — Realign the shipped skills and enforce the contract — ready-for-agent (blocked)
+  - 03 — Realign the shipped skills and enforce the contract — done (blocked)
   - 04 — Add the seed-start and seed-close ritual — done
   - 05 — Wire the pipeline into implement and CLAUDE.md — ready-for-agent (blocked)
   - 06 — Fix the unwired quality gate and its garbled failure message — done
@@ -20,16 +20,12 @@ _none_
   - 09 — Make the shipped skill set usable inside seedling — done
   - 10 — Bring comment style in line with the code-comments skill — ready-for-agent (blocked)
   - 11 — Fix manifest coverage reporting stub-tier and generated files — done
-- **scaffold-alignment** — 3/4 done
-  - 01 — Add wayfinder ticket scaffolding to seed-new-issue.mjs — done
-  - 02 — Enforce ticket creation through the script via a PreToolUse hook — done (blocked)
-  - 03 — Document the type-derived initial status in triage-labels.md — done (blocked)
-  - 04 — Fix to-tickets SKILL.md stale local-tracker section — ready-for-agent
 
 ## Done
 
 - **branding** — 3/3 done
 - **dist-distribution** — 8/8 done
 - **portable-hook-scripts** — 1/1 done
+- **scaffold-alignment** — 4/4 done
 - **scratch-ui** — 5/5 done
 - **ticket-closure** — 3/3 done

@@ -1,6 +1,6 @@
 ---
 Title: Realign the shipped skills and enforce the contract
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 ---
 
@@ -18,12 +18,12 @@ An existing ticket covers a subset of this work and should be marked superseded 
 
 ## Acceptance criteria
 
-- [ ] No shipped Skill references the pre-rename tracker directory
-- [ ] The review Skill locates a spec where specs actually live, so its spec axis runs instead of silently skipping
-- [ ] Harness-coupled Skills defer to the tracker documentation for layout rather than restating it inline
-- [ ] The turn-ending gate fails when a shipped Skill references a path that doesn't exist
-- [ ] The turn-ending gate fails when a shipped Skill uses a status value outside the tracker vocabulary
-- [ ] The turn-ending gate fails when a shipped Skill references a `/skill` that isn't in the shipped set
-- [ ] The contract test passes against the Skill set as shipped, and its failure modes are covered by tests
-- [ ] `scaffold-alignment/04` is marked superseded with a pointer to this ticket
-- [ ] `npm run format` and `npm run lint` pass
+- [x] No shipped Skill references the pre-rename tracker directory
+- [x] The review Skill locates a spec where specs actually live, so its spec axis runs instead of silently skipping
+- [x] Harness-coupled Skills defer to the tracker documentation for layout rather than restating it inline
+- [x] The turn-ending gate fails when a shipped Skill references a path that doesn't exist
+- [x] The turn-ending gate fails when a shipped Skill uses a status value outside the tracker vocabulary
+- [x] The turn-ending gate fails when a shipped Skill references a `/skill` that isn't in the shipped set
+- [x] The contract test passes against the Skill set as shipped, and its failure modes are covered by tests
+- [x] `scaffold-alignment/04` is marked superseded with a pointer to this ticket
+- [x] `npm run format` and `npm run lint` pass
