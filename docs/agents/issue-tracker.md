@@ -43,14 +43,18 @@ npm run seed:start -- .seed/issues/<feature>/issues/NN-<slug>.md
 Sets `Status: claimed`, regenerates `INDEX.md`, records a session-to-ticket binding in `.seed/.sessions.json` (gitignored, machine-local), and prints the pipeline position — `grill -> tickets -> [implement] -> close`. It refuses a ticket that already carries a terminal `Status:`. Running it twice on the same ticket is a no-op plus a re-bind.
 
 ```bash
-npm run seed:close -- .seed/issues/<feature>/issues/NN-<slug>.md [--status <status>] [--message <subject>] [--note <text>]
+npm run seed:close -- .seed/issues/<feature>/issues/NN-<slug>.md [--status <status>] [--message <subject>] [--note-file <path>]
 ```
 
 In order: verifies the acceptance criteria with `seed-check-ticket.mjs` (restoring the ticket untouched and exiting non-zero if a box is still unchecked), sets the terminal `Status:`, regenerates and stages `INDEX.md`, stages the work, and commits — with a `Ticket: <path>` trailer, the only thing tying a commit back to the ticket it closed.
 
 - `--status` defaults to `done`; it accepts any terminal status (`done`, `resolved`, `wontfix`, `superseded`). `wontfix`/`superseded` are exempt from the acceptance-criteria check, matching the gate above.
 - `--message` defaults to the ticket's `Title`.
-- `--note <text>` is the single flag for a **Closure note** (see `CONTEXT.md`): information that did not exist when the implementation was written — a deliberate deviation, or verification performed afterwards. It writes the text into the ticket's `## Comments` section **and** splits the closure into its own commit, because those are one signal, not two decisions. Without it, everything bundles into one commit, which is what the overwhelming majority of closures should do.
+- `--note-file <path>` is the single flag for a **Closure note** (see `CONTEXT.md`): information that did not exist when the implementation was written — a deliberate deviation, or verification performed afterwards. It writes the file's contents into the ticket's `## Comments` section **and** splits the closure into its own commit, because those are one signal, not two decisions. Without it, everything bundles into one commit, which is what the overwhelming majority of closures should do.
+
+  The note comes from a file rather than the command line because `npm run` forwards arguments through a shell that truncates any value at its first newline — silently, into both the ticket and the commit body. A note worth writing is more than one paragraph, so passing it as text was a trap. The old `--note` flag now fails with that explanation instead of truncating.
+
+Closing refuses a ticket whose `Status:` is already terminal. A closed ticket is a record; something found afterwards is a new ticket that references it, never an amendment (see the findings rule in `CLAUDE.md`). If a close failed partway through its git step and you need to re-run it, set `Status:` back by hand first.
 
 ## When a skill says "publish to the issue tracker"
 

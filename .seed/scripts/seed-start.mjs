@@ -70,7 +70,7 @@ function main() {
   console.log('When the work is done, close it with:');
   console.log(`  npm run seed:close -- ${ticket}`);
   console.log(
-    'Add --note "..." only for a Closure note — information that did not exist when the ' +
+    'Add --note-file <path> only for a Closure note — information that did not exist when the ' +
       'implementation was written (see CONTEXT.md).',
   );
 }
