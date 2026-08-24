@@ -41,6 +41,7 @@ export const MANIFEST = {
     '.claude/hooks/lib/quality-gate-steps.mjs',
     '.claude/hooks/lib/quality-gate-steps.test.mjs',
     'CLAUDE.md',
+    'docs/WORKFLOW.md',
     'docs/agents/domain.md',
     'docs/agents/issue-tracker.md',
     'docs/agents/quality-gate-hooks.md',
