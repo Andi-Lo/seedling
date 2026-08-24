@@ -8,11 +8,14 @@ _none_
 
 ## In progress
 
-_none_
+- **branding** — 3/4 done
+  - 01 — Naming vocabulary for the .scratch rename — resolved
+  - 02 — Write one-time migration handover doc — resolved (blocked)
+  - 03 — Execute the .scratch to .seed rename in this repo — resolved (blocked)
+  - 04 — Reconcile ticket and Issue as the canonical term — ready-for-agent
 
 ## Done
 
-- **branding** — 3/3 done
 - **dist-distribution** — 8/8 done
 - **harness-hardening** — 18/18 done
 - **portable-hook-scripts** — 1/1 done
