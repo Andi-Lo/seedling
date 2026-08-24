@@ -13,6 +13,12 @@ If a question can be answered by exploring the codebase, explore the codebase in
 
 When you resolved all questions, ask me if you should start implementing the plan. If I say yes, start implementing it. If I say no, ask me what to do next.
 
+## Ending the phase
+
+This phase's terminal state is committed domain-model changes: any `CONTEXT.md`/ADR updates made during the session, landed on the default branch — planning artifacts land on the default branch before implementation starts, so the next phase reads the same canonical set regardless of where this session ran. Commit them there before moving on.
+
+Next phase: `/to-spec` for a multi-session build, or straight into `/implement` if this turned out small enough for one session — see `/ask-matt`'s main flow for the branch.
+
 </what-to-do>
 
 <supporting-info>

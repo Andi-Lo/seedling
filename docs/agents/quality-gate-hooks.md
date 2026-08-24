@@ -31,6 +31,7 @@ Before Claude can end a turn, `node $CLAUDE_PROJECT_DIR/.claude/hooks/run-qualit
 ```
 lint               npm run lint
 issue frontmatter  node .seed/scripts/seed-validate-issues.mjs
+skills contract    node scripts/check-skills-contract.mjs
 test:scripts       npm run test:scripts
 ```
 

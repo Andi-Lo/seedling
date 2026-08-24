@@ -8,5 +8,6 @@
 export const GATE_STEPS = [
   { name: 'lint', command: 'npm run lint' },
   { name: 'issue frontmatter', command: 'node .seed/scripts/seed-validate-issues.mjs' },
+  { name: 'skills contract', command: 'node scripts/check-skills-contract.mjs' },
   { name: 'test:scripts', command: 'npm run test:scripts' },
 ];
