@@ -8,35 +8,14 @@ _none_
 
 ## In progress
 
-- **harness-hardening** — 13/18 done
-  - 01 — Make the harness verify and repair its own environment — ready-for-agent
-  - 02 — Ship the skill set from seedling — done
-  - 03 — Realign the shipped skills and enforce the contract — ready-for-agent (blocked)
-  - 04 — Add the seed-start and seed-close ritual — done
-  - 05 — Wire the pipeline into implement and CLAUDE.md — ready-for-agent (blocked)
-  - 06 — Fix the unwired quality gate and its garbled failure message — done
-  - 07 — Define what happens when a finding arrives mid-ticket — done
-  - 08 — Keep the README script table from drifting — done
-  - 09 — Make the shipped skill set usable inside seedling — ready-for-agent
-  - 10 — Bring comment style in line with the code-comments skill — ready-for-agent (blocked)
-  - 11 — Fix manifest coverage reporting stub-tier and generated files — done
-  - 12 — Document the ticket workflow as a developer tutorial — done
-  - 13 — Align the workflow tutorial with the skill flow and branching model — done
-  - 14 — Replace the unreadable gitGraph in the workflow tutorial — done
-  - 15 — Correct the tutorial's close loop and worktree branching — done
-  - 16 — Match the tutorial's implement loop to the lived worktree cycle — done
-  - 17 — Reframe the tutorial's script references as agent-invoked — done
-  - 18 — Tighten the workflow tutorial's prose — done
-- **scaffold-alignment** — 3/4 done
-  - 01 — Add wayfinder ticket scaffolding to seed-new-issue.mjs — done
-  - 02 — Enforce ticket creation through the script via a PreToolUse hook — done (blocked)
-  - 03 — Document the type-derived initial status in triage-labels.md — done (blocked)
-  - 04 — Fix to-tickets SKILL.md stale local-tracker section — ready-for-agent
+_none_
 
 ## Done
 
 - **branding** — 3/3 done
 - **dist-distribution** — 8/8 done
+- **harness-hardening** — 18/18 done
 - **portable-hook-scripts** — 1/1 done
+- **scaffold-alignment** — 4/4 done
 - **scratch-ui** — 5/5 done
 - **ticket-closure** — 3/3 done

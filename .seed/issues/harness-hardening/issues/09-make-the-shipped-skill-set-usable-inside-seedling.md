@@ -1,6 +1,6 @@
 ---
 Title: Make the shipped skill set usable inside seedling
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -18,9 +18,9 @@ Note the interaction with ticket 03, which realigns the harness-coupled Skills a
 
 ## Acceptance criteria
 
-- [ ] Claude Code sessions in this repo can invoke the Skills seedling ships, in the main checkout and in a worktree
-- [ ] The chosen mechanism works without depending on a personal `~/.claude/skills` checkout, so cloud and ephemeral sessions get the same set
-- [ ] `skills/` remains the single source of truth — any second copy is derived, never hand-edited
-- [ ] A check fails when the discoverable copy and `skills/` disagree
-- [ ] An ADR or a note in the existing ADR 0004 records which mechanism was chosen and what was rejected
-- [ ] `npm run format` and `npm run lint` pass
+- [x] Claude Code sessions in this repo can invoke the Skills seedling ships, in the main checkout and in a worktree
+- [x] The chosen mechanism works without depending on a personal `~/.claude/skills` checkout, so cloud and ephemeral sessions get the same set
+- [x] `skills/` remains the single source of truth — any second copy is derived, never hand-edited
+- [x] A check fails when the discoverable copy and `skills/` disagree
+- [x] An ADR or a note in the existing ADR 0004 records which mechanism was chosen and what was rejected
+- [x] `npm run format` and `npm run lint` pass

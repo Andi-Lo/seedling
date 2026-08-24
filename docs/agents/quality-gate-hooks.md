@@ -8,13 +8,17 @@ Every hook below is thin wiring in `.claude/settings.json` — `node $CLAUDE_PRO
 
 Each hook splits into a pure decision function in `.claude/hooks/lib/<name>.mjs` (unit-tested, `node:test`, run via `npm run test:scripts`) and a thin CLI wrapper in `.claude/hooks/<name>.mjs` that reads the hook event JSON from stdin and writes the hook-protocol JSON to stdout. None of them depend on `jq` — an earlier version of every hook below was `jq`-piped, and on any machine without `jq` on `PATH` (confirmed absent on this machine) that made every one of them silently produce no valid decision, which Claude Code's harness treats as "no objection" — i.e. every affected hook failed open with no visible error. See `docs/adr/0002-portable-dependency-free-hook-scripts.md` for the full rationale. All path-matching normalizes `\` to `/` before matching, so a Windows-style absolute path (`tool_input.file_path`'s actual form on Windows) still matches.
 
+**`session-start.mjs`** (`SessionStart`, no matcher — every source) — verifies the environment is ready before the first edit: the `.nvmrc` Node version, and that dependencies actually resolve (probed by importing `prettier` from this hook's own location, the same resolution path `format-and-index.mjs` uses — so a nested worktree that inherits its parent's `node_modules` passes, and a checkout with none genuinely fails, rather than guessing from a `node_modules` existence check either case would get wrong). On failure, returns `additionalContext`/`systemMessage` naming `npm run setup`. See "Environment readiness" below.
+
 **`env-block.mjs`** (`PreToolUse`, matcher `Write|Edit`) — denies writing/editing any path matching `.env` (root or nested, e.g. `.env`, `.env.local`, `config/.env`).
 
 **`ticket-creation-guard.mjs`** (`PreToolUse`, matcher `Write`) — denies creating a new file under `.seed/issues/<feature>/issues/` that doesn't already exist on disk (i.e. blocks bypassing `seed-new-issue.mjs`); editing an existing ticket file is unaffected.
 
-**`format-and-index.mjs`** (`PostToolUse`, matcher `Write|Edit`) — after Claude writes or edits a file, best-effort runs Prettier (via its programmatic API) and, for `.ts`/`.mjs`/`.js` files, ESLint with `fix: true` (also programmatic — not `npx eslint`, since `npx` resolves to a `.cmd` shim on Windows that Node can't spawn without `shell: true`, which would risk unescaped shell injection via the file path). For a file matching `.seed/issues/*/issues/*.md`, also regenerates `.seed/issues/INDEX.md` (shells out to `node .seed/scripts/seed-index.mjs`, since that script's own concern is file I/O, not JSON parsing). Silent, best-effort — keeps individual edits clean without blocking anything.
+**`format-and-index.mjs`** (`PostToolUse`, matcher `Write|Edit`) — after Claude writes or edits a file, best-effort runs Prettier (via its programmatic API) and, for `.ts`/`.mjs`/`.js` files, ESLint with `fix: true` (also programmatic — not `npx eslint`, since `npx` resolves to a `.cmd` shim on Windows that Node can't spawn without `shell: true`, which would risk unescaped shell injection via the file path). For a file matching `.seed/issues/*/issues/*.md`, also regenerates `.seed/issues/INDEX.md` (shells out to `node .seed/scripts/seed-index.mjs`, since that script's own concern is file I/O, not JSON parsing). Best-effort, but not silent: a failure to even `import()` prettier/eslint means the tool isn't installed — an environment fault, distinct from the tool running and still failing on a particular file's content (a genuinely best-effort, silently-swallowed case) — and returns a `systemMessage` naming `npm run setup`. See `runBestEffortStep` in `.claude/hooks/lib/format-and-index.mjs`.
 
 **`bash-noise-trim.mjs`** (`PreToolUse`, matcher `Bash`) — for a noisy, unpiped `npm (run) test|build`/`vitest`/`jest`/`tsc` command, rewrites it to append `2>&1 | tail -n 150` so its output doesn't flood the transcript.
+
+**`regen-index-after-merge.mjs`** (`PostToolUse`, matcher `Bash`) — after a Bash command matching `git merge`/`pull`/`rebase` runs, regenerates `.seed/issues/INDEX.md` so the `merge=union`-resolved intermediate state (see "Merging `INDEX.md`" below) never survives into a commit. Best-effort, silent either way — nothing about a regen failure here is actionable mid-turn.
 
 **`report-gate-failure.mjs`** — not wired to an event directly; `run-quality-gate.mjs` calls its pure `buildGateFailureDecision(stepName, output)` function directly (see "`Stop`" below) rather than shelling out to this CLI wrapper. The wrapper itself stays useful for a project whose `Stop` gate is still a shell command chain rather than `run-quality-gate.mjs`'s step runner: pipe the chain's captured failure text into it (only on failure) to build the same blocking decision JSON, reported generically as step `"checks"` since a shell chain doesn't know which of its steps failed by name.
 
@@ -31,12 +35,27 @@ Before Claude can end a turn, `node $CLAUDE_PROJECT_DIR/.claude/hooks/run-qualit
 ```
 lint               npm run lint
 issue frontmatter  node .seed/scripts/seed-validate-issues.mjs
+skills contract    node scripts/check-skills-contract.mjs
 test:scripts       npm run test:scripts
 ```
 
 This template ships as a single package with no `typecheck` or app-level `test` script yet. If you split code into `packages/*` sub-packages later, add `npm --prefix packages/<name> run typecheck` / `test` steps to `GATE_STEPS` (see "Reconfiguring").
 
 If a step fails, `run-quality-gate.mjs` prints `{"decision": "block", "reason": "<that step's own captured output>"}` — stopping the turn from ending and feeding only the failing step's own output back to Claude to fix, not the output of any step that already passed or one that never ran. This is the actual enforcement mechanism — `CLAUDE.md` alone is guidance Claude could in principle ignore; this hook can't be.
+
+## Environment readiness
+
+`npm run setup` (`scripts/setup.mjs`) is the single entry point for getting a checkout ready: it checks `process.version` against `.nvmrc`, printing platform-specific upgrade guidance (`nvm`/`nvm-windows`) and exiting non-zero if it's too old, then runs `npm install`.
+
+The `session-start.mjs` hook above runs this same check (Node version plus an actual dependency-resolution probe) on every `SessionStart`, before Claude's first edit — the goal being that a checkout that isn't ready gets pointed at `npm run setup` while context is cheap, instead of two failures later in the turn: `format-and-index.mjs` silently skipping its work (fixed by that hook's own missing-tool reporting, above) and then the `Stop` gate hard-blocking with a raw `npm`/package-manager error at the point Claude has the least context left to interpret it.
+
+## Merging `.seed/issues/INDEX.md`
+
+`INDEX.md` is fully generated (`seed-index.mjs` from the ticket files), so a merge conflict in it is never semantically real — the correct content is always whatever regeneration produces next. `.gitattributes` sets `.seed/issues/INDEX.md merge=union`, a merge strategy built into git itself (no `[merge "union"]` registration needed in local git config, unlike a custom merge driver) that keeps both sides' lines instead of leaving conflict markers. Its own output can still be wrong — duplicated lines from both sides — so the `regen-index-after-merge.mjs` hook above regenerates the file for real as soon as it sees a `git merge`/`pull`/`rebase` command, before that intermediate state can reach a commit.
+
+## Reaping merged branches and worktrees
+
+`npm run reap` (`scripts/reap.mjs`) removes local branches and worktrees whose commits are already ancestors of the default branch — safe by construction, since nothing merged can carry unmerged work. It determines the default branch from `origin/HEAD` (falling back to a local `main`/`master`, or `--default-branch=<name>` to override), and refuses to touch: the branch currently checked out, the default branch itself, anything not an ancestor of it, and any branch named in `PROTECTED_BRANCHES` in `scripts/lib/reap.mjs` (`template`, this repo's own release branch — see `scripts/release-template-branch.mjs`). Both the worktree removal and the branch delete go through git's own non-force commands (`git worktree remove` without `--force`, `git branch -d` not `-D`), so git's own safety checks are a second line of defence behind the ancestry check `reap.mjs` does itself. `--dry-run` prints the plan without removing anything.
 
 ## Manually verifying a hook's stdin/stdout wiring
 

@@ -9,8 +9,11 @@
     "node": ">=22"
   },
   "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "reap": "node scripts/reap.mjs",
     "build": "node scripts/build.mjs",
     "release:template-branch": "node scripts/release-template-branch.mjs",
+    "skills:sync": "node scripts/generate-claude-skills.mjs",
     "test:scripts": "node --test --test-reporter=dot scripts/lib/*.test.mjs .seed/scripts/lib/*.test.mjs .seed/ui/*.test.mjs .claude/hooks/lib/*.test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

@@ -1,5 +1,16 @@
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/session-start.mjs",
+            "statusMessage": "Verifying the environment is ready..."
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash",
@@ -50,6 +61,16 @@
             "type": "command",
             "command": "node .seed/scripts/seed-check-ticket-hook.mjs",
             "statusMessage": "Checking ticket Status against acceptance criteria..."
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/regen-index-after-merge.mjs",
+            "statusMessage": "Regenerating ticket index after merge/pull/rebase..."
           }
         ]
       }

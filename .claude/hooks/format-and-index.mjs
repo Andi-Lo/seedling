@@ -1,51 +1,46 @@
 #!/usr/bin/env node
 // PostToolUse glue for the Write|Edit hook in .claude/settings.json: reads the hook event JSON
 // from stdin, then best-effort formats/lints the touched file and regenerates
-// .seed/issues/INDEX.md when a ticket file changed. Silent and non-blocking, same as before —
-// see docs/agents/quality-gate-hooks.md.
+// .seed/issues/INDEX.md when a ticket file changed. Non-blocking, same as before — see
+// docs/agents/quality-gate-hooks.md. Not silent, though: a missing prettier/eslint install is an
+// environment fault (the SessionStart preflight should have already caught it) and gets a
+// systemMessage naming `npm run setup`, while a formatting/lint failure on the file's own
+// content stays swallowed — see runBestEffortStep in lib/format-and-index.mjs.
 //
 // Formatting/linting call prettier/eslint's own programmatic API rather than shelling out to
 // `npx prettier`/`npx eslint`: on Windows, npx resolves to a .cmd shim, and Node's
 // child_process can't spawn a .cmd directly without `shell: true` — which would mean passing
 // an attacker-influenceable file path through unescaped shell string concatenation.
-import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { readStdin } from './lib/read-stdin.mjs';
-import { planFormatAndIndex } from './lib/format-and-index.mjs';
+import { planFormatAndIndex, runBestEffortStep } from './lib/format-and-index.mjs';
+import { regenIndex } from './lib/regen-index.mjs';
 
 const PASS = '{}\n';
 
-async function formatFile(filePath) {
-  try {
-    const prettier = await import('prettier');
-    const info = await prettier.getFileInfo(filePath, { ignorePath: '.prettierignore' });
-    if (info.ignored || !info.inferredParser) return;
-    const options = await prettier.resolveConfig(filePath);
-    const source = await readFile(filePath, 'utf8');
-    const formatted = await prettier.format(source, { ...options, filepath: filePath });
-    if (formatted !== source) await writeFile(filePath, formatted);
-  } catch {
-    // Best-effort: a formatting failure here must never block the turn.
-  }
+function formatFile(filePath) {
+  return runBestEffortStep(
+    () => import('prettier'),
+    async (prettier) => {
+      const info = await prettier.getFileInfo(filePath, { ignorePath: '.prettierignore' });
+      if (info.ignored || !info.inferredParser) return;
+      const options = await prettier.resolveConfig(filePath);
+      const source = await readFile(filePath, 'utf8');
+      const formatted = await prettier.format(source, { ...options, filepath: filePath });
+      if (formatted !== source) await writeFile(filePath, formatted);
+    },
+  );
 }
 
-async function lintFile(filePath) {
-  try {
-    const { ESLint } = await import('eslint');
-    const eslint = new ESLint({ fix: true });
-    const results = await eslint.lintFiles([filePath]);
-    await ESLint.outputFixes(results);
-  } catch {
-    // Best-effort: a lint failure here must never block the turn.
-  }
-}
-
-function regenIndex() {
-  try {
-    execFileSync('node', ['.seed/scripts/seed-index.mjs'], { stdio: 'ignore' });
-  } catch {
-    // Best-effort: an index-regen failure here must never block the turn.
-  }
+function lintFile(filePath) {
+  return runBestEffortStep(
+    () => import('eslint'),
+    async ({ ESLint }) => {
+      const eslint = new ESLint({ fix: true });
+      const results = await eslint.lintFiles([filePath]);
+      await ESLint.outputFixes(results);
+    },
+  );
 }
 
 async function main() {
@@ -59,10 +54,26 @@ async function main() {
 
   const filePath = payload?.tool_input?.file_path;
   const plan = planFormatAndIndex(filePath);
+  const missingTools = [];
 
-  if (plan.format) await formatFile(filePath);
-  if (plan.lint) await lintFile(filePath);
+  if (plan.format) {
+    const result = await formatFile(filePath);
+    if (result.missingTool) missingTools.push('prettier');
+  }
+  if (plan.lint) {
+    const result = await lintFile(filePath);
+    if (result.missingTool) missingTools.push('eslint');
+  }
   if (plan.regenIndex) regenIndex();
+
+  if (missingTools.length > 0) {
+    process.stdout.write(
+      JSON.stringify({
+        systemMessage: `${missingTools.join(' and ')} not installed — dependencies are missing. Run \`npm run setup\` before continuing.`,
+      }) + '\n',
+    );
+    return;
+  }
 
   process.stdout.write(PASS);
 }

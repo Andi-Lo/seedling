@@ -1,6 +1,6 @@
 ---
 Title: Make the harness verify and repair its own environment
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -18,10 +18,10 @@ A setup entry point should exist for the agent (and you) to be told to run — v
 
 ## Acceptance criteria
 
-- [ ] A setup command exists that verifies the required Node version and installs dependencies, failing with actionable guidance when the version is too old
-- [ ] Starting a session in a checkout with no installed dependencies reports what's missing and names the setup command, before any file is edited
-- [ ] The per-edit format/lint hook surfaces a missing-tool error instead of swallowing it, while continuing to swallow genuine best-effort failures
-- [ ] Merging two branches that both closed tickets produces no conflict markers in the generated index, on a fresh clone with no local git configuration
-- [ ] The generated index is regenerated after a merge/pull/rebase, so a garbled intermediate state doesn't survive into a commit
-- [ ] A command reaps branches and worktrees whose commits are already ancestors of the default branch, and refuses to touch anything unmerged or the release branch
-- [ ] `npm run format` and `npm run lint` pass, and the new behaviour is covered by tests in the existing hook/script test suite
+- [x] A setup command exists that verifies the required Node version and installs dependencies, failing with actionable guidance when the version is too old
+- [x] Starting a session in a checkout with no installed dependencies reports what's missing and names the setup command, before any file is edited
+- [x] The per-edit format/lint hook surfaces a missing-tool error instead of swallowing it, while continuing to swallow genuine best-effort failures
+- [x] Merging two branches that both closed tickets produces no conflict markers in the generated index, on a fresh clone with no local git configuration
+- [x] The generated index is regenerated after a merge/pull/rebase, so a garbled intermediate state doesn't survive into a commit
+- [x] A command reaps branches and worktrees whose commits are already ancestors of the default branch, and refuses to touch anything unmerged or the release branch
+- [x] `npm run format` and `npm run lint` pass, and the new behaviour is covered by tests in the existing hook/script test suite
