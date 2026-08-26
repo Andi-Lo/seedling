@@ -1,15 +1,23 @@
 ---
 name: pr-summary
 description: "Generates a structured pull-request description from the current branch's git diff and session changes. Use when creating a PR, writing a PR description, summarizing branch changes, generating release notes, or user mentions 'pull request', 'PR description', 'pr summary', 'summarize changes', 'what changed'."
-argument-hint: "Optional: target base branch (default: develop)"
+argument-hint: "Optional: 'doc'/'document'/'markdown'/'md' to save a file (default: chat only); or a base branch name"
 ---
 
 # PR Summary
 
-Generates a structured markdown PR description from the current branch's commits and changed files. Saves output to a file ready to paste into GitHub/GitLab/Bitbucket. 
+Generates a structured markdown PR description from the current branch's commits and changed files.
 Be extremely concise. Sacrifice grammar for the sake of concision.
 
+By default this only shows the description in chat — it does **not** write a file. Pass `doc`, `document`, `markdown`, or `md` as the argument to also save it to a file ready to paste into GitHub/GitLab/Bitbucket.
+
 ## Procedure
+
+### 0. Parse the argument
+
+- **No argument** — don't save a file. Show the description in chat only (step 5). Auto-detect the base branch (step 1).
+- **Argument matches, case-insensitively, `doc`, `document`, `markdown`, or `md`** (whole word — a substring like "markdownlint" doesn't count) — save the file (step 5). Auto-detect the base branch.
+- **Any other argument** — treat it as a base branch override (e.g. `/pr-summary main`); still don't save a file unless the argument *also* contains one of the words above (e.g. `/pr-summary doc main` saves a file against `main` as the base).
 
 ### 1. Gather branch context
 
@@ -30,7 +38,7 @@ git diff --stat origin/$BASE..HEAD
 git diff origin/$BASE..HEAD
 ```
 
-If the argument specifies a base branch, use it instead of the auto-detected one.
+If step 0 classified the argument as a base branch override, use it instead of the auto-detected one. Don't pass a doc-mode keyword (`doc`, `document`, `markdown`, `md`) through as a branch name.
 
 ### 2. Check session history
 
@@ -61,15 +69,15 @@ Fill in each section from the analysis:
 | Breaking changes | Anything that affects public API, config shape, or migration |
 | Related issues | Link patterns: `Fixes #123`, `Closes #456`, `Ref #789` |
 
-### 5. Save output
+### 5. Deliver the result
 
-Write the result to `PR_DESCRIPTION.md` in the repo root (or the path the user specifies).
+**Doc mode not requested (default)** — present the description directly in the chat response, as markdown, using the same sections as [PR-TEMPLATE.md](./assets/PR-TEMPLATE.md). Don't write a file. Stop here.
 
-Confirm the path and offer to copy it to the clipboard.
+**Doc mode requested** — write the result to `PR_DESCRIPTION.md` in the repo root (or the path the user specifies). Confirm the path and offer to copy it to the clipboard.
 
 ## Quality checks
 
-Before handing off the file, verify:
+Before handing off the description, verify:
 
 - [ ] Title is imperative-mood and ≤72 chars
 - [ ] Summary explains *why*, not just *what*

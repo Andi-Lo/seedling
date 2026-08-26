@@ -36,3 +36,11 @@ Write with clarity and vigor: one idea per sentence, direct verbs, every word lo
 **Pitch at the reader's level.** Work out what your reader already knows before writing. Experts skim past explained basics; newcomers stall on assumed ones.
 
 [RULES.md](RULES.md) holds the before/after examples, a symptom-to-rule diagnostic table for review passes, and the sources behind each rule.
+
+## Reporting back
+
+After editing, summarize the pass as a short list of the rule names above that actually fired — nothing more. No before/after quotes, no per-rule explanation, no counts. The edited text is the evidence; the summary is an index into it, not a re-explanation of it.
+
+Example: "Applied: split bundled sentences, made the actor the subject, cut filler, put statements in positive form."
+
+Only name a rule if it changed something in this pass. If the user wants the specifics behind an item, they'll ask — don't front-load them.
