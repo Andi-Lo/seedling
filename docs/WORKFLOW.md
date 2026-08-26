@@ -81,6 +81,10 @@ flowchart LR
 
 _Both lifetimes: one worktree for the batch, a fresh session per ticket, one PR home. Ticket 05 is a [finding](#when-something-turns-up-mid-ticket) — created and closed where it was found._
 
+### `/orchestrate` automates this loop
+
+The two lifetimes above still describe manual work: a human notices a ticket closed, `/clear`s, and hands off the next one. `/orchestrate <spec-path> [#N #M ...]` runs that same claim → build → close loop unattended across a whole batch — a Fable-class orchestrator briefs itself on the spec and its tickets, sizes and orders them, then hands each one to a fresh Sonnet subagent in turn, in the same worktree, with no `/clear` between them. It reviews Standards once at the end of the run rather than per ticket (see [findings](#when-something-turns-up-mid-ticket)) and halts at a defined stop-gate — an architectural choice the spec doesn't settle, a ticket that won't close, an irreversible action — rather than guessing past one. `seed:start` and `seed:close` below still do the same job either way; `/orchestrate` is who's driving them.
+
 ### `seed:start`
 
 The agent claims the ticket with `seed:start`: `Status: claimed`, index regenerated, session-to-ticket binding recorded (`.seed/.sessions.json`, machine-local), pipeline position printed. It refuses finished tickets; claiming twice is harmless.
@@ -129,7 +133,7 @@ Both rules here come from the **smart zone** — the ~150k-token window inside w
 
 **Grill through tickets: one unbroken window.** The spec needs the grilling verbatim, and the tickets need the spec's reasoning verbatim; every compaction turns a primary source into a lossy summary. Keep `/grill-with-docs`, `/to-spec`, and `/to-tickets` inside a single window. Nearing the smart zone early? `/compact` at a phase boundary, never mid-phase.
 
-**Implement: a fresh window per ticket.** `/clear` between tickets. Tickets were sized for this — self-contained, own acceptance criteria, one window. Dragging the last session along spends smart zone on noise.
+**Implement: a fresh window per ticket.** `/clear` between tickets. Tickets were sized for this — self-contained, own acceptance criteria, one window. Dragging the last session along spends smart zone on noise. `/orchestrate` gets the same freshness for free: each ticket is a new Sonnet subagent, not a `/clear`d continuation of the last one.
 
 Every other boundary is a five-option tree — continue, `/clear`, `/handoff`, subagent, `/compact`, in that order — written up in `skills/ask-matt/PHASE-BOUNDARIES.md`. The two rules above are its most common answers, precomputed.
 
@@ -173,6 +177,8 @@ The fork above is a rule; `/fix "<bug description>"` is its executable form — 
 
 **The fork outlives the close.** Post-close, "fix it in this ticket" has no open ticket to fold into — and closing is one-way. The fix gets its **own commit stamped with the originating ticket's `Ticket:` trailer**: nothing says one commit per ticket, the closed ticket _is_ the reason the fix exists, and `git log` keeps answering "why does this code exist". The ticket file itself stays untouched. `/fix` infers the ticket from the newest trailer on the branch and announces it before committing — on a multi-ticket branch, that announcement is your veto point.
 
+**`/orchestrate` runs this fork too, batched.** Its final review — one Standards-axis pass after every ticket in the run has closed, not one per ticket — routes every finding through `/fix` exactly as described above: same counterfactual test, same trailer convention. The only difference is timing: findings surface once, at the end of a whole run, instead of ticket by ticket.
+
 ## When to reach for what
 
 | You want to…                                       | Reach for                                                                       |
@@ -185,6 +191,7 @@ The fork above is a rule; `/fix "<bug description>"` is its executable form — 
 | Start a batch of implementation work               | a worktree off master                                                           |
 | Start work on a ticket                             | start a new session or `/clear`, then `/implement` — it claims via `seed:start` |
 | Finish work on a ticket                            | `seed:close`                                                                    |
+| Automate a whole batch of already-ticketed work    | `/orchestrate <spec-path> [#N #M ...]`                                          |
 | Record something you found but aren't fixing now   | a `seed:new-issue` receipt — then move on                                       |
 | Fix something that doesn't work as intended        | `/fix "<bug description>"`, on the branch, pre- or post-close                   |
 | Abandon a ticket                                   | `seed:close` with `--status wontfix`                                            |
