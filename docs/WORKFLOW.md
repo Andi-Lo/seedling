@@ -167,23 +167,30 @@ What fails in practice is the recording, not the fixing. So the ticket comes fir
 
 **Never append to the ticket you're on.** A finding is not an amendment to what found it. Never to a closed one either — `seed:close` enforces that.
 
+### `/fix` runs this fork
+
+The fork above is a rule; `/fix "<bug description>"` is its executable form — one defect per invocation, invoked on the branch any time between implement and the PR's merge. It reproduces the symptom, pins the root cause, asks the counterfactual, writes the failing test, fixes at the source, proves the original symptom gone, and applies the recording above. Guardrails stop it — into a `ready-for-agent` receipt for a pre-existing bug, or a report-and-revert for a shortcoming of the just-built work — when the root cause won't pin, two attempts have failed, or the fix demands design decisions. It never guesses and never loops.
+
+**The fork outlives the close.** Post-close, "fix it in this ticket" has no open ticket to fold into — and closing is one-way. The fix gets its **own commit stamped with the originating ticket's `Ticket:` trailer**: nothing says one commit per ticket, the closed ticket _is_ the reason the fix exists, and `git log` keeps answering "why does this code exist". The ticket file itself stays untouched. `/fix` infers the ticket from the newest trailer on the branch and announces it before committing — on a multi-ticket branch, that announcement is your veto point.
+
 ## When to reach for what
 
-| You want to…                                       | Reach for                                                |
-| -------------------------------------------------- | -------------------------------------------------------- |
-| Sharpen a vague idea, in this repo                 | `/grill-with-docs`                                       |
-| Answer a design question that needs runnable code  | `/prototype`, bridged by `/handoff`                      |
-| Turn a settled conversation into a spec            | `/to-spec`                                               |
-| Turn a spec into tickets                           | `/to-tickets`, publishing via `seed:new-issue`           |
-| See everything outstanding                         | `.seed/issues/INDEX.md`, or the `seed:ui` viewer         |
-| Start a batch of implementation work               | a worktree off master                                    |
-| Start work on a ticket                             | `/clear`, then `/implement` — it claims via `seed:start` |
-| Finish work on a ticket                            | `seed:close`                                             |
-| Record something you found but aren't fixing now   | a `seed:new-issue` receipt — then move on                |
-| Abandon a ticket                                   | `seed:close` with `--status wontfix`                     |
-| Handle incoming bugs and requests you didn't write | `/triage` — never on tickets `/to-tickets` made          |
-| Decide what to do at a phase boundary              | `skills/ask-matt/PHASE-BOUNDARIES.md`                    |
-| Find the right skill for anything else             | `/ask-matt`                                              |
+| You want to…                                       | Reach for                                                                       |
+| -------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Sharpen a vague idea, in this repo                 | `/grill-with-docs`                                                              |
+| Answer a design question that needs runnable code  | `/prototype`, bridged by `/handoff`                                             |
+| Turn a settled conversation into a spec            | `/to-spec`                                                                      |
+| Turn a spec into tickets                           | `/to-tickets`, publishing via `seed:new-issue`                                  |
+| See everything outstanding                         | `.seed/issues/INDEX.md`, or the `seed:ui` viewer                                |
+| Start a batch of implementation work               | a worktree off master                                                           |
+| Start work on a ticket                             | start a new session or `/clear`, then `/implement` — it claims via `seed:start` |
+| Finish work on a ticket                            | `seed:close`                                                                    |
+| Record something you found but aren't fixing now   | a `seed:new-issue` receipt — then move on                                       |
+| Fix something that doesn't work as intended        | `/fix "<bug description>"`, on the branch, pre- or post-close                   |
+| Abandon a ticket                                   | `seed:close` with `--status wontfix`                                            |
+| Handle incoming bugs and requests you didn't write | `/triage` — never on tickets `/to-tickets` made                                 |
+| Decide what to do at a phase boundary              | `skills/ask-matt/PHASE-BOUNDARIES.md`                                           |
+| Find the right skill for anything else             | `/ask-matt`                                                                     |
 
 Two things deliberately have no path here. **Reopening a closed ticket** — file a new one that references it. **Editing `INDEX.md`** — it's generated; `seed:index` rebuilds it.
 
@@ -197,4 +204,4 @@ The trade-offs, so you don't re-litigate them:
 - **One-way close.** A reopenable ticket becomes a thread, and threads grow until nobody reads them. Records stay small because they're immutable.
 - **One window for grill → tickets, a fresh one per implement.** The thinking phases need each other verbatim; the building phases were cut to need nothing but the ticket.
 - **The counterfactual test, not a size test.** "Small enough to just fix?" invites a fresh argument every time — it produced five different answers to five similar findings. "Did this ticket cause it?" has one answer, the same one tomorrow.
-- **No `seed:finding` command.** Considered, rejected: the two existing scripts already do the work, and the load-bearing part is the rule, not machinery. Revisit if the two-call form proves heavy.
+- **No `seed:finding` command.** Considered, rejected: the two existing scripts already do the work, and the load-bearing part is the rule, not machinery. The promised revisit happened and kept that verdict: the two-call form got a driver, the `/fix` skill — a procedure around the rule and the existing scripts, still no third script.
