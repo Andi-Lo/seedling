@@ -1,0 +1,95 @@
+---
+name: orchestrate
+description: "Run a whole batch of already-ticketed implementation work end to end, one ticket after another, without a human clearing context and handing off between every ticket. Briefs itself on a spec and its tickets, sizes and orders the batch, then — once confirmed — hands each ticket to a fresh Sonnet subagent that claims it, builds it, and closes it, before moving straight to the next. Reviews the whole batch once at the end instead of ticket by ticket, and halts at a stop-gate rather than guessing past a real architectural decision, a ticket that can't close, or an irreversible action. Use when the user invokes /orchestrate with a spec path and, optionally, specific ticket numbers."
+argument-hint: "<spec-path> [#N #M ...]"
+disable-model-invocation: true
+---
+
+# /orchestrate — a batch of tickets, one session, no manual hand-off
+
+`docs/WORKFLOW.md`'s implement phase is deliberately one ticket, one fresh session: `seed:start` claims it, `/implement` builds it, `seed:close` verifies and commits it, then `/clear` before the next. That per-ticket freshness is correct — it's what keeps each session inside the smart zone — but it makes a multi-ticket batch tedious by hand: someone has to notice each close, clear, and hand off the next ticket, every time, for the whole batch.
+
+This skill runs that loop unattended. It reads the spec and its tickets once, sizes and orders the batch, and — once you confirm — claims and hands each ticket to a fresh subagent in turn, in this same worktree, posting one progress line between tickets and nothing else. It reviews the whole batch's Standards compliance once at the end rather than per ticket, because `/implement`'s own close-out already gates Spec fidelity per ticket (`ticket-closure/spec.md`) — re-running that per ticket would just duplicate a check that already ran. It stops and hands back control the moment something needs a human: a real design choice, a ticket that won't close, an irreversible action, or a `/fix` that can't resolve itself.
+
+## 1 — Invocation and models
+
+`/orchestrate <spec-path> [#N #M ...]` runs inside this same session — no external process, no CLI subprocess, no separate worktree. Every subagent it spawns builds in this session's own worktree.
+
+Two fixed models, not a configurable choice:
+
+- **This session reasons as Fable** (today's highest-reasoning frontier model) — the judgment calls in self-briefing, sizing, and the final review all want frontier reasoning, not a per-ticket cost trade-off.
+- **Every subagent runs as Sonnet**, regardless of a ticket's size rating. Spawn it with the `Agent` tool: `model: "sonnet"`, `run_in_background: true`, and a `subagent_type` with full read/write/bash access. Only one is ever in flight — spawning `run_in_background: true` doesn't mean parallel tickets, it means this session waits for that one subagent's completion notification before deciding what happens next, rather than blocking synchronously on it.
+
+`#N #M ...` after the spec path scopes the run to just those tickets, processed in the order given. Omit it to run every open ticket under the spec, in the tracker's own dependency order (blockers first).
+
+**Never run tickets concurrently.** `seed:start`/`seed:close` racing against the same worktree isn't safe, and that's the whole reason this loop is sequential rather than fanned out — see "Why sequential" below. If the user wants two independent tickets built at once, that's a call for two people running this skill in two separate worktrees by hand, not a mode this skill provides.
+
+## 2 — Brief yourself, then build a handoff packet per ticket
+
+Before spawning anything, read:
+
+- The spec at `<spec-path>`.
+- Every ticket file under its `issues/` directory (all of them if no `#N #M` was given, just the named ones otherwise).
+- The standing docs: `CLAUDE.md`, `docs/agents/issue-tracker.md`, `docs/WORKFLOW.md`, `CONTEXT.md`, and any ADRs under `docs/adr/` that touch the tickets' area.
+
+**Check scope before anything else.** If any ticket named via `#N #M` has a `Blocked by:` value that isn't yet done, that's a stop-gate (§7) — surface it here, before the sizing table or the confirmation gate, so the user isn't asked to confirm a run that can't proceed as scoped.
+
+From that reading, distill a **handoff packet** per ticket — not just its file path, but what a subagent needs to work effectively without re-deriving it: the relevant slice of the spec's own reasoning behind that ticket, pointers to related tickets it should be aware of, and any standing-doc context specific to that ticket's area. A subagent starts cold with no memory of this session, so the packet is what keeps it from spending its own budget re-reading and re-inferring what you already worked out. Treat it the way you'd brief a colleague who just walked in: state what you're trying to accomplish and why, not just the ticket path.
+
+## 3 — Size the batch, then show it
+
+Using the same reading, rate every ticket under the spec: a t-shirt size (S/M/L/XL/XXL) and a one-line reason (crosscutting effort, basic scaffolding, and so on). This informs ordering and sets expectations — it never changes which model builds the ticket; every subagent still runs as Sonnet per §1.
+
+Show the table to the user for review, discussion, and revision. Decide it once, before any subagent spawns, and never recompute it once the loop is running — a ticket that turns out bigger or smaller than rated finishes as rated or hits a stop-gate; it doesn't get re-triaged mid-run.
+
+## 4 — Confirm before spawning anything
+
+Ask: "Should I start the orchestration?" No ticket gets claimed before a yes. This is the one interactive checkpoint before the run goes unattended.
+
+## 5 — The per-ticket loop
+
+Always sequential, one ticket in flight, in this one worktree. No review happens per ticket here — that's batched to the end (§6). For each ticket, in order:
+
+1. **Claim and build.** The subagent runs `seed:start` on its ticket as the first step of its own `/implement` flow, then builds against its handoff packet and the ticket's own acceptance criteria: `/tdd` at the seams, `/code-review` for substantial work — the same implement phase a hand-run session would do.
+2. **Self-check before calling it done.** Before the subagent tries to close, it verifies its own tests pass and lint is clean — the same checks this repo's hooks already enforce, confirmed explicitly rather than assumed.
+3. **Close.** The subagent runs `seed:close`, which only succeeds once `/implement`'s own close-out has confirmed every acceptance-criteria box against a genuine `/code-review` Spec-axis read. A ticket that can't get there stays non-terminal — that's a stop-gate (§7), not a retry loop.
+4. **Post one line, then continue.** Once the subagent reports back, post exactly one fixed-template progress line, no elaboration: `Ticket complete — #<N> <ticket title> <status>. Continuing with #<M> <next-ticket-slug>.` Then immediately spawn the next ticket's subagent (back to step 1) — no `/clear`, no manual reinvocation, no per-ticket review gate. That automation is the reason this skill exists.
+
+## 6 — One review at the end, findings through `/fix`
+
+Once every ticket named or reached in this run has closed, run `/code-review`'s **Standards axis only**, once, over the whole batch's diff — fixed point: this branch's merge-base with trunk, the same convention `/implement`'s own automated invocation already uses. One pass over the full batch catches what no single ticket's diff would show on its own — drift or duplication across tickets — for the cost of one review instead of N.
+
+`/code-review` never pins a model for the sub-agents it spawns internally; they inherit whatever's running the session that invokes it. Run from here, that's this session's own Fable-level reasoning — no extra plumbing needed, the two-tier split from §1 propagates through `/code-review`'s own spawn behavior for free. (The same skill, run from *inside* a subagent's own build in step 5.2 above, inherits Sonnet instead — that's expected, not a bug.)
+
+Route each finding to `/fix "<finding>"`, run on the branch exactly as `docs/WORKFLOW.md`'s findings rule already describes: it infers the originating ticket from the newest `Ticket:` trailer, applies the counterfactual test (would this exist if the ticket had never been written?), and either folds the fix into that ticket's own commit or spins up a new ticket via `seed:new-issue` for anything that predates it — fixed now on this branch with its own trailer, or left `ready-for-agent`. Nothing bespoke here; it's the same mechanism a human would reach for post-close.
+
+## 7 — Stop-gates: hand back control instead of guessing
+
+Halt the run the moment any of these fire, rather than pushing past it:
+
+- **A real architectural choice.** A ticket's implementation needs a decision the spec and ticket don't settle between valid alternatives.
+- **A ticket won't close.** Its own close-out (§5 step 3) can't confirm the acceptance criteria — a requirement turned out ambiguous or unsatisfiable as written — so it never reaches a terminal status.
+- **A `/fix` guardrail fires.** A fix against a final-review finding (§6) hits its own stop condition — root cause won't pin after two attempts, or the fix demands a design decision (see `/fix`'s own guardrails).
+- **A named ticket is blocked.** Caught during self-briefing (§2), before anything spawns.
+- **An irreversible or high-blast-radius action**, regardless of whether the ticket is otherwise correct: rewriting shared git history, dropping or destructively altering data, editing CI/deployment config, or touching secrets. This isn't a judgement about the ticket's content — a ticket can be perfectly clear and still call for something a human should bless before it happens.
+
+Every trigger gets the same brief halt report, no essay: **where we stand** (the ticket's number and title) and **what happened** (one or two sentences — which trigger fired, nothing more). Save the fuller narrative for the completion report (§8) on a clean run end; a halt just needs enough for the user to reorient.
+
+A halted ticket stays at its current, non-terminal status — never forced to a closed state. **Resuming isn't a separate command:** once the halt is addressed, re-invoke `/orchestrate` on the same spec (optionally naming the same ticket), and it picks up from wherever that ticket's status already is.
+
+## 8 — The completion report
+
+When the run ends — every ticket in it reached a terminal status and the final review (§6) came back clean, or a stop-gate fired — hand back one report:
+
+- Branch name and the commits made on it.
+- Only the tickets that *didn't* cleanly land at done — left open, `ready-for-human`, `wontfix`, or halted at a stop-gate. Plain successful closes are counted, not listed one by one.
+- A PR description, generated by invoking `/pr-summary` against the branch.
+- A short explainer of the work, generated by invoking `/explain` on the branch, extended to cover how to exercise or test what was built — draw that from the batch's acceptance criteria, which are already written to be observable.
+
+Run both generated sections through `/clean-english`'s prose rules before presenting them. Stop after handing back the report — don't push the branch or open the PR; that stays the user's call, same as the rest of this pipeline (`docs/WORKFLOW.md`, "PR now, or keep going?").
+
+## Why sequential, not parallel
+
+An earlier framing of this skill pitched it as parallel multi-agent fan-out. It isn't, for two reasons: concurrent `seed:start`/`seed:close` calls racing against one worktree isn't safe, and genuinely independent work (research tickets that don't touch the same files, say) is better run by hand in separate worktrees than folded into one skill's state. What this skill actually automates is narrower and more useful — the sequential claim → build → close loop that currently needs a human to `/clear` and hand off by hand between every ticket.
+
+That narrower scope also explains what this skill deliberately doesn't do: it doesn't re-size a ticket mid-run once §3's table is set, doesn't retry past a stop-gate on its own, doesn't reconcile multiple worktrees (there's only ever one), and doesn't push or open the PR it drafts in §8. Each of those would either duplicate a gate `/implement` or `/fix` already provides, or take a call that belongs to a human.
