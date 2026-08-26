@@ -1,7 +1,8 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, readFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 // These tests shell out to the script itself (rather than just its lib
@@ -9,13 +10,18 @@ import path from 'node:path';
 // CLI layer, not in seed-tracker.mjs.
 
 const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..');
-const scriptPath = path.join('.seed', 'scripts', 'seed-new-issue.mjs');
+// Absolute so the child process resolves it regardless of the cwd we run it under.
+const scriptPath = path.join(repoRoot, '.seed', 'scripts', 'seed-new-issue.mjs');
 const featureSlug = 'seed-new-issue-test-scratch';
-const featureDir = path.join(repoRoot, '.seed', 'issues', featureSlug);
-const issuesDir = path.join(featureDir, 'issues');
+// The script writes to `.seed/issues/<slug>/` under its cwd, so we give it a throwaway
+// working root in an OS temp dir rather than this repo's own `.seed/issues/`. Writing into
+// the real tree let a concurrent `node --test` walk of `.seed/issues/` (dist-build's
+// real-build tests) race the `after` cleanup and throw ENOENT mid-scandir.
+let workRoot;
+let issuesDir;
 
 function run(args) {
-  return execFileSync('node', [scriptPath, ...args], { cwd: repoRoot, encoding: 'utf8' });
+  return execFileSync('node', [scriptPath, ...args], { cwd: workRoot, encoding: 'utf8' });
 }
 
 function runExpectingFailure(args) {
@@ -28,11 +34,13 @@ function runExpectingFailure(args) {
 }
 
 before(() => {
+  workRoot = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'seed-new-issue-')));
+  issuesDir = path.join(workRoot, '.seed', 'issues', featureSlug, 'issues');
   mkdirSync(issuesDir, { recursive: true });
 });
 
 after(() => {
-  rmSync(featureDir, { recursive: true, force: true });
+  rmSync(workRoot, { recursive: true, force: true });
 });
 
 test('--type research scaffolds Type: research, a ## Question body, and Status: ready-for-agent', () => {

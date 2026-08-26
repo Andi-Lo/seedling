@@ -1,13 +1,18 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..');
 const scriptPath = path.join('.seed', 'scripts', 'seed-check-ticket.mjs');
-const featureSlug = 'seed-check-ticket-test-scratch';
-const issuesDir = path.join(repoRoot, '.seed', 'issues', featureSlug, 'issues');
+// Scratch tickets live in an OS temp dir, not under `.seed/issues/`, so that a
+// concurrent `node --test` run walking `.seed/issues/` (e.g. dist-build's real-build
+// tests) can't trip over this suite creating and removing files mid-walk. The script
+// under test reads whatever path it's handed, so the location is irrelevant to it.
+let scratchRoot;
+let issuesDir;
 
 function writeTicket(name, content) {
   const filePath = path.join(issuesDir, name);
@@ -29,11 +34,13 @@ function runExpectingFailure(filePath) {
 }
 
 before(() => {
+  scratchRoot = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'seed-check-ticket-')));
+  issuesDir = path.join(scratchRoot, 'issues');
   mkdirSync(issuesDir, { recursive: true });
 });
 
 after(() => {
-  rmSync(path.join(repoRoot, '.seed', 'issues', featureSlug), { recursive: true, force: true });
+  rmSync(scratchRoot, { recursive: true, force: true });
 });
 
 test('exits non-zero and names Status + checked/total when done has unchecked AC boxes', () => {
