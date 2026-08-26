@@ -21,7 +21,8 @@ The argument is a verbose bug description, nothing else. More defects means more
 Establish where on the branch this fix lives, because it decides where the commit lands later (step 6):
 
 - **Mid-ticket** — this session is bound to an open ticket (`seed:start` recorded it in `.seed/.sessions.json`).
-- **Post-close** — the ticket already closed; the fix rides the branch before the PR merges.
+- **Post-close** — the ticket already closed; the fix rides the branch before the PR merges. `.seed/.sessions.json` missing entirely reads the same as no binding.
+- **No ticket at all** — the bug isn't tied to any ticket, open or closed; it was just noticed. Route it as pre-existing in step 2 — there's nothing to run the counterfactual against but the ticket that isn't there.
 
 ## 1 — Investigate the root cause
 
@@ -54,7 +55,9 @@ The workflow's hard-won lesson: what fails in practice is the recording, not the
 npm run seed:new-issue -- <feature-slug> "<title>"
 ```
 
-Fill `## What to build` from the investigation and write **observable acceptance criteria from the reproduced symptom** — e.g. "`npm run test:scripts` passes, including a regression test for X". Criteria written after the fix merely describe it; written before, they check it. `seed:close` will refuse an unchecked box, so make every box checkable.
+`seed:new-issue` refuses a `<feature-slug>` with no `spec.md` — and a `/fix` receipt rarely has a natural feature to belong to. Use the existing feature whose area the bug lives in when there is one; otherwise use the standing catch-all `fixes` (create `.seed/issues/fixes/spec.md` with a one-line description the first time it's needed). Don't invent a fresh single-ticket feature per bug — that scatters receipts instead of collecting them.
+
+Fill `## What to build` from the investigation and write **observable acceptance criteria from the reproduced symptom** — scoped to what the fix actually touches, e.g. "the regression test for X passes." Don't reach for the full `npm run test:scripts` as a criterion unless the fix is expected to leave the whole suite green — an unrelated pre-existing failure elsewhere shouldn't block this box. Criteria written after the fix merely describe it; written before, they check it. `seed:close` will refuse an unchecked box, so make every box checkable.
 
 Deferring instead of fixing? Set the receipt `Status: ready-for-agent`, summarize the root-cause findings in the body so the investigation isn't wasted, and stop.
 
