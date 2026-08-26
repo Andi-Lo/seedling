@@ -2,11 +2,15 @@ import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, rmSy
 import path from 'node:path';
 import { MANIFEST } from './dist-manifest.mjs';
 
-const DEFAULT_WALK_EXCLUDES = new Set(['node_modules', '.git', 'dist']);
+// `.DS_Store` is macOS Finder cruft, gitignored and never content — excluding it here keeps
+// it out of every walk consumer at once: the dist tree shipped to a consumer, `copyTree`, and
+// the skills mirror's diff (where a stray `.DS_Store` under `.claude/skills/` would otherwise
+// register as an `extra` file and fail the mirror check on any macOS checkout).
+const DEFAULT_WALK_EXCLUDES = new Set(['node_modules', '.git', 'dist', '.DS_Store']);
 
 /**
  * Recursively lists every file under `dir`, returning paths relative to `dir` with
- * forward slashes, skipping node_modules/.git/dist.
+ * forward slashes, skipping node_modules/.git/dist and macOS `.DS_Store` cruft.
  */
 export function listFilesRecursive(dir, baseDir = dir) {
   const entries = readdirSync(dir, { withFileTypes: true });

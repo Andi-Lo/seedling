@@ -102,6 +102,28 @@ test('mirrorSkillsDir clears a stale target file that no longer exists in the so
   }
 });
 
+test('diffSkillsMirror ignores stray .DS_Store cruft under either tree', () => {
+  const { root, sourceDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(sourceDir, 'SKILL.md'), 'content');
+    mkdirSync(path.join(targetDir, 'nested'), { recursive: true });
+    writeFileSync(path.join(targetDir, 'SKILL.md'), 'content');
+    // Finder cruft that git ignores: present in the target (the real-world case where a
+    // macOS checkout fails the mirror check) and the source, at top level and nested.
+    writeFileSync(path.join(sourceDir, '.DS_Store'), 'junk');
+    writeFileSync(path.join(targetDir, '.DS_Store'), 'junk');
+    writeFileSync(path.join(targetDir, 'nested', '.DS_Store'), 'junk');
+
+    assert.deepEqual(diffSkillsMirror(sourceDir, targetDir), {
+      missing: [],
+      extra: [],
+      stale: [],
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 test('.claude/skills/ is an exact, up-to-date mirror of skills/', () => {
