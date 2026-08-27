@@ -11,7 +11,7 @@ const publicDir = join(__dirname, 'public');
 const repoRoot = join(__dirname, '..', '..');
 const nodeModules = join(repoRoot, 'node_modules');
 
-const PORT = 3333;
+const PORT = Number(process.env.PORT) || 3333;
 const WATCH_DEBOUNCE_MS = 200;
 
 // Explicit allowlist of third-party browser assets served without a bundler —
@@ -133,7 +133,7 @@ server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
     console.error(
       `Port ${PORT} is already in use. Stop whatever's using it (maybe a previous ` +
-        `seed-ui instance?) and try again.`,
+        `seed-ui instance?) or set PORT to a free port and try again.`,
     );
     process.exit(1);
   }
@@ -146,5 +146,7 @@ watchIssues();
 server.listen(PORT, () => {
   const url = `http://localhost:${PORT}`;
   console.log(`seed-ui serving at ${url}`);
-  openBrowser(url);
+  // A PORT from the environment means a harness (e.g. Claude Code's preview
+  // pane) launched us and brings its own browser.
+  if (!process.env.PORT) openBrowser(url);
 });

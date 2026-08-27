@@ -5,7 +5,8 @@
       "name": "seed-ui",
       "runtimeExecutable": "node",
       "runtimeArgs": [".seed/ui/server.mjs"],
-      "port": 3333
+      "port": 3333,
+      "autoPort": true
     }
   ]
 }
