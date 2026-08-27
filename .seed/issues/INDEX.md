@@ -26,8 +26,8 @@ _none_
 
 ## Done
 
-- **dist-distribution** — 8/8 done
-- **harness-hardening** — 20/20 done
+- **dist-distribution** — 9/9 done
+- **harness-hardening** — 21/21 done
 - **portable-hook-scripts** — 1/1 done
 - **scaffold-alignment** — 4/4 done
 - **scratch-ui** — 5/5 done

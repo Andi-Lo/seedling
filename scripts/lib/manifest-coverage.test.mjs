@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { unaccountedManifestFiles } from './dist-build.mjs';
@@ -49,4 +50,35 @@ test('MANIFEST.exclude never lists a path that MANIFEST.copy also ships', () => 
   const shipped = new Set(MANIFEST.copy);
   const overlap = (MANIFEST.exclude ?? []).filter((filePath) => shipped.has(filePath));
   assert.deepEqual(overlap, []);
+});
+
+// A file can ship in MANIFEST.copy while a local module it imports sits in MANIFEST.exclude --
+// buildDist then ships a live import whose target never arrives, and Node dies at
+// ERR_MODULE_NOT_FOUND on a consumer's fresh checkout instead of in seedling's own CI. Static
+// imports resolve at module-load time regardless of which export is actually used, so this has
+// to check the whole shipped set, not just the files a consumer script directly touches.
+test("every shipped .mjs file's relative imports resolve to another shipped path", () => {
+  const shippedFiles = new Set(MANIFEST.copy);
+  const shippedDirRoots = (MANIFEST.directories ?? []).map((entry) => `${entry.from}/`);
+  const isShipped = (filePath) =>
+    shippedFiles.has(filePath) || shippedDirRoots.some((root) => filePath.startsWith(root));
+
+  const importPattern = /from\s+['"](\.\.?\/[^'"]+)['"]/g;
+
+  const violations = [];
+  for (const filePath of MANIFEST.copy) {
+    if (!filePath.endsWith('.mjs')) continue;
+    const source = readFileSync(path.join(repoRoot, filePath), 'utf8');
+    for (const [, importSpecifier] of source.matchAll(importPattern)) {
+      const resolved = path.posix.normalize(
+        path.posix.join(path.posix.dirname(filePath), importSpecifier),
+      );
+      if (!isShipped(resolved)) {
+        violations.push(
+          `${filePath} imports '${importSpecifier}' (-> ${resolved}), which MANIFEST.copy does not ship`,
+        );
+      }
+    }
+  }
+  assert.deepEqual(violations, []);
 });
