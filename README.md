@@ -45,7 +45,13 @@ If applying to a real project surfaces a gap in the generic tooling itself (not 
 Every change consumers should receive needs a tagged release — there's no continuous propagation.
 
 ```bash
-git tag -a v1.2.0 -m "v1.2.0: <what changed>"
+npm run release -- patch "<what changed>"
+git push origin <the tag it printed>
+```
+
+`npm run release` takes `major`, `minor`, or `patch` and a required message, computes the next version from the highest existing `vX.Y.Z` tag, and creates a local annotated tag with that message (`vX.Y.Z: <what changed>`). It refuses to run from anything but `master`, or with a dirty working tree. It never pushes — review the tag, then push it yourself:
+
+```bash
 git push origin v1.2.0
 ```
 
@@ -113,6 +119,7 @@ These are seedling's own maintainer-facing scripts — for the consumer-facing `
 | `npm run seed:close`              | Verifies, closes, and commits a ticket              |
 | `npm run seed:ui`                 | Serves the local tracker viewer                     |
 | `npm run build`                   | Builds `dist/` from the manifest                    |
+| `npm run release`                 | Tags the next major/minor/patch release             |
 | `npm run release:template-branch` | Rebuilds the `template` branch from a fresh `dist/` |
 | `npm run skills:sync`             | Regenerates `.claude/skills/` from `skills/`        |
 
