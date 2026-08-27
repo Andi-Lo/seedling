@@ -69,3 +69,23 @@ export function terminalStatusRefusal({ ticket, status }) {
 export function closureCommitSubject({ number, title }) {
   return `Close ticket ${number}: ${title}`;
 }
+
+// Closing stages everything dirty, so a live foreign claim alone must not refuse it — only dirty
+// paths outside the closing ticket's own bookkeeping (the ticket file, the index, the session
+// store, an optional note file) mean someone else's work is sitting in the same tree. `seed:close`
+// has no way to attribute a dirty path to a ticket, so any such path is treated as unrelated,
+// even if it is really this ticket's own unfinished work.
+export function planCloseGuard({ foreignTicket, dirtyPaths, excludedPaths }) {
+  if (!foreignTicket) return { refuse: false };
+  const excluded = new Set(excludedPaths);
+  const unrelated = dirtyPaths.filter((filePath) => !excluded.has(filePath));
+  return unrelated.length === 0 ? { refuse: false } : { refuse: true, unrelated };
+}
+
+export function foreignClaimRefusal({ ticket, foreignTicket, unrelated }) {
+  return (
+    `${ticket}: refusing to close — ticket ${foreignTicket} has a live claim on this tree, and ` +
+    `these paths don't belong to this ticket's own close: ${unrelated.join(', ')}. Wait for that ` +
+    'session to close, or resolve these paths by hand, then retry.'
+  );
+}

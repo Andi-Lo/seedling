@@ -38,6 +38,16 @@ export function stagePaths(cwd, paths) {
   git(['add', '--', ...paths], cwd);
 }
 
+// Repo-relative paths (forward slashes) for everything dirty — staged, unstaged, or untracked.
+// `--no-renames` reports a rename as a plain delete+add pair rather than one `R  old -> new`
+// line, since callers here only need "which paths changed," never which path became which.
+export function dirtyPaths(cwd) {
+  return git(['status', '--porcelain', '--no-renames'], cwd)
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => line.slice(3));
+}
+
 export function hasStagedChanges(cwd) {
   try {
     git(['diff', '--cached', '--quiet'], cwd);

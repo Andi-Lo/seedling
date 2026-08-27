@@ -8,6 +8,7 @@ import {
   bindSession,
   buildSessionWarning,
   closeBinding,
+  findLiveForeignClaim,
   formatPipeline,
   markNudged,
   pruneSessions,
@@ -128,6 +129,25 @@ test('buildSessionWarning stays silent when the bound ticket file has gone missi
     statusOf: () => null,
   });
   assert.deepEqual(result, { kind: null, message: null });
+});
+
+test('findLiveForeignClaim ignores an empty store', () => {
+  assert.equal(findLiveForeignClaim({ sessions: {} }, 's1'), null);
+});
+
+test("findLiveForeignClaim ignores the caller's own claim", () => {
+  const store = { sessions: { s1: { ticket: 'a.md', claimedAt: NOW } } };
+  assert.equal(findLiveForeignClaim(store, 's1'), null);
+});
+
+test('findLiveForeignClaim ignores a closed foreign claim', () => {
+  const store = { sessions: { s2: { ticket: 'a.md', claimedAt: NOW, closedAt: NOW } } };
+  assert.equal(findLiveForeignClaim(store, 's1'), null);
+});
+
+test("findLiveForeignClaim names a live foreign claim's ticket", () => {
+  const store = { sessions: { s2: { ticket: 'a.md', claimedAt: NOW } } };
+  assert.equal(findLiveForeignClaim(store, 's1'), 'a.md');
 });
 
 test('readSessionStore returns an empty store for a missing or unparseable file', () => {

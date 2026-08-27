@@ -8,13 +8,20 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { parseCloseArgs, closureCommitSubject, terminalStatusRefusal } from './seed-close.mjs';
+import {
+  closureCommitSubject,
+  foreignClaimRefusal,
+  parseCloseArgs,
+  planCloseGuard,
+  terminalStatusRefusal,
+} from './seed-close.mjs';
 import { buildCommitMessage } from './seed-git.mjs';
 import { resolveTicket } from './seed-ticket.mjs';
 
 const scriptsDir = path.resolve(import.meta.dirname, '..');
 const SESSION = 'test-session-id';
 const TICKET = '.seed/issues/demo/issues/01-do-the-thing.md';
+const NOW = '2026-08-27T00:00:00.000Z';
 
 function git(args, cwd) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -78,6 +85,17 @@ function runHook(repo, payload) {
 
 function read(repo, relative) {
   return readFileSync(path.join(repo, relative), 'utf8');
+}
+
+function writeForeignClaim(repo, ticket = '.seed/issues/demo/issues/99-other.md') {
+  writeFileSync(
+    path.join(repo, '.seed', '.sessions.json'),
+    JSON.stringify(
+      { sessions: { 'other-session': { ticket, claimedAt: NOW, updatedAt: NOW } } },
+      null,
+      2,
+    ) + '\n',
+  );
 }
 
 function subjects(repo) {
@@ -156,6 +174,43 @@ test('closureCommitSubject names the ticket number and title', () => {
     closureCommitSubject({ number: '04', title: 'Add the ritual' }),
     'Close ticket 04: Add the ritual',
   );
+});
+
+test('planCloseGuard proceeds with no foreign claim, regardless of dirty paths', () => {
+  const guard = planCloseGuard({
+    foreignTicket: null,
+    dirtyPaths: ['src.mjs', TICKET],
+    excludedPaths: [TICKET],
+  });
+  assert.deepEqual(guard, { refuse: false });
+});
+
+test('planCloseGuard proceeds when a foreign claim exists but only excluded paths are dirty', () => {
+  const guard = planCloseGuard({
+    foreignTicket: 'other.md',
+    dirtyPaths: [TICKET, '.seed/issues/INDEX.md'],
+    excludedPaths: [TICKET, '.seed/issues/INDEX.md'],
+  });
+  assert.deepEqual(guard, { refuse: false });
+});
+
+test('planCloseGuard refuses when a foreign claim exists and an unrelated path is dirty', () => {
+  const guard = planCloseGuard({
+    foreignTicket: 'other.md',
+    dirtyPaths: [TICKET, 'src.mjs'],
+    excludedPaths: [TICKET],
+  });
+  assert.deepEqual(guard, { refuse: true, unrelated: ['src.mjs'] });
+});
+
+test('foreignClaimRefusal names the foreign ticket and the unrelated paths', () => {
+  const message = foreignClaimRefusal({
+    ticket: TICKET,
+    foreignTicket: 'other.md',
+    unrelated: ['src.mjs'],
+  });
+  assert.match(message, /other\.md/);
+  assert.match(message, /src\.mjs/);
 });
 
 test('resolveTicket reports the repo-relative path, parts, Title, and Status', () => {
@@ -252,6 +307,66 @@ test('seed-close keeps the session store out of the commit when nothing gitignor
       git(['show', '--name-only', '--format=', 'HEAD'], repo),
       /\.sessions\.json/,
     );
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close refuses when a live foreign claim meets an unrelated modified file', () => {
+  const repo = makeRepo();
+  try {
+    writeForeignClaim(repo);
+    writeFileSync(path.join(repo, 'README.md'), 'changed\n');
+    const output = runExpectingFailure('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
+    assert.match(output, /99-other\.md/);
+    assert.match(output, /README\.md/);
+    assert.match(read(repo, TICKET), /Status: ready-for-agent/);
+    assert.deepEqual(subjects(repo), ['Initial']);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close refuses when a live foreign claim meets an unrelated untracked file', () => {
+  const repo = makeRepo();
+  try {
+    writeForeignClaim(repo);
+    writeFileSync(path.join(repo, 'new-file.mjs'), 'export const thing = 1;\n');
+    const output = runExpectingFailure('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
+    assert.match(output, /new-file\.mjs/);
+    assert.deepEqual(subjects(repo), ['Initial']);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close proceeds when a live foreign claim exists but nothing unrelated is dirty', () => {
+  const repo = makeRepo();
+  try {
+    writeForeignClaim(repo);
+    run('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
+    assert.match(read(repo, TICKET), /Status: done/);
+    assert.deepEqual(subjects(repo), ['Do the thing', 'Initial']);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close --note-file is refused by the same foreign-claim guard, before either commit', () => {
+  const repo = makeRepo();
+  try {
+    writeForeignClaim(repo);
+    writeFileSync(path.join(repo, 'src.mjs'), 'export const thing = 1;\n');
+    const notePath = path.join(repo, 'note.md');
+    writeFileSync(notePath, 'Verified on staging.\n');
+    const output = runExpectingFailure(
+      'seed-close.mjs',
+      [TICKET, '-m', 'Do the thing', '--note-file', notePath],
+      repo,
+    );
+    assert.match(output, /99-other\.md/);
+    assert.match(output, /src\.mjs/);
+    assert.deepEqual(subjects(repo), ['Initial']);
   } finally {
     cleanup(repo);
   }

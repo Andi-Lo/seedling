@@ -46,7 +46,9 @@ Sets `Status: claimed`, regenerates `INDEX.md`, records a session-to-ticket bind
 npm run seed:close -- .seed/issues/<feature>/issues/NN-<slug>.md [--status <status>] [--message <subject>] [--note-file <path>]
 ```
 
-In order: verifies the acceptance criteria with `seed-check-ticket.mjs` (restoring the ticket untouched and exiting non-zero if a box is still unchecked), sets the terminal `Status:`, regenerates and stages `INDEX.md`, stages the work, and commits — with a `Ticket: <path>` trailer, the only thing tying a commit back to the ticket it closed.
+In order: checks for a live foreign claim colliding with dirty work in the tree (see below), verifies the acceptance criteria with `seed-check-ticket.mjs` (restoring the ticket untouched and exiting non-zero if a box is still unchecked), sets the terminal `Status:`, regenerates and stages `INDEX.md`, stages the work, and commits — with a `Ticket: <path>` trailer, the only thing tying a commit back to the ticket it closed.
+
+Staging is `git add -A`, so it sweeps in everything dirty, not only what this ticket touched. Normally that's fine — one editor, one worktree, nothing else dirty. Under `/orchestrate`, or any time a second session writes to the same tree, it isn't: `seed:close` has no way to attribute a dirty path to a ticket, so before staging anything it checks `.seed/.sessions.json` for a live foreign claim (another session's ticket with no `closedAt` — the same detector `docs/agents/quality-gate-hooks.md`'s `Stop` gate uses) and refuses, naming every dirty path outside this ticket's own bookkeeping (the ticket file, `INDEX.md`, the session store, the note file), if one exists. No foreign claim means close behaves exactly as always, regardless of what else is dirty.
 
 - `--status` defaults to `done`; it accepts any terminal status (`done`, `resolved`, `wontfix`, `superseded`). `wontfix`/`superseded` are exempt from the acceptance-criteria check, matching the gate above.
 - `--message` defaults to the ticket's `Title`.

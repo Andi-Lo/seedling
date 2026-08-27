@@ -141,6 +141,7 @@ export const MANIFEST = {
     'scripts/lib/ticket-path-parity.test.mjs',
     'scripts/lib/node-version-parity.test.mjs',
     'scripts/lib/session-store-parity.test.mjs',
+    'scripts/lib/foreign-claim-parity.test.mjs',
     'scripts/lib/manifest-coverage.test.mjs',
     'scripts/lib/readme-scripts.test.mjs',
     // A one-off investigation note tied to this repo's own tickets 22/23, not template

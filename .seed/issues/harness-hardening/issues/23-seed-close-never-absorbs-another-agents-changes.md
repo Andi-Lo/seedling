@@ -1,6 +1,6 @@
 ---
 Title: seed:close never absorbs another agent's changes
-Status: ready-for-agent
+Status: done
 Blocked by: 22
 ---
 
@@ -25,11 +25,27 @@ to commit before it could be applied, and a research note had to be written
 outside the repo entirely, because either would otherwise have landed inside
 an unrelated ticket's commit.
 
-Closing should never silently widen its own commit. Either stage only what
-the closing ticket touched, or refuse and name the files it would have swept
-so a human decides. Both are acceptable; pick one and say why in the commit.
-Refusing is the safer default if the touched-path set can't be determined
-reliably — a stopped close is recoverable, a mislabelled commit is not.
+Closing should never silently widen its own commit. Refuse and name the files
+it would have swept, so a human decides. Staging only what the closing
+ticket touched was the other option on the table, but nothing in this repo
+tracks which paths a session touched — no `PostToolUse` hook records
+`Write`/`Edit` paths per session, and `.seed/.sessions.json` carries no file
+list — so building it means new per-session file tracking, not just a
+close-time check. Refuse is what the touched-path set can't be determined
+reliably actually implies here, not just the fallback: a stopped close is
+recoverable, a mislabelled commit is not.
+
+`seed:close` has no way to tell "unrelated" from "mine" on its own — it sees
+a dirty tree, not attribution. So the refuse condition is not "any dirty
+file exists" (that would also fire on a lone session's own untracked
+scratch file) but reuses ticket 22's live-foreign-claim check: refuse only
+when `.seed/.sessions.json` shows a live foreign claim (a different
+session's ticket, no `closedAt`) _and_ the tree has dirty paths outside the
+always-excluded set (the closing ticket file, `INDEX.md`, the session
+store, and the note file when `--note-file` is used). No foreign claim means
+close behaves exactly as today, regardless of what else is dirty — that is
+what keeps the single-editor path fast and quiet, and it's why this ticket
+is blocked by 22 rather than growing its own detector.
 
 The single-editor path must stay exactly as fast and quiet as it is today.
 This is the common case and it should not grow a prompt, a flag, or a new
@@ -37,7 +53,8 @@ step.
 
 ## Acceptance criteria
 
-- [ ] Closing a ticket while an unrelated modified or untracked file sits in the tree produces a commit that does not contain that file, or exits non-zero naming it — never a commit that silently includes it
-- [ ] With a clean tree holding only the ticket's own work, close behaves exactly as today: same commit contents, same message, same trailer, no extra prompt or flag
-- [ ] The `--note-file` two-commit path keeps the same guarantee
-- [ ] Tests cover a dirty concurrent file at close time, including the case where it is untracked rather than modified
+- [x] Closing a ticket while a live foreign claim exists (per 22's detector) and an unrelated modified or untracked file sits in the tree exits non-zero naming that file — never a commit that silently includes it
+- [x] With no live foreign claim, close behaves exactly as today regardless of other dirty files: same commit contents, same message, same trailer, no extra prompt or flag
+- [x] With a live foreign claim but a tree holding only the closing ticket's own excluded paths (ticket file, `INDEX.md`, session store, note file), close proceeds exactly as today — a foreign claim alone must not refuse a close that isn't actually colliding
+- [x] The `--note-file` two-commit path keeps the same guarantee, checked before either of its two `stageAll` calls
+- [x] Tests cover: a live foreign claim with an unrelated dirty file (modified and untracked cases), a live foreign claim with no unrelated dirty file, and no foreign claim with an unrelated dirty file

@@ -80,6 +80,13 @@ export function buildSessionWarning({ sessionId, store, statusOf }) {
   };
 }
 
+export function findLiveForeignClaim(store, sessionId) {
+  const entry = Object.entries(store.sessions ?? {}).find(
+    ([id, record]) => id !== sessionId && record.ticket && !record.closedAt,
+  );
+  return entry ? entry[1].ticket : null;
+}
+
 export function readSessionStore(filePath) {
   try {
     const parsed = JSON.parse(readFileSync(filePath, 'utf8'));

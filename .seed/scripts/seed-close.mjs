@@ -8,18 +8,23 @@ import { resolveTicket } from './lib/seed-ticket.mjs';
 import {
   CLOSE_USAGE,
   closureCommitSubject,
+  foreignClaimRefusal,
   parseCloseArgs,
+  planCloseGuard,
   terminalStatusRefusal,
 } from './lib/seed-close.mjs';
 import {
   SESSION_STORE_PATH,
   closeBinding,
+  findLiveForeignClaim,
   readSessionStore,
+  resolveSessionId,
   writeSessionStore,
 } from './lib/seed-session.mjs';
 import {
   buildCommitMessage,
   commit,
+  dirtyPaths,
   hasStagedChanges,
   repoRoot,
   stageAll,
@@ -65,6 +70,41 @@ function main() {
     if (!note) return fail(`${noteFile}: is empty (--note-file)`);
   }
 
+  // The session store is machine-local and never committed. A note file inside the working tree
+  // would otherwise be swept up by `git add -A`; one outside the repo needs no exclusion, and
+  // naming it to `git add` is a fatal error — on Windows a different drive makes `path.relative`
+  // return an absolute path rather than one starting with `..`, so both checks below are needed.
+  const neverStage = [SESSION_STORE_PATH.split(path.sep).join('/')];
+  if (noteFile !== undefined) {
+    const relativeNote = path.relative(root, path.resolve(noteFile));
+    const insideRepo =
+      relativeNote !== '' && !relativeNote.startsWith('..') && !path.isAbsolute(relativeNote);
+    if (insideRepo) neverStage.push(relativeNote.split(path.sep).join('/'));
+  }
+
+  // Checked before any write: staging sweeps in everything dirty, so a live foreign claim plus
+  // dirty paths outside this ticket's own bookkeeping means another session's work is sitting in
+  // the same tree. Reuses ticket 22's live-claim detector rather than growing a second one, so
+  // the gate and the close ritual share one source of truth for "is someone else mid-edit." The
+  // `git status` call only runs once a foreign claim is actually found, so the single-editor path
+  // pays only for one extra read of the small, local session store — read fresh again just
+  // before the final write below rather than reused, so a concurrent write to the store during
+  // the close (from another session's own seed-start/seed-close) isn't silently clobbered by a
+  // stale in-memory copy held open across every git operation in between.
+  const sessionId = resolveSessionId(process.env);
+  const storePath = path.join(root, SESSION_STORE_PATH);
+  const foreignTicket = findLiveForeignClaim(readSessionStore(storePath), sessionId);
+  if (foreignTicket) {
+    const guard = planCloseGuard({
+      foreignTicket,
+      dirtyPaths: dirtyPaths(root),
+      excludedPaths: [...neverStage, ticket, INDEX_PATH],
+    });
+    if (guard.refuse) {
+      return fail(foreignClaimRefusal({ ticket, foreignTicket, unrelated: guard.unrelated }));
+    }
+  }
+
   const withStatus = setFrontmatterStatus(original, status);
   writeFileSync(absolute, note ? appendClosureNote(withStatus, note) : withStatus);
 
@@ -83,18 +123,6 @@ function main() {
   const subject = message ?? title;
   const trailerTicket = ticket;
   const committed = [];
-
-  // The session store is machine-local and never committed. A note file inside the working tree
-  // would otherwise be swept up by `git add -A`; one outside the repo needs no exclusion, and
-  // naming it to `git add` is a fatal error — on Windows a different drive makes `path.relative`
-  // return an absolute path rather than one starting with `..`, so both checks below are needed.
-  const neverStage = [SESSION_STORE_PATH.split(path.sep).join('/')];
-  if (noteFile !== undefined) {
-    const relativeNote = path.relative(root, path.resolve(noteFile));
-    const insideRepo =
-      relativeNote !== '' && !relativeNote.startsWith('..') && !path.isAbsolute(relativeNote);
-    if (insideRepo) neverStage.push(relativeNote.split(path.sep).join('/'));
-  }
 
   // Report what git said and what was already committed, rather than a stack trace over a
   // half-finished closure.
@@ -130,7 +158,6 @@ function main() {
     );
   }
 
-  const storePath = path.join(root, SESSION_STORE_PATH);
   writeSessionStore(
     storePath,
     closeBinding(readSessionStore(storePath), { ticket, now: new Date().toISOString() }),
