@@ -8,12 +8,12 @@ _none_
 
 ## In progress
 
-- **agent-memory** — 3/9 done
+- **agent-memory** — 4/9 done
   - 01 — Secret-guardrails for a committed memory log — resolved
   - 02 — Agent-memory mechanics and prior-art — resolved
   - 03 — What a learning-loop should capture — resolved
   - 04 — Storage location and git merge strategy — needs-triage (blocked)
-  - 05 — Log taxonomy and JSONL entry schema — needs-triage (blocked)
+  - 05 — Log taxonomy and JSONL entry schema — resolved (blocked)
   - 06 — The write path — triggers, guardrail enforcement, leak-deletion — needs-triage (blocked)
   - 07 — The read path and bloat control — needs-triage (blocked)
   - 08 — Pipeline integration for the memory skill — needs-triage (blocked)

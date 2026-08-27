@@ -46,20 +46,22 @@ Show the table to the user for review, discussion, and revision. Decide it once,
 
 ## 4 — Confirm before spawning anything
 
-Ask: "Should I start the orchestration?" No ticket gets claimed before a yes. This is the one interactive checkpoint before the run goes unattended.
+Ask: "🚦 Should I start the orchestration?" No ticket gets claimed before a yes. This is the one interactive checkpoint before the run goes unattended.
+
+A long run's transcript is otherwise a wall of text — the markers below (also §6, §7, §8) exist so a human scanning a finished run afterward can see where one phase or ticket ended and the next began, and which outcome each one landed on, without reading the prose.
 
 ## 5 — The per-ticket loop
 
 Always sequential, one ticket in flight, in this one worktree. No review happens per ticket here — that's batched to the end (§6). For each ticket, in order:
 
-1. **Claim and build.** The subagent runs `seed:start` on its ticket as the first step of its own `/implement` flow, then builds against its handoff packet and the ticket's own acceptance criteria: `/tdd` at the seams, `/code-review` for substantial work — the same implement phase a hand-run session would do.
+1. **Announce, then claim and build.** Post one fixed-template line before doing anything else: `▶️ Starting #<N> <ticket title> (<size>)` — the subagent's own build transcript follows immediately after, and without this line it carries no marker of which ticket it belongs to. Then the subagent runs `seed:start` on its ticket as the first step of its own `/implement` flow, and builds against its handoff packet and the ticket's own acceptance criteria: `/tdd` at the seams, `/code-review` for substantial work — the same implement phase a hand-run session would do.
 2. **Self-check before calling it done.** Before the subagent tries to close, it verifies its own tests pass and lint is clean — the same checks this repo's hooks already enforce, confirmed explicitly rather than assumed.
 3. **Close.** The subagent runs `seed:close`, which only succeeds once `/implement`'s own close-out has confirmed every acceptance-criteria box against a genuine `/code-review` Spec-axis read. A ticket that can't get there stays non-terminal — that's a stop-gate (§7), not a retry loop.
-4. **Post one line, then continue.** Once the subagent reports back, post exactly one fixed-template progress line, no elaboration: `Ticket complete — #<N> <ticket title> <status>. Continuing with #<M> <next-ticket-slug>.` Then immediately spawn the next ticket's subagent (back to step 1) — no `/clear`, no manual reinvocation, no per-ticket review gate. That automation is the reason this skill exists.
+4. **Post one line, then continue.** Once the subagent reports back, post exactly one fixed-template progress line, no elaboration: `✅ #<N> <ticket title> — done. Continuing with #<M> <next-ticket-slug>.` — or, if `seed:close` landed on a terminal status other than `done` (`resolved`/`wontfix`/`superseded`), swap the leading marker for `⚠️` and that status in place of "done", template otherwise unchanged. Then immediately spawn the next ticket's subagent (back to step 1) — no `/clear`, no manual reinvocation, no per-ticket review gate. That automation is the reason this skill exists.
 
 ## 6 — One review at the end, findings through `/fix`
 
-Once every ticket named or reached in this run has closed, run `/code-review`'s **Standards axis only**, once, over the whole batch's diff — fixed point: this branch's merge-base with trunk, the same convention `/implement`'s own automated invocation already uses. One pass over the full batch catches what no single ticket's diff would show on its own — drift or duplication across tickets — for the cost of one review instead of N.
+Lead with a fixed one-line header: `🔎 Final review`. Once every ticket named or reached in this run has closed, run `/code-review`'s **Standards axis only**, once, over the whole batch's diff — fixed point: this branch's merge-base with trunk, the same convention `/implement`'s own automated invocation already uses. One pass over the full batch catches what no single ticket's diff would show on its own — drift or duplication across tickets — for the cost of one review instead of N.
 
 `/code-review` never pins a model for the sub-agents it spawns internally; they inherit whatever's running the session that invokes it. Run from here, that's this session's own reasoning model, whatever it is — no extra plumbing needed, the split from §1 propagates through `/code-review`'s own spawn behavior for free. (The same skill, run from *inside* a subagent's own build in step 5.2 above, inherits Sonnet instead — that's expected, not a bug.)
 
@@ -75,13 +77,13 @@ Halt the run the moment any of these fire, rather than pushing past it:
 - **A named ticket is blocked.** Caught during self-briefing (§2), before anything spawns.
 - **An irreversible or high-blast-radius action**, regardless of whether the ticket is otherwise correct: rewriting shared git history, dropping or destructively altering data, editing CI/deployment config, or touching secrets. This isn't a judgement about the ticket's content — a ticket can be perfectly clear and still call for something a human should bless before it happens.
 
-Every trigger gets the same brief halt report, no essay: **where we stand** (the ticket's number and title) and **what happened** (one or two sentences — which trigger fired, nothing more). Save the fuller narrative for the completion report (§8) on a clean run end; a halt just needs enough for the user to reorient.
+Every trigger gets the same brief halt report, no essay, leading with a fixed marker so it visually contrasts against the `✅`/`⚠️` lines above it in the transcript: `🛑` followed by **where we stand** (the ticket's number and title) and **what happened** (one or two sentences — which trigger fired, nothing more). Save the fuller narrative for the completion report (§8) on a clean run end; a halt just needs enough for the user to reorient.
 
 A halted ticket stays at its current, non-terminal status — never forced to a closed state. **Resuming isn't a separate command:** once the halt is addressed, re-invoke `/orchestrate` on the same spec (optionally naming the same ticket), and it picks up from wherever that ticket's status already is.
 
 ## 8 — The completion report
 
-When the run ends — every ticket in it reached a terminal status and the final review (§6) came back clean, or a stop-gate fired — hand back one report:
+Lead with a fixed one-line header: `🏁 Run complete`. When the run ends — every ticket in it reached a terminal status and the final review (§6) came back clean, or a stop-gate fired — hand back one report:
 
 - Branch name and the commits made on it.
 - Only the tickets that *didn't* cleanly land at done — left open, `ready-for-human`, `wontfix`, or halted at a stop-gate. Plain successful closes are counted, not listed one by one.
