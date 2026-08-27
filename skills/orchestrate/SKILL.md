@@ -15,6 +15,8 @@ This skill runs that loop unattended. It reads the spec and its tickets once, si
 
 `/orchestrate <spec-path> [#N #M ...]` runs inside this same session — no external process, no CLI subprocess, no separate worktree. Every subagent it spawns builds in this session's own worktree.
 
+This skill doesn't check whether that worktree's dependencies are installed before spawning a subagent — it can't fix its own environment on a subagent's behalf, and every harness-coupled skill already gets that check for free from `.claude/hooks/subagent-start.mjs` (`SubagentStart`, see `docs/agents/quality-gate-hooks.md`), which runs the same readiness check `SessionStart` runs at session start, at the one boundary `SessionStart` itself can't reach: each subagent spawn.
+
 Only the subagent tier is a fixed model:
 
 - **Every subagent runs as Sonnet**, regardless of a ticket's size rating. Spawn it with the `Agent` tool: `model: "sonnet"`, `run_in_background: true`, and a `subagent_type` with full read/write/bash access. Only one is ever in flight — spawning `run_in_background: true` doesn't mean parallel tickets, it means this session waits for that one subagent's completion notification before deciding what happens next, rather than blocking synchronously on it.

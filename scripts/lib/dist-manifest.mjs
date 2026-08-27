@@ -23,6 +23,7 @@ export const MANIFEST = {
     '.claude/hooks/bash-noise-trim.mjs',
     '.claude/hooks/report-gate-failure.mjs',
     '.claude/hooks/session-start.mjs',
+    '.claude/hooks/subagent-start.mjs',
     '.claude/hooks/regen-index-after-merge.mjs',
     '.claude/hooks/lib/read-stdin.mjs',
     '.claude/hooks/lib/paths.mjs',

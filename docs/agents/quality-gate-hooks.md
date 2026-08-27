@@ -10,6 +10,8 @@ Each hook splits into a pure decision function in `.claude/hooks/lib/<name>.mjs`
 
 **`session-start.mjs`** (`SessionStart`, no matcher — every source) — verifies the environment is ready before the first edit: the `.nvmrc` Node version, and that dependencies actually resolve (probed by importing `prettier` from this hook's own location, the same resolution path `format-and-index.mjs` uses — so a nested worktree that inherits its parent's `node_modules` passes, and a checkout with none genuinely fails, rather than guessing from a `node_modules` existence check either case would get wrong). On failure, returns `additionalContext`/`systemMessage` naming `npm run setup`. See "Environment readiness" below.
 
+**`subagent-start.mjs`** (`SubagentStart`, no matcher — every subagent) — the same check as `session-start.mjs`, reusing `planSessionStart` unchanged, but fired on subagent spawn instead of session start. `SessionStart` never fires again once a session's first turn has begun: spawning a subagent via the `Agent` tool is not a session boundary, so a skill that spawns many subagents into one long-running session (e.g. `/orchestrate`, `skills/orchestrate/SKILL.md`) would otherwise get exactly one environment check at the very start of the run and none per subagent. `SubagentStart` can't block subagent creation (advisory only, `systemMessage` to Claude) — matching `session-start.mjs`'s own behavior, not a stronger guarantee.
+
 **`env-block.mjs`** (`PreToolUse`, matcher `Write|Edit`) — denies writing/editing any path matching `.env` (root or nested, e.g. `.env`, `.env.local`, `config/.env`).
 
 **`ticket-creation-guard.mjs`** (`PreToolUse`, matcher `Write`) — denies creating a new file under `.seed/issues/<feature>/issues/` that doesn't already exist on disk (i.e. blocks bypassing `seed-new-issue.mjs`); editing an existing ticket file is unaffected.
@@ -48,6 +50,8 @@ If a step fails, `run-quality-gate.mjs` prints `{"decision": "block", "reason": 
 `npm run setup` (`scripts/setup.mjs`) is the single entry point for getting a checkout ready: it checks `process.version` against `.nvmrc`, printing platform-specific upgrade guidance (`nvm`/`nvm-windows`) and exiting non-zero if it's too old, then runs `npm install`.
 
 The `session-start.mjs` hook above runs this same check (Node version plus an actual dependency-resolution probe) on every `SessionStart`, before Claude's first edit — the goal being that a checkout that isn't ready gets pointed at `npm run setup` while context is cheap, instead of two failures later in the turn: `format-and-index.mjs` silently skipping its work (fixed by that hook's own missing-tool reporting, above) and then the `Stop` gate hard-blocking with a raw `npm`/package-manager error at the point Claude has the least context left to interpret it.
+
+`subagent-start.mjs` runs the identical check on every `SubagentStart` instead, for the same reason at a different boundary: a skill like `/orchestrate` spawns subagent after subagent into its own already-running session, and none of those spawns is a `SessionStart` — without this second hook, only the very first subagent's turn would ever get checked, by accident, via whatever the top-level session's own `SessionStart` happened to catch before `/orchestrate` was even invoked.
 
 ## Merging `.seed/issues/INDEX.md`
 
