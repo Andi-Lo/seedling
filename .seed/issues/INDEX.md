@@ -26,7 +26,7 @@ _none_
 
 ## Done
 
-- **dist-distribution** — 8/8 done
+- **dist-distribution** — 9/9 done
 - **harness-hardening** — 20/20 done
 - **portable-hook-scripts** — 1/1 done
 - **scaffold-alignment** — 4/4 done

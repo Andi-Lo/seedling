@@ -1,9 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { checkSkillsContract } from './skills-contract.mjs';
+
+// This file itself ships to consumers (see MANIFEST.copy). seedling's own repo keeps Skills at
+// <repo>/skills; a consumer only has <repo>/.claude/skills, from the `directories` manifest
+// tier's `to:`. Prefer the former (unchanged behavior here) and fall back to the latter so this
+// test targets the right directory in both layouts instead of ENOENT-ing in every consumer.
+function resolveRealSkillsDir(repoRoot) {
+  const ownRepoLayout = path.join(repoRoot, 'skills');
+  if (existsSync(ownRepoLayout)) return ownRepoLayout;
+  return path.join(repoRoot, '.claude', 'skills');
+}
 
 function makeSkill(skillsDir, name, files) {
   const skillDir = path.join(skillsDir, name);
@@ -26,8 +36,19 @@ function withTempSkillsDir(build) {
 }
 
 test('real skills/ directory has no violations', () => {
-  const skillsDir = path.resolve(import.meta.dirname, '..', '..', 'skills');
-  assert.deepEqual(checkSkillsContract(skillsDir), []);
+  const repoRoot = path.resolve(import.meta.dirname, '..', '..');
+  assert.deepEqual(checkSkillsContract(resolveRealSkillsDir(repoRoot)), []);
+});
+
+test('resolveRealSkillsDir falls back to .claude/skills when only the vendored consumer layout is present', () => {
+  const repoRoot = mkdtempSync(path.join(tmpdir(), 'skills-contract-repo-'));
+  try {
+    const consumerSkillsDir = path.join(repoRoot, '.claude', 'skills');
+    mkdirSync(consumerSkillsDir, { recursive: true });
+    assert.equal(resolveRealSkillsDir(repoRoot), consumerSkillsDir);
+  } finally {
+    rmSync(repoRoot, { recursive: true, force: true });
+  }
 });
 
 test('a Skill with no seedling reference is not checked at all', () => {

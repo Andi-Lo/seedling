@@ -51,6 +51,13 @@ export const MANIFEST = {
     'scripts/check-skills-contract.mjs',
     'scripts/lib/skills-contract.mjs',
     'scripts/lib/skills-contract.test.mjs',
+    // skills-contract.mjs imports listFilesRecursive from dist-build.mjs, which in turn
+    // imports MANIFEST from dist-manifest.mjs at module scope -- both have to ship or the
+    // import chain dies at ERR_MODULE_NOT_FOUND on a consumer's first `npm run test:scripts`.
+    // dist-build.test.mjs stays excluded: the consumer-facing test:scripts glob only picks up
+    // scripts/lib/*.test.mjs files that actually ship, and only skills-contract.test.mjs does.
+    'scripts/lib/dist-build.mjs',
+    'scripts/lib/dist-manifest.mjs',
     'scripts/setup.mjs',
     'scripts/lib/setup.mjs',
     'scripts/lib/setup.test.mjs',
@@ -123,8 +130,6 @@ export const MANIFEST = {
     'scripts/generate-claude-skills.mjs',
     'scripts/lib/skills-mirror.mjs',
     'scripts/lib/skills-mirror.test.mjs',
-    'scripts/lib/dist-manifest.mjs',
-    'scripts/lib/dist-build.mjs',
     'scripts/lib/dist-build.test.mjs',
     'scripts/lib/dist-apply.mjs',
     'scripts/lib/dist-apply.test.mjs',
