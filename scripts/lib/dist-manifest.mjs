@@ -48,6 +48,11 @@ export const MANIFEST = {
     '.claude/hooks/lib/quality-gate-runner.test.mjs',
     '.claude/hooks/lib/quality-gate-steps.mjs',
     '.claude/hooks/lib/quality-gate-steps.test.mjs',
+    '.claude/hooks/lib/foreign-claim.mjs',
+    '.claude/hooks/lib/foreign-claim.test.mjs',
+    '.claude/hooks/lib/quality-gate-decision.mjs',
+    '.claude/hooks/lib/quality-gate-decision.test.mjs',
+    '.claude/hooks/lib/session-store.mjs',
     'scripts/check-skills-contract.mjs',
     'scripts/lib/skills-contract.mjs',
     'scripts/lib/skills-contract.test.mjs',
@@ -135,8 +140,12 @@ export const MANIFEST = {
     'scripts/lib/dist-apply.test.mjs',
     'scripts/lib/ticket-path-parity.test.mjs',
     'scripts/lib/node-version-parity.test.mjs',
+    'scripts/lib/session-store-parity.test.mjs',
     'scripts/lib/manifest-coverage.test.mjs',
     'scripts/lib/readme-scripts.test.mjs',
+    // A one-off investigation note tied to this repo's own tickets 22/23, not template
+    // documentation a consumer project would want.
+    'docs/agents/harness-hardening-22-23-verification.md',
   ],
 
   // Content embedded directly in the manifest rather than read from a source file at
