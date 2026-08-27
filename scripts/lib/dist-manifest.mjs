@@ -94,6 +94,10 @@ export const MANIFEST = {
     '.seed/scripts/lib/seed-git.mjs',
     '.seed/scripts/lib/seed-ticket.mjs',
     '.seed/scripts/lib/seed-ritual.test.mjs',
+    '.seed/scripts/seed-memory-state.mjs',
+    '.seed/scripts/lib/seed-memory-state.mjs',
+    '.seed/scripts/lib/seed-memory-state.test.mjs',
+    '.seed/memory/state.json',
     '.seed/ui/generator.mjs',
     '.seed/ui/server.mjs',
     '.seed/ui/logic.test.mjs',
@@ -224,5 +228,6 @@ yarn-error.log*
     'seed:ui',
     'seed:start',
     'seed:close',
+    'seed:memory-state',
   ],
 };

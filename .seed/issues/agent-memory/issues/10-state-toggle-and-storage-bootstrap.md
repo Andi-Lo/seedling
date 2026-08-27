@@ -1,6 +1,6 @@
 ---
 Title: State toggle and storage bootstrap
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -22,13 +22,13 @@ The state-transition planning logic (given current/target state, return what to 
 
 ## Acceptance criteria
 
-- [ ] `.seed/memory/state.json` exists, is committed, and defaults to `inactive`
-- [ ] `.gitattributes` carries `.seed/memory/*.jsonl merge=union` (glob-scoped, not one filename)
-- [ ] `npm run seed:memory-state -- <state>` performs every transition per the table above, and no transition requires hand-editing `.gitignore`, `.gitattributes`, or the state file separately
-- [ ] `local → active` is refused without an explicit override flag
-- [ ] The state-transition planning logic is a pure module in `.seed/scripts/lib/` with `node:test`/`assert/strict` coverage of every transition in the table, including the guarded `local → active` refusal and its override — the CLI wrapper is verified manually, not unit-tested
-- [ ] Toggling through every state by hand shows the correct file/marker/gitignore effects each time
-- [ ] `npm run format`, `npm run lint`, and `npm run test:scripts` pass
+- [x] `.seed/memory/state.json` exists, is committed, and defaults to `inactive`
+- [x] `.gitattributes` carries `.seed/memory/*.jsonl merge=union` (glob-scoped, not one filename)
+- [x] `npm run seed:memory-state -- <state>` performs every transition per the table above, and no transition requires hand-editing `.gitignore`, `.gitattributes`, or the state file separately
+- [x] `local → active` is refused without an explicit override flag
+- [x] The state-transition planning logic is a pure module in `.seed/scripts/lib/` with `node:test`/`assert/strict` coverage of every transition in the table, including the guarded `local → active` refusal and its override — the CLI wrapper is verified manually, not unit-tested
+- [x] Toggling through every state by hand shows the correct file/marker/gitignore effects each time
+- [x] `npm run format`, `npm run lint`, and `npm run test:scripts` pass
 
 ## Blocked by
 

@@ -8,7 +8,7 @@ _none_
 
 ## In progress
 
-- **agent-memory** — 9/15 done
+- **agent-memory** — 10/15 done
   - 01 — Secret-guardrails for a committed memory log — resolved
   - 02 — Agent-memory mechanics and prior-art — resolved
   - 03 — What a learning-loop should capture — resolved
@@ -18,7 +18,7 @@ _none_
   - 07 — The read path and bloat control — resolved (blocked)
   - 08 — Pipeline integration for the memory skill — resolved (blocked)
   - 09 — Memory activation states and toggle script — resolved
-  - 10 — State toggle and storage bootstrap — ready-for-agent
+  - 10 — State toggle and storage bootstrap — done
   - 11 — Schema validation and secret guardrail wired into the Stop gate — ready-for-agent (blocked)
   - 12 — The remember write path — ready-for-agent (blocked)
   - 13 — Digest read path wired into seed:start — ready-for-agent (blocked)

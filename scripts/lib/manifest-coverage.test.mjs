@@ -16,6 +16,7 @@ const MONITORED_DIRECTORIES = [
   'scripts',
   '.seed/scripts',
   '.seed/ui',
+  '.seed/memory',
 ];
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');

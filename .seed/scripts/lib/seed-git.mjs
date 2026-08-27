@@ -24,6 +24,18 @@ export function isIgnored(cwd, filePath) {
   }
 }
 
+// Whether git currently tracks this path (in the index, regardless of working-tree changes).
+// Used before an untrack/re-track git operation whose command fails loudly if the path is
+// already in the state being asked for (e.g. `git rm --cached` on an untracked path).
+export function isTracked(cwd, filePath) {
+  try {
+    git(['ls-files', '--error-unmatch', '--', filePath], cwd);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Stages every change in the tree except the given repo-relative paths. `:(exclude)` is git's own
 // pathspec magic, so the exclusion happens inside `git add` rather than by enumerating files here.
 // An already-ignored path is dropped from the pathspec first: naming one at all — even to exclude
