@@ -75,6 +75,8 @@ Run the reproducing test — it must pass. Formatting, lint, and the suite are h
 
 Prove the **original symptom is gone at the level it was observed** — re-run the command, interaction, or scenario from the bug description, not just the new unit test. Say what you ran and what it showed.
 
+A root-cause trace is exactly the kind of dead-end or gotcha memory exists for — weigh the same #03 test before committing, and `/remember` it if it clears the bar.
+
 Then commit per the step-2 route: mid-ticket folds (no separate commit); a post-close own-work fix gets its own commit with the originating ticket's trailer; a receipt closes through `npm run seed:close -- <ticket path>`; an escape-valve fix is a plain small commit.
 
 ## Guardrails — stop instead of grinding

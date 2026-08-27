@@ -1,6 +1,6 @@
 ---
 Title: Write-seam nudges in implement and fix
-Status: ready-for-agent
+Status: done
 Blocked by: 12
 ---
 
@@ -26,11 +26,11 @@ Demoable/verifiable by reading the skill files — no automated harness for skil
 
 ## Acceptance criteria
 
-- [ ] `skills/implement/SKILL.md` carries the first nudge sentence at its close-out step, placed immediately before the `seed:close` instruction
-- [ ] `skills/fix/SKILL.md` carries the second nudge sentence in step 6, placed immediately before its commit instruction
-- [ ] The inserted text matches wayfinder ticket 08's resolved answer verbatim
-- [ ] No other seam gains a nudge and no hook-based auto-append is introduced
-- [ ] `npm run format` and `npm run lint` pass
+- [x] `skills/implement/SKILL.md` carries the first nudge sentence at its close-out step, placed immediately before the `seed:close` instruction
+- [x] `skills/fix/SKILL.md` carries the second nudge sentence in step 6, placed immediately before its commit instruction
+- [x] The inserted text matches wayfinder ticket 08's resolved answer verbatim
+- [x] No other seam gains a nudge and no hook-based auto-append is introduced
+- [x] `npm run format` and `npm run lint` pass
 
 ## Blocked by
 
