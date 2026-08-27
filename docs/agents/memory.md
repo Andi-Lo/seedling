@@ -6,8 +6,8 @@ and surfaced automatically at `seed:start`. Off (`inactive`) by default; see
 `.seed/scripts/lib/seed-memory-state.mjs` and `npm run seed:memory-state` for the four-state
 lifecycle (`inactive`/`active`/`paused`/`local`) this ticket builds on. The full design lives in
 `.seed/issues/agent-memory/spec.md`; this page covers what's built so far — schema validation, the
-secret guardrail, and the leak-remediation runbook — plus what's still ahead (`/remember`'s write
-path, the `seed:start` digest).
+secret guardrail, the leak-remediation runbook, and the `/remember` write path — plus what's still
+ahead (the `seed:start` digest).
 
 ## Schema
 
@@ -111,6 +111,35 @@ next step if the credential also needs scrubbing from git history itself, but no
 feature automates or ships tooling for. Rotation (step 1) is what actually neutralizes the leak;
 history rewriting is cleanup on top of that, not a substitute for it.
 
+## Writing: `/remember`
+
+`skills/remember/SKILL.md` is the log's **single write path** — invoked ad hoc by an agent's own
+judgment (never unattended, never on every ticket close regardless of whether anything's worth
+keeping). It walks through the capture-worthiness test (costly, non-derivable, actionable,
+recurring — wayfinder ticket `.seed/issues/agent-memory/issues/03-*.md`), routes a durable
+repo-wide fact to `CONTEXT.md` or a hard decision to an ADR instead of memory, picks one of the
+four lesson types or a `supersede`/`tombstone` control record, and writes the entry through the
+backing script:
+
+```bash
+node .seed/scripts/seed-remember.mjs --file <path-to-entry.json>
+# or: npm run seed:remember -- --file <path-to-entry.json>
+```
+
+The entry travels as a JSON file, never as command-line arguments — the same reason
+`seed-close.mjs`'s `--note-file` exists: `npm run <script> -- <args>` mangles a multi-word value
+and truncates silently at the first newline on Windows, and a real `content` field routinely has
+both.
+
+`seed-remember.mjs` is a thin shim around the same two pure modules this page already describes —
+`seed-memory-state.mjs` for state resolution, `seed-memory-validate.mjs` for the guardrail and
+schema checks — in the append order the spec settles ("Write path"): resolve state (refuse on
+`paused`/`inactive`) → guardrail scan (runs even in `local`) → schema-shape check → append. It
+generates `id` (`crypto.randomUUID()`) and `ts` (ISO-8601 UTC) itself; any `id`/`ts` in the input
+file is ignored. A guardrail hit blocks the write before anything touches disk, same as the `Stop`
+gate's check — the skill explains what fired and offers a redaction suggestion, never applies one
+silently, and never bypasses the scan.
+
 ## Merging
 
 `.gitattributes` sets `.seed/memory/*.jsonl merge=union` — git's own built-in merge driver (no
@@ -121,8 +150,6 @@ the future digest read path) treats file order as untrustworthy by construction.
 
 ## What's not built yet
 
-- **`/remember`** (ticket #12) — the single write path; imports this module's `validateLine`/
-  `scanForSecrets` so the pre-write scan and this `Stop`-gate scan share one guardrail.
 - **The `seed:start` digest** (ticket #13) — reads the log, applies `supersede`/`tombstone`,
   dedups by `id`, filters to the claimed ticket's `feature`, sorts newest-first.
 - **`seed:memory-consolidate`** — named in the spec, not designed or built yet.

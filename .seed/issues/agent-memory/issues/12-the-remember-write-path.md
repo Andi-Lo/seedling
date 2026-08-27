@@ -1,6 +1,6 @@
 ---
 Title: The remember write path
-Status: ready-for-agent
+Status: done
 Blocked by: 10,11
 ---
 
@@ -20,13 +20,13 @@ Entry authoring guidance in the skill follows the capture-worthiness test from w
 
 ## Acceptance criteria
 
-- [ ] The `/remember` skill exists, built via the `/anthropic-skills:skill-creator` workflow
-- [ ] Invoking it while `active` (or `local`) appends one well-formed JSONL record — `id`, `ts`, `type` from the closed enum, `content`, optional `feature`/`tags`/`session` — that passes `seed-validate-memory.mjs`
-- [ ] Invoking it while `paused` or `inactive` refuses without touching the log
-- [ ] A secret-shaped candidate entry is blocked before it touches disk, with the block explained and redaction offered rather than applied silently
-- [ ] `supersede` and `tombstone` control records can be written, referencing a prior entry's `id`, without editing the original line — the log stays append-only
-- [ ] The backing script stays a thin I/O shim around ticket 11's pure module (no duplicated validation logic); its behavior is verified manually in a live session, per the spec's testing decisions
-- [ ] `npm run format`, `npm run lint`, and `npm run test:scripts` pass
+- [x] The `/remember` skill exists, built via the `/anthropic-skills:skill-creator` workflow
+- [x] Invoking it while `active` (or `local`) appends one well-formed JSONL record — `id`, `ts`, `type` from the closed enum, `content`, optional `feature`/`tags`/`session` — that passes `seed-validate-memory.mjs`
+- [x] Invoking it while `paused` or `inactive` refuses without touching the log
+- [x] A secret-shaped candidate entry is blocked before it touches disk, with the block explained and redaction offered rather than applied silently
+- [x] `supersede` and `tombstone` control records can be written, referencing a prior entry's `id`, without editing the original line — the log stays append-only
+- [x] The backing script stays a thin I/O shim around ticket 11's pure module (no duplicated validation logic); its behavior is verified manually in a live session, per the spec's testing decisions
+- [x] `npm run format`, `npm run lint`, and `npm run test:scripts` pass
 
 ## Blocked by
 
