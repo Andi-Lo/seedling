@@ -1,6 +1,6 @@
 ---
 Title: Schema validation and secret guardrail wired into the Stop gate
-Status: ready-for-agent
+Status: done
 Blocked by: 10
 ---
 
@@ -20,12 +20,12 @@ Also documents the break-glass leak-remediation runbook (spec's "Leak remediatio
 
 ## Acceptance criteria
 
-- [ ] The schema+guardrail validation logic (given a line or a whole log, return valid/invalid plus reason) is a pure module in `.seed/scripts/lib/`, mirroring the existing lib/CLI split
-- [ ] Unit tests (`node:test`/`assert/strict`) cover known-secret-shaped inputs (block), clean content (pass), the allow-pragma/allowlist escape hatch, and every schema rule above (bad `type`, missing required field, control record referencing an `id`)
-- [ ] `seed-validate-memory.mjs` joins `GATE_STEPS` alongside the existing `issue frontmatter` step, following the pattern the other steps already use
-- [ ] A hand-crafted log with a schema-violating line fails the gate; one with a fake provider-token/PEM/JWT line fails the gate; a clean log passes; an absent log no-ops
-- [ ] The leak-remediation runbook is documented (rotate → sync/delete/push → verify by grep → incident entry)
-- [ ] `npm run format`, `npm run lint`, and `npm run test:scripts` pass
+- [x] The schema+guardrail validation logic (given a line or a whole log, return valid/invalid plus reason) is a pure module in `.seed/scripts/lib/`, mirroring the existing lib/CLI split
+- [x] Unit tests (`node:test`/`assert/strict`) cover known-secret-shaped inputs (block), clean content (pass), the allow-pragma/allowlist escape hatch, and every schema rule above (bad `type`, missing required field, control record referencing an `id`)
+- [x] `seed-validate-memory.mjs` joins `GATE_STEPS` alongside the existing `issue frontmatter` step, following the pattern the other steps already use
+- [x] A hand-crafted log with a schema-violating line fails the gate; one with a fake provider-token/PEM/JWT line fails the gate; a clean log passes; an absent log no-ops
+- [x] The leak-remediation runbook is documented (rotate → sync/delete/push → verify by grep → incident entry)
+- [x] `npm run format`, `npm run lint`, and `npm run test:scripts` pass
 
 ## Blocked by
 
