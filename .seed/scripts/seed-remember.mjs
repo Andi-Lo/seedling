@@ -113,7 +113,8 @@ function main() {
     }
   }
 
-  // 3. Schema-shape check.
+  // 3. Schema-shape check — the same pure rule the Stop gate runs, so a record accepted here
+  // can't fail the gate later.
   const schemaResult = validateRecordSchema(record);
   if (!schemaResult.valid) {
     return fail(`blocked: ${schemaResult.reason}. Nothing was written to ${MEMORY_LOG_PATH}.`);
