@@ -55,13 +55,18 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 - **Middle Man** — a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest** — a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
 
+On top of the smell baseline, the Standards axis always carries the **comment baseline** too — the rules from `/code-comments` (`skills/code-comments/SKILL.md`), pasted into the Standards sub-agent's prompt in full at review time rather than duplicated here, so the two skills can't drift out of sync. The smell baseline's repo-overrides rule still applies here too: a documented repo standard that explicitly endorses something code-comments would flag wins, and the finding never reaches must-resolve status. Two more things set it apart from the smell baseline above:
+
+- **Not a judgement call.** A code-comments violation is its own report category, not a labelled heuristic — the sub-agent cites the specific rule broken (surface comment missing/wrong, a why-comment that fails its own bar, a restatement, a stale comment) rather than hedging it as "possible."
+- **The caller treats it as a hard gate.** Every code-comments finding this review surfaces must be resolved — fixed, or the flagged comment rewritten until it independently clears code-comments' own bar — before the ticket closes. Ordinary Standards findings (documented-standard breaches, smells) keep the "apply where applicable" latitude; this category doesn't. `/code-review` itself only reports the finding; enforcing the gate is the calling skill's job (see `/implement`).
+
 ### 4. Spawn both sub-agents in parallel
 
 **Standards sub-agent prompt** — include:
 
 - The full diff command and commit list.
-- The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full — the sub-agent has no other access to it.
-- The brief: "Report — per file/hunk where relevant — (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls — documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
+- The list of standards-source files you found in step 3, **plus the smell baseline from step 3, plus the full content of `skills/code-comments/SKILL.md`** pasted in — the sub-agent has no other access to any of it.
+- The brief: "Report — per file/hunk where relevant — (a) every place the diff violates a documented standard: cite the standard (file + the rule); (b) any baseline smell you spot: name it and quote the hunk; and (c) any code-comments violation: cite the specific rule broken and quote the hunk, labelled **must-resolve**. Distinguish hard violations from judgement calls within (a) and (b) — documented-standard breaches can be hard, baseline smells are always judgement calls, and a documented repo standard overrides the baseline — but (c) is never a judgement call and never optional. Skip anything tooling enforces. Under 400 words."
 
 **Spec sub-agent prompt** — include:
 

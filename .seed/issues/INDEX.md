@@ -31,5 +31,5 @@ _none_
 - **portable-hook-scripts** — 1/1 done
 - **scaffold-alignment** — 4/4 done
 - **scratch-ui** — 5/5 done
-- **skills-to-grill** — 2/2 done
+- **skills-to-grill** — 3/3 done
 - **ticket-closure** — 3/3 done
