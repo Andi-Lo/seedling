@@ -15,10 +15,10 @@ This skill runs that loop unattended. It reads the spec and its tickets once, si
 
 `/orchestrate <spec-path> [#N #M ...]` runs inside this same session — no external process, no CLI subprocess, no separate worktree. Every subagent it spawns builds in this session's own worktree.
 
-Two fixed models, not a configurable choice:
+Only the subagent tier is a fixed model:
 
-- **This session reasons as Fable** (today's highest-reasoning frontier model) — the judgment calls in self-briefing, sizing, and the final review all want frontier reasoning, not a per-ticket cost trade-off.
 - **Every subagent runs as Sonnet**, regardless of a ticket's size rating. Spawn it with the `Agent` tool: `model: "sonnet"`, `run_in_background: true`, and a `subagent_type` with full read/write/bash access. Only one is ever in flight — spawning `run_in_background: true` doesn't mean parallel tickets, it means this session waits for that one subagent's completion notification before deciding what happens next, rather than blocking synchronously on it.
+- **This session reasons as whatever model it's already running.** A skill can't switch or check the model running the session that invokes it, so this is inherited, not chosen: self-briefing, sizing, and the final review get whatever reasoning the user's session already has. Prefer a capable model when you have the choice, but nothing here enforces or verifies it.
 
 `#N #M ...` after the spec path scopes the run to just those tickets, processed in the order given. Omit it to run every open ticket under the spec, in the tracker's own dependency order (blockers first).
 
@@ -38,7 +38,7 @@ From that reading, distill a **handoff packet** per ticket — not just its file
 
 ## 3 — Size the batch, then show it
 
-Using the same reading, rate every ticket under the spec: a t-shirt size (S/M/L/XL/XXL) and a one-line reason (crosscutting effort, basic scaffolding, and so on). This informs ordering and sets expectations — it never changes which model builds the ticket; every subagent still runs as Sonnet per §1.
+Using the same reading, rate every ticket under the spec: a t-shirt size (S/M/L/XL/XXL) and a one-line reason — a short causal tag, not a scope summary. `crosscutting effort` or `basic scaffolding` are the right shape; a sentence describing what the ticket touches is not. This informs ordering and sets expectations — it never changes which model builds the ticket; every subagent still runs as Sonnet per §1.
 
 Show the table to the user for review, discussion, and revision. Decide it once, before any subagent spawns, and never recompute it once the loop is running — a ticket that turns out bigger or smaller than rated finishes as rated or hits a stop-gate; it doesn't get re-triaged mid-run.
 
@@ -59,7 +59,7 @@ Always sequential, one ticket in flight, in this one worktree. No review happens
 
 Once every ticket named or reached in this run has closed, run `/code-review`'s **Standards axis only**, once, over the whole batch's diff — fixed point: this branch's merge-base with trunk, the same convention `/implement`'s own automated invocation already uses. One pass over the full batch catches what no single ticket's diff would show on its own — drift or duplication across tickets — for the cost of one review instead of N.
 
-`/code-review` never pins a model for the sub-agents it spawns internally; they inherit whatever's running the session that invokes it. Run from here, that's this session's own Fable-level reasoning — no extra plumbing needed, the two-tier split from §1 propagates through `/code-review`'s own spawn behavior for free. (The same skill, run from *inside* a subagent's own build in step 5.2 above, inherits Sonnet instead — that's expected, not a bug.)
+`/code-review` never pins a model for the sub-agents it spawns internally; they inherit whatever's running the session that invokes it. Run from here, that's this session's own reasoning model, whatever it is — no extra plumbing needed, the split from §1 propagates through `/code-review`'s own spawn behavior for free. (The same skill, run from *inside* a subagent's own build in step 5.2 above, inherits Sonnet instead — that's expected, not a bug.)
 
 Route each finding to `/fix "<finding>"`, run on the branch exactly as `docs/WORKFLOW.md`'s findings rule already describes: it infers the originating ticket from the newest `Ticket:` trailer, applies the counterfactual test (would this exist if the ticket had never been written?), and either folds the fix into that ticket's own commit or spins up a new ticket via `seed:new-issue` for anything that predates it — fixed now on this branch with its own trailer, or left `ready-for-agent`. Nothing bespoke here; it's the same mechanism a human would reach for post-close.
 
