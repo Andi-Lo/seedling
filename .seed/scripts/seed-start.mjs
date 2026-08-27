@@ -17,12 +17,7 @@ import {
   writeSessionStore,
 } from './lib/seed-session.mjs';
 import { repoRoot } from './lib/seed-git.mjs';
-import {
-  DEFAULT_MEMORY_STATE,
-  MEMORY_LOG_PATH,
-  MEMORY_STATE_PATH,
-  parseStateFile,
-} from './lib/seed-memory-state.mjs';
+import { MEMORY_LOG_PATH, readMemoryState } from './lib/seed-memory-state.mjs';
 import { buildDigest, formatDigest } from './lib/seed-memory-digest.mjs';
 
 const USAGE = 'Usage: node .seed/scripts/seed-start.mjs <ticket-path>';
@@ -40,11 +35,7 @@ function fail(message) {
 // nothing recorded. `paused` and `local` both still read normally; only appends are affected by
 // `paused` (see seed-memory-state.mjs).
 function printMemoryDigest(root, feature) {
-  const statePath = path.join(root, MEMORY_STATE_PATH);
-  const state = existsSync(statePath)
-    ? (parseStateFile(readFileSync(statePath, 'utf8')) ?? DEFAULT_MEMORY_STATE)
-    : DEFAULT_MEMORY_STATE;
-  if (state === 'inactive') return;
+  if (readMemoryState(root) === 'inactive') return;
 
   const logPath = path.join(root, MEMORY_LOG_PATH);
   if (!existsSync(logPath)) return;

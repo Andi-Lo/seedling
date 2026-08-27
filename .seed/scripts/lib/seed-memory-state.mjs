@@ -4,6 +4,11 @@
 // disk, calls `planMemoryStateTransition`, and executes the plan (write the marker, `git`
 // track/untrack the log, edit `.gitignore`). See .seed/issues/agent-memory/spec.md's
 // "Activation state" section for the settled design this mirrors.
+//
+// One exception to pure: `readMemoryState`, the shared marker reader every shim resolves state
+// through — same lib-owned-I/O precedent as `seed-session.mjs`'s store readers.
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 
 export const MEMORY_DIR = '.seed/memory';
 export const MEMORY_STATE_PATH = '.seed/memory/state.json';
@@ -36,6 +41,14 @@ export function parseStateFile(content) {
     // an unparseable marker is indistinguishable from a missing one — both mean "no recorded state"
   }
   return null;
+}
+
+// Reads the state marker under `root`, treating a missing or unreadable marker as
+// `DEFAULT_MEMORY_STATE` — the single resolution rule every consumer shares.
+export function readMemoryState(root) {
+  const statePath = path.join(root, MEMORY_STATE_PATH);
+  if (!existsSync(statePath)) return DEFAULT_MEMORY_STATE;
+  return parseStateFile(readFileSync(statePath, 'utf8')) ?? DEFAULT_MEMORY_STATE;
 }
 
 // Given the current state and the requested one, decides what the CLI shim needs to do:

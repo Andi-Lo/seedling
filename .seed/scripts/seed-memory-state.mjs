@@ -7,7 +7,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
-  DEFAULT_MEMORY_STATE,
   MEMORY_DIR,
   MEMORY_LOG_GITIGNORE_ENTRY,
   MEMORY_LOG_PATH,
@@ -15,8 +14,8 @@ import {
   MEMORY_STATE_PATH,
   addGitignoreEntry,
   formatStateFile,
-  parseStateFile,
   planMemoryStateTransition,
+  readMemoryState,
   removeGitignoreEntry,
 } from './lib/seed-memory-state.mjs';
 import { git, isTracked, repoRoot } from './lib/seed-git.mjs';
@@ -45,9 +44,7 @@ function main() {
   if (!root) return fail('not a git repository — seed-memory-state tracks/untracks in git');
 
   const statePath = path.join(root, MEMORY_STATE_PATH);
-  const from = existsSync(statePath)
-    ? (parseStateFile(readFileSync(statePath, 'utf8')) ?? DEFAULT_MEMORY_STATE)
-    : DEFAULT_MEMORY_STATE;
+  const from = readMemoryState(root);
 
   const plan = planMemoryStateTransition({ from, to: target, override });
   if (plan.refused) return fail(plan.reason);

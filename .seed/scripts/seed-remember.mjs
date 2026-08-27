@@ -14,13 +14,7 @@
 import { existsSync, mkdirSync, readFileSync, appendFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import {
-  DEFAULT_MEMORY_STATE,
-  MEMORY_DIR,
-  MEMORY_LOG_PATH,
-  MEMORY_STATE_PATH,
-  parseStateFile,
-} from './lib/seed-memory-state.mjs';
+import { MEMORY_DIR, MEMORY_LOG_PATH, readMemoryState } from './lib/seed-memory-state.mjs';
 import {
   ALLOW_PRAGMA,
   guardrailScanText,
@@ -59,12 +53,6 @@ function readEntry(filePath) {
   return { entry: parsed };
 }
 
-function resolveState(root) {
-  const statePath = path.join(root, MEMORY_STATE_PATH);
-  if (!existsSync(statePath)) return DEFAULT_MEMORY_STATE;
-  return parseStateFile(readFileSync(statePath, 'utf8')) ?? DEFAULT_MEMORY_STATE;
-}
-
 function main() {
   const { filePath, error: usageError } = parseArgs(process.argv.slice(2));
   if (usageError) return fail(usageError);
@@ -79,7 +67,7 @@ function main() {
   // already checks this before assembling an entry, but re-checking here (rather than trusting
   // the caller) is what actually enforces it: this script is the single write path, so it has to
   // hold the line on its own, not rely on every future caller remembering to check first.
-  const state = resolveState(root);
+  const state = readMemoryState(root);
   if (state === 'paused' || state === 'inactive') {
     return fail(
       `refusing to write: agent-memory is "${state}". Nothing was written to ${MEMORY_LOG_PATH}. ` +
