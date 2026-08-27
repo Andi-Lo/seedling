@@ -27,8 +27,9 @@ The architecture is **event sourcing** (see the map's Notes):
 
 1. **Rebuild the digest** (cheapest, purely derived, safe to automate): re-read
    the log, apply `supersede`/tombstone lines so a corrected lesson shows only its
-   latest form, collapse exact duplicates, hide entries past their expiry. Log
-   untouched.
+   latest form, collapse exact duplicates. Log untouched. (There is no per-entry
+   `expiry` field — #05 rejected it; obsolescence is handled by `tombstone` and
+   read-time recency ranking on `ts`, not a written-in expiry date.)
 2. **Checkpoint + rotate** the raw log so the live file doesn't grow forever:
    freeze the current log into an archive segment (e.g. `log/2026-W34.jsonl`),
    write a condensed baseline, start a fresh `log.jsonl`. History is archived and
