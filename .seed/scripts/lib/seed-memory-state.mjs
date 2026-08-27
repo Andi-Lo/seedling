@@ -20,6 +20,8 @@ export const MEMORY_STATES = ['inactive', 'active', 'paused', 'local'];
 // always read as `inactive`, never as an error — see spec "the feature ships inactive by default".
 export const DEFAULT_MEMORY_STATE = 'inactive';
 
+// Renders the marker file's canonical content for a state — pretty-printed JSON with a trailing
+// newline, exactly what `parseStateFile` reads back.
 export function formatStateFile(state) {
   return JSON.stringify({ state }, null, 2) + '\n';
 }
@@ -31,7 +33,7 @@ export function parseStateFile(content) {
     const parsed = JSON.parse(content);
     if (parsed && MEMORY_STATES.includes(parsed.state)) return parsed.state;
   } catch {
-    // fall through to null below
+    // an unparseable marker is indistinguishable from a missing one — both mean "no recorded state"
   }
   return null;
 }
