@@ -46,14 +46,22 @@ unknowns and every design fork are resolved thoroughly enough to hand to
 - [What a learning-loop should capture](issues/03-what-a-learning-loop-should-capture.md) — capture the corrected lesson (not the episode) only when it's costly + non-derivable + actionable + recurring; 5 entry categories, each pairing the trap with its fix.
 - [Log taxonomy and JSONL entry schema](issues/05-log-taxonomy-and-jsonl-entry-schema.md) — closed 6-value `type` enum (4 lesson: `mistake`/`dead-end`/`gotcha`/`recipe` + 2 control: `supersede`/`tombstone`); required `id`(randomUUID)/`ts`(ISO-8601)/`type`/`content`, optional `feature`/`tags`/`session`, `supersedes` on control records; single free-text `content` (no structured halves), no `expiry` field; per-line `union`-tolerant validator (#05 specs it, #08 wires it).
 - [The write path — triggers, guardrail enforcement, leak-deletion](issues/06-the-write-path-triggers-guardrail-enforcement-leak-deletion.md) — mostly inherited from #01/#03; single write path `/remember`, invoked ad hoc AND seam-nudged (`seed:close`/`/fix`) but never unattended-auto-append; append order = state-check→guardrail→schema→append; leak-deletion is a break-glass runbook (rotate→delete line→incident entry→history-rewrite), NOT a tombstone and NOT automated. Skill-surface (umbrella vs focused) routed to #08 with a focused-surfaces recommendation.
+- [Pipeline integration for the memory skill](issues/08-pipeline-integration-for-the-memory-skill.md) — locks focused surfaces (no umbrella `/memory`, no separate query skill for v1); read digest slots into `seed-start.mjs` right after the pipeline line, state-gated, filtered by `feature`; write is a skill-instruction nudge (not a hook) at `/implement`'s close-out and `/fix`'s step 6, inherited by `/orchestrate`; validator joins `GATE_STEPS` next to `seed-validate-issues.mjs`, no CI leg since this repo has none yet.
+- [Memory activation states and toggle script](issues/09-memory-activation-states-and-toggle-script.md) — state and payload split like this repo's own `settings.json`/`settings.local.json` and `.seed/.sessions.json`; a committed `.seed/memory/state.json` marker always records intent even in `local` mode; `seed-memory-state.mjs` toggles it; every downgrade transition leaves the log in place (frozen, not deleted/archived) except `active → local`'s `git rm --cached`; `local → active` is the one guarded transition.
+- [Storage location and git merge strategy](issues/04-storage-location-and-git-merge-strategy.md) — `.seed/memory/log.jsonl`, glob-scoped `.seed/memory/*.jsonl merge=union` so future rotated segments inherit it; confirmed `union` is genuinely built-in but resolves conflicting hunks by keeping both sides, which tightens #06's leak-deletion runbook with a sync-immediately-before/verify-by-grep step.
+- [The read path and bloat control](issues/07-the-read-path-and-bloat-control.md) — digest at `seed:start`, filtered by `feature`, computed on read (level 1 only); levels 2/3 (rotation, promotion) deferred to a future ticket — this repo has no CI, so a scheduled condense job isn't buildable yet, only a manual `seed:memory-consolidate`.
 
 ## Not yet specified
 
 - **Distilling the log into durable surfaces** — a consolidation pass promotes
   recurring log findings into ADRs or `CONTEXT.md`, after which they can expire
-  from the log. Likely operationalized as the LLM/judgment tier of the scheduled
-  condense job specified in ticket 07. Second-order; depends on the taxonomy (05)
-  and read-path (07) proving out first.
+  from the log. Ticket 07 deliberately scoped this (and log rotation) out as a
+  **future ticket**, not yet filed — the log has no real content yet to make
+  either design concrete rather than speculative.
+
+All nine tickets are now resolved. The map's destination — a locked design
+ready for `/to-spec` → `/to-tickets` — is reached, modulo the maintainer's own
+review of the decisions above.
 
 ## Out of scope
 

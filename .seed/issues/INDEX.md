@@ -8,16 +8,6 @@ _none_
 
 ## In progress
 
-- **agent-memory** — 5/9 done
-  - 01 — Secret-guardrails for a committed memory log — resolved
-  - 02 — Agent-memory mechanics and prior-art — resolved
-  - 03 — What a learning-loop should capture — resolved
-  - 04 — Storage location and git merge strategy — needs-triage (blocked)
-  - 05 — Log taxonomy and JSONL entry schema — resolved (blocked)
-  - 06 — The write path — triggers, guardrail enforcement, leak-deletion — resolved (blocked)
-  - 07 — The read path and bloat control — needs-triage (blocked)
-  - 08 — Pipeline integration for the memory skill — needs-triage (blocked)
-  - 09 — Memory activation states and toggle script — needs-triage
 - **branding** — 3/4 done
   - 01 — Naming vocabulary for the .scratch rename — resolved
   - 02 — Write one-time migration handover doc — resolved (blocked)
@@ -26,6 +16,7 @@ _none_
 
 ## Done
 
+- **agent-memory** — 9/9 done
 - **dist-distribution** — 8/8 done
 - **harness-hardening** — 20/20 done
 - **portable-hook-scripts** — 1/1 done
