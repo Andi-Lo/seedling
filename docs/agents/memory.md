@@ -6,8 +6,8 @@ and surfaced automatically at `seed:start`. Off (`inactive`) by default; see
 `.seed/scripts/lib/seed-memory-state.mjs` and `npm run seed:memory-state` for the four-state
 lifecycle (`inactive`/`active`/`paused`/`local`) this ticket builds on. The full design lives in
 `.seed/issues/agent-memory/spec.md`; this page covers what's built so far — schema validation, the
-secret guardrail, the leak-remediation runbook, and the `/remember` write path — plus what's still
-ahead (the `seed:start` digest).
+secret guardrail, the leak-remediation runbook, the `/remember` write path, and the `seed:start`
+digest — plus what's still ahead (`seed:memory-consolidate`).
 
 ## Schema
 
@@ -140,16 +140,49 @@ file is ignored. A guardrail hit blocks the write before anything touches disk, 
 gate's check — the skill explains what fired and offers a redaction suggestion, never applies one
 silently, and never bypasses the scan.
 
+## Reading: the `seed:start` digest
+
+`seed-start.mjs` prints a feature-filtered digest of prior lessons immediately after its
+`pipeline:` line, every time a ticket is claimed — the feature's only automatic read surface (no
+standalone query skill in this version). State-gated: nothing prints when the state is `inactive`
+(the default), or when `.seed/memory/log.jsonl` doesn't exist yet. `paused` and `local` both still
+read normally — `paused` only freezes _appends_, not reads.
+
+The digest:
+
+- Filters the log to lessons whose `feature` exactly matches the claimed ticket's feature slug
+  (parsed from the ticket path the same way `seed-start.mjs`/`seed-tracker.mjs` already do). A
+  lesson with no `feature` field at all is excluded from every feature's digest — `feature` is the
+  schema's primary retrieval key, and a feature-less entry has no key to match against.
+- Applies live `supersede`/`tombstone` control records: a superseded lesson surfaces only in its
+  corrected (superseding) form, following a chain of corrections to its end; a tombstoned lesson
+  (directly, or via a chain that ends in a tombstone) doesn't surface at all. A control whose
+  target isn't present in this log (e.g. it lives on a branch that hasn't merged here yet) is
+  simply inert, never an error.
+- Collapses duplicate lines by `id` and sorts newest-first by `ts` — file order is never trusted,
+  since the `union` merge driver below produces no ordering guarantee.
+- Tolerates malformed lines by skipping them rather than throwing; the `Stop` gate above is what
+  polices validity on write, so the read path only has to survive a line that got past it some
+  other way.
+- Prints a one-line hint to run `seed:memory-consolidate` once the rendered digest crosses the
+  same rough ~200-line/~25KB anchor `consolidate-memory` uses elsewhere in this repo — a sane
+  trigger point, not a hard requirement. `seed:memory-consolidate` is named here but not designed
+  or built yet (see "What's not built yet" below).
+
+See `.seed/scripts/lib/seed-memory-digest.mjs` for the implementation (`buildDigest`,
+`formatDigest`) — a pure module, mirroring the guardrail/state-transition modules above, with
+`seed-start.mjs`'s call staying a thin I/O shim around it.
+
 ## Merging
 
 `.gitattributes` sets `.seed/memory/*.jsonl merge=union` — git's own built-in merge driver (no
 custom driver registration needed), which resolves a conflicting hunk by keeping lines from both
 sides rather than leaving conflict markers. Two branches both appending is the common case for an
 append-only log, not the exception, so every reader here (schema/guardrail validation above, and
-the future digest read path) treats file order as untrustworthy by construction.
+the `seed:start` digest above) treats file order as untrustworthy by construction.
 
 ## What's not built yet
 
-- **The `seed:start` digest** (ticket #13) — reads the log, applies `supersede`/`tombstone`,
-  dedups by `id`, filters to the claimed ticket's `feature`, sorts newest-first.
-- **`seed:memory-consolidate`** — named in the spec, not designed or built yet.
+- **`seed:memory-consolidate`** — named in the spec, not designed or built yet. Log
+  rotation/checkpointing and promotion of recurring lessons into `CONTEXT.md`/ADRs are out of
+  scope for this version too.

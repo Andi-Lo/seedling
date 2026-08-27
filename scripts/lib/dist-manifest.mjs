@@ -101,6 +101,8 @@ export const MANIFEST = {
     '.seed/scripts/seed-validate-memory.mjs',
     '.seed/scripts/lib/seed-memory-validate.mjs',
     '.seed/scripts/lib/seed-memory-validate.test.mjs',
+    '.seed/scripts/lib/seed-memory-digest.mjs',
+    '.seed/scripts/lib/seed-memory-digest.test.mjs',
     '.seed/scripts/seed-remember.mjs',
     '.seed/memory/state.json',
     '.seed/ui/generator.mjs',
