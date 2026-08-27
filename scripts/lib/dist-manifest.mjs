@@ -128,6 +128,11 @@ export const MANIFEST = {
     'scripts/archive/sync-skills/lib/skills-sync.test.mjs',
     'scripts/build.mjs',
     'scripts/release-template-branch.mjs',
+    // Tags seedling's own releases (see "Releasing" in README.md) -- maintainer-only, a
+    // consumer never runs this against their own repo.
+    'scripts/release.mjs',
+    'scripts/lib/release.mjs',
+    'scripts/lib/release.test.mjs',
     // Mirrors skills/ into this repo's own .claude/skills/ so a session working on seedling
     // itself can discover its Skills — a problem only seedling's own checkout has, since a
     // consumer gets .claude/skills/ from the `directories` tier above at apply time instead.
