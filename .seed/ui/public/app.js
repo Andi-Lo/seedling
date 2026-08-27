@@ -83,6 +83,10 @@ function persistView() {
   savePersistedView({ tab: state.tab, sort: state.sort, query: state.query });
 }
 
+function syncSearchClearButton() {
+  document.getElementById('search-clear').hidden = state.query === '';
+}
+
 export function relativeTime(isoDate, now = Date.now()) {
   const diffMinutes = Math.max(0, Math.floor((now - new Date(isoDate).getTime()) / 60000));
   if (diffMinutes < 60) return `${diffMinutes}m ago`;
@@ -127,8 +131,6 @@ function renderBlockedByHtml(blockedBy, feature, allIssues) {
 function renderDetail(issue, allIssues) {
   const wrapper = document.createElement('div');
   wrapper.className = 'issue-detail';
-
-  wrapper.appendChild(createCopyActions(issue));
 
   const frontmatter = document.createElement('pre');
   frontmatter.className = 'frontmatter-block';
@@ -175,6 +177,7 @@ function renderRow(issue, allIssues) {
     event.stopPropagation();
     state.query = toggleFeatureToken(state.query, issue.feature);
     document.getElementById('search-input').value = state.query;
+    syncSearchClearButton();
     persistView();
     render();
   });
@@ -230,6 +233,7 @@ async function init() {
   await loadIssues();
 
   document.getElementById('search-input').value = state.query;
+  syncSearchClearButton();
   document.getElementById('sort-select').value = state.sort;
 
   for (const btn of document.querySelectorAll('.tab')) {
@@ -242,6 +246,17 @@ async function init() {
 
   document.getElementById('search-input').addEventListener('input', (event) => {
     state.query = event.target.value;
+    syncSearchClearButton();
+    persistView();
+    render();
+  });
+
+  document.getElementById('search-clear').addEventListener('click', () => {
+    state.query = '';
+    const input = document.getElementById('search-input');
+    input.value = '';
+    input.focus();
+    syncSearchClearButton();
     persistView();
     render();
   });
