@@ -1,12 +1,12 @@
 ---
 Title: Build the /orchestrate skill
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
 ## What to build
 
-`/implement` builds one ticket per fresh session, by design — but a multi-ticket batch still needs a human to notice each ticket close, `/clear`, and hand off the next one, every time, for the whole batch. Add `/orchestrate <spec-path> [#N #M ...]`: a skill that runs inside a live session and drives that loop itself. A Fable-class orchestrator briefs itself on the spec, its tickets, and the repo's standing docs, distills a self-contained handoff packet per ticket, sizes and orders the batch, and — once confirmed — claims and hands each ticket to a Sonnet subagent that implements it end to end (its own `seed:start`, `/implement`, self-checked tests and lint, `seed:close`). Each subagent's own close-out already verifies spec fidelity before it's allowed to close, so tickets run straight through, one after another, with just a one-line progress note between them. Once every ticket in the run has closed, the orchestrator runs a single Standards-axis review over the whole batch and routes any finding through this repo's own findings rule — `/fix`, folded into the originating ticket's commit or spun into a new one — rather than reviewing ticket by ticket. It halts at a stop-gate rather than guessing past a real architectural decision, a ticket that can't close as written, an irreversible action, or a finding `/fix` can't resolve on its own. When the run ends — cleanly or at a stop-gate — it hands back one report: branch and commits, only the tickets that didn't cleanly close, a `/pr-summary` draft, and an `/explain` writeup covering how to test what was built, all in `/clean-english` prose.
+`/implement` builds one ticket per fresh session, by design — but a multi-ticket batch still needs a human to notice each ticket close, `/clear`, and hand off the next one, every time, for the whole batch. Add `/orchestrate <spec-path> [#N #M ...]`: a skill that runs inside a live session and drives that loop itself. The orchestrator briefs itself on the spec, its tickets, and the repo's standing docs, distills a self-contained handoff packet per ticket, sizes and orders the batch, and — once confirmed — claims and hands each ticket to a Sonnet subagent that implements it end to end (its own `seed:start`, `/implement`, self-checked tests and lint, `seed:close`). Each subagent's own close-out already verifies spec fidelity before it's allowed to close, so tickets run straight through, one after another, with just a one-line progress note between them. Once every ticket in the run has closed, the orchestrator runs a single Standards-axis review over the whole batch and routes any finding through this repo's own findings rule — `/fix`, folded into the originating ticket's commit or spun into a new one — rather than reviewing ticket by ticket. It halts at a stop-gate rather than guessing past a real architectural decision, a ticket that can't close as written, an irreversible action, or a finding `/fix` can't resolve on its own. When the run ends — cleanly or at a stop-gate — it hands back one report: branch and commits, only the tickets that didn't cleanly close, a `/pr-summary` draft, and an `/explain` writeup covering how to test what was built, all in `/clean-english` prose.
 
 ## Background
 
@@ -17,7 +17,7 @@ The tedium this replaces: `docs/WORKFLOW.md`'s implement phase is deliberately o
 Key decisions and the reasoning behind them:
 
 - **Considered and rejected: parallel multi-agent fan-out as the headline feature.** An earlier framing of this skill pitched it against `/wayfinder`'s sequential rule ("never resolve more than one ticket per session") as if the point were building several tickets at once. It isn't — real concurrency (`seed:start`/`seed:close` racing in one worktree) isn't safe, and true parallel work (e.g. independent research tickets) is left to the user to run by hand outside the orchestrator. The actual gap being closed is narrower and more useful: automating the sequential per-ticket session loop that currently needs a human to `/clear` and hand off by hand between every ticket.
-- **Two-tier, fixed model split.** The orchestrator always reasons as Fable — frontier judgment reserved for the final Standards review and stop-gate calls; every subagent always runs as Sonnet — fast, capable execution. The sizing table (Design §3) informs ordering and effort awareness, not model choice; there is no ticket a subagent handles as anything other than Sonnet.
+- **Model split: subagents fixed, orchestrator inherited.** A skill has no mechanism to switch or check what model is running the session that invokes it, so only the subagent tier can actually be fixed: every subagent always runs as Sonnet, pinned explicitly through the `Agent` tool's `model` parameter. The orchestrator itself reasons as whatever model the user already started (or switched to) before invoking `/orchestrate` — not enforced, not self-checked, just inherited. (An earlier version of this decision called for the orchestrator to always reason as Fable; dropped once testing showed a skill can't actually enforce that.) The sizing table (Design §3) informs ordering and effort awareness, not model choice; there is no ticket a subagent handles as anything other than Sonnet.
 - **Only the Standards axis gets orchestrator-level review — and only once, after the whole batch.** Spec-axis fidelity is already gated before a ticket can close: `/implement`'s own close-out ritual runs `/code-review`'s Spec axis and checks off only the acceptance-criteria boxes that report confirms, and `seed:close` refuses a terminal status while any box is unchecked (`ticket-closure/spec.md`). Re-running that per ticket would be pure duplication of a gate that already exists. Batching the Standards pass to the end of the run (Design §6) instead of after every ticket saves the cost of N separate reviews, and it can catch what no single ticket's diff would show on its own — drift or duplication across tickets.
 - **Findings route through the existing `/fix` mechanism, not a bespoke one.** A Standards-axis finding at the end of a run is exactly the shape `docs/WORKFLOW.md`'s "findings during implementation" rule already covers — discovered after a ticket closed, on the same branch. Reusing `/fix` there instead of inventing an orchestrate-specific review-and-retry loop means one guardrail (root cause won't pin, needs a design decision) to reason about, not two.
 - **Rejected: building this on `/wayfinder` instead of a new skill.** Wayfinder's "Plan, don't do" is a hard default: its tickets resolve decisions, not code, and an effort must explicitly override that in its Notes to carry execution into the map itself. Orchestrate needs the opposite — a batch of already-ticketed, already-decided work, built end to end.
@@ -28,7 +28,7 @@ Key decisions and the reasoning behind them:
 
 ### 1. Invocation
 
-`/orchestrate <spec-path> [#N #M ...]` — run inside a normal Claude Code session, the same one the user is talking to. Two fixed models, not a configurable choice: the orchestrator itself reasons as **Fable** (today's highest-reasoning frontier model); every subagent it spawns runs as **Sonnet**. The orchestrator uses this session's own `Agent` tool (`subagent_type`, `model: "sonnet"`, `run_in_background: true`) to spawn subagents — no external process, no CLI subprocess, no separate harness, no worktree isolation: subagents build in the orchestrator's own worktree, not a separate one. Ships as `skills/orchestrate/SKILL.md`, following this repo's existing skill layout.
+`/orchestrate <spec-path> [#N #M ...]` — run inside a normal Claude Code session, the same one the user is talking to. Only the subagent tier is a fixed model: every subagent it spawns runs as **Sonnet**. The orchestrator itself reasons as whatever model the invoking session is already running — a skill has no way to switch or check that, so it's inherited, not chosen or enforced. The orchestrator uses this session's own `Agent` tool (`subagent_type`, `model: "sonnet"`, `run_in_background: true`) to spawn subagents — no external process, no CLI subprocess, no separate harness, no worktree isolation: subagents build in the orchestrator's own worktree, not a separate one. Ships as `skills/orchestrate/SKILL.md`, following this repo's existing skill layout.
 
 ### 2. Self-briefing and per-ticket handoff packets
 
@@ -38,7 +38,7 @@ This is also where scope gets validated: if any ticket named via `#N #M` (§8) i
 
 ### 3. Sizing and model-assignment table
 
-Using that same reading, the orchestrator rates every ticket under the spec: a t-shirt size (S/M/L/XL/XXL) and a one-line reason (crosscutting effort, basic scaffolding, etc.). Every subagent still runs as Sonnet per §1 — the table's real output is the size and the ordering, not a model choice. The table is shown to the user for review, discussion, and revision. Decided once, before any subagent spawns; never recalculated once the loop is running, even if a later ticket's actual effort turns out to differ from its rating.
+Using that same reading, the orchestrator rates every ticket under the spec: a t-shirt size (S/M/L/XL/XXL) and a one-line reason — a short causal tag, not a scope summary. `crosscutting effort` or `basic scaffolding` are the right shape; a sentence describing what the ticket touches is not. Every subagent still runs as Sonnet per §1 — the table's real output is the size and the ordering, not a model choice. The table is shown to the user for review, discussion, and revision. Decided once, before any subagent spawns; never recalculated once the loop is running, even if a later ticket's actual effort turns out to differ from its rating.
 
 ### 4. Confirmation gate
 
@@ -58,7 +58,7 @@ Always sequential, one ticket in flight at a time, in one worktree — never sev
 
 Once every ticket named or reached in this run has closed, the orchestrator runs `/code-review`'s Standards axis once, over the whole batch's diff (fixed point: the branch's merge-base with trunk, the same convention `/implement`'s own automated invocation already uses — no interactive user to prompt for a diff range). One pass over the full batch instead of one per ticket, and it can catch what a single ticket's diff can't: drift or duplication across tickets.
 
-`/code-review` never pins a model for the Standards/Spec sub-agents it spawns internally — they inherit whatever's running the session that invokes it. Run from here, both axes inherit the orchestrator's own Fable-level reasoning, not just this top-level call; the same skill, run from inside a subagent's own build (§5, step 2), inherits Sonnet instead. No extra plumbing — the two-tier split (Background) propagates through `/code-review`'s own spawn behavior for free.
+`/code-review` never pins a model for the Standards/Spec sub-agents it spawns internally — they inherit whatever's running the session that invokes it. Run from here, both axes inherit the orchestrator's own reasoning model, whatever that is, not just this top-level call; the same skill, run from inside a subagent's own build (§5, step 2), inherits Sonnet instead. No extra plumbing — the split (Background) propagates through `/code-review`'s own spawn behavior for free.
 
 Each finding goes to `/fix "<finding>"`, run on the branch exactly as this repo's own findings rule already describes (`docs/WORKFLOW.md`'s "findings during implementation" / "`/fix` runs this fork"): it infers the originating ticket from the newest `Ticket:` trailer, applies the counterfactual test, and either folds the fix into that ticket's own commit (a shortcoming of the ticket's delivery) or spins up a new ticket via `seed:new-issue` for anything that predates it — fixed now on the same branch with its own trailer, or left `ready-for-agent`. Nothing bespoke to orchestrate; it's the same mechanism a human would reach for post-close.
 
@@ -103,6 +103,15 @@ Both generated sections are written following `/clean-english`'s prose rules. Th
 
 ## Acceptance criteria
 
-- [ ] `skills/orchestrate/SKILL.md` exists, implementing every Design subsection above (§1–§9)
-- [ ] `npm run format` and `npm run lint` pass
-- [ ] `npm run test:scripts` passes
+- [x] `skills/orchestrate/SKILL.md` exists, implementing every Design subsection above (§1–§9)
+- [x] `npm run format` and `npm run lint` pass
+- [x] `npm run test:scripts` passes
+
+## Comments
+
+`skills/orchestrate/SKILL.md` was originally merged in 6bb620d without ever running `seed:start`/`seed:close` on this ticket — this closure formalizes that work retroactively, after a live test of the skill surfaced two real gaps against the original design:
+
+- **The sizing table's "one-line reason" wasn't actually one line.** A live run produced paragraph-length scope summaries per ticket instead of short causal tags. Design §3 and the shipped skill now spell out the terse shape explicitly (`crosscutting effort`, `basic scaffolding`) and contrast it with what not to write.
+- **The fixed "orchestrator reasons as Fable" requirement was unenforceable.** A skill is markdown loaded into whatever session invokes it — it has no mechanism to switch or verify the running model. Dropped from the design: only the subagent tier is genuinely fixed (always Sonnet, pinned via the `Agent` tool's `model` parameter); the orchestrator now inherits whatever model the invoking session is already running, undocumented and unchecked.
+
+Both the ticket (Key decisions, Design §1/§3/§6) and `skills/orchestrate/SKILL.md` (§1/§3/§6) were updated to match.
