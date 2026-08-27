@@ -4,7 +4,7 @@
 for — a mistake, a dead-end, a repo gotcha, a working recipe — filtered to the ticket's `feature`
 and surfaced automatically at `seed:start`. Off (`inactive`) by default; see
 `.seed/scripts/lib/seed-memory-state.mjs` and `npm run seed:memory-state` for the four-state
-lifecycle (`inactive`/`active`/`paused`/`local`) this ticket builds on. The full design lives in
+lifecycle (`inactive`/`active`/`paused`/`local`) the feature is built on. The full design lives in
 `.seed/issues/agent-memory/spec.md`; this page covers what's built so far — schema validation, the
 secret guardrail, the leak-remediation runbook, the `/remember` write path, and the `seed:start`
 digest — plus what's still ahead (`seed:memory-consolidate`).

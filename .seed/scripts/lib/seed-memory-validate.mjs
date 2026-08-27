@@ -140,7 +140,7 @@ export function parseAllowlist(content) {
       return { ids: parsed.ids.filter((id) => typeof id === 'string') };
     }
   } catch {
-    // fall through to the empty allowlist below
+    // an unparseable allowlist fails closed — no exemptions granted, never a crash on the gate
   }
   return { ids: [] };
 }

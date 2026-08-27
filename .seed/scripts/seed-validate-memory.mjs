@@ -17,7 +17,9 @@
 // case counts as "new" — the same effective behavior as validating the whole file.
 import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import path from 'node:path';
 import { MEMORY_LOG_PATH } from './lib/seed-memory-state.mjs';
+import { repoRoot } from './lib/seed-git.mjs';
 import {
   ALLOWLIST_PATH,
   EMPTY_ALLOWLIST,
@@ -25,9 +27,10 @@ import {
   validateLog,
 } from './lib/seed-memory-validate.mjs';
 
-function readCommittedContent(path) {
+function readCommittedContent(root, repoRelativePath) {
   try {
-    return execFileSync('git', ['show', `HEAD:${path}`], {
+    return execFileSync('git', ['show', `HEAD:${repoRelativePath}`], {
+      cwd: root,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     });
@@ -62,10 +65,15 @@ function linesAddedSince(committedContent, currentContent) {
 }
 
 function main() {
-  if (!existsSync(MEMORY_LOG_PATH)) return; // inactive, or active with nothing written yet
+  // Anchored to the repo root like the other memory shims, so running from a subdirectory can't
+  // silently read "no log" and pass; outside a git repo the cwd itself is the best-effort root.
+  const root = repoRoot(process.cwd()) ?? process.cwd();
 
-  const currentContent = readFileSync(MEMORY_LOG_PATH, 'utf8');
-  const committedContent = readCommittedContent(MEMORY_LOG_PATH);
+  const logPath = path.join(root, MEMORY_LOG_PATH);
+  if (!existsSync(logPath)) return; // inactive, or active with nothing written yet
+
+  const currentContent = readFileSync(logPath, 'utf8');
+  const committedContent = readCommittedContent(root, MEMORY_LOG_PATH);
   const newLines = linesAddedSince(committedContent, currentContent);
 
   if (newLines.length === 0) {
@@ -73,8 +81,9 @@ function main() {
     return;
   }
 
-  const allowlist = existsSync(ALLOWLIST_PATH)
-    ? parseAllowlist(readFileSync(ALLOWLIST_PATH, 'utf8'))
+  const allowlistPath = path.join(root, ALLOWLIST_PATH);
+  const allowlist = existsSync(allowlistPath)
+    ? parseAllowlist(readFileSync(allowlistPath, 'utf8'))
     : EMPTY_ALLOWLIST;
 
   const result = validateLog(newLines, { allowlist });
