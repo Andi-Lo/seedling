@@ -56,6 +56,18 @@ In order: verifies the acceptance criteria with `seed-check-ticket.mjs` (restori
 
 Closing refuses a ticket whose `Status:` is already terminal. A closed ticket is a record; something found afterwards is a new ticket that references it, never an amendment (see the findings rule in `CLAUDE.md`). If a close failed partway through its git step and you need to re-run it, set `Status:` back by hand first.
 
+## Does this need a ticket?
+
+Ticket creation is the user's call, not yours. Never run `seed-new-issue.mjs` on your own judgment.
+
+Suggest a ticket when you notice work worth tracking: something substantial, or a decision a future reader would want the reasoning behind. Create it only once the user agrees, or asks for one directly. Default to no ticket until then.
+
+Ask: **would you write acceptance criteria for this, or fix it and move on?** That decides whether to suggest a ticket — not whether to create one.
+
+A small, self-contained change needs neither a ticket nor a suggestion — a UI tweak, a wording fix, a diagram redraw lands as a plain commit, no `Ticket:` trailer.
+
+This governs only whether to open a ticket — not whether or when to commit.
+
 ## When a skill says "publish to the issue tracker"
 
 Create a new file under `.seed/issues/<feature-slug>/` (creating the directory if needed) — prefer `.seed/scripts/seed-new-issue.mjs` for issue files.
