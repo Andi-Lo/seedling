@@ -20,7 +20,7 @@
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "seed:new-issue": "node .seed/scripts/seed-new-issue.mjs",
-    "seed:validate": "node .seed/scripts/seed-validate-issues.mjs",
+    "seed:validate": "node .seed/scripts/seed-validate-issues.mjs --strict",
     "seed:index": "node .seed/scripts/seed-index.mjs",
     "seed:start": "node .seed/scripts/seed-start.mjs",
     "seed:close": "node .seed/scripts/seed-close.mjs",
