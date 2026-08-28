@@ -23,7 +23,7 @@ _none_
   - 12 — The remember write path — done (blocked)
   - 13 — Digest read path wired into seed:start — done (blocked)
   - 14 — Write-seam nudges in implement and fix — done (blocked)
-  - 15 — QA docs and real-eval validation — needs-triage (blocked)
+  - 15 — QA docs and real-eval validation — ready-for-agent (blocked)
   - 16 — Explainer docs shelf under docs/explainers — done
 - **branding** — 3/4 done
   - 01 — Naming vocabulary for the .scratch rename — resolved

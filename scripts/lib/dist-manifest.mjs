@@ -76,6 +76,10 @@ export const MANIFEST = {
     'docs/agents/memory.md',
     'docs/agents/quality-gate-hooks.md',
     'docs/agents/triage-labels.md',
+    // Ships the explainer shelf's convention doc, which also creates the folder itself in a
+    // consumer's tree — the shipped `/explain` skill offers the shelf only where it exists,
+    // and points at this README for the convention.
+    'docs/explainers/README.md',
     '.seed/scripts/seed-index.mjs',
     '.seed/scripts/seed-new-issue.mjs',
     '.seed/scripts/seed-validate-issues.mjs',
@@ -163,6 +167,10 @@ export const MANIFEST = {
     // A one-off investigation note tied to this repo's own tickets 22/23, not template
     // documentation a consumer project would want.
     'docs/agents/harness-hardening-22-23-verification.md',
+    // Explainers are per-repo prose — this one snapshots seedling's own agent-memory branch
+    // and references seedling's own tickets. Only the shelf's README above ships; a
+    // consumer's explainers are their own.
+    'docs/explainers/agent-memory.md',
   ],
 
   // Content embedded directly in the manifest rather than read from a source file at

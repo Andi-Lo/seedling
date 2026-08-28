@@ -13,6 +13,7 @@ import { MANIFEST } from './dist-manifest.mjs';
 const MONITORED_DIRECTORIES = [
   '.claude/hooks',
   'docs/agents',
+  'docs/explainers',
   'scripts',
   '.seed/scripts',
   '.seed/ui',
