@@ -14,6 +14,14 @@
 # .seed/issues/harness-hardening/spec.md §1.
 .seed/issues/INDEX.md merge=union
 
+# The agent-memory log (.seed/memory/log.jsonl) is append-only, and two branches both appending
+# is the common case, not the exception (parallel worktrees on the same repo). `union` keeps
+# both sides' lines instead of leaving conflict markers, so a merge never needs manual
+# reconciliation — the read path never trusts file order, so the resulting scrambled order is
+# fine. Glob-scoped (not one filename) so a future rotated archive segment inherits it too. See
+# .seed/issues/agent-memory/spec.md "Storage & merge".
+.seed/memory/*.jsonl merge=union
+
 # Explicitly binary, so git never attempts line-ending conversion on these.
 *.png binary
 *.jpg binary

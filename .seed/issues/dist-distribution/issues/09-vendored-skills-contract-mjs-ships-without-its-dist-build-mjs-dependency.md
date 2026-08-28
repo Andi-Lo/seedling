@@ -65,7 +65,7 @@ auto-following sync tool is a bigger design than this bug warrants.
 - [x] `skills-contract.test.mjs`'s real-skills-dir test passes unchanged in this repo, and a new
       test proves the `.claude/skills` fallback works when only that layout is present.
 - [x] `node --test scripts/lib/manifest-coverage.test.mjs scripts/lib/skills-contract.test.mjs
-    scripts/lib/dist-build.test.mjs` passes. (Full `npm run test:scripts` also passed at
+scripts/lib/dist-build.test.mjs` passes. (Full `npm run test:scripts` also passed at
       verification time; a separate, unrelated `.claude/skills/` mirror investigation is tracked
       at `harness-hardening/issues/21`, not a blocker for this ticket.)
 - [x] `npm run build` followed by loading `dist/scripts/lib/skills-contract.mjs` (or an equivalent

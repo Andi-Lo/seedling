@@ -1,6 +1,6 @@
 ---
 Title: Digest read path wired into seed:start
-Status: ready-for-agent
+Status: done
 Blocked by: 10,11
 ---
 
@@ -18,12 +18,12 @@ The digest building (given log lines and a `feature` filter, apply controls, sor
 
 ## Acceptance criteria
 
-- [ ] The digest-building logic is a pure module in `.seed/scripts/lib/` with `node:test`/`assert/strict` coverage of: `supersede`/`tombstone` application, `id`-based dedup, `feature` filtering, and a deliberately scrambled input line order still producing the correct sorted digest (the direct test for the `union`-random-order risk)
-- [ ] `seed:start` on a ticket whose feature has log entries prints the filtered digest immediately after its pipeline-position line; entries from other features do not appear
-- [ ] A superseded lesson surfaces only in its corrected form; a tombstoned lesson does not surface
-- [ ] `seed:start` prints no memory output when state is `inactive`, and prints the one-line `seed:memory-consolidate` hint when the digest crosses the size anchor
-- [ ] `seed-start.mjs`'s digest call stays a thin shim around the pure module, verified manually in a live session per the spec's testing decisions
-- [ ] `npm run format`, `npm run lint`, and `npm run test:scripts` pass
+- [x] The digest-building logic is a pure module in `.seed/scripts/lib/` with `node:test`/`assert/strict` coverage of: `supersede`/`tombstone` application, `id`-based dedup, `feature` filtering, and a deliberately scrambled input line order still producing the correct sorted digest (the direct test for the `union`-random-order risk)
+- [x] `seed:start` on a ticket whose feature has log entries prints the filtered digest immediately after its pipeline-position line; entries from other features do not appear
+- [x] A superseded lesson surfaces only in its corrected form; a tombstoned lesson does not surface
+- [x] `seed:start` prints no memory output when state is `inactive`, and prints the one-line `seed:memory-consolidate` hint when the digest crosses the size anchor
+- [x] `seed-start.mjs`'s digest call stays a thin shim around the pure module, verified manually in a live session per the spec's testing decisions
+- [x] `npm run format`, `npm run lint`, and `npm run test:scripts` pass
 
 ## Blocked by
 

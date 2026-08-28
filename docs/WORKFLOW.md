@@ -87,7 +87,7 @@ The two lifetimes above still describe manual work: a human notices a ticket clo
 
 ### `seed:start`
 
-The agent claims the ticket with `seed:start`: `Status: claimed`, index regenerated, session-to-ticket binding recorded (`.seed/.sessions.json`, machine-local), pipeline position printed. It refuses finished tickets; claiming twice is harmless.
+The agent claims the ticket with `seed:start`: `Status: claimed`, index regenerated, session-to-ticket binding recorded (`.seed/.sessions.json`, machine-local), pipeline position printed. It refuses finished tickets; claiming twice is harmless. When agent memory is active, the claim also prints a digest of prior lessons recorded for the ticket's feature ([docs/agents/memory.md](agents/memory.md)).
 
 `/implement` then builds — `/tdd` at the pre-agreed seams, one red-green slice at a time. Substantial work goes through `/code-review`; simple work skips it. `seed:close` enforces QA against the acceptance criteria. Formatting, lint, and tests are hook-enforced: files are fixed as they're written, and a turn cannot end red ([docs/agents/quality-gate-hooks.md](agents/quality-gate-hooks.md)).
 
@@ -120,6 +120,8 @@ Flags:
 - `--note-file <path>` attaches a **closure note**: information that didn't exist when the implementation was written — a deliberate deviation, or after-the-fact verification. It lands in the ticket's `## Comments` **and** splits the closure into its own commit: one signal, two surfaces. Rare — about one closure in eight. A file, not a string, because `npm run` silently truncates arguments at the first newline.
 
 **Closing is one-way.** `seed:close` refuses a terminal ticket. A closed ticket is a record; anything learned later is a new ticket referencing it. There is no reopen, deliberately.
+
+Before closing, `/implement` asks one more question: did this ticket teach something the next session shouldn't re-pay for? If agent memory is active, `/remember` records it ([docs/agents/memory.md](agents/memory.md)).
 
 After the close commit, one decision: **PR now, or keep going?** The work is safe on the branch either way — a branch can hold several closed tickets, each with its own trailer. The PR is the review round, and its merge carries the `done` statuses to master. A PR tracks its branch head: commits added after opening join the review.
 
@@ -181,23 +183,24 @@ The fork above is a rule; `/fix "<bug description>"` is its executable form — 
 
 ## When to reach for what
 
-| You want to…                                       | Reach for                                                                       |
-| -------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Sharpen a vague idea, in this repo                 | `/grill-with-docs`                                                              |
-| Answer a design question that needs runnable code  | `/prototype`, bridged by `/handoff`                                             |
-| Turn a settled conversation into a spec            | `/to-spec`                                                                      |
-| Turn a spec into tickets                           | `/to-tickets`, publishing via `seed:new-issue`                                  |
-| See everything outstanding                         | `.seed/issues/INDEX.md`, or the `seed:ui` viewer                                |
-| Start a batch of implementation work               | a worktree off master                                                           |
-| Start work on a ticket                             | start a new session or `/clear`, then `/implement` — it claims via `seed:start` |
-| Finish work on a ticket                            | `seed:close`                                                                    |
-| Automate a whole batch of already-ticketed work    | `/orchestrate <spec-path> [#N #M ...]`                                          |
-| Record something you found but aren't fixing now   | a `seed:new-issue` receipt — then move on                                       |
-| Fix something that doesn't work as intended        | `/fix "<bug description>"`, on the branch, pre- or post-close                   |
-| Abandon a ticket                                   | `seed:close` with `--status wontfix`                                            |
-| Handle incoming bugs and requests you didn't write | `/triage` — never on tickets `/to-tickets` made                                 |
-| Decide what to do at a phase boundary              | `skills/ask-matt/PHASE-BOUNDARIES.md`                                           |
-| Find the right skill for anything else             | `/ask-matt`                                                                     |
+| You want to…                                        | Reach for                                                                       |
+| --------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Sharpen a vague idea, in this repo                  | `/grill-with-docs`                                                              |
+| Answer a design question that needs runnable code   | `/prototype`, bridged by `/handoff`                                             |
+| Turn a settled conversation into a spec             | `/to-spec`                                                                      |
+| Turn a spec into tickets                            | `/to-tickets`, publishing via `seed:new-issue`                                  |
+| See everything outstanding                          | `.seed/issues/INDEX.md`, or the `seed:ui` viewer                                |
+| Start a batch of implementation work                | a worktree off master                                                           |
+| Start work on a ticket                              | start a new session or `/clear`, then `/implement` — it claims via `seed:start` |
+| Finish work on a ticket                             | `seed:close`                                                                    |
+| Automate a whole batch of already-ticketed work     | `/orchestrate <spec-path> [#N #M ...]`                                          |
+| Record something you found but aren't fixing now    | a `seed:new-issue` receipt — then move on                                       |
+| Fix something that doesn't work as intended         | `/fix "<bug description>"`, on the branch, pre- or post-close                   |
+| Keep a lesson the next session shouldn't re-pay for | `/remember` — needs memory active, see `docs/agents/memory.md`                  |
+| Abandon a ticket                                    | `seed:close` with `--status wontfix`                                            |
+| Handle incoming bugs and requests you didn't write  | `/triage` — never on tickets `/to-tickets` made                                 |
+| Decide what to do at a phase boundary               | `skills/ask-matt/PHASE-BOUNDARIES.md`                                           |
+| Find the right skill for anything else              | `/ask-matt`                                                                     |
 
 Two things deliberately have no path here. **Reopening a closed ticket** — file a new one that references it. **Editing `INDEX.md`** — it's generated; `seed:index` rebuilds it.
 

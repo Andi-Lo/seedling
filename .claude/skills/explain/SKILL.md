@@ -28,8 +28,9 @@ Turn either a branch's changes or an existing, already-merged subsystem into a s
 4. **Draft the document** using the structure below. Target a developer who knows the project's language/stack but not this specific feature or subsystem. See [TEACHING-PRINCIPLES.md](TEACHING-PRINCIPLES.md) for the pedagogy this structure is based on.
 
 5. **Save and hand off**
-   - Write the doc to the session artifacts folder (not the repo — this is a learning aid, not project documentation) as `explain-<branch-or-feature-slug>.md` (branch shape) or `explain-<subsystem-name>.md` (subsystem shape).
-   - Tell the user the path. Offer to open it in the editor canvas.
+   - Write the doc to the session artifacts folder as `explain-<branch-or-feature-slug>.md` (branch shape) or `explain-<subsystem-name>.md` (subsystem shape) — the working copy, outside the repo.
+   - If the repo has a `docs/explainers/` shelf (see its README for the convention), also offer to commit the doc there as `docs/explainers/<slug>.md`, opening with the shelf's snapshot header — `> Snapshot — written at \`<commit>\`, \`<date>\`. Living reference: \`<path>\`.` — where the reference is the doc page or spec that stays authoritative for the subject. Never create the shelf on your own; without one, the artifacts copy is the deliverable.
+   - Tell the user the path(s). Offer to open the doc in the editor canvas.
    - If the doc contains non-trivial new code explanations you're unsure about, offer the rubber-duck review per user instructions before presenting as final.
 
 ## Document structure

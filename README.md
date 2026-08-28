@@ -72,6 +72,7 @@ git push origin template
 - **Local issue tracker** — specs and tickets live as markdown files under `.seed/`, no external tracker required. See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
 - **A worked-out workflow** — how an idea becomes a spec, tickets, commits with a `Ticket:` trailer, and what to do when something unexpected turns up mid-ticket. See [docs/WORKFLOW.md](docs/WORKFLOW.md).
 - **Domain docs convention** — a place for a glossary (`CONTEXT.md`) and architecture decision records (`docs/adr/`) that agents are expected to read before making changes. See [docs/agents/domain.md](docs/agents/domain.md).
+- **Opt-in agent memory** — an append-only log of lessons past sessions paid for, surfaced automatically when a ticket is claimed. Ships `inactive`: nothing is recorded or shown until you run `npm run seed:memory-state -- active`. See [docs/agents/memory.md](docs/agents/memory.md).
 
 > [!NOTE]
 > The quality gate hooks only run inside Claude Code. If you're editing outside it, run `npm run format && npm run lint` yourself before committing.
@@ -117,6 +118,9 @@ These are seedling's own maintainer-facing scripts — for the consumer-facing `
 | `npm run seed:index`              | Regenerates `.seed/INDEX.md`                        |
 | `npm run seed:start`              | Claims a ticket and binds it to this session        |
 | `npm run seed:close`              | Verifies, closes, and commits a ticket              |
+| `npm run seed:memory-state`       | Toggles the agent-memory feature's activation state |
+| `npm run seed:validate-memory`    | Validates the agent-memory log's schema and secrets |
+| `npm run seed:remember`           | Appends one entry to the agent-memory log           |
 | `npm run seed:ui`                 | Serves the local tracker viewer                     |
 | `npm run build`                   | Builds `dist/` from the manifest                    |
 | `npm run release`                 | Tags the next major/minor/patch release             |
@@ -128,6 +132,7 @@ These are seedling's own maintainer-facing scripts — for the consumer-facing `
 - [docs/WORKFLOW.md](docs/WORKFLOW.md) — the tutorial: the four phases, the commands, and the findings rule. Start here.
 - [CLAUDE.md](CLAUDE.md) — instructions Claude reads at the start of every session
 - [docs/agents/](docs/agents/) — how the issue tracker, domain docs, and quality gates are meant to be used
+- [docs/explainers/](docs/explainers/) — human-facing explainer snapshots of shipped features, produced by `/explain`; the reference docs above stay authoritative
 - [docs/adr/](docs/adr/) — architecture decision records, added as decisions get made
 - [ADR 0001](docs/adr/0001-distribution-via-git-url-dependency.md) — why seedling ships as a git-URL dependency with a curated `dist/` and a manual apply script, instead of an npm registry package or a git submodule/subtree
 - [ADR 0004](docs/adr/0004-seedling-owns-skill-content.md) — why seedling vendors the Skill set itself rather than shipping just a mechanism for fetching it

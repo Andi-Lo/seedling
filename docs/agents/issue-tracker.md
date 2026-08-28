@@ -40,7 +40,7 @@ Work on a ticket opens and closes with one command each. Neither is optional-but
 npm run seed:start -- .seed/issues/<feature>/issues/NN-<slug>.md
 ```
 
-Sets `Status: claimed`, regenerates `INDEX.md`, records a session-to-ticket binding in `.seed/.sessions.json` (gitignored, machine-local), and prints the pipeline position — `grill -> tickets -> [implement] -> close`. It refuses a ticket that already carries a terminal `Status:`. Running it twice on the same ticket is a no-op plus a re-bind.
+Sets `Status: claimed`, regenerates `INDEX.md`, records a session-to-ticket binding in `.seed/.sessions.json` (gitignored, machine-local), and prints the pipeline position — `grill -> tickets -> [implement] -> close`. It refuses a ticket that already carries a terminal `Status:`. Running it twice on the same ticket is a no-op plus a re-bind. When agent memory is active, the output ends with a `memory:` block — a digest of prior lessons recorded for the ticket's feature (see `docs/agents/memory.md`).
 
 ```bash
 npm run seed:close -- .seed/issues/<feature>/issues/NN-<slug>.md [--status <status>] [--message <subject>] [--note-file <path>]
