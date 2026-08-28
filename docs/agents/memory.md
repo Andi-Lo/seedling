@@ -1,13 +1,13 @@
 # Agent memory
 
 `.seed/memory/log.jsonl` is a per-project, append-only event log of lessons past sessions paid
-for — a mistake, a dead-end, a repo gotcha, a working recipe — filtered to the ticket's `feature`
-and surfaced automatically at `seed:start`. Off (`inactive`) by default; see
-`.seed/scripts/lib/seed-memory-state.mjs` and `npm run seed:memory-state` for the four-state
-lifecycle (`inactive`/`active`/`paused`/`local`) the feature is built on. The full design lives in
-`.seed/issues/agent-memory/spec.md`; this page covers what's built so far — schema validation, the
-secret guardrail, the leak-remediation runbook, the `/remember` write path, and the `seed:start`
-digest — plus what's still ahead (`seed:memory-consolidate`).
+for — a mistake, a dead-end, a repo gotcha, a working recipe. `seed:start` filters the log to the
+claimed ticket's `feature` and prints the result as a digest. The feature ships off (`inactive`);
+`npm run seed:memory-state` drives the four-state lifecycle
+(`inactive`/`active`/`paused`/`local`). The full design lives in
+`.seed/issues/agent-memory/spec.md`; this page covers what's built — the schema, the secret
+guardrail, validation, the `/remember` write path, the `seed:start` digest, and the
+leak-remediation runbook.
 
 ## Schema
 
@@ -32,20 +32,19 @@ Scoped to **credential-shaped content only** — never business-internal sensiti
 names, roadmap details, internal URLs). No scanner can classify meaning; that stays human judgment
 at commit-time review, the same as it would for any other file in this repo. Four detectors:
 
-- Fixed-shape provider tokens (AWS `AKIA…`, Anthropic `sk-ant-…`, OpenAI-style `sk-…`, GitHub
-  `ghp_…`/`github_pat_…`, Slack `xox[baprs]-…`, Google `AIza…`)
+- Fixed-shape provider tokens (AWS, Anthropic, OpenAI-style, GitHub, Slack, Google — the exact
+  prefixes live in the module below)
 - PEM private-key blocks (`-----BEGIN ... PRIVATE KEY-----`)
 - JWTs (three base64url segments starting `eyJ`)
 - A narrowed high-entropy-string check: a run of 32+ base64url-ish characters whose Shannon
   entropy exceeds 4.0 bits/char. Deliberately narrow to avoid false-positives: plain hex (a git
   SHA) tops out at exactly 4.0 bits/char so it never trips on entropy alone; UUIDs are excluded by
-  shape regardless of field; the record's own `id` field is excluded from the scan outright (never
-  included in the text the guardrail even looks at); `/`-separated file paths never form one long
-  candidate token in the first place.
+  shape regardless of field; the record's own `id` field is excluded from the scanned text; and
+  `/`-separated file paths never form one long candidate token in the first place.
 
 See `.seed/scripts/lib/seed-memory-validate.mjs` for the implementation — `scanForSecrets`,
 `guardrailScanText`, and the full detector list, importable by both the `/remember` write path
-(ticket #12) and the `Stop`-gate validator below, so there's exactly one guardrail to reason about.
+and the `Stop`-gate validator below, so there's exactly one guardrail to reason about.
 
 On a hit, the line is invalid with a reason **naming which detector fired** — never the matched
 text itself, so a validation error can be logged or printed without echoing the secret it caught.
@@ -64,26 +63,23 @@ For a confirmed false positive (never for a real secret):
 
 ## Validation: `seed-validate-memory.mjs`
 
-Wired into the `Stop` gate's `GATE_STEPS` (`.claude/hooks/lib/quality-gate-steps.mjs`), alongside
-the existing `issue frontmatter` step — see `docs/agents/quality-gate-hooks.md`. No-ops (exit 0,
-quiet) when `.seed/memory/log.jsonl` doesn't exist.
+Wired into the `Stop` gate's `GATE_STEPS` (`.claude/hooks/lib/quality-gate-steps.mjs`) — see
+`docs/agents/quality-gate-hooks.md`. No-ops (exit 0, quiet) when `.seed/memory/log.jsonl` doesn't
+exist.
 
 Validates **only the lines newly appended since the last commit**, not the whole file: it diffs
 the working-tree content against `git show HEAD:.seed/memory/log.jsonl` as a multiset (line
 counts, not positions), so a `union`-merge's scrambled ordering never produces a false "new" line.
-This keeps a line that's already committed immune to a guardrail rule tightened after it landed —
-a stricter detector added later shouldn't retroactively brick every future turn over content that
-was already reviewed and merged. A repo with no commit yet, or a log that was never committed, has
+This keeps a committed line immune to a detector tightened after it landed — content that was
+already reviewed and merged can't start failing every future turn. A repo with no commit yet, or a log that was never committed, has
 no baseline to diff against, so every line counts as new in that case — equivalent to validating
 the whole file.
 
-Manually verify the CLI directly:
+Run the validator by hand with:
 
 ```bash
-node .seed/scripts/seed-validate-memory.mjs   # no stdin needed — reads the log off disk directly
+npm run seed:validate-memory   # reads the log off disk — no stdin needed
 ```
-
-or `npm run seed:validate-memory`.
 
 ## Leak remediation
 
@@ -106,16 +102,14 @@ this gate — a manual edit, another tool), this is a break-glass runbook, not a
 4. **Record a secret-free incident entry** — a `mistake` or `gotcha` line describing what leaked
    and how, with the credential itself never repeated anywhere in the new entry's `content`.
 
-A full history rewrite (`git filter-repo`/BFG) is a separate ops runbook item — named here as the
-next step if the credential also needs scrubbing from git history itself, but not something this
-feature automates or ships tooling for. Rotation (step 1) is what actually neutralizes the leak;
-history rewriting is cleanup on top of that, not a substitute for it.
+A full history rewrite (`git filter-repo`/BFG) is a separate ops runbook item, for when the
+credential also needs scrubbing from git history itself; this feature ships no tooling for it.
 
 ## Writing: `/remember`
 
-`skills/remember/SKILL.md` is the log's **single write path** — invoked ad hoc by an agent's own
-judgment (never unattended, never on every ticket close regardless of whether anything's worth
-keeping). It walks through the capture-worthiness test (costly, non-derivable, actionable,
+`skills/remember/SKILL.md` is the log's **single write path** — invoked by an agent's own
+judgment when a lesson seems worth keeping, never unattended and never as a routine step of every
+close. It walks through the capture-worthiness test (costly, non-derivable, actionable,
 recurring — wayfinder ticket `.seed/issues/agent-memory/issues/03-*.md`), routes a durable
 repo-wide fact to `CONTEXT.md` or a hard decision to an ADR instead of memory, picks one of the
 four lesson types or a `supersede`/`tombstone` control record, and writes the entry through the
@@ -157,17 +151,16 @@ The digest:
 - Applies live `supersede`/`tombstone` control records: a superseded lesson surfaces only in its
   corrected (superseding) form, following a chain of corrections to its end; a tombstoned lesson
   (directly, or via a chain that ends in a tombstone) doesn't surface at all. A control whose
-  target isn't present in this log (e.g. it lives on a branch that hasn't merged here yet) is
-  simply inert, never an error.
+  target isn't present in this log is inert, never an error (see "Schema" above for why an
+  unresolved target is legal).
 - Collapses duplicate lines by `id` and sorts newest-first by `ts` — file order is never trusted,
   since the `union` merge driver below produces no ordering guarantee.
 - Tolerates malformed lines by skipping them rather than throwing; the `Stop` gate above is what
   polices validity on write, so the read path only has to survive a line that got past it some
   other way.
-- Prints a one-line hint to run `seed:memory-consolidate` once the rendered digest crosses the
-  same rough ~200-line/~25KB anchor `consolidate-memory` uses elsewhere in this repo — a sane
-  trigger point, not a hard requirement. `seed:memory-consolidate` is named here but not designed
-  or built yet (see "What's not built yet" below).
+- Prints a one-line hint to run `seed:memory-consolidate` once the rendered digest crosses
+  roughly 200 lines or 25KB — the size anchor the spec settles ("Read path & digest").
+  `seed:memory-consolidate` is named but not built yet (see "What's not built yet" below).
 
 See `.seed/scripts/lib/seed-memory-digest.mjs` for the implementation (`buildDigest`,
 `formatDigest`) — a pure module, mirroring the guardrail/state-transition modules above, with
@@ -178,8 +171,8 @@ See `.seed/scripts/lib/seed-memory-digest.mjs` for the implementation (`buildDig
 `.gitattributes` sets `.seed/memory/*.jsonl merge=union` — git's own built-in merge driver (no
 custom driver registration needed), which resolves a conflicting hunk by keeping lines from both
 sides rather than leaving conflict markers. Two branches both appending is the common case for an
-append-only log, not the exception, so every reader here (schema/guardrail validation above, and
-the `seed:start` digest above) treats file order as untrustworthy by construction.
+append-only log, so every reader here (schema/guardrail validation above, and the `seed:start`
+digest above) treats file order as untrustworthy by construction.
 
 ## What's not built yet
 

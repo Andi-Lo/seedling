@@ -72,6 +72,7 @@ git push origin template
 - **Local issue tracker** — specs and tickets live as markdown files under `.seed/`, no external tracker required. See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
 - **A worked-out workflow** — how an idea becomes a spec, tickets, commits with a `Ticket:` trailer, and what to do when something unexpected turns up mid-ticket. See [docs/WORKFLOW.md](docs/WORKFLOW.md).
 - **Domain docs convention** — a place for a glossary (`CONTEXT.md`) and architecture decision records (`docs/adr/`) that agents are expected to read before making changes. See [docs/agents/domain.md](docs/agents/domain.md).
+- **Opt-in agent memory** — an append-only log of lessons past sessions paid for, surfaced automatically when a ticket is claimed. Ships `inactive`: nothing is recorded or shown until you run `npm run seed:memory-state -- active`. See [docs/agents/memory.md](docs/agents/memory.md).
 
 > [!NOTE]
 > The quality gate hooks only run inside Claude Code. If you're editing outside it, run `npm run format && npm run lint` yourself before committing.
