@@ -43,7 +43,10 @@ function readEntry(filePath) {
 
   let parsed;
   try {
-    parsed = JSON.parse(readFileSync(filePath, 'utf8'));
+    // The BOM strip is Windows ergonomics: PowerShell 5.1's `Out-File -Encoding utf8` prefixes
+    // one, and `JSON.parse` rejects it — so the most natural way to produce the entry file on
+    // this repo's own platform would otherwise always fail.
+    parsed = JSON.parse(readFileSync(filePath, 'utf8').replace(/^\uFEFF/, ''));
   } catch (error) {
     return { error: `${filePath}: not valid JSON (--file) — ${error.message}` };
   }
