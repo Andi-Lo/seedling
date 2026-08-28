@@ -31,7 +31,7 @@ _none_
   - 02 — Write one-time migration handover doc — resolved (blocked)
   - 03 — Execute the .scratch to .seed rename in this repo — resolved (blocked)
   - 04 — Reconcile ticket and Issue as the canonical term — ready-for-agent
-- **harness-hardening** — 27/29 done
+- **harness-hardening** — 28/29 done
   - 01 — Make the harness verify and repair its own environment — done
   - 02 — Ship the skill set from seedling — done
   - 03 — Realign the shipped skills and enforce the contract — done (blocked)
@@ -59,7 +59,7 @@ _none_
   - 25 — apply fails loudly when a written file imports from a file it skipped — done
   - 26 — seed:close must not sweep stray untracked files it was never told about — done
   - 27 — apply mistakes line-ending-only differences for local edits and mass-skips Windows trees — done
-  - 28 — broken-import guard precision: no false positives from prose, config tests, or stale messages — ready-for-agent
+  - 28 — broken-import guard precision: no false positives from prose, config tests, or stale messages — done
   - 29 — cruft guard should decide whether tracked denylist matches can ever be legitimate — ready-for-agent
 
 ## Done

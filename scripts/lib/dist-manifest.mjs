@@ -47,7 +47,6 @@ export const MANIFEST = {
     '.claude/hooks/lib/quality-gate-runner.mjs',
     '.claude/hooks/lib/quality-gate-runner.test.mjs',
     '.claude/hooks/lib/quality-gate-steps.mjs',
-    '.claude/hooks/lib/quality-gate-steps.test.mjs',
     '.claude/hooks/lib/foreign-claim.mjs',
     '.claude/hooks/lib/foreign-claim.test.mjs',
     '.claude/hooks/lib/quality-gate-decision.mjs',
@@ -164,9 +163,21 @@ export const MANIFEST = {
     'scripts/lib/foreign-claim-parity.test.mjs',
     'scripts/lib/manifest-coverage.test.mjs',
     'scripts/lib/readme-scripts.test.mjs',
+    // README.md never ships either (see the entry above), so this parity check has nothing to
+    // check in a consumer's tree.
+    'scripts/lib/readme-heading-parity.test.mjs',
     // A one-off investigation note tied to this repo's own tickets 22/23, not template
     // documentation a consumer project would want.
     'docs/agents/harness-hardening-22-23-verification.md',
+    // Asserts a fixed shape (e.g. "lint runs first") against quality-gate-steps.mjs, which ships
+    // as the consumer's own reconfiguration surface (see that file's header comment) and gets
+    // edited per-project. A consumer who customizes it — reorders steps, drops one, adds a
+    // typecheck step — fails a test they never wrote and cannot pass without reverting their own
+    // config; apply's broken-import guard (ticket 25) then treats every future apply as broken,
+    // since this test imports the file apply correctly leaves alone as locally edited. Only this
+    // shipped test asserts against consumer-owned config; quality-gate-steps.mjs itself still
+    // ships as the starting default.
+    '.claude/hooks/lib/quality-gate-steps.test.mjs',
     // Explainers are per-repo prose — this one snapshots seedling's own agent-memory branch
     // and references seedling's own tickets. Only the shelf's README above ships; a
     // consumer's explainers are their own.

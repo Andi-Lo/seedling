@@ -63,16 +63,54 @@ function contentHash(content) {
   return sha256(normalizeEol(content));
 }
 
+// Drops `//` and `/* */` comments before the import scan below, walking the source
+// char-by-char so a comment delimiter or a quoted path that only *looks* like an import
+// inside a string literal (e.g. a URL, or prose quoting a filename) is never mistaken for
+// one sitting in real comment text. String literals are copied through verbatim, quotes
+// and all, since a genuine import specifier is itself one.
+function stripComments(source) {
+  let out = '';
+  for (let i = 0; i < source.length;) {
+    const ch = source[i];
+    if (ch === '"' || ch === "'" || ch === '`') {
+      let j = i + 1;
+      while (j < source.length && source[j] !== ch) j += source[j] === '\\' ? 2 : 1;
+      out += source.slice(i, Math.min(j + 1, source.length));
+      i = j + 1;
+      continue;
+    }
+    if (ch === '/' && source[i + 1] === '/') {
+      const end = source.indexOf('\n', i);
+      i = end === -1 ? source.length : end;
+      continue;
+    }
+    if (ch === '/' && source[i + 1] === '*') {
+      const end = source.indexOf('*/', i + 2);
+      i = end === -1 ? source.length : end + 2;
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
 // The two shapes a static relative dependency takes in this codebase's .mjs files:
 // `import … from './x.mjs'` / `export … from './x.mjs'` (FROM_RE, which also spans
-// multi-line import lists) and the bare side-effect form `import './x.mjs'`.
-const FROM_RE = /\bfrom\s+['"](\.\.?\/[^'"]+)['"]/g;
+// multi-line import lists) and the bare side-effect form `import './x.mjs'`. Both are
+// anchored on the `import`/`export` keyword starting the statement (no `;` before `from`,
+// so a later, unrelated statement's `from` never binds to an earlier keyword) rather than
+// matching `from '...'`/`import '...'` anywhere in the text — otherwise a doc comment like
+// `// differs from './old-behavior.mjs' in one key way`, which is exactly this codebase's
+// comment idiom, reads as a broken import.
+const FROM_RE = /\b(?:import|export)\b[^;]*?\bfrom\s+['"](\.\.?\/[^'"]+)['"]/g;
 const BARE_IMPORT_RE = /(?:^|[;\s])import\s+['"](\.\.?\/[^'"]+)['"]/g;
 
 export function relativeImportSpecifiers(source) {
+  const code = stripComments(source);
   const specifiers = [];
   for (const re of [FROM_RE, BARE_IMPORT_RE]) {
-    for (const match of source.matchAll(re)) specifiers.push(match[1]);
+    for (const match of code.matchAll(re)) specifiers.push(match[1]);
   }
   return specifiers;
 }
@@ -152,8 +190,22 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {
 
   const plan = planApply(distFiles, targetState, classify);
 
+  // The broken-import guard only cares about files whose content actually changed this run,
+  // not everything `toUpdate` is willing to overwrite: `toUpdate` also holds files that are
+  // safe to touch but happen to be byte-identical to what dist already shipped last time (a
+  // release where that particular file didn't change), and `toRepair` is unchanged by
+  // definition (`matchesIncoming`). A file sitting untouched next to a locally-edited
+  // dependency was already sitting there before this apply ran — re-stating the same content
+  // isn't new information, so it's not this apply's problem to flag. Ticket 28's live case:
+  // `run-quality-gate.mjs` permanently imports the consumer's own `quality-gate-steps.mjs`
+  // (locally edited by design); without this, every apply would re-flag that pair even when
+  // neither file changed, since `toUpdate` rewrites unconditionally.
+  const changedThisRun = (filePath) =>
+    contentHash(readFileSync(path.join(distDir, filePath))) !==
+    contentHash(readFileSync(path.join(targetDir, filePath)));
+
   plan.brokenImports = unsatisfiedImports({
-    writtenFiles: [...plan.toCreate, ...plan.toUpdate, ...plan.toRepair],
+    writtenFiles: [...plan.toCreate, ...plan.toUpdate.filter(changedThisRun)],
     skippedFiles: plan.skip,
     readDistFile: (filePath) => readFileSync(path.join(distDir, filePath), 'utf8'),
   });
@@ -167,8 +219,10 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {
   // must not leave already-written files recorded under their previous hashes, or
   // every later run misreads them as locally edited and skips them forever.
   const files = { ...marker.files };
+  let wrote = false;
   const record = (filePath, checksum) => {
     files[filePath] = checksum;
+    wrote = true;
     writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files });
   };
 
@@ -193,7 +247,13 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {
     record('package.json', contentHash(Buffer.from(mergedContent)));
   }
 
-  writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files });
+  // Every record() call above already wrote this exact `files` map (only `appliedAt` would
+  // differ), so a run that touched at least one file needs no trailing rewrite. The
+  // nothing-applied case still needs this write — it's the only one, and it's what lets
+  // `ref`/`appliedAt` refresh even when every file was already current.
+  if (!wrote) {
+    writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files });
+  }
 
   return plan;
 }

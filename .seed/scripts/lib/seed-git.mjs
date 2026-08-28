@@ -60,6 +60,17 @@ export function dirtyPaths(cwd) {
     .map((line) => line.slice(3));
 }
 
+// The `??` subset of dirtyPaths: files git has never been told to track. Kept separate from
+// dirtyPaths itself (which also reports staged/unstaged changes to already-tracked files)
+// because the cruft guard (see cruftPaths in seed-close.mjs) means to catch machine droppings
+// `git add -A` would sweep in unasked, not a deliberate edit to a path someone chose to track.
+export function untrackedPaths(cwd) {
+  return git(['status', '--porcelain', '--no-renames'], cwd)
+    .split('\n')
+    .filter((line) => line.startsWith('??'))
+    .map((line) => line.slice(3));
+}
+
 export function hasStagedChanges(cwd) {
   try {
     git(['diff', '--cached', '--quiet'], cwd);

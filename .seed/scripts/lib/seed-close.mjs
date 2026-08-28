@@ -87,11 +87,19 @@ export function planCloseGuard({ foreignTicket, dirtyPaths, excludedPaths }) {
 // Nothing attributes an untracked file to a session, so close cannot tell cruft from work in
 // general (that would need per-session touched-path tracking, deliberately not built — see
 // ticket 26); what it can do is refuse the names that are never work, and let a human decide.
+//
+// Takes `untrackedPaths`, not the full `dirtyPaths` — a repo that deliberately *tracks* a
+// denylist-matching path (a vendored `crashpad/` source tree, a `Thumbs.db` test fixture) has
+// already made that call once, on purpose; it shouldn't be permanently unable to close any
+// ticket that touches it just because the name matches. Narrowing to untracked droppings still
+// covers every incident this guard was built for (ticket 26's were all untracked) and leaves a
+// later *edit* to an already-tracked match sweepable again, which is consistent: tracking it in
+// the first place was the human decision this guard defers to (ticket 29).
 const CRUFT_BASENAMES = new Set(['debug.log', '.ds_store', 'thumbs.db', 'nul']);
 const CRUFT_SEGMENTS = new Set(['crashpad']);
 
-export function cruftPaths(dirtyPaths) {
-  return dirtyPaths.filter((filePath) => {
+export function cruftPaths(untrackedPaths) {
+  return untrackedPaths.filter((filePath) => {
     const segments = filePath.toLowerCase().split('/');
     return (
       CRUFT_BASENAMES.has(segments[segments.length - 1]) ||

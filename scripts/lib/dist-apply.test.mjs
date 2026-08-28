@@ -8,6 +8,7 @@ import {
   applyDist,
   applyFromSource,
   mergePackageJson,
+  relativeImportSpecifiers,
   VERSION_MARKER_FILE,
 } from './dist-apply.mjs';
 import { fileURLToPath } from 'node:url';
@@ -381,6 +382,52 @@ test('applyDist reports no broken imports when skipped files are imported by not
   }
 });
 
+test('relativeImportSpecifiers ignores a relative path quoted inside a line comment', () => {
+  const source =
+    "import { helper } from './dep.mjs';\n" +
+    "// differs from './old-behavior.mjs' in one key way\n" +
+    'helper();\n';
+  assert.deepEqual(relativeImportSpecifiers(source), ['./dep.mjs']);
+});
+
+test('relativeImportSpecifiers ignores a relative path quoted inside a block comment', () => {
+  const source =
+    "/**\n * ported from './legacy.mjs' a while back\n */\n" +
+    "import { helper } from './dep.mjs';\n" +
+    'helper();\n';
+  assert.deepEqual(relativeImportSpecifiers(source), ['./dep.mjs']);
+});
+
+test('relativeImportSpecifiers ignores a comment that itself reads like an import statement', () => {
+  const source =
+    "// see how we export config from './constants.mjs' for details\n" +
+    "import { helper } from './dep.mjs';\n" +
+    'helper();\n';
+  assert.deepEqual(relativeImportSpecifiers(source), ['./dep.mjs']);
+});
+
+test('relativeImportSpecifiers ignores a relative path quoted inside a string literal', () => {
+  const source =
+    'const NOTE = "ported from \'./legacy.mjs\' a while back";\n' +
+    "import { helper } from './dep.mjs';\n" +
+    'helper();\n';
+  assert.deepEqual(relativeImportSpecifiers(source), ['./dep.mjs']);
+});
+
+test('relativeImportSpecifiers still finds a multi-line import list', () => {
+  const source = "import {\n  helper,\n  other,\n} from './dep.mjs';\nhelper();\n";
+  assert.deepEqual(relativeImportSpecifiers(source), ['./dep.mjs']);
+});
+
+test('relativeImportSpecifiers still finds a bare side-effect import', () => {
+  assert.deepEqual(relativeImportSpecifiers("import './setup.mjs';\n"), ['./setup.mjs']);
+});
+
+test('relativeImportSpecifiers still finds a named re-export and export *', () => {
+  const source = "export { helper } from './dep.mjs';\nexport * from './other.mjs';\n";
+  assert.deepEqual(relativeImportSpecifiers(source), ['./dep.mjs', './other.mjs']);
+});
+
 test('applyDist never flags relative imports that resolve outside the dist file set', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
@@ -492,6 +539,57 @@ test('applyFromSource works against the real repo tree, exercising the real MANI
     assert.ok(plan.toCreate.includes('CLAUDE.md'));
     assert.equal(plan.mergePackageJson, true);
     assert.equal(existsSync(path.join(targetDir, VERSION_MARKER_FILE)), true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyFromSource never flags a customized quality-gate-steps.mjs as a broken import (ticket 28)', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const root = mkdtempSync(path.join(os.tmpdir(), 'apply-from-source-gate-steps-test-'));
+  const targetDir = path.join(root, 'target');
+  mkdirSync(targetDir, { recursive: true });
+  try {
+    applyFromSource({ packageRoot: repoRoot, targetDir, ref: 'v1.0.0' });
+
+    // The consumer does exactly what quality-gate-steps.mjs's own header comment invites.
+    writeFileSync(
+      path.join(targetDir, '.claude', 'hooks', 'lib', 'quality-gate-steps.mjs'),
+      "export const GATE_STEPS = [{ name: 'typecheck', command: 'npm run typecheck' }];\n",
+    );
+
+    const plan = applyFromSource({ packageRoot: repoRoot, targetDir, ref: 'v1.0.1' });
+
+    assert.ok(plan.skip.includes('.claude/hooks/lib/quality-gate-steps.mjs'));
+    assert.deepEqual(plan.brokenImports, []);
+    assert.equal(
+      existsSync(path.join(targetDir, '.claude', 'hooks', 'lib', 'quality-gate-steps.test.mjs')),
+      false,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist still refreshes ref/appliedAt via one write when nothing was applied', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+    const first = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+
+    // appliedAt is millisecond-precision — force the clock forward so a genuine refresh is
+    // distinguishable from a marker that merely repeats the same timestamp.
+    const until = Date.now() + 2;
+    while (Date.now() < until) {
+      /* busy-wait */
+    }
+
+    applyDist({ distDir, targetDir, ref: 'v1.0.1' });
+    const second = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+
+    assert.equal(second.ref, 'v1.0.1');
+    assert.notEqual(second.appliedAt, first.appliedAt);
+    assert.deepEqual(second.files, {});
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

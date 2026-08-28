@@ -61,7 +61,7 @@ if (result.brokenImports.length > 0) {
   console.error('');
   console.error('To bring a skipped file back under automatic updates, copy it verbatim out of');
   console.error(
-    'node_modules/seedling (see "Updating" in the seedling README), then re-run: npx seedling apply',
+    'node_modules/seedling (see "Updating later" in the seedling README), then re-run: npx seedling apply',
   );
   process.exit(1);
 }

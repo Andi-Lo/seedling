@@ -1,6 +1,6 @@
 ---
 Title: broken-import guard precision: no false positives from prose, config tests, or stale messages
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -51,17 +51,17 @@ README`; the actual heading is `### Updating later`. Make the quote
 
 ## Acceptance criteria
 
-- [ ] `quality-gate-steps.test.mjs` no longer ships in dist (manifest
+- [x] `quality-gate-steps.test.mjs` no longer ships in dist (manifest
       excludes it with a comment saying why), and an apply against a
       consumer with a customized `quality-gate-steps.mjs` exits 0
-- [ ] A relative path inside a line comment, block comment, or string
+- [x] A relative path inside a line comment, block comment, or string
       literal in a shipped `.mjs` file never registers as an import; real
       static imports (single-line, multi-line, bare side-effect,
       re-export) still do — covered by tests on
       `relativeImportSpecifiers`
-- [ ] The guard's error message quotes the README heading exactly as it
+- [x] The guard's error message quotes the README heading exactly as it
       appears
-- [ ] The marker is written exactly once per applied file plus at most one
+- [x] The marker is written exactly once per applied file plus at most one
       trailing write when nothing was applied; existing durable-marker
       regression tests stay green
-- [ ] The dist-apply suite and full `npm run test:scripts` pass
+- [x] The dist-apply suite and full `npm run test:scripts` pass

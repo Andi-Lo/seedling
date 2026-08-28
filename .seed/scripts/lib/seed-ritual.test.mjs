@@ -17,7 +17,7 @@ import {
   planCloseGuard,
   terminalStatusRefusal,
 } from './seed-close.mjs';
-import { buildCommitMessage } from './seed-git.mjs';
+import { buildCommitMessage, untrackedPaths } from './seed-git.mjs';
 import { resolveTicket } from './seed-ticket.mjs';
 
 const scriptsDir = path.resolve(import.meta.dirname, '..');
@@ -232,6 +232,24 @@ test('cruftRefusal names the ticket, the cruft paths, and the resolution', () =>
   assert.match(message, /\.gitignore/);
 });
 
+test('untrackedPaths reports only files git has never been told to track (ticket 29)', () => {
+  const repo = makeRepo();
+  try {
+    writeFileSync(path.join(repo, 'tracked.txt'), 'v1\n');
+    git(['add', 'tracked.txt'], repo);
+    git(['commit', '-m', 'Add tracked.txt'], repo);
+
+    writeFileSync(path.join(repo, 'tracked.txt'), 'v2\n'); // modified, still tracked
+    writeFileSync(path.join(repo, 'staged-new.txt'), 'staged\n');
+    git(['add', 'staged-new.txt'], repo); // staged addition — tracked as of the index now
+    writeFileSync(path.join(repo, 'loose.txt'), 'loose\n'); // never told to git add — untracked
+
+    assert.deepEqual(untrackedPaths(repo), ['loose.txt']);
+  } finally {
+    cleanup(repo);
+  }
+});
+
 test('foreignClaimRefusal names the foreign ticket and the unrelated paths', () => {
   const message = foreignClaimRefusal({
     ticket: TICKET,
@@ -391,6 +409,27 @@ test('seed-close refuses when known machine cruft sits untracked in the tree, no
     assert.doesNotMatch(output, /src\.mjs/);
     assert.match(read(repo, TICKET), /Status: ready-for-agent/);
     assert.deepEqual(subjects(repo), ['Initial']);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close proceeds when a deliberately tracked debug.log is merely modified (ticket 29)', () => {
+  const repo = makeRepo();
+  try {
+    // A repo that already, on purpose, tracks a denylist-matching path — a fixture, a vendored
+    // crashpad/ source tree — has made that call once; the guard shouldn't re-litigate it on
+    // every close.
+    writeFileSync(path.join(repo, 'debug.log'), 'fixture content\n');
+    git(['add', 'debug.log'], repo);
+    git(['commit', '-m', 'Track debug.log fixture on purpose'], repo);
+
+    writeFileSync(path.join(repo, 'debug.log'), 'fixture content, updated by this ticket\n');
+    run('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
+
+    assert.match(read(repo, TICKET), /Status: done/);
+    const files = git(['show', '--name-only', '--format=', 'HEAD'], repo);
+    assert.match(files, /debug\.log/);
   } finally {
     cleanup(repo);
   }

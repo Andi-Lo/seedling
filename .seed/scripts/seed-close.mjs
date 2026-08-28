@@ -31,6 +31,7 @@ import {
   repoRoot,
   stageAll,
   stagePaths,
+  untrackedPaths,
 } from './lib/seed-git.mjs';
 
 const INDEX_PATH = '.seed/issues/INDEX.md';
@@ -84,17 +85,16 @@ function main() {
     if (insideRepo) neverStage.push(relativeNote.split(path.sep).join('/'));
   }
 
-  // Both guards run before any write, off one `git status` read, because staging sweeps in
-  // everything dirty. The cruft guard fires on known machine droppings regardless of who else
-  // is around — no claim attributes them, so no claim can clear them. The foreign-claim guard
-  // reuses ticket 22's live-claim detector rather than growing a second one, so the gate and
-  // the close ritual share one source of truth for "is someone else mid-edit." The session
-  // store is read fresh again just before the final write below rather than reused, so a
-  // concurrent write to the store during the close (from another session's own
-  // seed-start/seed-close) isn't silently clobbered by a stale in-memory copy held open
-  // across every git operation in between.
-  const dirty = dirtyPaths(root);
-  const cruft = cruftPaths(dirty);
+  // Both guards run before any write, because staging sweeps in everything dirty. The cruft
+  // guard fires on known machine droppings sitting untracked regardless of who else is around
+  // — no claim attributes them, so no claim can clear them; a path someone already chose to
+  // track past this guard (ticket 29). The foreign-claim guard reuses ticket 22's live-claim
+  // detector rather than growing a second one, so the gate and the close ritual share one
+  // source of truth for "is someone else mid-edit." The session store is read fresh again just
+  // before the final write below rather than reused, so a concurrent write to the store during
+  // the close (from another session's own seed-start/seed-close) isn't silently clobbered by a
+  // stale in-memory copy held open across every git operation in between.
+  const cruft = cruftPaths(untrackedPaths(root));
   if (cruft.length > 0) return fail(cruftRefusal({ ticket, cruft }));
 
   const sessionId = resolveSessionId(process.env);
@@ -103,7 +103,7 @@ function main() {
   if (foreignTicket) {
     const guard = planCloseGuard({
       foreignTicket,
-      dirtyPaths: dirty,
+      dirtyPaths: dirtyPaths(root),
       excludedPaths: [...neverStage, ticket, INDEX_PATH],
     });
     if (guard.refuse) {
