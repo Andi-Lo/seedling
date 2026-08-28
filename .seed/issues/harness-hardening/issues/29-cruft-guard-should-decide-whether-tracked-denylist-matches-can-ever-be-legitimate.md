@@ -1,6 +1,6 @@
 ---
 Title: cruft guard should decide whether tracked denylist matches can ever be legitimate
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -36,9 +36,9 @@ accidental.
 
 ## Acceptance criteria
 
-- [ ] The tracked-denylist-match behaviour is an explicit, tested decision:
+- [x] The tracked-denylist-match behaviour is an explicit, tested decision:
       either a tracked `debug.log` no longer blocks `seed:close` (untracked
       narrowing) or a test plus comment pin the mirror-`git add -A` intent
-- [ ] Untracked cruft (the observed incidents) still refuses exactly as
+- [x] Untracked cruft (the observed incidents) still refuses exactly as
       ticket 26 shipped it
-- [ ] The seed-ritual suite stays green
+- [x] The seed-ritual suite stays green
