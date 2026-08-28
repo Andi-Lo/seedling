@@ -42,6 +42,27 @@ function sha256(content) {
   return createHash('sha256').update(content).digest('hex');
 }
 
+// CRLF→LF at the byte level, no decoding — a NUL byte means binary, returned untouched.
+// Windows tooling routinely leaves CRLF working trees that git's own `text=auto` calls
+// clean; a line-ending-only difference is therefore not a local edit.
+function normalizeEol(content) {
+  if (content.includes(0x00) || !content.includes(0x0d)) return content;
+  const out = Buffer.allocUnsafe(content.length);
+  let length = 0;
+  for (let i = 0; i < content.length; i++) {
+    if (content[i] === 0x0d && content[i + 1] === 0x0a) continue;
+    out[length++] = content[i];
+  }
+  return out.subarray(0, length);
+}
+
+// The one hash used for classification and marker recording. Shipped content is LF, so
+// this equals the raw sha256 for everything seedling writes — markers recorded before
+// normalization existed stay valid without migration.
+function contentHash(content) {
+  return sha256(normalizeEol(content));
+}
+
 // The two shapes a static relative dependency takes in this codebase's .mjs files:
 // `import … from './x.mjs'` / `export … from './x.mjs'` (FROM_RE, which also spans
 // multi-line import lists) and the bare side-effect form `import './x.mjs'`.
@@ -123,9 +144,9 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {
   );
 
   const classify = (filePath) => {
-    const current = sha256(readFileSync(path.join(targetDir, filePath)));
+    const current = contentHash(readFileSync(path.join(targetDir, filePath)));
     if (marker.files[filePath] === current) return 'matchesLastApplied';
-    const incoming = sha256(readFileSync(path.join(distDir, filePath)));
+    const incoming = contentHash(readFileSync(path.join(distDir, filePath)));
     return current === incoming ? 'matchesIncoming' : 'locallyEdited';
   };
 
@@ -154,7 +175,7 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {
   for (const filePath of [...plan.toCreate, ...plan.toUpdate, ...plan.toRepair]) {
     const content = readFileSync(path.join(distDir, filePath));
     writeFile(path.join(targetDir, filePath), content);
-    record(filePath, sha256(content));
+    record(filePath, contentHash(content));
   }
 
   if (plan.mergePackageJson) {
@@ -169,7 +190,7 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {
     ]);
     const mergedContent = JSON.stringify(merged, null, 2) + '\n';
     writeFile(targetPackageJsonPath, mergedContent);
-    record('package.json', sha256(mergedContent));
+    record('package.json', contentHash(Buffer.from(mergedContent)));
   }
 
   writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files });

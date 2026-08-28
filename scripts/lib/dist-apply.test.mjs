@@ -246,6 +246,84 @@ test('applyDist resyncs a stale marker entry when the target file already equals
   }
 });
 
+test('applyDist repairs a target file that is the CRLF variant of the incoming content, even with a stale marker', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'line one\nline two\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    // The tree turns CRLF (Windows tooling), and the marker entry goes stale —
+    // the velato state: content identical to shipped, line endings aside.
+    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'line one\r\nline two\r\n');
+    const markerPath = path.join(targetDir, VERSION_MARKER_FILE);
+    const marker = JSON.parse(readFileSync(markerPath, 'utf8'));
+    marker.files['CLAUDE.md'] = 'f'.repeat(64);
+    writeFileSync(markerPath, JSON.stringify(marker));
+
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    assert.deepEqual(plan.skip, []);
+    assert.deepEqual(plan.toRepair, ['CLAUDE.md']);
+    assert.equal(readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'), 'line one\nline two\n');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist updates a target file that is the CRLF variant of what the marker recorded', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'old content\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'old content\r\n');
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'new content\n');
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
+
+    assert.deepEqual(plan.skip, []);
+    assert.deepEqual(plan.toUpdate, ['CLAUDE.md']);
+    assert.equal(readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'), 'new content\n');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist never normalizes binary content — a NUL-bearing file differing in 0x0D stays skipped', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'asset.bin'), Buffer.from([0x00, 0x61, 0x0d, 0x0a, 0x62]));
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    writeFileSync(path.join(targetDir, 'asset.bin'), Buffer.from([0x00, 0x61, 0x0a, 0x62]));
+    writeFileSync(path.join(distDir, 'asset.bin'), Buffer.from([0x00, 0x61, 0x0d, 0x0a, 0x63]));
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
+
+    assert.deepEqual(plan.skip, ['asset.bin']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist still skips a text file edited beyond its line endings', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'line one\nline two\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'line one\r\nline two, but mine\r\n');
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'line one\nline three\n');
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
+
+    assert.deepEqual(plan.skip, ['CLAUDE.md']);
+    assert.equal(
+      readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'),
+      'line one\r\nline two, but mine\r\n',
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('applyDist reports a written file whose relative import points at a skipped file', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
