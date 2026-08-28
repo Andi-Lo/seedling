@@ -1,6 +1,6 @@
 ---
 Title: seed:close must not sweep stray untracked files it was never told about
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -42,14 +42,30 @@ Whatever the resolution, the single-editor happy path (ticket's own files
 committed with no prompt, no flag) must stay exactly as fast and quiet as
 today — same constraint ticket 23 operated under.
 
+**Resolved (with the maintainer): the denylist, as refuse-and-name.** Full
+attribution — "did this session create this file?" — needs per-session
+touched-path tracking, whose own holes (Bash-created files, closes run
+outside Claude Code) would leave legitimate work uncommitted; that trade
+deserves a grill round if the denylist ever proves insufficient. The
+denylist covers every observed instance, cannot disturb the happy path,
+and reaches existing consumers through `apply`'s script updates — which a
+`.gitignore` entry does not, since a locally-edited `.gitignore` is
+skipped. `cruftPaths` in `.seed/scripts/lib/seed-close.mjs` holds the
+list (`debug.log`, `.DS_Store`, `Thumbs.db`, `nul`, `Crashpad/` segments,
+case-insensitive); the guard runs before any write, foreign claim or not,
+sharing the foreign-claim guard's single `git status` read.
+
 ## Acceptance criteria
 
-- [ ] A stray untracked file that no part of the closing ticket created
-      (e.g. a `debug.log` dropped by a crashed browser) never lands
-      silently in a close commit — close either refuses naming it or
-      leaves it behind, per the resolved design
-- [ ] Files the closing ticket legitimately created are still committed
+- [x] A stray untracked file matching the known-cruft denylist (e.g. a
+      `debug.log` dropped by a crashed browser) never lands silently in a
+      close commit — close refuses and names it, with the resolution in
+      the message, whether or not any foreign claim exists
+- [x] Files the closing ticket legitimately created are still committed
       with no new prompt or flag — the single-editor path is unchanged
-- [ ] The `--note-file` two-commit path holds the same guarantee
-- [ ] Tests cover: stray untracked cruft at close time, a ticket's own new
-      files at close time, and both together
+- [x] The `--note-file` two-commit path holds the same guarantee, refused
+      before either commit
+- [x] Tests cover: cruft alone at close time, cruft alongside the ticket's
+      own new files (only the cruft named), the same close succeeding once
+      the cruft is deleted, and the denylist matching by exact basename or
+      directory segment — never by substring

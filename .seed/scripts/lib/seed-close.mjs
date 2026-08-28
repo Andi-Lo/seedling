@@ -82,6 +82,31 @@ export function planCloseGuard({ foreignTicket, dirtyPaths, excludedPaths }) {
   return unrelated.length === 0 ? { refuse: false } : { refuse: true, unrelated };
 }
 
+// Known machine droppings that land in trees mid-session — a Chromium crashpad `debug.log`
+// was swept into a ticket commit here once (93d7c31) and repeatedly nearly so in a consumer.
+// Nothing attributes an untracked file to a session, so close cannot tell cruft from work in
+// general (that would need per-session touched-path tracking, deliberately not built — see
+// ticket 26); what it can do is refuse the names that are never work, and let a human decide.
+const CRUFT_BASENAMES = new Set(['debug.log', '.ds_store', 'thumbs.db', 'nul']);
+const CRUFT_SEGMENTS = new Set(['crashpad']);
+
+export function cruftPaths(dirtyPaths) {
+  return dirtyPaths.filter((filePath) => {
+    const segments = filePath.toLowerCase().split('/');
+    return (
+      CRUFT_BASENAMES.has(segments[segments.length - 1]) ||
+      segments.some((segment) => CRUFT_SEGMENTS.has(segment))
+    );
+  });
+}
+
+export function cruftRefusal({ ticket, cruft }) {
+  return (
+    `${ticket}: refusing to close — the tree holds machine cruft that staging would sweep into ` +
+    `this ticket's commit: ${cruft.join(', ')}. Delete it (or add it to .gitignore), then retry.`
+  );
+}
+
 export function foreignClaimRefusal({ ticket, foreignTicket, unrelated }) {
   return (
     `${ticket}: refusing to close — ticket ${foreignTicket} has a live claim on this tree, and ` +

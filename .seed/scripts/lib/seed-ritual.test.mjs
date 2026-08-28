@@ -10,6 +10,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   closureCommitSubject,
+  cruftPaths,
+  cruftRefusal,
   foreignClaimRefusal,
   parseCloseArgs,
   planCloseGuard,
@@ -203,6 +205,33 @@ test('planCloseGuard refuses when a foreign claim exists and an unrelated path i
   assert.deepEqual(guard, { refuse: true, unrelated: ['src.mjs'] });
 });
 
+test('cruftPaths picks known machine droppings out of dirty paths, case-insensitively, leaving work alone', () => {
+  const dirty = [
+    'debug.log',
+    '.seed/issues/demo/issues/Debug.LOG',
+    'some/dir/.DS_Store',
+    'AppData/Crashpad/settings.dat',
+    'src.mjs',
+    'docs/notes.md',
+  ];
+  assert.deepEqual(cruftPaths(dirty), [
+    'debug.log',
+    '.seed/issues/demo/issues/Debug.LOG',
+    'some/dir/.DS_Store',
+    'AppData/Crashpad/settings.dat',
+  ]);
+});
+
+test('cruftPaths never flags a file that merely contains a cruft name', () => {
+  assert.deepEqual(cruftPaths(['lib/debug-logger.mjs', 'crashpad-parser.mjs']), []);
+});
+
+test('cruftRefusal names the ticket, the cruft paths, and the resolution', () => {
+  const message = cruftRefusal({ ticket: TICKET, cruft: ['debug.log'] });
+  assert.match(message, /debug\.log/);
+  assert.match(message, /\.gitignore/);
+});
+
 test('foreignClaimRefusal names the foreign ticket and the unrelated paths', () => {
   const message = foreignClaimRefusal({
     ticket: TICKET,
@@ -347,6 +376,55 @@ test('seed-close proceeds when a live foreign claim exists but nothing unrelated
     run('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
     assert.match(read(repo, TICKET), /Status: done/);
     assert.deepEqual(subjects(repo), ['Do the thing', 'Initial']);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close refuses when known machine cruft sits untracked in the tree, no foreign claim needed', () => {
+  const repo = makeRepo();
+  try {
+    writeFileSync(path.join(repo, 'debug.log'), '[crashpad] connection lost\n');
+    writeFileSync(path.join(repo, 'src.mjs'), 'export const thing = 1;\n');
+    const output = runExpectingFailure('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
+    assert.match(output, /debug\.log/);
+    assert.doesNotMatch(output, /src\.mjs/);
+    assert.match(read(repo, TICKET), /Status: ready-for-agent/);
+    assert.deepEqual(subjects(repo), ['Initial']);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test("seed-close still commits a ticket's own new files once the cruft is gone", () => {
+  const repo = makeRepo();
+  try {
+    writeFileSync(path.join(repo, 'debug.log'), '[crashpad] connection lost\n');
+    writeFileSync(path.join(repo, 'src.mjs'), 'export const thing = 1;\n');
+    runExpectingFailure('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
+    rmSync(path.join(repo, 'debug.log'));
+    run('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
+    const files = git(['show', '--name-only', '--format=', 'HEAD'], repo);
+    assert.match(files, /src\.mjs/);
+    assert.doesNotMatch(files, /debug\.log/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close --note-file is refused by the cruft guard before either commit', () => {
+  const repo = makeRepo();
+  try {
+    writeFileSync(path.join(repo, 'debug.log'), '[crashpad] connection lost\n');
+    const notePath = path.join(repo, 'note.md');
+    writeFileSync(notePath, 'Verified on staging.\n');
+    const output = runExpectingFailure(
+      'seed-close.mjs',
+      [TICKET, '-m', 'Do the thing', '--note-file', notePath],
+      repo,
+    );
+    assert.match(output, /debug\.log/);
+    assert.deepEqual(subjects(repo), ['Initial']);
   } finally {
     cleanup(repo);
   }
