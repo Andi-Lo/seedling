@@ -31,11 +31,40 @@ _none_
   - 02 — Write one-time migration handover doc — resolved (blocked)
   - 03 — Execute the .scratch to .seed rename in this repo — resolved (blocked)
   - 04 — Reconcile ticket and Issue as the canonical term — ready-for-agent
+- **harness-hardening** — 27/29 done
+  - 01 — Make the harness verify and repair its own environment — done
+  - 02 — Ship the skill set from seedling — done
+  - 03 — Realign the shipped skills and enforce the contract — done (blocked)
+  - 04 — Add the seed-start and seed-close ritual — done
+  - 05 — Wire the pipeline into implement and CLAUDE.md — done (blocked)
+  - 06 — Fix the unwired quality gate and its garbled failure message — done
+  - 07 — Define what happens when a finding arrives mid-ticket — done
+  - 08 — Keep the README script table from drifting — done
+  - 09 — Make the shipped skill set usable inside seedling — done
+  - 10 — Bring comment style in line with the code-comments skill — done (blocked)
+  - 11 — Fix manifest coverage reporting stub-tier and generated files — done
+  - 12 — Document the ticket workflow as a developer tutorial — done
+  - 13 — Align the workflow tutorial with the skill flow and branching model — done
+  - 14 — Replace the unreadable gitGraph in the workflow tutorial — done
+  - 15 — Correct the tutorial's close loop and worktree branching — done
+  - 16 — Match the tutorial's implement loop to the lived worktree cycle — done
+  - 17 — Reframe the tutorial's script references as agent-invoked — done
+  - 18 — Tighten the workflow tutorial's prose — done
+  - 19 — Isolate seed-check-ticket test scratch dir out of .seed/issues to stop dist-build walk race — done
+  - 20 — Make the skills-mirror check ignore .DS_Store cruft so test:scripts survives a macOS checkout — done
+  - 21 — The .claude/skills mirror is stale relative to skills/ — wontfix
+  - 22 — Quality gate ignores work it does not own — done
+  - 23 — seed:close never absorbs another agent's changes — done (blocked)
+  - 24 — apply strands consumers when the version marker desyncs from the applied tree — done
+  - 25 — apply fails loudly when a written file imports from a file it skipped — done
+  - 26 — seed:close must not sweep stray untracked files it was never told about — done
+  - 27 — apply mistakes line-ending-only differences for local edits and mass-skips Windows trees — done
+  - 28 — broken-import guard precision: no false positives from prose, config tests, or stale messages — ready-for-agent
+  - 29 — cruft guard should decide whether tracked denylist matches can ever be legitimate — ready-for-agent
 
 ## Done
 
 - **dist-distribution** — 9/9 done
-- **harness-hardening** — 27/27 done
 - **portable-hook-scripts** — 1/1 done
 - **scaffold-alignment** — 4/4 done
 - **scratch-ui** — 5/5 done
