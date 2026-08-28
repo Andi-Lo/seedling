@@ -158,9 +158,9 @@ The digest:
 - Tolerates malformed lines by skipping them rather than throwing; the `Stop` gate above is what
   polices validity on write, so the read path only has to survive a line that got past it some
   other way.
-- Prints a one-line hint to run `seed:memory-consolidate` once the rendered digest crosses
-  roughly 200 lines or 25KB — the size anchor the spec settles ("Read path & digest").
-  `seed:memory-consolidate` is named but not built yet (see "What's not built yet" below).
+- Prints a one-line hint once the rendered digest crosses roughly 200 lines or 25KB: condense
+  the log by superseding or tombstoning stale lessons via `/remember`. That is the feature's
+  whole condensation story today (see "What's not built yet" below).
 
 See `.seed/scripts/lib/seed-memory-digest.mjs` for the implementation (`buildDigest`,
 `formatDigest`) — a pure module, mirroring the guardrail/state-transition modules above, with
@@ -176,6 +176,7 @@ digest above) treats file order as untrustworthy by construction.
 
 ## What's not built yet
 
-- **`seed:memory-consolidate`** — named in the spec, not designed or built yet. Log
-  rotation/checkpointing and promotion of recurring lessons into `CONTEXT.md`/ADRs are out of
-  scope for this version too.
+- **A dedicated consolidation command** — log rotation/checkpointing and promotion of recurring
+  lessons into `CONTEXT.md`/ADRs are out of scope for this version. Until one ships, condensing
+  the log means superseding or tombstoning stale lessons via `/remember`. See
+  `docs/adr/0005-agent-memory-is-self-contained.md`.

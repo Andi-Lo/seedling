@@ -8,13 +8,15 @@
 // .seed/issues/agent-memory/issues/07-the-read-path-and-bloat-control.md's "Answer".
 import { CONTROL_TYPES, LESSON_TYPES, RECORD_TYPES } from './seed-memory-validate.mjs';
 
-// Borrowed from this repo's own `consolidate-memory` skill cap (~200 lines / ~25KB) as a sane
-// trigger point, not a hard requirement — see spec "Read path & digest".
+// The size anchor past which the digest asks for condensing — a sane trigger point, not a hard
+// requirement (see docs/adr/0005-agent-memory-is-self-contained.md for why the hint points at
+// the shipped control records rather than a dedicated command).
 export const DIGEST_LINE_ANCHOR = 200;
 export const DIGEST_BYTE_ANCHOR = 25_000;
 
 export const CONSOLIDATE_HINT =
-  'This digest has grown past the recommended size — run `seed:memory-consolidate` to condense it.';
+  'This digest has grown past the recommended size — condense it by superseding or tombstoning ' +
+  'stale lessons via /remember.';
 
 // Parses one raw JSONL line into a normalized record, or `null` for anything the read path can't
 // safely use: malformed JSON, a non-object, an unknown/missing `type`, a missing `id`/`ts`, or a
@@ -133,9 +135,8 @@ function formatEntry(entry) {
 // Renders a digest for an agent reader: compact, one entry over a couple of lines (type + content
 // + ts), never a JSON dump. Returns `null` for an empty digest — `seed-start.mjs` prints nothing
 // rather than an empty "no lessons" block, keeping quiet the common case (a feature with no memory
-// yet). Appends the one-line consolidate hint once the rendered text crosses the rough
-// ~200-line/~25KB size anchor (a sane trigger point borrowed from this repo's own
-// `consolidate-memory` cap, not a hard requirement — see spec "Read path & digest").
+// yet). Appends the one-line condense hint once the rendered text crosses the
+// ~200-line/~25KB size anchor above.
 export function formatDigest(entries) {
   if (entries.length === 0) return null;
 
