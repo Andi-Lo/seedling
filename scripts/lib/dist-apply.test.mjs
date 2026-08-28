@@ -190,6 +190,62 @@ test('applyDist keeps a skipped file locally-edited forever, even across repeate
   }
 });
 
+test('applyDist interrupted after writing files still records their checksums, so the next run updates instead of skipping', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'first version');
+    writeFileSync(path.join(distDir, 'package.json'), JSON.stringify({ scripts: {} }));
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    // The consumer's package.json becomes malformed, so the next apply writes its
+    // files and then throws in the merge step — after the file writes, before the
+    // final marker write.
+    writeFileSync(path.join(targetDir, 'package.json'), '{ not json');
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'second version');
+    assert.throws(() => applyDist({ distDir, targetDir, ref: 'v1.1.0' }));
+    assert.equal(readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'), 'second version');
+
+    // Once the consumer repairs their package.json, the interrupted run's writes
+    // must not read as local edits.
+    writeFileSync(path.join(targetDir, 'package.json'), JSON.stringify({ scripts: {} }));
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'third version');
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.2.0' });
+
+    assert.deepEqual(plan.skip, []);
+    assert.equal(readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'), 'third version');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist resyncs a stale marker entry when the target file already equals the incoming content', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'shipped content');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    // Simulate any historical desync: the marker entry no longer matches the
+    // tree, but the tree holds exactly what dist ships (e.g. the consumer copied
+    // the shipped file back over a stranded one).
+    const markerPath = path.join(targetDir, VERSION_MARKER_FILE);
+    const marker = JSON.parse(readFileSync(markerPath, 'utf8'));
+    marker.files['CLAUDE.md'] = 'f'.repeat(64);
+    writeFileSync(markerPath, JSON.stringify(marker));
+
+    const repairPlan = applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+    assert.deepEqual(repairPlan.skip, []);
+    assert.deepEqual(repairPlan.toRepair, ['CLAUDE.md']);
+
+    // The resynced marker must make the next real update apply normally.
+    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'newer shipped content');
+    const updatePlan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
+    assert.deepEqual(updatePlan.toUpdate, ['CLAUDE.md']);
+    assert.equal(readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'), 'newer shipped content');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('applyDist merge preserves a consumer-added script and the consumer dependencies across an update', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {

@@ -9,12 +9,14 @@ export const VERSION_MARKER_FILE = '.seedling-version';
 /**
  * Pure planning step: given the list of files `dist/` ships, the paths already present
  * in the target repo, and a `classify(path)` callback that reports whether an existing
- * target file matches what seedling last applied there or was edited locally, decides
- * what to create, what's safe to update, and what to skip. `package.json` never goes
- * through this generic file plan — it's always merged by a dedicated step instead.
+ * target file matches what seedling last applied there (`matchesLastApplied`), already
+ * equals the incoming dist content despite a stale marker entry (`matchesIncoming`),
+ * or was edited locally, decides what to create, what's safe to update, what to repair
+ * (resync the marker without changing content), and what to skip. `package.json` never
+ * goes through this generic file plan — it's always merged by a dedicated step instead.
  */
 export function planApply(distFiles, targetState, classify) {
-  const plan = { toCreate: [], toUpdate: [], skip: [], mergePackageJson: false };
+  const plan = { toCreate: [], toUpdate: [], toRepair: [], skip: [], mergePackageJson: false };
 
   for (const filePath of distFiles) {
     if (filePath === 'package.json') {
@@ -29,6 +31,7 @@ export function planApply(distFiles, targetState, classify) {
 
     const status = classify(filePath);
     if (status === 'matchesLastApplied') plan.toUpdate.push(filePath);
+    else if (status === 'matchesIncoming') plan.toRepair.push(filePath);
     else if (status === 'locallyEdited') plan.skip.push(filePath);
   }
 
@@ -84,7 +87,9 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {
 
   const classify = (filePath) => {
     const current = sha256(readFileSync(path.join(targetDir, filePath)));
-    return marker.files[filePath] === current ? 'matchesLastApplied' : 'locallyEdited';
+    if (marker.files[filePath] === current) return 'matchesLastApplied';
+    const incoming = sha256(readFileSync(path.join(distDir, filePath)));
+    return current === incoming ? 'matchesIncoming' : 'locallyEdited';
   };
 
   const plan = planApply(distFiles, targetState, classify);
@@ -93,14 +98,22 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {
     return plan;
   }
 
-  const writtenChecksums = {};
-  for (const filePath of [...plan.toCreate, ...plan.toUpdate]) {
+  // The marker is rewritten after every file write, not once at the end: an apply
+  // interrupted mid-run (a throw in the package.json merge, a locked file, Ctrl+C)
+  // must not leave already-written files recorded under their previous hashes, or
+  // every later run misreads them as locally edited and skips them forever.
+  const files = { ...marker.files };
+  const record = (filePath, checksum) => {
+    files[filePath] = checksum;
+    writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files });
+  };
+
+  for (const filePath of [...plan.toCreate, ...plan.toUpdate, ...plan.toRepair]) {
     const content = readFileSync(path.join(distDir, filePath));
     writeFile(path.join(targetDir, filePath), content);
-    writtenChecksums[filePath] = sha256(content);
+    record(filePath, sha256(content));
   }
 
-  let mergedPackageJsonChecksum;
   if (plan.mergePackageJson) {
     const distFragment = JSON.parse(readFileSync(path.join(distDir, 'package.json'), 'utf8'));
     const targetPackageJsonPath = path.join(targetDir, 'package.json');
@@ -113,12 +126,7 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {
     ]);
     const mergedContent = JSON.stringify(merged, null, 2) + '\n';
     writeFile(targetPackageJsonPath, mergedContent);
-    mergedPackageJsonChecksum = sha256(mergedContent);
-  }
-
-  const files = { ...marker.files, ...writtenChecksums };
-  if (mergedPackageJsonChecksum) {
-    files['package.json'] = mergedPackageJsonChecksum;
+    record('package.json', sha256(mergedContent));
   }
 
   writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files });

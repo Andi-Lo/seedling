@@ -40,6 +40,9 @@ const result = applyFromSource({
 
 for (const filePath of result.toCreate) console.log(`created  ${filePath}`);
 for (const filePath of result.toUpdate) console.log(`updated  ${filePath}`);
+for (const filePath of result.toRepair) {
+  console.log(`repaired ${filePath}  (already current — version marker resynced)`);
+}
 for (const filePath of result.skip) {
   console.log(`skipped  ${filePath}  (locally edited — review manually)`);
 }

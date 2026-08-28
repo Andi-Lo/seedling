@@ -36,6 +36,8 @@ npx seedling apply
 
 `apply` never silently overwrites a file you've customized. On every run it checks each seedling-owned file against a checksum recorded the last time `apply` touched it (in `.seedling-version`, written to your repo root): unchanged since last apply → updated to the new version; edited locally → left alone and printed in a `skipped` report for you to review and reconcile by hand. Once a file diverges, it stays opted out of automatic updates going forward.
 
+To bring a `skipped` file back under automatic updates, don't hand-port the upstream change — a hand-written copy hashes differently from the shipped file, so every future `apply` keeps skipping it. Copy the file verbatim out of `node_modules/seedling` instead; the next `apply` recognizes it as already current, reports it as `repaired`, and resyncs its `.seedling-version` entry.
+
 ### Contributing a fix back
 
 If applying to a real project surfaces a gap in the generic tooling itself (not something specific to that project), fix it here rather than patching the consumer's copy — the file is meant to be updatable, and a local patch just becomes silent drift the next `apply` will skip. Land the fix, cut a new release (below), and re-apply in the consumer.
