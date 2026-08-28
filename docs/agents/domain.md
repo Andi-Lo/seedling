@@ -44,6 +44,13 @@ When your output names a domain concept (in an issue title, a refactor proposal,
 
 If the concept you need isn't in the glossary yet, that's a signal — either you're inventing language the project doesn't use (reconsider) or there's a real gap (note it for `/domain-modeling`).
 
+## Explainers are snapshots, not reference
+
+`docs/explainers/` (where present) holds human-facing explanation docs produced by `/explain` —
+see `docs/explainers/README.md` for the convention. Read them for a mental model if it helps, but
+never cite one as an authority or update one to track a code change: each is a dated snapshot, and
+the living reference it links to (a `docs/agents/*.md` page, a spec, an ADR) wins on any conflict.
+
 ## Flag ADR conflicts
 
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:

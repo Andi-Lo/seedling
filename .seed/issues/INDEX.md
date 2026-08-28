@@ -8,7 +8,7 @@ _none_
 
 ## In progress
 
-- **agent-memory** — 14/15 done
+- **agent-memory** — 15/16 done
   - 01 — Secret-guardrails for a committed memory log — resolved
   - 02 — Agent-memory mechanics and prior-art — resolved
   - 03 — What a learning-loop should capture — resolved
@@ -24,6 +24,7 @@ _none_
   - 13 — Digest read path wired into seed:start — done (blocked)
   - 14 — Write-seam nudges in implement and fix — done (blocked)
   - 15 — QA docs and real-eval validation — needs-triage (blocked)
+  - 16 — Explainer docs shelf under docs/explainers — done
 - **branding** — 3/4 done
   - 01 — Naming vocabulary for the .scratch rename — resolved
   - 02 — Write one-time migration handover doc — resolved (blocked)
