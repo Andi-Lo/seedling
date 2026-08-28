@@ -246,6 +246,90 @@ test('applyDist resyncs a stale marker entry when the target file already equals
   }
 });
 
+test('applyDist reports a written file whose relative import points at a skipped file', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    mkdirSync(path.join(distDir, 'lib'), { recursive: true });
+    writeFileSync(path.join(distDir, 'lib', 'dep.mjs'), 'export function helper() {}\n');
+    writeFileSync(
+      path.join(distDir, 'lib', 'entry.mjs'),
+      "import { helper } from './dep.mjs';\nhelper();\n",
+    );
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    // The consumer edits the dependency; upstream, both files change.
+    writeFileSync(
+      path.join(targetDir, 'lib', 'dep.mjs'),
+      'export function helper() { /* mine */ }\n',
+    );
+    writeFileSync(
+      path.join(distDir, 'lib', 'dep.mjs'),
+      'export function helper() {}\nexport function added() {}\n',
+    );
+    writeFileSync(
+      path.join(distDir, 'lib', 'entry.mjs'),
+      "import { helper, added } from './dep.mjs';\nhelper();\nadded();\n",
+    );
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
+
+    assert.deepEqual(plan.skip, ['lib/dep.mjs']);
+    assert.deepEqual(plan.brokenImports, [
+      { importer: 'lib/entry.mjs', dependency: 'lib/dep.mjs' },
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist reports no broken imports when skipped files are imported by nothing it wrote', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'standalone.mjs'), 'export const x = 1;\n');
+    writeFileSync(path.join(distDir, 'other.mjs'), "import { readFileSync } from 'node:fs';\n");
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    writeFileSync(path.join(targetDir, 'standalone.mjs'), 'export const x = 2; // mine\n');
+    writeFileSync(path.join(distDir, 'standalone.mjs'), 'export const x = 3;\n');
+    writeFileSync(
+      path.join(distDir, 'other.mjs'),
+      "import { readFileSync } from 'node:fs';\nreadFileSync;\n",
+    );
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
+
+    assert.deepEqual(plan.skip, ['standalone.mjs']);
+    assert.deepEqual(plan.brokenImports, []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist never flags relative imports that resolve outside the dist file set', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    // entry.mjs imports a consumer-owned path dist does not ship; a sibling dist
+    // file is skipped so the guard has a live skip list to check against.
+    writeFileSync(
+      path.join(distDir, 'entry.mjs'),
+      "import { local } from './consumer-only.mjs';\n",
+    );
+    writeFileSync(path.join(distDir, 'sibling.mjs'), 'export const s = 1;\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    writeFileSync(path.join(targetDir, 'sibling.mjs'), 'export const s = 2; // mine\n');
+    writeFileSync(path.join(distDir, 'sibling.mjs'), 'export const s = 3;\n');
+    writeFileSync(
+      path.join(distDir, 'entry.mjs'),
+      "import { local } from './consumer-only.mjs';\nlocal;\n",
+    );
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
+
+    assert.deepEqual(plan.skip, ['sibling.mjs']);
+    assert.deepEqual(plan.brokenImports, []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('applyDist merge preserves a consumer-added script and the consumer dependencies across an update', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {

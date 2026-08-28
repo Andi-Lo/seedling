@@ -51,3 +51,17 @@ if (result.mergePackageJson) console.log('merged   package.json (scripts/devDepe
 if (result.skip.length > 0) {
   console.log(`\n${result.skip.length} file(s) skipped because they were edited locally.`);
 }
+
+if (result.brokenImports.length > 0) {
+  console.error('');
+  for (const { importer, dependency } of result.brokenImports) {
+    console.error(`error: wrote ${importer}, which imports ${dependency} — but that file was`);
+    console.error(`       skipped as locally edited and may not satisfy the new imports.`);
+  }
+  console.error('');
+  console.error('To bring a skipped file back under automatic updates, copy it verbatim out of');
+  console.error(
+    'node_modules/seedling (see "Updating" in the seedling README), then re-run: npx seedling apply',
+  );
+  process.exit(1);
+}

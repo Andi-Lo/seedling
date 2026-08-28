@@ -31,7 +31,7 @@ _none_
   - 02 — Write one-time migration handover doc — resolved (blocked)
   - 03 — Execute the .scratch to .seed rename in this repo — resolved (blocked)
   - 04 — Reconcile ticket and Issue as the canonical term — ready-for-agent
-- **harness-hardening** — 24/26 done
+- **harness-hardening** — 25/26 done
   - 01 — Make the harness verify and repair its own environment — done
   - 02 — Ship the skill set from seedling — done
   - 03 — Realign the shipped skills and enforce the contract — done (blocked)
@@ -56,7 +56,7 @@ _none_
   - 22 — Quality gate ignores work it does not own — done
   - 23 — seed:close never absorbs another agent's changes — done (blocked)
   - 24 — apply strands consumers when the version marker desyncs from the applied tree — done
-  - 25 — apply fails loudly when a written file imports from a file it skipped — ready-for-agent
+  - 25 — apply fails loudly when a written file imports from a file it skipped — done
   - 26 — seed:close must not sweep stray untracked files it was never told about — ready-for-agent
 
 ## Done

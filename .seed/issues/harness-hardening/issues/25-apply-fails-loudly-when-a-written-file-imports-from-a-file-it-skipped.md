@@ -1,6 +1,6 @@
 ---
 Title: apply fails loudly when a written file imports from a file it skipped
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -45,14 +45,14 @@ signal — both historical instances would have been caught by it.
 
 ## Acceptance criteria
 
-- [ ] An apply that writes a file whose relative import points at a file in
+- [x] An apply that writes a file whose relative import points at a file in
       the skip list exits non-zero and names both the written importer and
       the skipped dependency
-- [ ] The error message points at the verbatim-copy-from-`node_modules`
+- [x] The error message points at the verbatim-copy-from-`node_modules`
       workaround documented in README.md
-- [ ] An apply whose skipped files are imported by nothing it wrote behaves
+- [x] An apply whose skipped files are imported by nothing it wrote behaves
       exactly as today, exit zero, no new output
-- [ ] Relative imports into consumer-owned (non-dist) paths never trigger
+- [x] Relative imports into consumer-owned (non-dist) paths never trigger
       the guard
-- [ ] Regression tests for the three cases above live alongside the
+- [x] Regression tests for the three cases above live alongside the
       existing dist-apply tests and pass

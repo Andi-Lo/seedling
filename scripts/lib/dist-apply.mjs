@@ -42,6 +42,43 @@ function sha256(content) {
   return createHash('sha256').update(content).digest('hex');
 }
 
+// The two shapes a static relative dependency takes in this codebase's .mjs files:
+// `import … from './x.mjs'` / `export … from './x.mjs'` (FROM_RE, which also spans
+// multi-line import lists) and the bare side-effect form `import './x.mjs'`.
+const FROM_RE = /\bfrom\s+['"](\.\.?\/[^'"]+)['"]/g;
+const BARE_IMPORT_RE = /(?:^|[;\s])import\s+['"](\.\.?\/[^'"]+)['"]/g;
+
+export function relativeImportSpecifiers(source) {
+  const specifiers = [];
+  for (const re of [FROM_RE, BARE_IMPORT_RE]) {
+    for (const match of source.matchAll(re)) specifiers.push(match[1]);
+  }
+  return specifiers;
+}
+
+/**
+ * Pure guard: among the .mjs files apply wrote, finds relative static imports that
+ * resolve to a file apply knowingly left stale (skipped as locally edited). A written
+ * file depending on a stale one is how two releases in a row broke a consumer at
+ * import time with apply reporting success — the skip itself is legitimate, but it
+ * must not stay silent when something apply just wrote depends on it. Imports that
+ * resolve anywhere outside the skip list (consumer-owned paths included) are none of
+ * apply's business.
+ */
+export function unsatisfiedImports({ writtenFiles, skippedFiles, readDistFile }) {
+  const skipped = new Set(skippedFiles);
+  if (skipped.size === 0) return [];
+  const violations = [];
+  for (const importer of writtenFiles) {
+    if (!importer.endsWith('.mjs')) continue;
+    for (const specifier of relativeImportSpecifiers(readDistFile(importer))) {
+      const dependency = path.posix.join(path.posix.dirname(importer), specifier);
+      if (skipped.has(dependency)) violations.push({ importer, dependency });
+    }
+  }
+  return violations;
+}
+
 function readVersionMarker(targetDir) {
   const markerPath = path.join(targetDir, VERSION_MARKER_FILE);
   if (!existsSync(markerPath)) {
@@ -93,6 +130,12 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {
   };
 
   const plan = planApply(distFiles, targetState, classify);
+
+  plan.brokenImports = unsatisfiedImports({
+    writtenFiles: [...plan.toCreate, ...plan.toUpdate, ...plan.toRepair],
+    skippedFiles: plan.skip,
+    readDistFile: (filePath) => readFileSync(path.join(distDir, filePath), 'utf8'),
+  });
 
   if (dryRun) {
     return plan;
