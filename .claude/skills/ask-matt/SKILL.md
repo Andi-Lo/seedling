@@ -15,6 +15,8 @@ A **flow** is a path through the skills. Most paths run along one **main flow**,
 The route most work travels. You have an idea and want it built.
 
 1. **`/grill-with-docs`** — sharpen the idea by interview. Start here whenever you are **working in a working directory**: it's stateful, retaining what it learns in `CONTEXT.md` and ADRs. (No working directory? Use `/grill-me` — see Standalone. Both run the same `/grilling` primitive; `grill-with-docs` is the one that leaves a paper trail, which makes it the better of the two whenever a repo is there to leave it in.)
+
+   Don't know the domain well enough yet to be usefully interviewed? Start with **`/explore-spec`** instead — a background agent explores the codebase and docs for you, weighs a few approaches, and hands back a first-draft `spec.md` to react to. Take that draft into `/grill-with-docs`, or edit it directly, before moving on. It front-runs `/to-spec` below — same artifact, arrived at by exploration instead of conversation.
 2. **Branch — can you settle every question in conversation?** If a question needs a runnable answer (state, business logic, a UI you have to see), detour through a prototype, bridged by **`/handoff`** in both directions (a prototype lives in its own directory, which is exactly what `/handoff` is for — see Phase boundaries):
    - **`/handoff`** out, then open a fresh session against that file,
    - **`/prototype`** to answer the question with throwaway code,
