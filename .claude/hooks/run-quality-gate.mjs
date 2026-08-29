@@ -4,25 +4,16 @@
 // step that already passed — unless another session holds a live claim on the tree (see
 // .claude/hooks/lib/quality-gate-decision.mjs), in which case the failure is reported as a
 // warning instead. See docs/agents/quality-gate-hooks.md.
-import { execSync } from 'node:child_process';
 import path from 'node:path';
 import { GATE_STEPS } from './lib/quality-gate-steps.mjs';
 import { runGateSteps } from './lib/quality-gate-runner.mjs';
 import { buildGateDecision } from './lib/quality-gate-decision.mjs';
 import { readSessionStore, resolveSessionId } from './lib/session-store.mjs';
 import { readStdin } from './lib/read-stdin.mjs';
-
-function executeStep(step) {
-  try {
-    execSync(step.command, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-    return { ok: true };
-  } catch (error) {
-    return { ok: false, output: `${error.stdout ?? ''}${error.stderr ?? ''}` };
-  }
-}
+import { makeExecuteStep, resolveGateCwd } from './lib/quality-gate-executor.mjs';
 
 function main() {
-  const result = runGateSteps(GATE_STEPS, executeStep);
+  const result = runGateSteps(GATE_STEPS, makeExecuteStep(resolveGateCwd()));
   if (result.ok) {
     process.stdout.write('{}\n');
     return;

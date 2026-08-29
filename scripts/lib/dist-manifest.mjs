@@ -47,6 +47,8 @@ export const MANIFEST = {
     '.claude/hooks/lib/quality-gate-runner.mjs',
     '.claude/hooks/lib/quality-gate-runner.test.mjs',
     '.claude/hooks/lib/quality-gate-steps.mjs',
+    '.claude/hooks/lib/quality-gate-executor.mjs',
+    '.claude/hooks/lib/quality-gate-executor.test.mjs',
     '.claude/hooks/lib/foreign-claim.mjs',
     '.claude/hooks/lib/foreign-claim.test.mjs',
     '.claude/hooks/lib/quality-gate-decision.mjs',
