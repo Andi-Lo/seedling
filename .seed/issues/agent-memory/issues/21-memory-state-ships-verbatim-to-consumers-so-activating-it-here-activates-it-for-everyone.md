@@ -1,15 +1,14 @@
 ---
 Title: Memory state ships verbatim to consumers, so activating it here activates it for everyone
-Status: needs-triage
+Status: ready-for-agent
 Blocked by: none
 ---
 
 ## What to build
 
-`.seed/memory/state.json` is listed in the `files` tier of `scripts/lib/dist-manifest.mjs`, and the
-`files` tier resolves to a `copy` op that `dist-build.mjs` executes as a plain `copyFileSync` —
-byte-for-byte, no transform. Whatever this repo's working copy says at build time is what every
-consumer project receives.
+`.seed/memory/state.json` sits in the `copy` tier of `scripts/lib/dist-manifest.mjs`, and `copy`
+resolves to a `copy` op that `dist-build.mjs` executes as a plain `copyFileSync` — byte-for-byte,
+no transform. Whatever this repo's working copy says at build time is what every consumer receives.
 
 This repo's state is now `active` (committed in `9b9bb54`). So the next build ships
 `{"state": "active"}`, and a fresh consumer starts with agent memory switched on — recording
@@ -19,27 +18,59 @@ lessons and printing digests without anyone having opted in. Three places promis
 - `docs/agents/memory.md` — "The feature ships off (`inactive`)"
 - `.seed/issues/agent-memory/spec.md` — "ships inactive by default"
 
-The opt-in is the feature's central design commitment, not a default anyone picked casually, so
-the fix is to make the shipped value independent of this repo's own state rather than to relax
-the promise.
+The opt-in is the feature's central design commitment, so the fix makes the shipped value
+independent of this repo's own state rather than relaxing the promise.
 
-**Leading option — move it to the `stub` tier.** `dist-manifest.mjs` already has a `stub` tier for
-exactly this shape of file: `.seed/ui/public/data.json` is state-carrying and ships as `[]` rather
-than as whatever this repo's copy happens to hold. `.seed/memory/state.json` stubbed to
-`{"state": "inactive"}` would behave the same way and keeps the file present, which matters if
-anything reads it expecting it to exist.
+### Resolution
 
-**Alternative — `exclude` it and let the default carry.** `readMemoryState` already returns
-`DEFAULT_MEMORY_STATE` (`'inactive'`) when the file is absent
-(`.seed/scripts/lib/seed-memory-state.mjs:50`), so shipping nothing would also produce an
-inactive consumer, with one fewer file to keep in sync. Costs the visible marker — a consumer
-would have no file to look at to see the feature exists, and `seed:memory-state` would have to
-create it on first use.
+**Move it to the `stub` tier.** `dist-manifest.mjs` already has `stub` for exactly this shape of
+file: `.seed/ui/public/data.json` is state-carrying and ships as `[]` rather than as whatever this
+repo's copy holds. `.seed/memory/state.json` stubbed to the `inactive` form behaves the same way
+and keeps the file present as a visible marker that the feature exists.
 
-Triage picks between those two; both are small. Worth checking during triage whether the same
-verbatim-copy trap applies to any other state-carrying file in the `files` tier — this ticket
-found one, it did not audit the tier.
+Two things were checked during triage rather than assumed, because both could have sunk the
+approach:
+
+1. **Coverage still holds.** `unaccountedManifestFiles` counts `stub` keys as accounted for
+   (`dist-build.mjs`), so moving the path out of `copy` does not trip
+   `manifest-coverage.test.mjs`.
+2. **A consumer's own activation survives upgrades.** `dist-apply.mjs` classifies a file whose
+   content differs from the incoming one as `locallyEdited` and pushes it to `plan.skip`. A
+   consumer who ran `seed:memory-state -- active` therefore keeps that setting; apply never
+   resets them to the stub.
+
+The rejected alternative was excluding the path entirely and leaning on `readMemoryState`'s
+absent-file fallback to `inactive` (`.seed/scripts/lib/seed-memory-state.mjs:50`). It works, but
+it costs the visible marker and makes `seed:memory-state` responsible for creating the file on
+first use — more behaviour for less clarity.
+
+**The trap to avoid:** the stub content must be byte-identical to what `formatStateFile` produces
+(`JSON.stringify({ state }, null, 2) + '\n'`). A stub that differs by so much as a trailing newline
+makes every untouched consumer file read as `locallyEdited`, so apply would skip it forever and
+the file would never track later changes. A hand-written literal in the manifest can drift from
+`formatStateFile` silently — hence the parity test below, matching the existing
+`scripts/lib/*-parity.test.mjs` family that exists for precisely this class of two-places-must-agree
+bug.
+
+Nothing in `copy` may also appear in `stub`: `planBuild` would emit both ops, and the stub would
+overwrite the copy by ordering alone. There is currently no guard against that, though there is
+one for `copy`/`exclude` overlap — the criteria below close the gap.
 
 ## Acceptance criteria
 
-- [ ] TODO — set during triage, once the stub-vs-exclude choice is made.
+- [ ] `.seed/memory/state.json` is removed from `MANIFEST.copy` and added to `MANIFEST.stub`, with
+      content equal to the `inactive` state file.
+- [ ] A parity test in the `scripts/lib/*-parity.test.mjs` family asserts the stub content equals
+      `formatStateFile('inactive')`, so the manifest literal cannot drift from the writer.
+- [ ] A manifest test asserts no path appears in both `MANIFEST.copy` and `MANIFEST.stub`,
+      mirroring the existing `MANIFEST.exclude`/`MANIFEST.copy` overlap test.
+- [ ] `manifest-coverage.test.mjs` still passes with the path in `stub`.
+- [ ] A `dist-build` test asserts the built tree's `.seed/memory/state.json` reads as `inactive`
+      even when the source repo's own state is `active` — the regression this ticket exists for,
+      checked at the build's output rather than at the manifest.
+- [ ] The rest of `MANIFEST.copy` is audited for other files carrying this repo's local state, and
+      each one found is either moved or documented in place. This ticket found one instance; it did
+      not audit the tier.
+- [ ] `CLAUDE.md`, `docs/agents/memory.md`, and `spec.md` checked rather than assumed — their
+      "ships inactive" claims are true again, and `docs/agents/memory.md` says the shipped state is
+      a stub, not a copy.
