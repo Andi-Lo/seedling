@@ -1,6 +1,6 @@
 ---
 Title: Feature-less memory entries are write-reachable but read-unreachable
-Status: needs-triage
+Status: ready-for-agent
 Blocked by: none
 ---
 
@@ -22,32 +22,55 @@ silently unreachable forever. Both halves are individually documented as intenti
 (`docs/agents/memory.md`, "Schema" and "Reading: the `seed:start` digest"), but nothing enforces
 the invariant the read path assumes, so the failure is silent rather than refused.
 
-Two candidate resolutions — this ticket picks one, hence `needs-triage`:
+### Resolution
 
-1. **Tighten the write path.** Make `feature` required for lesson types (control records keep
-   `supersedes` instead). `seed:remember` refuses an entry without one; `/remember` fills it from
-   the claimed ticket's feature. Simple and closes the gap at the source, but it forecloses
-   repo-global lessons entirely — the Windows-CRLF-trap class of lesson then has to be
-   duplicated under every feature slug or pushed to `CONTEXT.md`.
-2. **Widen the read path.** Treat a feature-less lesson as repo-global and surface it in every
-   digest, marked as such. Keeps a genuinely cross-cutting lesson expressible, but every digest
-   grows monotonically with the global set, which is the bloat pressure
-   `.seed/issues/agent-memory/research/07-read-path-and-bloat.md` was wary of — and the digest's
-   condense hint is the only backstop shipped today.
+Settled by grilling — see `CONTEXT.md`'s **Repo-global lesson**. Neither of the two candidates
+this ticket opened with wins outright: requiring `feature` outright forecloses a real class of
+lesson, and treating silence as "global" can't tell a deliberate cross-cutting lesson from a
+forgotten field. So:
 
-Deciding between them is a judgment about what memory is *for*: per-feature recall only, or a
-repo-wide lesson store with a per-feature view. Worth settling explicitly rather than inheriting
-from whichever code path is easier to change.
+1. **`feature` becomes required on lesson records.** `seed-memory-validate.mjs` rejects a lesson
+   with no `feature`; `seed:remember` refuses the write before anything touches disk. Control
+   records (`supersede`/`tombstone`) are unaffected — they carry `supersedes` instead and were
+   never in the digest's lesson filter.
+2. **`feature: "*"` means repo-global** — surfaced in every digest, rendered so a reader can see
+   it isn't from the claimed feature. `*` can't collide with a real slug: it isn't a legal
+   directory name, so no `.seed/issues/<slug>/` can ever be named that.
+3. **The bar for `*` lives in `/remember`, not in the script.** Would this lesson still be true in
+   a repo that never had this feature? A Windows newline trap passes; a quirk of one module's API
+   does not. The skill also has to answer the case it currently ignores — no claimed ticket
+   (post-close `/fix`, ad-hoc work, the grill/spec front half): name the feature whose area the
+   work touched, falling back to the `fixes` catch-all `/fix` already established. `*` is never
+   the "I don't know" default.
+4. **The reader stays tolerant of untagged lines.** `buildDigest` treats a lesson with no
+   `feature` the same as `*`. Those can only be pre-change entries, hand-edits, or another tool's
+   writes — the write path refuses new ones, so the set is frozen and can only shrink. This is
+   what keeps the silent-loss failure dead for lines that already exist, including in consumer
+   repos that turned memory on before this change.
+
+Why the read path is lenient where the write path is strict: refusing on write is a loud, fixable
+error at the moment the author is present to fix it. Refusing on read is silence, months later,
+with nobody watching. The asymmetry is the point.
 
 Related: the digest is only reachable through `seed:start`, so `/fix` post-close, ad-hoc work,
 and the grill → `/to-spec` → `/to-tickets` front half never see prior lessons at all, and the
 first ticket of any new feature has a structurally empty digest. That's a separate design
-question about read surfaces, not this ticket — noted here so whoever triages this one knows it
-sits next door.
+question about read surfaces, not this ticket — noted here so whoever picks it up knows it sits
+next door.
 
 ## Acceptance criteria
 
-- [ ] TODO — filled in once resolution 1 or 2 is chosen and the ticket is re-triaged.
-- [ ] Whichever way it lands: write path and read path agree, and an entry the write path accepts
-      is reachable from some read surface.
+- [ ] `seed-memory-validate.mjs` rejects a lesson record with no `feature`, with a reason naming
+      the field; control records still validate without one.
+- [ ] `seed:remember` refuses such an entry before appending — nothing reaches the log.
+- [ ] `buildDigest` includes a lesson tagged `feature: "*"` in every feature's digest, and
+      `formatDigest` renders it so it is distinguishable from an entry of the claimed feature.
+- [ ] `buildDigest` includes a lesson with no `feature` field in every feature's digest, on the
+      same footing as `*` — an entry the write path once accepted is reachable.
+- [ ] Tests in `seed-memory-validate.test.mjs` and `seed-memory-digest.test.mjs` cover all four
+      of the above.
+- [ ] `skills/remember/SKILL.md`'s field table marks `feature` required, documents `*` with the
+      "true in a repo that never had this feature?" test, and answers the no-claimed-ticket case.
 - [ ] `docs/agents/memory.md` updated so "Schema" and "Reading" describe one rule, not two.
+- [ ] `CLAUDE.md` and `CONTEXT.md` need no change beyond the **Repo-global lesson** term already
+      added — confirmed by reading them, not assumed.

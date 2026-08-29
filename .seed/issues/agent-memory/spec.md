@@ -370,6 +370,7 @@ local` untracks the file (`git rm --cached`) without deleting its bytes and
 - The feature ships **inactive by default** — nothing in this spec turns
   memory on for any project automatically; adoption is an explicit
   `seed:memory-state -- active` (or `local`) by a maintainer.
+
 ---
 
 ## Extension: write triggers

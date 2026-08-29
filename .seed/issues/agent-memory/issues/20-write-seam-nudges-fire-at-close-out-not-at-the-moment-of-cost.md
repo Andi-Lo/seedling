@@ -27,7 +27,7 @@ Coverage is thin on top of that. The two nudges sit on two paths; a long debuggi
 `/grill-with-docs` round, or ad-hoc investigation passes no cue at all. The skill's `description`
 field is the only catch-all, and it depends on the model spontaneously self-assessing mid-flow.
 
-Meanwhile the moments where a session *knows* it just paid for something record nothing. `/fix`'s
+Meanwhile the moments where a session _knows_ it just paid for something record nothing. `/fix`'s
 own guardrail stops are the clearest example — root cause won't pin to `file:line`, two fix attempts
 failed, the symptom won't reproduce. Each is a defined, detectable point where the session has
 demonstrably burned effort, and each currently ends by routing the work to a ticket without ever

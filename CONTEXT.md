@@ -41,11 +41,16 @@ _Avoid_: Comment — `## Comments` is where a Closure note is stored, not what i
 ## Relationships (closure)
 
 - Closing an **Issue** bundles its status change into the implementation commit, unless the closure carries a **Closure note**, which splits it.
-**Write-seam nudge**:
-One sentence of Skill instruction, placed at a seam in the pipeline, asking the agent to weigh whether the work just done left a lesson worth recording through `/remember`. Never a hook and never an unattended write — the judgment it asks for is exactly what a hook cannot make, which is why it lives in Skill text. A **Close-out nudge** sits where a Skill says the work is done; a **Stop-point nudge** sits where a Skill says to stop, abandon, or escalate.
-_Avoid_: Cue, prompt, reminder — "nudge" is the term already load-bearing in the tracker (`14-write-seam-nudges-in-implement-and-fix.md`) and in `agent-memory/spec.md`.
+  **Write-seam nudge**:
+  One sentence of Skill instruction, placed at a seam in the pipeline, asking the agent to weigh whether the work just done left a lesson worth recording through `/remember`. Never a hook and never an unattended write — the judgment it asks for is exactly what a hook cannot make, which is why it lives in Skill text. A **Close-out nudge** sits where a Skill says the work is done; a **Stop-point nudge** sits where a Skill says to stop, abandon, or escalate.
+  _Avoid_: Cue, prompt, reminder — "nudge" is the term already load-bearing in the tracker (`14-write-seam-nudges-in-implement-and-fix.md`) and in `agent-memory/spec.md`.
+
+**Repo-global lesson**:
+A memory-log entry tagged `feature: "*"` — one that surfaces in every ticket's digest instead of one feature's. Earned by a single test: would this still be true in a repo that never had this feature? A Windows newline trap passes; a quirk of one module's API does not. Never the fallback for "no ticket claimed" — an agent with no claim names the area it worked in, or the `fixes` catch-all.
+_Avoid_: Global memory, shared lesson — "repo-global" says what the scope actually is, and the memory log is per-project already, so "global" alone is ambiguous.
 
 ## Relationships (memory)
 
 - A **Write-seam nudge** points at exactly one write path (`/remember`); no seam appends to the memory log directly.
 - A **Stop-point nudge** asks a narrower question than a **Close-out nudge**, because a stop has already established that the work was costly.
+- Every lesson in the memory log names exactly one feature, or is a **Repo-global lesson**; there is no third, untagged state on write.
