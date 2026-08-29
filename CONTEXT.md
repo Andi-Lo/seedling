@@ -19,6 +19,7 @@ A single ticket file, `.seed/issues/<feature-slug>/issues/NN-<slug>.md`, with `T
 ## Flagged ambiguities
 
 - "epic" was used to mean the same grouping as **Feature** (a `.seed/issues/<feature-slug>/` directory) — resolved: use **Feature**, since that's the term already load-bearing in code (`seed-tracker.mjs`, `data.json`).
+- "cue" was used for the same thing as a **Write-seam nudge** while drafting the memory write-trigger work — resolved: use **Write-seam nudge**, since that is the term ticket 14 and `agent-memory/spec.md` already carry.
 - An **Issue**'s `NN` number is scoped to its own **Feature** directory, not globally unique across the tracker — two different Features both have a "#01". Sorting or displaying issues "by number" across Features only makes sense grouped by Feature first, then by number within it.
 
 **Skill**:
@@ -40,3 +41,11 @@ _Avoid_: Comment — `## Comments` is where a Closure note is stored, not what i
 ## Relationships (closure)
 
 - Closing an **Issue** bundles its status change into the implementation commit, unless the closure carries a **Closure note**, which splits it.
+**Write-seam nudge**:
+One sentence of Skill instruction, placed at a seam in the pipeline, asking the agent to weigh whether the work just done left a lesson worth recording through `/remember`. Never a hook and never an unattended write — the judgment it asks for is exactly what a hook cannot make, which is why it lives in Skill text. A **Close-out nudge** sits where a Skill says the work is done; a **Stop-point nudge** sits where a Skill says to stop, abandon, or escalate.
+_Avoid_: Cue, prompt, reminder — "nudge" is the term already load-bearing in the tracker (`14-write-seam-nudges-in-implement-and-fix.md`) and in `agent-memory/spec.md`.
+
+## Relationships (memory)
+
+- A **Write-seam nudge** points at exactly one write path (`/remember`); no seam appends to the memory log directly.
+- A **Stop-point nudge** asks a narrower question than a **Close-out nudge**, because a stop has already established that the work was costly.

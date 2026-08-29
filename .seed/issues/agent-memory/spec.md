@@ -370,3 +370,307 @@ local` untracks the file (`git rm --cached`) without deleting its bytes and
 - The feature ships **inactive by default** — nothing in this spec turns
   memory on for any project automatically; adoption is an explicit
   `seed:memory-state -- active` (or `local`) by a maintainer.
+---
+
+## Extension: write triggers
+
+Everything above describes v1 as shipped. This section extends it rather than replacing it: the
+write path, schema, guardrail, state lifecycle, and digest are unchanged, and the v1 sections stay
+the accurate record of what was built. What changes is **when** an agent is prompted to write.
+
+Motivated by `issues/20-write-seam-nudges-fire-at-close-out-not-at-the-moment-of-cost.md`, and
+dependent on `issues/19-feature-less-memory-entries-are-write-reachable-but-read-unreachable.md`
+— this work is blocked by 19, per "Sequencing" below.
+
+### Problem
+
+The loop reads reliably and writes by luck. `seed:start` pushes a feature-filtered digest at every
+claim whether or not anyone asks for it, so the read half is guaranteed. The write half is entirely
+voluntary: every line in `.seed/memory/log.jsonl` exists because a model chose to invoke
+`/remember`. The guaranteed half is the half that needs content; the optional half is the half that
+produces it.
+
+The two nudges placed by ticket 14 fire at the wrong time. One sits in `/implement` (weigh a lesson
+just before `seed:close`), one in `/fix` step 6 (weigh a lesson before committing the root-cause
+fix). Both fire **after the problem is solved**. The cost of a lesson is felt during the struggle;
+once the fix is green the answer reads as obvious, so the agent is asked "was that expensive?" at
+exactly the moment it no longer feels expensive. That is hindsight bias, and it is structural —
+sharpening the sentence cannot fix a sentence that fires at the wrong time.
+
+Coverage is thin on top of that. Two nudges sit on two paths. A long `/diagnosing-bugs` session, a
+`/grill-with-docs` round, or ad-hoc investigation passes no nudge at all; `/remember`'s `description`
+field is the only catch-all, and it depends on the model spontaneously self-assessing mid-flow.
+
+Meanwhile the places where a session demonstrably _knows_ it just paid for something record nothing.
+`/fix`'s "Guardrails — stop instead of grinding" enumerates four (root cause won't pin to
+`file:line`, two fix attempts failed, the fix demands design decisions, the symptom won't reproduce
+after two attempts). `/diagnosing-bugs` enumerates more. `/orchestrate` §7 enumerates five
+stop-gates. Every one is a _declared, already-detected_ moment where effort was burned, and every
+one currently ends by routing work to a ticket or handing control back, without ever asking whether
+the trace itself was worth keeping.
+
+### Solution
+
+Move the trigger from "you finished" to "you stopped". The design rule:
+
+> **A memory-write nudge belongs wherever a Skill already tells the agent to stop, abandon, or
+> escalate — not only where it tells the agent it is done.**
+
+Detection needs no new machinery, because the Skills have already done it. A stop list is a
+declaration that the session has burned effort and knows it; the nudge rides that declaration.
+
+Two things change alongside the placement, because a nudge at a stop answers a different question than
+a nudge at a close:
+
+- **The question is narrower.** At a stop, "was this costly?" is already answered — the stop is the
+  answer. What is still open is whether the trace transfers: is it non-derivable, and could a future
+  agent hit the same wall? The nudge asks those two, not all four.
+- **The eligible types are narrower.** A stop produces a `dead-end` or a `gotcha` — "tried A,
+  abandoned it because B" is verified even when nothing is fixed. A `recipe` or a corrective
+  `mistake` needs a confirmed correction, which a stop by definition does not have, so those stay at
+  close-out where the fix is verified. This keeps `/remember`'s "verified beats guessed" rule intact
+  rather than trading it away for earlier capture.
+
+The existing close-out nudges stay as shipped, one of them extended rather than rewritten:
+`/implement`'s keeps ticket 14's sentence verbatim and gains a recall clause covering anything
+flagged at a stop during the ticket. Extending rather than replacing is deliberate — a plain
+`/implement` run that never tripped a stop still needs the original question, and a pure recall
+prompt would ask such a run to recall something that never happened.
+
+Nothing about the write path itself changes. `/remember` stays the single appender, no nudge writes
+unattended, the four-part test still owns the bar, and the feature still ships `inactive`.
+
+### Approach
+
+**Recommended:** Stop-point nudges — extend ticket 14's skill-instruction nudge pattern to the stop
+lists the Skill set already enumerates, plus the type/question narrowing above. This version places
+exactly one, at `/fix`'s "Guardrails — stop instead of grinding" and its "Where a stop lands"
+routing: the site ticket 20 names as the specific untapped moment, and the tightest available test
+of whether stop-timing actually beats close-out timing before more attention budget is spent.
+
+**Why:** It fires while the cost is still legible and costs no new mechanism — the detection is text
+a Skill already wrote, and skills ship wholesale through the manifest's `directories` tier, so a new
+nudge reaches every consumer with no manifest edit and no `.claude/settings.json` change. What it
+costs is honesty about its ceiling: it still depends entirely on a model reading and honoring skill
+text, and it covers only paths that run a Skill — ad-hoc investigation with no Skill in play still
+gets no nudge.
+
+#### Alternatives considered
+
+- **A struggle-detecting hook** (`seed-memory-nudge-hook.mjs`, modeled on `seed-session-hook.mjs`) —
+  a tracker-side hook under `.seed/scripts/`, wired on `PostToolUse`/`Bash`, watching the one
+  struggle signal a hook can observe from `tool_input` alone: the same command re-run N times in one
+  session. It would keep the count in the machine-local session store, gate on `readMemoryState` so
+  an `inactive` repo stays silent, and emit a non-blocking `systemMessage` — trade-off: coverage of
+  every path including ad-hoc work, at the cost of a heuristic that cannot distinguish TDD's normal
+  red-green loop from grinding, plus a hook every consumer inherits through `.claude/settings.json`
+  whether their repo wants it or not. Note that ticket 08's "no hooks in the write path" rule does
+  **not** reach this option — that rule was about unattended auto-append, and an advisory hook makes
+  no judgment and writes nothing. It stays out on the two grounds above, which are evidence-shaped
+  and can be revisited once the log has content, rather than on a rule that was never about it.
+- **Capture-then-curate** (a machine-local draft buffer, curated at close-out) — a cheap mid-flow
+  capture writes a provisional note to a gitignored scratch buffer alongside the session store, and
+  `/implement`'s close-out nudge becomes a curation step: read the drafts back, apply the four-part
+  test then, promote survivors through `/remember`, discard the rest. Trade-off: it preserves the
+  moment-of-cost detail that hindsight erases, at the cost of a second write surface to design,
+  validate, gitignore, and ship — and a curate half that silently rots whenever a session ends
+  without a close.
+- **Broaden the seams only** (ticket 20's third candidate) — keep close-out timing, add nudges to the
+  paths that lack one. Rejected rather than kept live: it is a strict subset of the recommended
+  approach's placement work with the timing fix removed, and the timing fix is what ticket 20 exists
+  for.
+
+### User Stories
+
+34. As an agent whose `/fix` guardrail just fired, I want to be asked whether the abandoned trace is
+    worth keeping, so that the effort already burned produces something beyond a ticket body.
+35. As an agent, I want that question asked at the stop rather than after the eventual fix, so that
+    I judge the cost while it is still legible instead of in hindsight.
+36. As an agent at a stop, I want to be asked only what is still open — is this non-derivable, could
+    it recur — so that I am not re-litigating "was it costly" when the stop already settled that.
+37. As an agent at a stop with no confirmed correction, I want to be told that `dead-end` and
+    `gotcha` are the eligible types there, so that I do not log an unverified guess as a `recipe`.
+38. As an agent who cannot build a feedback loop in `/diagnosing-bugs` Phase 1, I want a nudge at that
+    stop, so that "the loop cannot be built, and here is why" survives for the next session that
+    tries.
+39. As an agent finishing `/diagnosing-bugs` Phase 6, I want the "what would have prevented this
+    bug?" answer routed the same three ways as every other finding — `CONTEXT.md`, an ADR, or
+    `/remember` — so that a real answer does not evaporate for lack of a home.
+40. As an agent closing a ticket, I want `/implement`'s nudge to ask me to recall what I already
+    flagged mid-flow rather than to assess cost from scratch, so that the close-out nudge stops
+    competing with the stop-point nudges.
+41. As an agent, I want at most one memory write per stop, so that a halted session does not turn
+    into a transcript dump in the log.
+42. As an agent working a claimed ticket, I want a nudge-driven entry to carry the claimed ticket's
+    feature slug automatically, so that the entry is reachable from a future `seed:start` digest
+    instead of landing feature-less and unreadable.
+43. As an agent running `/fix` post-close, I want the feature slug taken from the originating ticket
+    that `/fix` step 2 already resolves from the newest `Ticket:` trailer, so that a post-close nudge
+    produces a reachable entry too.
+44. As a maintainer, I want no nudge placed on a path where no feature slug is derivable until the
+    write/read disagreement is settled, so that broadening coverage does not manufacture entries
+    that no read surface can ever show.
+45. As a maintainer, I want every new nudge to keep `/remember` as the only appender, so that there is
+    still exactly one guardrail chokepoint to reason about.
+46. As a maintainer, I want no nudge to write anything unattended, so that the log cannot fill with
+    low-signal episode dumps from stops that happened to be uninteresting.
+47. As a maintainer, I want the four-part capture-worthiness test to stay owned by `/remember` and
+    unchanged, so that a higher-frequency nudge does not quietly lower the bar it feeds.
+48. As a maintainer of a consumer project, I want the new nudges to reach my repo through the same
+    `apply` that already ships the Skill set, so that a nudge designed here is not silently
+    seedling-only.
+49. As a maintainer whose project has memory `inactive` (the default), I want the nudges to cost me
+    nothing beyond a sentence in a Skill I may never trip, so that adopting the template does not
+    hand me machinery for a feature I have not turned on.
+50. As a maintainer, I want the nudge text to route non-memory findings to `CONTEXT.md` or an ADR
+    inline, exactly as ticket 14's nudges do, so that the nudge does not become a dumping ground for
+    things with a better home.
+51. As a maintainer, I want a Skill's stop list and its nudge to stay together, so that a future edit
+    that deletes or rewrites a stop list does not silently orphan the nudge.
+52. As an agent reading a nudge, I want it to be one sentence in the same register as the two that
+    already exist, so that the Skill files stay instructions rather than a memo about memory.
+53. As a maintainer, I want the digest's existing over-size hint to remain the bloat backstop, so
+    that a trigger model that fires more often is still answerable to a mechanism that already
+    ships.
+54. As an agent halted by an `/orchestrate` stop-gate, I want the halt report's fixed template left
+    alone, so that a run's transcript stays scannable and the nudge lives where the underlying Skill
+    stopped instead.
+
+### Implementation Decisions
+
+**The trigger rule.** A nudge goes wherever a Skill enumerates a stop, abandonment, or escalation.
+That is a placement rule, not a new mechanism: the Skill's own stop list is the detector, and the
+nudge is one sentence appended to it. Every nudge site in this version is a list that already exists in
+shipped Skill text.
+
+**Nudge sites.** One: `/fix`'s guardrail section — a single nudge covering all four stop triggers,
+placed with the "Where a stop lands" routing so it reads as part of what a stop produces. The Skill
+keeps its existing structure; nothing is reordered. `/diagnosing-bugs` (user stories 38-39) is
+deferred, not rejected: it is where the longest unrewarded struggles happen, so it is the first
+candidate to add once there is evidence that a stop-point nudge produces entries worth having.
+
+**Nudge shape.** One sentence per site, matching ticket 14's register — lean on the four-part test by
+name rather than restating its criteria, route `CONTEXT.md`/ADR content inline, and name
+`/remember` as the action. At a stop the sentence asks the two open criteria (non-derivable,
+recurring) and names `dead-end`/`gotcha` as the eligible types; it does not ask whether the work was
+costly.
+
+**Type eligibility at a stop.** `dead-end` and `gotcha` only. `recipe` and a corrective `mistake`
+require a confirmed correction, which a stop does not have, and `/remember`'s own "verified beats
+guessed" rule already says to hold off in that case. This is guidance carried in the nudge text and in
+`/remember`, not a new refusal in `seed-remember.mjs` — the script has no way to know it is being
+called from a stop.
+
+**One write per stop.** The nudge asks for a single entry, not one per failed attempt. A session that
+trips two different stops may write two entries; a session that trips one stop twice writes one.
+
+**Feature stamping.** A nudge-driven entry takes its `feature` from the same place the session already
+knows it: the claimed ticket recorded in the machine-local session store when mid-ticket, and the
+originating ticket `/fix` step 2 already resolves from the newest `Ticket:` trailer when post-close.
+No nudge is placed where neither is available.
+
+**The existing close-out nudges.** Both stay. `/implement`'s sentence is kept verbatim and extended
+with a recall clause, so a run with stops is asked to recall them and a run without stops still gets
+the original question; ticket 08's settled wording is added to, never rewritten. `/fix` step 6's
+stays exactly as written — a verified root-cause fix is the confirmed-correction case that belongs
+at close-out rather than at a stop.
+
+**Skill-set contract.** A nudge naming only `/remember` leaves a Skill's harness-coupling status
+unchanged; a nudge that also names a `.seed/` path flips an uncoupled Skill (`/diagnosing-bugs` is one
+today) into the contract check's scope. This is moot for the single `/fix` site — `/fix` is already
+harness-coupled — but the rule stands for the deferred sites: keep nudge text free of `.seed/` paths
+so a Skill's coupling status is never changed as a side effect of adding a nudge.
+
+**Distribution.** Skills ship wholesale through the manifest's `directories` tier, so a nudge added to
+a `SKILL.md` reaches consumers with no manifest edit. This is the structural advantage over the hook
+alternative, where a new hook file under a monitored directory fails the manifest-coverage test
+until explicitly listed, and `.claude/settings.json` — which ships verbatim — has to gain the wiring
+for every consumer at once.
+
+**Sequencing.** This work is blocked by ticket 19. A nudge on a path that cannot stamp a `feature`
+manufactures entries the digest excludes by construction — the agent does the work of judging and
+writing, and the lesson is unreachable forever. Ticket 19 settles whether `feature` becomes required
+on write or feature-less entries become repo-global; either answer makes stop-point nudges safe, and
+neither is this feature's to decide.
+
+**Local mirror.** This repo's own sessions read `.claude/skills/`, a generated mirror of `skills/`,
+so nudge edits are not live in seedling itself until the mirror is regenerated. Source of truth stays
+`skills/`.
+
+**Docs.** `docs/agents/memory.md`'s "Writing: `/remember`" section gains the trigger rule and the
+type-eligibility split; `docs/WORKFLOW.md`'s existing memory line needs no change beyond noting that
+nudges exist at stops as well as at close-out. Per ADR 0005, no nudge and no doc line may name a
+mechanism that does not ship.
+
+### Testing Decisions
+
+A good test here checks that a nudge is _present where the design says it is_, not that a model obeyed
+it — obedience is unobservable, and ticket 14 shipped with exactly that limitation, verified only by
+reading the two files it edited.
+
+- **Prior art for the manual half:** ticket 14's own acceptance criteria were verified by reading
+  the file, the same way `docs/agents/quality-gate-hooks.md` documents manual verification for hook
+  wiring. That remains the check for nudge wording and placement.
+- **A nudge-presence test is worth adding this time,** because the failure mode is new: story 51's
+  orphaning — a future edit rewrites a Skill's stop list and the nudge silently goes with it. A small
+  `node:test` assertion under `scripts/lib/` asserting `/fix`'s guardrail section still contains a
+  `/remember` reference catches deletion at the only rail this repo has. One site means one
+  assertion; it grows a row per site if the deferred ones land.
+  It follows the maintainer-only test precedent already in the manifest's `exclude` tier (the
+  `*-parity.test.mjs` family): it asserts against seedling's own Skill text, which a consumer is
+  free to edit, so it must not ship.
+- **Automated rail already in place:** `scripts/check-skills-contract.mjs` runs on the `Stop` gate
+  and catches a dangling `/skill` reference in a harness-coupled Skill, so a nudge pointing at a Skill
+  which stops shipping fails there without new work.
+- **No new test infrastructure.** Everything above rides `npm run test:scripts` in `GATE_STEPS`,
+  the only enforcement rail available — this repo has no CI.
+
+### Out of Scope
+
+- **Any second appender to `.seed/memory/log.jsonl`.** `/remember` stays the single write path, and
+  no nudge writes unattended. This is the shipped v1 line and this extension does not move it.
+- **Changing the four-part capture-worthiness test.** The nudge narrows _which questions are still
+  open at a stop_; it does not weaken the bar `/remember` applies.
+- **A nudge in `/grill-with-docs`.** A grill round that discards a design direction already has a
+  documented home for it: an ADR's "Considered Options", which is where `/remember` step 1 routes a
+  hard decision anyway.
+- **A nudge in `/orchestrate` §7.** Its halt report is a deliberately fixed, terse template, and three
+  of its five stop-gates fire because a Skill underneath already stopped — where the nudge lives.
+- **A hook that appends, blocks, or interrupts.** Any hook explored here would emit an advisory
+  `systemMessage` at most, never a blocking decision.
+- **Retrieval changes.** Nothing here alters `buildDigest`, the digest's feature filter, or the
+  `seed:start` read seam.
+- **Resolving whether feature-less entries should be repo-global.** That is ticket 19's job; this
+  extension depends on it rather than deciding it, and is blocked by it.
+- **A nudge in `/diagnosing-bugs`.** Deferred to a later version rather than ruled out — see "Nudge
+  sites" above. User stories 38-39 describe the want; nothing here delivers it.
+- **Enforcing type eligibility in `seed-remember.mjs`.** Ruled out on inspection: the script
+  receives a JSON entry with no notion of what prompted the call, so enforcement would rest on an
+  agent-supplied provenance field. A self-reported field polices nothing an agent could get wrong in
+  the first place.
+
+### Further Notes
+
+- **Firmest parts.** The placement rule and the `/fix` guardrail nudge site: the stop lists are real,
+  enumerated, shipped text, and ticket 20 names the `/fix` guardrails as the specific untapped
+  moment. The distribution analysis is verified rather than assumed.
+- **The hook alternative was checked against what this harness actually exposes,** not assumed. The
+  events proven in this repo are `SessionStart`, `SubagentStart`, `PreToolUse`, `PostToolUse`, and
+  `Stop`. Every hook here reads `tool_input` only; none reads a tool's _response_, so a detector
+  built on "the command failed" would rest on a payload field this repo has never exercised. That is
+  why the alternative is scoped to repeated identical commands, and why it is an alternative rather
+  than the recommendation.
+- **Cross-bundle imports constrain the hook alternative.** `.claude/hooks/` and `.seed/` ship as
+  independently copyable bundles, which is why the hooks tree carries its own duplicate of the
+  session-store reader guarded by a parity test. A memory-aware hook would have to live under
+  `.seed/scripts/` — the documented precedent for tracker-specific hooks — or pay for a third
+  duplicate-plus-parity pair.
+- **Shakiest parts.** The deferred `/diagnosing-bugs` sites were the thinnest part of the
+  exploration — that Skill has more candidate stop moments than the two named in stories 38-39 (a
+  falsified hypothesis in Phase 4, a missing test seam in Phase 5), and picking two was a judgment
+  made from reading the Skill rather than from any record of how it is used. Deferring them means
+  that judgment does not have to be made yet. The nudge-presence test is likewise a proposal with
+  no direct precedent.
+- **This extension deliberately does not write the nudge sentences.** Ticket 14 shows why: its exact
+  wording was settled in a grilling ticket before implementation, and wording is the part most worth
+  co-authoring rather than inheriting from an exploration pass.
