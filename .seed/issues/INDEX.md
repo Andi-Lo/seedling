@@ -28,7 +28,7 @@ _none_
   - 17 — Design and build seed:memory-consolidate — needs-triage
   - 18 — Point CLAUDE.md at agent memory — done
   - 19 — Feature-less memory entries are write-reachable but read-unreachable — done
-  - 20 — Write-seam nudges fire at close-out, not at the moment of cost — needs-triage (blocked)
+  - 20 — Write-seam nudges fire at close-out, not at the moment of cost — ready-for-agent
   - 21 — Memory state ships verbatim to consumers, so activating it here activates it for everyone — ready-for-agent
 - **branding** — 3/4 done
   - 01 — Naming vocabulary for the .scratch rename — resolved
