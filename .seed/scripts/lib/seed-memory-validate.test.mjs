@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import {
   ALLOW_PRAGMA,
+  CONTROL_TYPES,
+  GLOBAL_FEATURE,
   LESSON_TYPES,
   RECORD_TYPES,
   guardrailScanText,
@@ -19,6 +21,20 @@ function lesson(overrides = {}) {
     ts: '2026-08-27T12:00:00.000Z',
     type: 'mistake',
     content: 'ran the destructive script without checking the flag first',
+    feature: 'agent-memory',
+    ...overrides,
+  };
+}
+
+// Control records carry `supersedes` instead of the lesson-only fields, so they get their own
+// builder rather than borrowing `lesson()`'s now-required `feature`.
+function control(overrides = {}) {
+  return {
+    id: randomUUID(),
+    ts: '2026-08-27T12:00:00.000Z',
+    type: 'supersede',
+    content: 'corrected lesson',
+    supersedes: randomUUID(),
     ...overrides,
   };
 }
@@ -29,10 +45,36 @@ function line(record) {
 
 // --- Schema: clean records -------------------------------------------------------------------
 
-test('every lesson type validates with just id/ts/type/content', () => {
+test('every lesson type validates with just id/ts/type/content/feature', () => {
   for (const type of LESSON_TYPES) {
     const result = validateRecordSchema(lesson({ type }));
     assert.deepEqual(result, { valid: true });
+  }
+});
+
+test('a lesson record with no feature is rejected', () => {
+  const record = lesson();
+  delete record.feature;
+
+  const result = validateRecordSchema(record);
+  assert.equal(result.valid, false);
+  assert.match(result.reason, /"feature"/);
+});
+
+test('a lesson record with an empty feature is rejected', () => {
+  const result = validateRecordSchema(lesson({ feature: '   ' }));
+  assert.equal(result.valid, false);
+  assert.match(result.reason, /"feature"/);
+});
+
+test('a lesson record tagged with the global feature validates', () => {
+  assert.deepEqual(validateRecordSchema(lesson({ feature: GLOBAL_FEATURE })), { valid: true });
+});
+
+test('a control record still validates without a feature', () => {
+  for (const type of CONTROL_TYPES) {
+    const record = control({ type, content: type === 'tombstone' ? undefined : 'corrected' });
+    assert.deepEqual(validateRecordSchema(record), { valid: true }, type);
   }
 });
 
@@ -45,7 +87,7 @@ test('a lesson record may carry feature/tags/session', () => {
 
 test('supersede requires content and supersedes, and validates clean', () => {
   const result = validateRecordSchema(
-    lesson({ type: 'supersede', supersedes: randomUUID(), content: 'corrected lesson' }),
+    control({ type: 'supersede', supersedes: randomUUID(), content: 'corrected lesson' }),
   );
   assert.deepEqual(result, { valid: true });
 });
@@ -131,7 +173,10 @@ test('supersede missing content fails (content is required except on tombstone)'
 });
 
 test('a control record (supersede) missing supersedes fails', () => {
-  const result = validateRecordSchema(lesson({ type: 'supersede' }));
+  const record = control({ type: 'supersede' });
+  delete record.supersedes;
+
+  const result = validateRecordSchema(record);
   assert.equal(result.valid, false);
   assert.match(result.reason, /"supersedes"/);
 });
@@ -151,7 +196,7 @@ test('a lesson record carrying supersedes fails', () => {
 
 test('a non-tombstone control record carrying reason fails', () => {
   const result = validateRecordSchema(
-    lesson({ type: 'supersede', supersedes: randomUUID(), reason: 'no' }),
+    control({ type: 'supersede', supersedes: randomUUID(), reason: 'no' }),
   );
   assert.equal(result.valid, false);
   assert.match(result.reason, /"reason"/);
@@ -165,7 +210,7 @@ test('a lesson record carrying reason fails', () => {
 
 test('a control record carrying feature/tags/session fails', () => {
   const result = validateRecordSchema(
-    lesson({ type: 'supersede', supersedes: randomUUID(), feature: 'agent-memory' }),
+    control({ type: 'supersede', supersedes: randomUUID(), feature: 'agent-memory' }),
   );
   assert.equal(result.valid, false);
   assert.match(result.reason, /lesson-only field/);
@@ -202,7 +247,7 @@ test('a blank line is valid (skipped, not an error)', () => {
 test('a supersede/tombstone referencing an id absent from this file is NOT an error', () => {
   // The target may legitimately live on another branch a `union` merge hasn't landed here yet.
   const result = validateLine(
-    line(lesson({ type: 'tombstone', supersedes: randomUUID(), content: undefined })),
+    line(control({ type: 'tombstone', supersedes: randomUUID(), content: undefined })),
   );
   assert.deepEqual(result, { valid: true });
 });
@@ -225,7 +270,7 @@ test('a file path in content does not trip the guardrail', () => {
 
 test('a UUID in content (or supersedes) does not trip the guardrail', () => {
   const text = guardrailScanText(
-    lesson({
+    control({
       type: 'supersede',
       supersedes: randomUUID(),
       content: `see ${randomUUID()} for context`,

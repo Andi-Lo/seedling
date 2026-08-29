@@ -8,6 +8,7 @@ import {
   buildDigest,
   formatDigest,
 } from './seed-memory-digest.mjs';
+import { GLOBAL_FEATURE } from './seed-memory-validate.mjs';
 
 function lesson(overrides = {}) {
   return {
@@ -64,13 +65,33 @@ test('only lessons matching the feature filter surface', () => {
   );
 });
 
-test('a lesson with no feature field at all is excluded from a feature-filtered digest', () => {
+test('a lesson tagged with the global feature surfaces in every digest', () => {
+  const global = lesson({ feature: GLOBAL_FEATURE, content: 'global' });
+  const scoped = lesson({ feature: 'other-feature', content: 'scoped elsewhere' });
+  const log = [line(global), line(scoped)].join('\n');
+
+  for (const feature of ['agent-memory', 'some-other-feature']) {
+    const entries = buildDigest(log, { feature });
+    assert.deepEqual(
+      entries.map((e) => e.content),
+      ['global'],
+    );
+  }
+});
+
+// Covers a frozen set: the write path refuses new untagged lessons, so only pre-change entries and
+// hand-edits can be in it. See buildDigest's comment for why the read path stays lenient anyway.
+test('a lesson with no feature field at all surfaces on the same footing as a global one', () => {
   const noFeature = lesson({ content: 'no feature' });
   delete noFeature.feature;
   const log = line(noFeature);
 
   const entries = buildDigest(log, { feature: 'agent-memory' });
-  assert.deepEqual(entries, []);
+  assert.deepEqual(
+    entries.map((e) => e.content),
+    ['no feature'],
+  );
+  assert.equal(entries[0].feature, GLOBAL_FEATURE, 'untagged normalizes to the global feature');
 });
 
 // --- Supersede application --------------------------------------------------------------------
@@ -226,6 +247,20 @@ test('formatDigest renders type + content + ts, never a JSON dump', () => {
   assert.match(text, /a real lesson/);
   assert.match(text, /2026-08-20T12:00:00\.000Z/);
   assert.doesNotMatch(text, /^\{/);
+});
+
+test('formatDigest marks a global lesson as distinct from the claimed feature', () => {
+  const entries = buildDigest(
+    [
+      line(lesson({ feature: GLOBAL_FEATURE, type: 'gotcha', content: 'true everywhere' })),
+      line(lesson({ feature: 'agent-memory', type: 'gotcha', content: 'true here only' })),
+    ].join('\n'),
+    { feature: 'agent-memory' },
+  );
+  const text = formatDigest(entries);
+
+  assert.match(text, /\[repo-global gotcha\] true everywhere/);
+  assert.match(text, /\[gotcha\] true here only/);
 });
 
 test('formatDigest appends the consolidate hint once the digest crosses the line anchor', () => {

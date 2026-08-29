@@ -196,8 +196,11 @@ local` untracks the file (`git rm --cached`) without deleting its bytes and
 - Required on every record: `id` (`crypto.randomUUID()`), `ts` (ISO-8601
   UTC), `type`, `content` (single free-text field; absent only for
   `tombstone`).
-- Optional on lesson records: `feature` (the primary retrieval key), `tags`
-  (free-form, lowercase-kebab convention, not enforced), `session`.
+- Required on lesson records: `feature` (the primary retrieval key). The
+  reserved value `"*"` marks a repo-global lesson — one that surfaces in
+  every digest rather than one feature's (ticket 19).
+- Optional on lesson records: `tags` (free-form, lowercase-kebab convention,
+  not enforced), `session`.
 - Control records additionally carry `supersedes` (the target `id`);
   `tombstone` may carry `reason`.
 - No `expiry` field — obsolescence is handled by an explicit `tombstone` plus
@@ -247,10 +250,10 @@ local` untracks the file (`git rm --cached`) without deleting its bytes and
 - A digest is computed **on read**, at `seed:start`, immediately after its
   existing pipeline-position line — no read happens outside this seam in this
   version (no standalone query skill).
-- Digest inputs: the log filtered by the claimed ticket's `feature`, with
-  live `supersede`/`tombstone` control records applied and duplicates
-  collapsed by `id`, sorted newest-first by `ts`. Printed nothing when state
-  is `inactive`.
+- Digest inputs: the log filtered to the claimed ticket's `feature` plus
+  every repo-global (`"*"`) lesson, with live `supersede`/`tombstone` control
+  records applied and duplicates collapsed by `id`, sorted newest-first by
+  `ts`. Printed nothing when state is `inactive`.
 - When the digest's size crosses a rough size anchor (the ~200-line/~25KB
   range this repo's own `consolidate-memory` skill already uses for a
   different memory surface, borrowed here as a sane trigger point, not a

@@ -1,9 +1,9 @@
 # Agent memory
 
 `.seed/memory/log.jsonl` is a per-project, append-only event log of lessons past sessions paid
-for — a mistake, a dead-end, a repo gotcha, a working recipe. `seed:start` filters the log to the
-claimed ticket's `feature` and prints the result as a digest. The feature ships off (`inactive`);
-`npm run seed:memory-state` drives the four-state lifecycle
+for — a mistake, a dead-end, a repo gotcha, a working recipe. `seed:start` prints a digest of the
+log — the claimed ticket's `feature`, plus every repo-global lesson. The feature ships off
+(`inactive`); `npm run seed:memory-state` drives the four-state lifecycle
 (`inactive`/`active`/`paused`/`local`). The full design lives in
 `.seed/issues/agent-memory/spec.md`; this page covers what's built — the schema, the secret
 guardrail, validation, the `/remember` write path, the `seed:start` digest, and the
@@ -17,10 +17,18 @@ One JSON record per line. A closed, 6-value `type`:
 - **Control types** — `supersede` (corrects a prior entry), `tombstone` (retracts one)
 
 Required on every record: `id` (`crypto.randomUUID()`), `ts` (ISO-8601 UTC, e.g.
-`2026-08-27T12:00:00.000Z`), `type`, `content` (absent only on `tombstone`). Optional on lesson
-records only: `feature` (the primary retrieval key), `tags`, `session`. Control records instead
-carry `supersedes` (the target entry's `id`); `tombstone` may also carry `reason`. No `expiry`
-field — obsolescence is handled by an explicit `tombstone`, never a guessed-at-write-time date.
+`2026-08-27T12:00:00.000Z`), `type`, `content` (absent only on `tombstone`). Required on lesson
+records: `feature` (the primary retrieval key). Optional on lesson records: `tags`, `session`.
+Control records carry none of those three — they take `supersedes` (the target entry's `id`)
+instead, and `tombstone` may also carry `reason`. No `expiry` field — obsolescence is handled by
+an explicit `tombstone`, never a guessed-at-write-time date.
+
+`feature` is required because the digest filters on it: a lesson without one would be written,
+validated, committed, and then shown to nobody. The reserved value `"*"` means **repo-global** — a
+lesson that surfaces in every ticket's digest rather than one feature's. It can't collide with a
+real slug, since `*` is not a legal directory name. The bar for using it lives in
+`skills/remember/SKILL.md` ("Which feature?"), not in the schema: _would this still be true in a
+repo that never had this feature?_
 
 A `supersede`/`tombstone`'s `supersedes` value is checked only for shape (a non-empty string), not
 resolved against the file's other lines — the target may legitimately live on another branch that
@@ -127,18 +135,24 @@ npm run seed:remember -- --file <path-to-entry.json>
 
 ## Reading: the `seed:start` digest
 
-`seed-start.mjs` prints a feature-filtered digest of prior lessons immediately after its
-`pipeline:` line, every time a ticket is claimed — the feature's only automatic read surface (no
-standalone query skill in this version). State-gated: nothing prints when the state is `inactive`
+`seed-start.mjs` prints a digest of prior lessons — the claimed ticket's feature, plus every
+repo-global one — immediately after its `pipeline:` line, every time a ticket is claimed. It is the
+feature's only automatic read surface (no standalone query skill in this version). State-gated: nothing prints when the state is `inactive`
 (the default), or when `.seed/memory/log.jsonl` doesn't exist yet. `paused` and `local` both still
 read normally — `paused` only freezes _appends_, not reads.
 
 The digest:
 
 - Filters the log to lessons whose `feature` exactly matches the claimed ticket's feature slug
-  (parsed from the ticket path the same way `seed-start.mjs`/`seed-tracker.mjs` already do). A
-  lesson with no `feature` field at all is excluded from every feature's digest — `feature` is the
-  schema's primary retrieval key, and a feature-less entry has no key to match against.
+  (parsed from the ticket path the same way `seed-start.mjs`/`seed-tracker.mjs` already do), plus
+  every repo-global (`"*"`) lesson, which surfaces in all of them. A global entry is rendered
+  `[repo-global <type>]` so a reader can tell it apart from the claimed feature's own.
+- Reads a lesson with no `feature` field at all as repo-global too, on the same footing as `"*"`.
+  The write path refuses those (see "Schema" above), so they can only be pre-change entries,
+  hand-edits, or another tool's writes — a frozen set that can only shrink. The asymmetry is
+  deliberate: refusing on write is a loud error while the author is present to fix it, whereas
+  refusing on read is silence months later with nobody watching. An entry the write path ever
+  accepted stays reachable.
 - Applies live `supersede`/`tombstone` control records: a superseded lesson surfaces only in its
   corrected (superseding) form, following a chain of corrections to its end; a tombstoned lesson
   (directly, or via a chain that ends in a tombstone) doesn't surface at all. A control whose

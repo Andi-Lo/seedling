@@ -6,7 +6,12 @@
 // read the log off disk, resolve the state gate, call `buildDigest`/`formatDigest` here, print.
 // See .seed/issues/agent-memory/spec.md's "Read path & digest" and wayfinder ticket
 // .seed/issues/agent-memory/issues/07-the-read-path-and-bloat-control.md's "Answer".
-import { CONTROL_TYPES, LESSON_TYPES, RECORD_TYPES } from './seed-memory-validate.mjs';
+import {
+  CONTROL_TYPES,
+  GLOBAL_FEATURE,
+  LESSON_TYPES,
+  RECORD_TYPES,
+} from './seed-memory-validate.mjs';
 
 // The size anchor past which the digest asks for condensing — a sane trigger point, not a hard
 // requirement (see docs/adr/0005-agent-memory-is-self-contained.md for why the hint points at
@@ -84,11 +89,15 @@ function resolveLiveId(id, controlsByTarget, seen = new Set()) {
 }
 
 // Given raw log lines/content and the claimed ticket's `feature`, returns the live digest:
-// lessons whose `feature` matches exactly, with `supersede`/`tombstone` applied, deduplicated by
-// `id`, sorted newest-first by `ts`. Entries with no `feature` at all are excluded from a
-// feature-filtered digest — `feature` is the schema's "primary retrieval key" (docs/agents/
-// memory.md), and a feature-less entry has no key to match against, so silently including it in
-// every feature's digest would defeat the filter rather than serve it.
+// lessons scoped to that feature, with `supersede`/`tombstone` applied, deduplicated by `id`,
+// sorted newest-first by `ts`. A lesson is in scope when its `feature` matches exactly, or when
+// it is repo-global (`GLOBAL_FEATURE`) — one that holds regardless of which feature is claimed.
+//
+// A lesson with no `feature` at all is read as repo-global too. The write path refuses those (see
+// seed-memory-validate.mjs), so they can only be pre-change entries, hand-edits, or another tool's
+// writes — a frozen set that can only shrink. Surfacing them is deliberate: refusing on write is a
+// loud error while the author is present to fix it, whereas refusing on read is silence months
+// later with nobody watching. See ticket 19's "Resolution" for the full argument.
 export function buildDigest(input, { feature }) {
   const byId = parseAndDedupe(input);
 
@@ -105,7 +114,8 @@ export function buildDigest(input, { feature }) {
   const entries = [];
   for (const record of byId.values()) {
     if (!LESSON_TYPES.includes(record.type)) continue;
-    if (record.feature !== feature) continue;
+    const scope = record.feature === undefined ? GLOBAL_FEATURE : record.feature;
+    if (scope !== feature && scope !== GLOBAL_FEATURE) continue;
 
     const liveId = resolveLiveId(record.id, controlsByTarget);
     if (liveId === null) continue; // tombstoned, directly or via a chain
@@ -120,7 +130,9 @@ export function buildDigest(input, { feature }) {
       type: record.type,
       content: live.content ?? '',
       ts: live.ts,
-      feature: record.feature,
+      // Normalized, not raw: an untagged lesson reports itself as global, so everything downstream
+      // (formatEntry's marker included) has one representation of "shows up everywhere".
+      feature: scope,
     });
   }
 
@@ -128,8 +140,11 @@ export function buildDigest(input, { feature }) {
   return entries;
 }
 
+// A global lesson is marked so a reader can tell it apart from the claimed feature's own — it is
+// in this digest because it is in every digest, not because it came from here.
 function formatEntry(entry) {
-  return `- [${entry.type}] ${entry.content}\n    ${entry.ts}`;
+  const label = entry.feature === GLOBAL_FEATURE ? `repo-global ${entry.type}` : entry.type;
+  return `- [${label}] ${entry.content}\n    ${entry.ts}`;
 }
 
 // Renders a digest for an agent reader: compact, one entry over a couple of lines (type + content

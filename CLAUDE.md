@@ -29,7 +29,7 @@ Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/do
 
 ### Agent memory
 
-`.seed/memory/log.jsonl` is an append-only log of lessons past sessions paid for — the mistake, dead-end, gotcha, or recipe too granular for `CONTEXT.md` or an ADR. `/remember` is its only write path; `seed:start` prints the claimed ticket's feature-filtered digest. Ships **inactive** — nothing is recorded or shown until `npm run seed:memory-state -- active`. See `docs/agents/memory.md`.
+`.seed/memory/log.jsonl` is an append-only log of lessons past sessions paid for — the mistake, dead-end, gotcha, or recipe too granular for `CONTEXT.md` or an ADR. `/remember` is its only write path, and every lesson names the feature it came from (or `*` for one that holds repo-wide); `seed:start` prints the claimed ticket's feature plus the repo-wide ones. Ships **inactive** — nothing is recorded or shown until `npm run seed:memory-state -- active`. See `docs/agents/memory.md`.
 
 ## Code quality gates
 

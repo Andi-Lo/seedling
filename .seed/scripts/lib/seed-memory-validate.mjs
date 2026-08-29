@@ -11,7 +11,14 @@ export const LESSON_TYPES = ['mistake', 'dead-end', 'gotcha', 'recipe'];
 export const CONTROL_TYPES = ['supersede', 'tombstone'];
 export const RECORD_TYPES = [...LESSON_TYPES, ...CONTROL_TYPES];
 
-// Optional, lesson-only fields — not valid on a control record (`supersede`/`tombstone`), which
+// The reserved `feature` value marking a lesson as repo-global — one that surfaces in every
+// ticket's digest rather than one feature's. Cannot collide with a real feature slug: `*` is not a
+// legal directory name, so no `.seed/issues/<slug>/` can ever be named it. The bar for using it
+// lives in `skills/remember/SKILL.md`, not here — the schema only enforces that a lesson names
+// something. See CONTEXT.md's "Repo-global lesson".
+export const GLOBAL_FEATURE = '*';
+
+// Lesson-only fields — not valid on a control record (`supersede`/`tombstone`), which
 // instead carries `supersedes` (both control types) and `reason` (`tombstone` only).
 const LESSON_ONLY_FIELDS = ['feature', 'tags', 'session'];
 
@@ -94,8 +101,13 @@ export function validateRecordSchema(record) {
       };
     }
   } else {
-    if (record.feature !== undefined && typeof record.feature !== 'string') {
-      return { valid: false, reason: '"feature" must be a string when present' };
+    if (!isNonEmptyString(record.feature)) {
+      return {
+        valid: false,
+        reason:
+          'missing or empty required field "feature" — name the feature the lesson came from, or ' +
+          `"${GLOBAL_FEATURE}" for a repo-global lesson`,
+      };
     }
     if (
       record.tags !== undefined &&

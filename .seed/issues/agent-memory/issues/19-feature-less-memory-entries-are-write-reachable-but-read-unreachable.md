@@ -1,6 +1,6 @@
 ---
 Title: Feature-less memory entries are write-reachable but read-unreachable
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -60,17 +60,20 @@ next door.
 
 ## Acceptance criteria
 
-- [ ] `seed-memory-validate.mjs` rejects a lesson record with no `feature`, with a reason naming
+- [x] `seed-memory-validate.mjs` rejects a lesson record with no `feature`, with a reason naming
       the field; control records still validate without one.
-- [ ] `seed:remember` refuses such an entry before appending — nothing reaches the log.
-- [ ] `buildDigest` includes a lesson tagged `feature: "*"` in every feature's digest, and
+- [x] `seed:remember` refuses such an entry before appending — nothing reaches the log.
+- [x] `buildDigest` includes a lesson tagged `feature: "*"` in every feature's digest, and
       `formatDigest` renders it so it is distinguishable from an entry of the claimed feature.
-- [ ] `buildDigest` includes a lesson with no `feature` field in every feature's digest, on the
+- [x] `buildDigest` includes a lesson with no `feature` field in every feature's digest, on the
       same footing as `*` — an entry the write path once accepted is reachable.
-- [ ] Tests in `seed-memory-validate.test.mjs` and `seed-memory-digest.test.mjs` cover all four
-      of the above.
-- [ ] `skills/remember/SKILL.md`'s field table marks `feature` required, documents `*` with the
+- [x] Tests in `seed-memory-validate.test.mjs` and `seed-memory-digest.test.mjs` cover the first,
+      third, and fourth of the above. The second is the `seed-remember.mjs` shim, which the spec's
+      "Testing Decisions" exempts from unit tests — verified by running it instead: a feature-less
+      entry exits 1 and leaves the log untouched.
+- [x] `skills/remember/SKILL.md`'s field table marks `feature` required, documents `*` with the
       "true in a repo that never had this feature?" test, and answers the no-claimed-ticket case.
-- [ ] `docs/agents/memory.md` updated so "Schema" and "Reading" describe one rule, not two.
-- [ ] `CLAUDE.md` and `CONTEXT.md` need no change beyond the **Repo-global lesson** term already
-      added — confirmed by reading them, not assumed.
+- [x] `docs/agents/memory.md` updated so "Schema" and "Reading" describe one rule, not two.
+- [x] `CLAUDE.md` and `CONTEXT.md` checked rather than assumed. `CONTEXT.md` needed nothing beyond
+      the **Repo-global lesson** term already added; `CLAUDE.md` did need a change — its one-line
+      pointer still called the digest "feature-filtered", which this ticket makes incomplete.

@@ -55,11 +55,21 @@ Fields you set (the backing script fills in `id`/`ts` itself — don't include t
 | ------------ | ------------------------------- | ---------------------------------------------------------------------- |
 | `type`       | every record                    | one value from step 2                                                  |
 | `content`    | every type except `tombstone`   | trigger → lesson → correction                                          |
-| `feature`    | lesson records, optional        | the feature slug this came from — the primary key `seed:start`'s digest filters on; use the ticket's `.seed/issues/<feature-slug>/` when you're working one |
+| `feature`    | every lesson record             | the feature slug this came from — the primary key `seed:start`'s digest filters on. See "Which feature?" below; the script refuses a lesson without one |
 | `tags`       | lesson records, optional        | free-form, lowercase-kebab convention                                  |
 | `session`    | lesson records, optional        | your session id, if you know it                                        |
 | `supersedes` | `supersede`/`tombstone` only    | the id of the entry being corrected or retracted                       |
 | `reason`     | `tombstone` only, optional      | why the entry is being retracted                                       |
+
+### Which feature?
+
+`feature` is required on every lesson, because the digest filters on it — a lesson with no feature would be written, validated, committed, and then shown to nobody.
+
+- **Working a ticket** — use its `.seed/issues/<feature-slug>/` slug. That's the common case and needs no thought.
+- **No ticket claimed** (post-close `/fix`, ad-hoc work, the grill → `/to-spec` → `/to-tickets` front half) — name the feature whose area the work actually touched; the slugs are right there under `.seed/issues/`. If nothing fits, use the standing `fixes` catch-all `/fix` names for exactly this case (it creates `.seed/issues/fixes/spec.md` on first use).
+- **Repo-global** — `"feature": "*"` surfaces the lesson in **every** ticket's digest, marked as repo-global. Earn it with one test: _would this still be true in a repo that never had this feature?_ A Windows newline trap passes. A quirk of one module's API does not.
+
+`*` is never the fallback for "I'm not sure which feature." Every digest pays for a `*` entry forever, so an uncertain lesson goes to the closest feature, not to everyone.
 
 ## 4 — Write it through the backing script — never hand-edit the log
 
@@ -96,4 +106,4 @@ The script refuses **before touching disk** if your content looks credential-sha
 
 ## 6 — Confirm
 
-Report what was written: the `id`, `type`, and `feature` (if set), and that it landed in `.seed/memory/log.jsonl`.
+Report what was written: the `id`, `type`, and `feature`, and that it landed in `.seed/memory/log.jsonl`. Say so plainly when the `feature` is `*` — a repo-global lesson shows up in every digest from now on, which is worth a reader's attention rather than a silent detail.

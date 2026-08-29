@@ -27,8 +27,9 @@ function fail(message) {
   process.exitCode = 1;
 }
 
-// Prints the claimed ticket's feature-filtered memory digest, immediately after the pipeline
-// line — the feature's only automatic read surface (spec "Read path & digest"). Thin shim: read
+// Prints the claimed ticket's memory digest — its own feature's lessons plus every repo-global
+// one — immediately after the pipeline line, the feature's only automatic read surface (spec
+// "Read path & digest"; ticket 19 for why global entries ride along). Thin shim: read
 // the state marker, read the log, hand both to the pure `seed-memory-digest.mjs` module, print
 // whatever it returns. Prints nothing at all when the state is `inactive` (the feature's default)
 // or when the log doesn't exist yet — no "no lessons" noise for the common case of a feature with
@@ -44,7 +45,7 @@ function printMemoryDigest(root, feature) {
   if (!digestText) return;
 
   console.log('');
-  console.log(`memory:   prior lessons for ${feature}`);
+  console.log(`memory:   prior lessons for ${feature}, and repo-wide`);
   console.log(digestText);
 }
 

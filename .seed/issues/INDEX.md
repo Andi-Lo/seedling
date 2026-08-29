@@ -8,7 +8,7 @@ _none_
 
 ## In progress
 
-- **agent-memory** — 17/20 done
+- **agent-memory** — 18/21 done
   - 01 — Secret-guardrails for a committed memory log — resolved
   - 02 — Agent-memory mechanics and prior-art — resolved
   - 03 — What a learning-loop should capture — resolved
@@ -27,8 +27,9 @@ _none_
   - 16 — Explainer docs shelf under docs/explainers — done
   - 17 — Design and build seed:memory-consolidate — needs-triage
   - 18 — Point CLAUDE.md at agent memory — done
-  - 19 — Feature-less memory entries are write-reachable but read-unreachable — needs-triage
-  - 20 — Write-seam nudges fire at close-out, not at the moment of cost — needs-triage
+  - 19 — Feature-less memory entries are write-reachable but read-unreachable — done
+  - 20 — Write-seam nudges fire at close-out, not at the moment of cost — needs-triage (blocked)
+  - 21 — Memory state ships verbatim to consumers, so activating it here activates it for everyone — needs-triage
 - **branding** — 3/4 done
   - 01 — Naming vocabulary for the .scratch rename — resolved
   - 02 — Write one-time migration handover doc — resolved (blocked)
