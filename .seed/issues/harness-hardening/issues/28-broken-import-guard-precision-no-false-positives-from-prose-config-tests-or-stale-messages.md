@@ -1,5 +1,5 @@
 ---
-Title: broken-import guard precision: no false positives from prose, config tests, or stale messages
+Title: broken-import guard precision no false positives from prose, config tests, or stale messages
 Status: done
 Blocked by: none
 ---
