@@ -64,7 +64,7 @@ Two sections carry the weight:
 
 Two lifetimes:
 
-- **The worktree lives for a batch.** Branch off master into a git worktree (`claude/<short-slug>`). The main checkout stays on master — the tracker stays current there, and parallel work gets its own directory. The worktree carries ticket after ticket until the batch ships.
+- **The worktree lives for a batch.** Branch off master into a git worktree (`claude/<short-slug>`). The main checkout stays on master — the tracker stays current there, and parallel work gets its own directory. The worktree carries ticket after ticket until the batch ships. This is enforced, not just documented: `seed:start` refuses to bind a claim from the repository's main worktree at all (`EnterWorktree`, or `git worktree add <path> -b <branch>`, fixes it). `SEED_ALLOW_MAIN_WORKTREE=1` is the one opt-out, for a repo or situation that genuinely doesn't use worktree-per-batch — deliberately an environment variable rather than a flag, since a flag sits next to the command and is too easy to habituate into routine use.
 - **The session lives for one ticket.** Each ticket gets a fresh context window (`/clear`; [why below](#context-handling)) and a fresh claim.
 
 ```mermaid
@@ -89,7 +89,7 @@ The two lifetimes above still describe manual work: a human notices a ticket clo
 
 ### `seed:start`
 
-The agent claims the ticket with `seed:start`: `Status: claimed`, index regenerated, session-to-ticket binding recorded (`.seed/.sessions.json`, machine-local), pipeline position printed. It refuses finished tickets; claiming twice is harmless. When agent memory is active, the claim also prints a digest of prior lessons recorded for the ticket's feature ([docs/agents/memory.md](agents/memory.md)).
+The agent claims the ticket with `seed:start`: `Status: claimed`, index regenerated, session-to-ticket binding recorded (`.seed/.sessions.json`, machine-local, including the tree's dirty paths at this moment as a claim-time baseline), pipeline position printed. It refuses finished tickets, and refuses to bind a claim from the main worktree (see above); claiming twice is harmless. When agent memory is active, the claim also prints a digest of prior lessons recorded for the ticket's feature ([docs/agents/memory.md](agents/memory.md)).
 
 `/implement` then builds — `/tdd` at the pre-agreed seams, one red-green slice at a time. Substantial work goes through `/code-review`; simple work skips it. `seed:close` enforces QA against the acceptance criteria. Formatting, lint, and tests are hook-enforced: files are fixed as they're written, and a turn cannot end red ([docs/agents/quality-gate-hooks.md](agents/quality-gate-hooks.md)).
 
@@ -123,7 +123,9 @@ Flags:
 
 **Closing is one-way.** `seed:close` refuses a terminal ticket. A closed ticket is a record; anything learned later is a new ticket referencing it. There is no reopen, deliberately.
 
-**`seed:close` stages the whole dirty tree**, not only what this ticket touched — it's `git add -A` plus a short exclude list, because it has no way to attribute a dirty path to a ticket. On a shared branch, a second session's in-progress work can land in this ticket's commit under this ticket's trailer. That's why **concurrent sessions belong on their own worktree or branch**: separate working trees make one session's edits invisible to another's close, rather than merely committed to the wrong ticket. The paths `seed:close` actually staged are printed after the commit, so an absorbed change is at least visible even when the tree was shared.
+**`seed:close` stages only what changed since this ticket's claim.** `seed:start` records the tree's dirty paths as a baseline the moment it claims; `seed:close` stages what's dirty now minus that baseline, plus its own bookkeeping (the ticket file, `INDEX.md`) — a clean tree at claim time means an empty baseline, so a solo session stages everything, same as always. A path dirty before the claim is never staged, even one this ticket itself later edits, because close has no way to tell that edit apart from a peer's; it's printed after the commit instead, named and reasoned, so it's visible rather than silently absorbed.
+
+That baseline only covers dirt that predates the claim — it can't separate a peer's file from this ticket's own once both start writing _after_ the claim, since neither has a baseline entry. That's why **concurrent sessions still belong on their own worktree or branch**, and why `seed:start` now refuses outright to bind a claim from the repository's main worktree (see below) rather than leaving that only as a convention: two working trees are physically disjoint, so nothing written into one can land in a close run from the other, regardless of timing.
 
 Before closing, `/implement` asks one more question: did this ticket teach something the next session shouldn't re-pay for? If agent memory is active, `/remember` records it ([docs/agents/memory.md](agents/memory.md)). The same question is asked earlier too, wherever a Skill stops rather than finishes — `/fix`'s guardrails ask it at the stop, while the cost is still legible.
 

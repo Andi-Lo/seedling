@@ -5,7 +5,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
@@ -15,9 +23,11 @@ import {
   foreignClaimRefusal,
   parseCloseArgs,
   planCloseGuard,
+  planStagedPaths,
   terminalStatusRefusal,
 } from './seed-close.mjs';
-import { buildCommitMessage, untrackedPaths } from './seed-git.mjs';
+import { buildCommitMessage, dirtyPaths, isMainWorktree, untrackedPaths } from './seed-git.mjs';
+import { ALLOW_MAIN_WORKTREE_ENV, mainWorktreeRefusal } from './seed-start.mjs';
 import { resolveTicket } from './seed-ticket.mjs';
 
 const scriptsDir = path.resolve(import.meta.dirname, '..');
@@ -56,18 +66,26 @@ function makeRepo(ticketContent = ticketFile(), { gitignoreStore = true } = {}) 
   return repo;
 }
 
-function run(script, args, repo, { session = SESSION } = {}) {
+// `allowMainWorktree` defaults on: these fixtures are flat repos with no worktree separation of
+// their own, which is exactly the situation SEED_ALLOW_MAIN_WORKTREE=1 exists for (ticket-closure/
+// 05) — every test *not* specifically about that refusal opts out of it so it can test what it
+// actually means to test. The handful of tests that are about it pass `allowMainWorktree: false`.
+function run(script, args, repo, { session = SESSION, allowMainWorktree = true, env = {} } = {}) {
+  const fullEnv = { ...process.env, CLAUDE_CODE_SESSION_ID: session };
+  if (allowMainWorktree) fullEnv[ALLOW_MAIN_WORKTREE_ENV] = '1';
+  else delete fullEnv[ALLOW_MAIN_WORKTREE_ENV];
+  Object.assign(fullEnv, env); // an explicit env entry always wins over the default above
   return execFileSync('node', [path.join(scriptsDir, script), ...args], {
     cwd: repo,
     encoding: 'utf8',
-    env: { ...process.env, CLAUDE_CODE_SESSION_ID: session },
+    env: fullEnv,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 }
 
-function runExpectingFailure(script, args, repo) {
+function runExpectingFailure(script, args, repo, options) {
   try {
-    run(script, args, repo);
+    run(script, args, repo, options);
     assert.fail(`expected ${script} to exit non-zero`);
   } catch (error) {
     return `${error.stdout ?? ''}${error.stderr ?? ''}`;
@@ -205,6 +223,73 @@ test('planCloseGuard refuses when a foreign claim exists and an unrelated path i
   assert.deepEqual(guard, { refuse: true, unrelated: ['src.mjs'] });
 });
 
+test('planStagedPaths stages everything when the baseline is empty (clean tree at claim)', () => {
+  const plan = planStagedPaths({
+    baseline: [],
+    dirty: ['src.mjs', TICKET, '.seed/issues/INDEX.md'],
+    bookkeeping: [TICKET, '.seed/issues/INDEX.md'],
+  });
+  assert.deepEqual(plan, { staged: ['src.mjs', TICKET, '.seed/issues/INDEX.md'], withheld: [] });
+});
+
+test('planStagedPaths withholds a baseline path even when this ticket later edits it', () => {
+  const plan = planStagedPaths({
+    baseline: ['shared.md'],
+    dirty: ['shared.md', 'src.mjs'],
+    bookkeeping: [],
+  });
+  assert.deepEqual(plan, { staged: ['src.mjs'], withheld: ['shared.md'] });
+});
+
+test("planStagedPaths stages the ticket's own bookkeeping even when it was already in the baseline", () => {
+  const plan = planStagedPaths({
+    baseline: [TICKET, '.seed/issues/INDEX.md', 'peer-draft.md'],
+    dirty: [TICKET, '.seed/issues/INDEX.md', 'peer-draft.md'],
+    bookkeeping: [TICKET, '.seed/issues/INDEX.md'],
+  });
+  assert.deepEqual(plan, {
+    staged: [TICKET, '.seed/issues/INDEX.md'],
+    withheld: ['peer-draft.md'],
+  });
+});
+
+test('planStagedPaths stages a deletion the same as any other path new since the baseline', () => {
+  const plan = planStagedPaths({
+    baseline: ['keep-withheld.md'],
+    dirty: ['keep-withheld.md', 'removed.mjs'],
+    bookkeeping: [],
+  });
+  assert.deepEqual(plan, { staged: ['removed.mjs'], withheld: ['keep-withheld.md'] });
+});
+
+test('planStagedPaths never stages or reports an excluded path', () => {
+  const plan = planStagedPaths({
+    baseline: [],
+    dirty: ['.seed/.sessions.json', 'src.mjs'],
+    bookkeeping: [],
+    exclude: ['.seed/.sessions.json'],
+  });
+  assert.deepEqual(plan, { staged: ['src.mjs'], withheld: [] });
+});
+
+test('mainWorktreeRefusal is silent off the main worktree', () => {
+  assert.equal(mainWorktreeRefusal({ isMainWorktree: false, env: {} }), null);
+});
+
+test('mainWorktreeRefusal refuses on the main worktree, naming both fixes and the env escape hatch', () => {
+  const refusal = mainWorktreeRefusal({ isMainWorktree: true, env: {} });
+  assert.match(refusal, /EnterWorktree/);
+  assert.match(refusal, /git worktree add/);
+  assert.match(refusal, new RegExp(ALLOW_MAIN_WORKTREE_ENV));
+});
+
+test('mainWorktreeRefusal is bypassed once SEED_ALLOW_MAIN_WORKTREE is set', () => {
+  assert.equal(
+    mainWorktreeRefusal({ isMainWorktree: true, env: { [ALLOW_MAIN_WORKTREE_ENV]: '1' } }),
+    null,
+  );
+});
+
 test('cruftPaths picks known machine droppings out of dirty paths, case-insensitively, leaving work alone', () => {
   const dirty = [
     'debug.log',
@@ -319,6 +404,196 @@ test('seed-start refuses an already-closed ticket and a path that is not a ticke
   try {
     assert.match(runExpectingFailure('seed-start.mjs', [TICKET], repo), /already "done"/);
     assert.match(runExpectingFailure('seed-start.mjs', ['README.md'], repo), /not a ticket path/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('isMainWorktree is true for the main worktree and false for a linked one', () => {
+  const repo = makeRepo();
+  const linked = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'seed-worktree-')));
+  try {
+    git(['worktree', 'add', linked, '-b', 'claude/linked'], repo);
+    assert.equal(isMainWorktree(repo), true);
+    assert.equal(isMainWorktree(linked), false);
+  } finally {
+    git(['worktree', 'remove', '--force', linked], repo);
+    cleanup(repo);
+  }
+});
+
+test("seed-start refuses to bind a claim from the repository's main worktree, leaving the ticket and session store untouched", () => {
+  const repo = makeRepo();
+  try {
+    const output = runExpectingFailure('seed-start.mjs', [TICKET], repo, {
+      allowMainWorktree: false,
+    });
+    assert.match(output, /main worktree/);
+    assert.match(output, /EnterWorktree/);
+    assert.match(output, /git worktree add/);
+    assert.match(output, new RegExp(ALLOW_MAIN_WORKTREE_ENV));
+    assert.match(read(repo, TICKET), /Status: ready-for-agent/);
+    assert.ok(!existsSync(path.join(repo, '.seed', '.sessions.json')));
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('SEED_ALLOW_MAIN_WORKTREE=1 bypasses the main-worktree refusal', () => {
+  const repo = makeRepo();
+  try {
+    const output = run('seed-start.mjs', [TICKET], repo, {
+      allowMainWorktree: false,
+      env: { [ALLOW_MAIN_WORKTREE_ENV]: '1' },
+    });
+    assert.match(output, /Claimed demo #01 - Do the thing/);
+    assert.match(read(repo, TICKET), /Status: claimed/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-start succeeds unchanged from a linked worktree, with no escape hatch needed', () => {
+  const repo = makeRepo();
+  const linked = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'seed-worktree-')));
+  try {
+    git(['worktree', 'add', linked, '-b', 'claude/linked'], repo);
+    const output = run('seed-start.mjs', [TICKET], linked, { allowMainWorktree: false });
+    assert.match(output, /Claimed demo #01 - Do the thing/);
+    assert.match(read(linked, TICKET), /Status: claimed/);
+  } finally {
+    git(['worktree', 'remove', '--force', linked], repo);
+    cleanup(repo);
+  }
+});
+
+test('the main-worktree refusal never fires on seed:close, even without the escape hatch', () => {
+  const repo = makeRepo();
+  try {
+    run('seed-start.mjs', [TICKET], repo);
+    writeFileSync(path.join(repo, 'src.mjs'), 'export const thing = 1;\n');
+    const output = run('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo, {
+      allowMainWorktree: false,
+    });
+    assert.match(output, /Closed demo #01/);
+    assert.match(read(repo, TICKET), /Status: done/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close withholds a path dirty before claim, stages what changed since, and reports the withheld path', () => {
+  const repo = makeRepo();
+  try {
+    // Simulates the incident's shape: a claimless peer's in-progress file, already dirty when
+    // this ticket claims.
+    writeFileSync(path.join(repo, 'peer-draft.md'), 'a claimless peer, mid-draft\n');
+    run('seed-start.mjs', [TICKET], repo);
+    writeFileSync(path.join(repo, 'src.mjs'), 'export const thing = 1;\n');
+    const output = run('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
+
+    const files = git(['show', '--name-only', '--format=', 'HEAD'], repo).trim().split('\n');
+    assert.ok(files.includes('src.mjs'));
+    assert.ok(!files.includes('peer-draft.md'));
+    assert.match(output, /withheld \(dirty before this ticket was claimed\)/);
+    assert.match(output, /peer-draft\.md/);
+    assert.deepEqual(dirtyPaths(repo), ['peer-draft.md']);
+    assert.match(read(repo, 'peer-draft.md'), /claimless peer/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close withholds a baseline path even when this ticket itself edits it', () => {
+  const repo = makeRepo();
+  try {
+    writeFileSync(path.join(repo, 'shared.md'), 'peer draft\n');
+    run('seed-start.mjs', [TICKET], repo);
+    writeFileSync(path.join(repo, 'shared.md'), 'edited by this ticket too\n');
+    const output = run('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
+
+    const files = git(['show', '--name-only', '--format=', 'HEAD'], repo).trim().split('\n');
+    assert.ok(!files.includes('shared.md'));
+    assert.match(output, /withheld/);
+    assert.match(output, /shared\.md/);
+    assert.match(read(repo, 'shared.md'), /edited by this ticket too/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close stages a file deleted during the ticket as a deletion, not as withheld', () => {
+  const repo = makeRepo();
+  try {
+    writeFileSync(path.join(repo, 'obsolete.mjs'), 'export const gone = 1;\n');
+    git(['add', 'obsolete.mjs'], repo);
+    git(['commit', '-m', 'Add file to be removed'], repo);
+
+    writeFileSync(path.join(repo, 'peer-draft.md'), 'a claimless peer, mid-draft\n');
+    run('seed-start.mjs', [TICKET], repo);
+    rmSync(path.join(repo, 'obsolete.mjs'));
+    const output = run('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
+
+    const files = git(['show', '--name-only', '--format=', 'HEAD'], repo).trim().split('\n');
+    assert.ok(files.includes('obsolete.mjs'));
+    assert.ok(!files.includes('peer-draft.md'));
+    assert.equal(
+      git(['show', '--diff-filter=D', '--name-only', '--format=', 'HEAD'], repo).trim(),
+      'obsolete.mjs',
+    );
+    assert.match(output, /peer-draft\.md/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('two tickets in one tree can each claim, work, and close in either order, without absorbing each other or a pre-claim peer', () => {
+  for (const order of [
+    ['a', 'b'],
+    ['b', 'a'],
+  ]) {
+    const repo = makeRepo();
+    try {
+      mkdirSync(path.join(repo, '.seed', 'issues', 'demo', 'issues'), { recursive: true });
+      const secondTicket = '.seed/issues/demo/issues/02-second-ticket.md';
+      writeFileSync(path.join(repo, secondTicket), ticketFile());
+      git(['add', '-A'], repo);
+      git(['commit', '-m', 'Add second ticket'], repo);
+
+      writeFileSync(path.join(repo, 'peer-draft.md'), 'a claimless peer, mid-draft\n');
+
+      const tickets = { a: TICKET, b: secondTicket };
+      const workFiles = { a: 'a.mjs', b: 'b.mjs' };
+
+      for (const who of order) {
+        run('seed-start.mjs', [tickets[who]], repo, { session: `session-${who}` });
+        writeFileSync(path.join(repo, workFiles[who]), `export const ${who} = 1;\n`);
+        run('seed-close.mjs', [tickets[who], '-m', `${who} work`], repo, {
+          session: `session-${who}`,
+        });
+      }
+
+      const history = git(['log', '--name-only', '--format='], repo);
+      assert.doesNotMatch(history, /peer-draft\.md/);
+      assert.match(history, /a\.mjs/);
+      assert.match(history, /b\.mjs/);
+      assert.match(read(repo, 'peer-draft.md'), /claimless peer/);
+    } finally {
+      cleanup(repo);
+    }
+  }
+});
+
+test('with a clean tree at claim time, seed-close behaves exactly as before: same commit contents, no withheld line', () => {
+  const repo = makeRepo();
+  try {
+    run('seed-start.mjs', [TICKET], repo);
+    writeFileSync(path.join(repo, 'src.mjs'), 'export const thing = 1;\n');
+    const output = run('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
+
+    assert.doesNotMatch(output, /withheld/);
+    const files = git(['show', '--name-only', '--format=', 'HEAD'], repo).trim().split('\n');
+    assert.deepEqual(files.sort(), ['.seed/issues/INDEX.md', TICKET, 'src.mjs'].sort());
   } finally {
     cleanup(repo);
   }
@@ -535,6 +810,31 @@ test('seed-close --note-file reports the paths of both commits, attributed to th
     assert.ok(lines.slice(workIndex + 1, closureIndex).some((line) => line.includes('src.mjs')));
     assert.ok(lines.slice(closureIndex + 1).some((line) => line.includes('01-do-the-thing.md')));
     assert.ok(!lines.slice(workIndex + 1, closureIndex).some((line) => line.includes('note.md')));
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close --note-file withholds a pre-claim path from the work commit the same as the plain path does', () => {
+  const repo = makeRepo();
+  try {
+    writeFileSync(path.join(repo, 'peer-draft.md'), 'a claimless peer, mid-draft\n');
+    run('seed-start.mjs', [TICKET], repo);
+    writeFileSync(path.join(repo, 'src.mjs'), 'export const thing = 1;\n');
+    const notePath = path.join(repo, 'note.md');
+    writeFileSync(notePath, 'Verified on staging.\n');
+    const output = run(
+      'seed-close.mjs',
+      [TICKET, '-m', 'Do the thing', '--note-file', notePath],
+      repo,
+    );
+
+    const workFiles = git(['show', '--name-only', '--format=', 'HEAD~1'], repo);
+    assert.match(workFiles, /src\.mjs/);
+    assert.doesNotMatch(workFiles, /peer-draft\.md/);
+    assert.match(output, /withheld \(dirty before this ticket was claimed\)/);
+    assert.match(output, /peer-draft\.md/);
+    assert.match(read(repo, 'peer-draft.md'), /claimless peer/);
   } finally {
     cleanup(repo);
   }

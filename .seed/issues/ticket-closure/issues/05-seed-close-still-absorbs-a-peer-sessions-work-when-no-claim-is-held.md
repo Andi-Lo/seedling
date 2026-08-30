@@ -1,6 +1,6 @@
 ---
 Title: seed:close still absorbs a peer session's work when no claim is held
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -193,41 +193,41 @@ the source.
 
 ## Acceptance criteria
 
-- [ ] `seed:start` records the tree's dirty paths into the session record as a claim-time baseline
-- [ ] A close no longer commits paths that were dirty at claim time, in the plain path and in the
+- [x] `seed:start` records the tree's dirty paths into the session record as a claim-time baseline
+- [x] A close no longer commits paths that were dirty at claim time, in the plain path and in the
       `--note-file` work commit alike — including a baseline path the ticket itself later edited
-- [ ] Every path close declines to stage is reported, with the reason, as part of the existing
+- [x] Every path close declines to stage is reported, with the reason, as part of the existing
       close output
-- [ ] With a clean tree at claim time, close behaves exactly as today — same commit contents, same
+- [x] With a clean tree at claim time, close behaves exactly as today — same commit contents, same
       message, same trailer, no new prompt or flag — asserted so the single-editor path cannot
       regress
-- [ ] Two sessions working one tree can both close, in either order, neither blocked by the other
+- [x] Two sessions working one tree can both close, in either order, neither blocked by the other
       and neither committing the other's pre-claim paths. Asserted as a test: this is the property
       that ruled out the heartbeat approach
-- [ ] A file deleted during the ticket is still staged as a deletion by the scoped stage
-- [ ] Staged-set selection is a pure function over (baseline, current dirty set, bookkeeping paths),
+- [x] A file deleted during the ticket is still staged as a deletion by the scoped stage
+- [x] Staged-set selection is a pure function over (baseline, current dirty set, bookkeeping paths),
       unit-tested in `.seed/scripts/lib/seed-ritual.test.mjs` beside the existing `planCloseGuard`
       cases, covering: empty baseline, baseline overlapping the ticket's own bookkeeping, a
       deletion, and a path dirty at claim that the ticket itself later edits
-- [ ] `seed:start` refuses to bind a claim when run from the repository's main worktree (per
+- [x] `seed:start` refuses to bind a claim when run from the repository's main worktree (per
       `git worktree list --porcelain`'s first entry), naming both fixes — `EnterWorktree` inside
       Claude Code, `git worktree add <path> -b <branch>` anywhere else — and pointing at
       `docs/WORKFLOW.md`'s Phase 3 for why
-- [ ] The main-worktree refusal has its own pure function, unit-tested against a fixture with a real
+- [x] The main-worktree refusal has its own pure function, unit-tested against a fixture with a real
       linked worktree (not just the main one), asserting: claim refused from the main worktree,
       claim succeeds unchanged from a linked one, claim succeeds from the main worktree when
       `SEED_ALLOW_MAIN_WORKTREE=1` is set
-- [ ] The main-worktree refusal never fires on `seed:close` — a ticket claimed before this ships, or
+- [x] The main-worktree refusal never fires on `seed:close` — a ticket claimed before this ships, or
       any ticket closed from wherever it was claimed, is unaffected
-- [ ] `SEED_ALLOW_MAIN_WORKTREE=1` bypasses the refusal; there is no equivalent CLI flag, and the
+- [x] `SEED_ALLOW_MAIN_WORKTREE=1` bypasses the refusal; there is no equivalent CLI flag, and the
       refusal message itself names the environment variable rather than pointing at a flag
-- [ ] `docs/agents/issue-tracker.md`'s staging paragraph no longer says staging "sweeps in
+- [x] `docs/agents/issue-tracker.md`'s staging paragraph no longer says staging "sweeps in
       everything dirty", and describes what close now stages and what it reports instead
-- [ ] `docs/WORKFLOW.md` and `docs/agents/issue-tracker.md` describe the worktree convention as
+- [x] `docs/WORKFLOW.md` and `docs/agents/issue-tracker.md` describe the worktree convention as
       enforced at claim time, not only documented practice, and document
       `SEED_ALLOW_MAIN_WORKTREE=1` next to that description — what it does, and that it's meant for
       repos or situations that don't use worktree-per-batch, not as a routine override
-- [ ] This ticket adds no new refusal on `seed:close` beyond what already exists, ships no
+- [x] This ticket adds no new refusal on `seed:close` beyond what already exists, ships no
       `nextIssueNumber` fix, and leaves the existing cruft and foreign-claim guards unchanged;
       `foreign-claim-parity.test.mjs` passes untouched
-- [ ] `npm run format`, `npm run lint`, and `npm run test:scripts` pass
+- [x] `npm run format`, `npm run lint`, and `npm run test:scripts` pass

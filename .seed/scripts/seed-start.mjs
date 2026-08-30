@@ -16,7 +16,8 @@ import {
   resolveSessionId,
   writeSessionStore,
 } from './lib/seed-session.mjs';
-import { repoRoot } from './lib/seed-git.mjs';
+import { dirtyPaths, isMainWorktree, repoRoot } from './lib/seed-git.mjs';
+import { mainWorktreeRefusal } from './lib/seed-start.mjs';
 import { MEMORY_LOG_PATH, readMemoryState } from './lib/seed-memory-state.mjs';
 import { buildDigest, formatDigest } from './lib/seed-memory-digest.mjs';
 
@@ -65,6 +66,16 @@ function main() {
     );
   }
 
+  const worktreeRefusal = mainWorktreeRefusal({
+    isMainWorktree: isMainWorktree(root),
+    env: process.env,
+  });
+  if (worktreeRefusal) return fail(worktreeRefusal);
+
+  // The claim-time baseline: what was already dirty before this claim touches anything. Captured
+  // here, after every refusal and before the first write, so a refused claim never has one.
+  const baseline = dirtyPaths(root);
+
   if (previousStatus !== 'claimed') {
     writeFileSync(absolute, setFrontmatterStatus(content, 'claimed'));
     try {
@@ -82,7 +93,10 @@ function main() {
   const storePath = path.join(root, SESSION_STORE_PATH);
   writeSessionStore(
     storePath,
-    pruneSessions(bindSession(readSessionStore(storePath), { sessionId, ticket, now }), now),
+    pruneSessions(
+      bindSession(readSessionStore(storePath), { sessionId, ticket, now, baseline }),
+      now,
+    ),
   );
 
   console.log(`Claimed ${parts.feature} #${parts.number} - ${title}`);
