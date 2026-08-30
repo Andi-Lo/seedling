@@ -46,8 +46,8 @@ You are drafting a first-cut {{spec for a feature idea / ticket for an addition 
 4. **Separate what you resolved from what you didn't.** A gray area the code can answer (does a similar feature already exist? what pattern does this repo use for X?) — go find the answer, don't ask. A gray area that's a real judgment call (priority trade-offs, scope boundaries, behavior the code doesn't already imply) — write it as an Open Question with your recommended default, so the user can accept-by-default instead of starting from zero.
 
 5. **Write the draft.**
-   - **Spec tier:** write to `.seed/issues/<slug>/spec.md` using the spec template below.
-   - **Ticket tier:** list `.seed/issues/<slug>/issues/` and pick the next unused `NN`. Write to `.seed/issues/<slug>/issues/<NN>-<ticket-slug>.md` using the ticket template below. Set `Status: needs-triage` if any Open Questions remain, `Status: ready-for-agent` if none do — the same fully-specified-or-not distinction `docs/agents/triage-labels.md` uses everywhere else.
+   - **Spec tier:** read `skills/explore-spec/references/spec-template.md` for the exact shape, then write to `.seed/issues/<slug>/spec.md` matching it.
+   - **Ticket tier:** read `skills/explore-spec/references/ticket-template.md` for the exact shape. List `.seed/issues/<slug>/issues/` and pick the next unused `NN`. Set `Blocked by:` from the sibling tickets you read in step 1 — name any that genuinely gate this one, "none" only if you checked and found none do; don't leave it defaulted without checking. Set `Status: needs-triage` if any Open Questions remain, `Status: ready-for-agent` if none do — the same fully-specified-or-not distinction `docs/agents/triage-labels.md` uses everywhere else. Write to `.seed/issues/<slug>/issues/<NN>-<ticket-slug>.md`.
 
    Either way, do not commit the draft — it's for the user to react to, not a finished artifact.
 
@@ -55,84 +55,9 @@ You are drafting a first-cut {{spec for a feature idea / ticket for an addition 
 
 7. **Report back** (to the parent session, not the user directly): the tier, the feature slug (plus ticket number and filename for ticket tier), the recommended approach in one sentence, the count of Open Questions left, and the file path. Ticket tier: lead with the Out-of-Scope conflict from step 1 if you found one.
 
-<spec-draft-template>
-
-Use for **spec tier**.
-
-## Problem Statement
-
-The problem the user is facing, from the user's perspective.
-
-## Solution
-
-The solution to the problem, from the user's perspective.
-
-## Approach
-
-**Recommended:** [Short name, referencing real files/symbols you found — or "Greenfield" if none exist to extend.]
-**Why:** [1-2 sentences — what it gives, what it costs.]
-
-### Alternatives considered
-
-- **[Name]** — [how it works, 2-3 sentences] — trade-off: [X at the cost of Y]
-- **[Name]** — [how it works, 2-3 sentences] — trade-off: [X at the cost of Y]
-
-## User Stories
-
-A long, numbered list, each: `As an <actor>, I want a <feature>, so that <benefit>`. Extensive — cover all aspects of the feature you can already see from exploration; thin coverage here is fine wherever an Open Question below still gates it.
-
-## Implementation Decisions
-
-Decisions the exploration already settled — modules to build/modify, interfaces, schema, API contracts. No file paths or code snippets (they go stale) unless a decision genuinely needs one to be unambiguous.
-
-## Testing Decisions
-
-What makes a good test here, which modules will be tested, and prior art — similar tests already in the codebase.
-
-## Out of Scope
-
-Things deliberately not covered, including anything a reasonable reader might assume is in scope.
-
-## Open Questions
-
-Only include this section if questions remain — omit it entirely once every question is resolved, the same way every other conditional section in this repo's docs is dropped once it has nothing to say.
-
-- **[Question]** — recommended default: [what the exploring agent would pick and why, one sentence]. [Why this needs a human: priority trade-off / scope boundary / behavior the code doesn't already imply.]
-
-## Further Notes
-
-Anything else worth flagging — including which parts of this draft are firmest (grounded in strong precedent) versus shakiest (thin exploration, worth a second look).
-
-</spec-draft-template>
-
-<ticket-draft-template>
-
-Use for **ticket tier**. Matches `/to-tickets`'s local ticket template, plus an optional Open Questions section this repo's other draft templates already use the same way.
-
----
-Title: <human title, no number prefix>
-Status: <needs-triage | ready-for-agent — see step 5>
-Blocked by: <none, or the tickets that gate this one>
----
-
-## What to build
-
-The end-to-end behaviour this ticket makes work, from the user's perspective. Name the recommended approach and, briefly, the alternatives you weighed — a sentence or two each, not the full spec-tier breakdown.
-
-## Acceptance criteria
-
-- [ ] Criterion 1
-- [ ] Criterion 2
-
-## Open Questions
-
-Only include this section if questions remain — omit it once every question is resolved.
-
-- **[Question]** — recommended default: [what you'd pick and why, one sentence]. [Why this needs a human.]
-
-</ticket-draft-template>
-
 </agent-brief>
+
+The exact draft shape lives in `skills/explore-spec/references/spec-template.md` (spec tier) and `skills/explore-spec/references/ticket-template.md` (ticket tier) — the agent-brief's step 5 points at whichever one matches the tier in play.
 
 ### 3. When it reports back
 
