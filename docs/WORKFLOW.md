@@ -89,7 +89,7 @@ The two lifetimes above still describe manual work: a human notices a ticket clo
 
 ### `seed:start`
 
-The agent claims the ticket with `seed:start`: `Status: claimed`, index regenerated, session-to-ticket binding recorded (`.seed/.sessions.json`, machine-local, including the tree's dirty paths at this moment as a claim-time baseline), pipeline position printed. It refuses finished tickets, and refuses to bind a claim from the main worktree (see above); claiming twice is harmless. When agent memory is active, the claim also prints a digest of prior lessons recorded for the ticket's feature ([docs/agents/memory.md](agents/memory.md)).
+The agent claims the ticket with `seed:start`: `Status: claimed`, index regenerated, session-to-ticket binding recorded (`.seed/.sessions.json`, machine-local, including the tree's dirty paths at this moment as a claim-time baseline), pipeline position printed. It refuses finished tickets, and refuses to bind a claim from the main worktree (see above). Claiming twice is harmless. When agent memory is active, the claim also prints a digest of prior lessons recorded for the ticket's feature ([docs/agents/memory.md](agents/memory.md)).
 
 `/implement` then builds — `/tdd` at the pre-agreed seams, one red-green slice at a time. Substantial work goes through `/code-review`; simple work skips it. `seed:close` enforces QA against the acceptance criteria. Formatting, lint, and tests are hook-enforced: files are fixed as they're written, and a turn cannot end red ([docs/agents/quality-gate-hooks.md](agents/quality-gate-hooks.md)).
 
@@ -123,9 +123,9 @@ Flags:
 
 **Closing is one-way.** `seed:close` refuses a terminal ticket. A closed ticket is a record; anything learned later is a new ticket referencing it. There is no reopen, deliberately.
 
-**`seed:close` stages only what changed since this ticket's claim.** `seed:start` records the tree's dirty paths as a baseline the moment it claims; `seed:close` stages what's dirty now minus that baseline, plus its own bookkeeping (the ticket file, `INDEX.md`) — a clean tree at claim time means an empty baseline, so a solo session stages everything, same as always. A path dirty before the claim is never staged, even one this ticket itself later edits, because close has no way to tell that edit apart from a peer's; it's printed after the commit instead, named and reasoned, so it's visible rather than silently absorbed.
+**`seed:close` stages only what changed since this ticket's claim.** `seed:start` records the tree's dirty paths as a baseline the moment it claims. `seed:close` then stages what's dirty now minus that baseline, plus its own bookkeeping (the ticket file, `INDEX.md`) — a clean tree at claim time means an empty baseline, so a solo session stages everything, same as always. A path dirty before the claim is never staged, even one this ticket itself later edits, since close can't tell that edit apart from a peer's. It's printed after the commit instead, named and reasoned, so it stays visible rather than silently absorbed.
 
-That baseline only covers dirt that predates the claim — it can't separate a peer's file from this ticket's own once both start writing _after_ the claim, since neither has a baseline entry. That's why **concurrent sessions still belong on their own worktree or branch**, and why `seed:start` now refuses outright to bind a claim from the repository's main worktree (see below) rather than leaving that only as a convention: two working trees are physically disjoint, so nothing written into one can land in a close run from the other, regardless of timing.
+That baseline only covers dirt predating the claim, not a peer who starts writing after it — closing that gap is what the main-worktree refusal above is for, not another staging rule.
 
 Before closing, `/implement` asks one more question: did this ticket teach something the next session shouldn't re-pay for? If agent memory is active, `/remember` records it ([docs/agents/memory.md](agents/memory.md)). The same question is asked earlier too, wherever a Skill stops rather than finishes — `/fix`'s guardrails ask it at the stop, while the cost is still legible.
 
