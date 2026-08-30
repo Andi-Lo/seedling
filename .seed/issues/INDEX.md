@@ -47,6 +47,11 @@ _none_
   - 09 — Memory-log viewer tab — needs-triage
   - 10 — Board view grouped by status — needs-triage
   - 11 — Stable createdAt from git history instead of file birthtime — needs-triage
+- **ticket-closure** — 3/4 done
+  - 01 — Add seed-check-ticket.mjs to detect AC/status mismatches — done
+  - 02 — Block Status:done/resolved edits with unchecked AC via PostToolUse hook — done (blocked)
+  - 03 — Document the AC/status gate in quality-gate-hooks.md — done (blocked)
+  - 04 — seed:close stages the whole dirty tree, so a concurrent session's work lands in someone else's commit — needs-triage
 
 ## Done
 
@@ -55,4 +60,3 @@ _none_
 - **portable-hook-scripts** — 1/1 done
 - **scaffold-alignment** — 4/4 done
 - **skills-to-grill** — 5/5 done
-- **ticket-closure** — 3/3 done
