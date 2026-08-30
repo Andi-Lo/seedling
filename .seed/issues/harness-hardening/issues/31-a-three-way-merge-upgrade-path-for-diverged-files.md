@@ -1,6 +1,6 @@
 ---
 Title: A three-way merge upgrade path for diverged files
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -87,26 +87,26 @@ and semantic/AST-aware merging.
 
 ## Acceptance criteria
 
-- [ ] A `locallyEdited` file whose local and incoming changes touch different lines is
+- [x] A `locallyEdited` file whose local and incoming changes touch different lines is
       merged cleanly: the merged content is written, reported as `merged`, and its marker
       entry and base blob record the merged result — the _next_ apply classifies it
       `locallyEdited` again and merges again, so the consumer's edit survives repeated
       releases
-- [ ] A `locallyEdited` file whose local and incoming changes overlap is left byte-for-byte
+- [x] A `locallyEdited` file whose local and incoming changes overlap is left byte-for-byte
       untouched and reported via today's skip path — no partial writes, no conflict
       markers in the consumer's file
-- [ ] A `locallyEdited` file with no stored base (pre-feature divergence, or a pruned
+- [x] A `locallyEdited` file with no stored base (pre-feature divergence, or a pruned
       blob) behaves exactly as today: skipped, with the verbatim-copy workaround message
-- [ ] Every file apply writes (created/updated/repaired/merged) gets its base blob stored
+- [x] Every file apply writes (created/updated/repaired/merged) gets its base blob stored
       in the same durable per-file step that records its marker hash; an apply
       interrupted mid-run leaves no marker entry without its base
-- [ ] A CRLF local variant merges against the LF base/incoming without line-ending-only
+- [x] A CRLF local variant merges against the LF base/incoming without line-ending-only
       conflicts, and merged output is written LF (ticket 27's stance)
-- [ ] Cleanly merged `.mjs` files participate in the broken-import guard as written
+- [x] Cleanly merged `.mjs` files participate in the broken-import guard as written
       files; conflict-skips still count as skips for it
-- [ ] If the merge engine is unavailable (e.g. git absent from PATH), apply degrades to
+- [x] If the merge engine is unavailable (e.g. git absent from PATH), apply degrades to
       skip-and-report with an explicit message — never a silent no-op (ADR 0002's
       failure mode)
-- [ ] `dryRun` classifies merge/conflict without writing anything
-- [ ] Regression tests for the above live in `scripts/lib/dist-apply.test.mjs`; the
+- [x] `dryRun` classifies merge/conflict without writing anything
+- [x] Regression tests for the above live in `scripts/lib/dist-apply.test.mjs`; the
       existing dist-apply tests stay green
