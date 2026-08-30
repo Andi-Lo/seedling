@@ -71,6 +71,13 @@ export function untrackedPaths(cwd) {
     .map((line) => line.slice(3));
 }
 
+// Repo-relative paths currently in the index, read before the commit that would clear them —
+// staging and committing are separate steps here specifically so a caller can capture this
+// in between (see seed-close.mjs's close-report output).
+export function stagedPaths(cwd) {
+  return git(['diff', '--cached', '--name-only'], cwd).split('\n').filter(Boolean);
+}
+
 export function hasStagedChanges(cwd) {
   try {
     git(['diff', '--cached', '--quiet'], cwd);

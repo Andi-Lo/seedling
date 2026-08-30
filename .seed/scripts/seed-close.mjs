@@ -30,6 +30,7 @@ import {
   hasStagedChanges,
   repoRoot,
   stageAll,
+  stagedPaths,
   stagePaths,
   untrackedPaths,
 } from './lib/seed-git.mjs';
@@ -131,32 +132,37 @@ function main() {
   const committed = [];
 
   // Report what git said and what was already committed, rather than a stack trace over a
-  // half-finished closure.
+  // half-finished closure. Each commit's paths are captured from the index right before that
+  // commit runs — staging sweeps in everything dirty, so this is the only point where "staged"
+  // and "about to be committed" are still the same set.
   try {
     if (note) {
       stageAll(root, [...neverStage, ticket, INDEX_PATH]);
       if (hasStagedChanges(root)) {
+        const paths = stagedPaths(root);
         commit(root, buildCommitMessage({ subject, ticket: trailerTicket }));
-        committed.push(subject);
+        committed.push({ subject, paths });
       }
       const closureSubject = closureCommitSubject({ number: parts.number, title });
       stagePaths(root, [ticket, INDEX_PATH]);
+      const closurePaths = stagedPaths(root);
       commit(
         root,
         buildCommitMessage({ subject: closureSubject, body: note, ticket: trailerTicket }),
       );
-      committed.push(closureSubject);
+      committed.push({ subject: closureSubject, paths: closurePaths });
     } else {
       stageAll(root, neverStage);
       if (!hasStagedChanges(root)) {
         return fail(`${ticket}: nothing staged to commit — is the work already committed?`);
       }
+      const paths = stagedPaths(root);
       commit(root, buildCommitMessage({ subject, ticket: trailerTicket }));
-      committed.push(subject);
+      committed.push({ subject, paths });
     }
   } catch (error) {
     console.error(`${error.stdout ?? ''}${error.stderr ?? ''}`.trim());
-    for (const line of committed) console.error(`  already committed: ${line}`);
+    for (const entry of committed) console.error(`  already committed: ${entry.subject}`);
     return fail(
       `${ticket}: git failed during close — the ticket is set to "${status}" on disk, but the ` +
         'commit above is incomplete. Fix the git problem, then commit by hand — re-running is ' +
@@ -170,7 +176,10 @@ function main() {
   );
 
   console.log(`Closed ${parts.feature} #${parts.number} - ${title} (Status: ${status})`);
-  for (const line of committed) console.log(`  commit: ${line}`);
+  for (const { subject: committedSubject, paths } of committed) {
+    console.log(`  commit: ${committedSubject}`);
+    for (const filePath of paths) console.log(`    ${filePath}`);
+  }
 }
 
 main();

@@ -489,6 +489,57 @@ test('seed-close --note-file is refused by the same foreign-claim guard, before 
   }
 });
 
+test('seed-close reports the paths it committed when only the ticket bookkeeping changed', () => {
+  const repo = makeRepo();
+  try {
+    const output = run('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
+    const files = git(['show', '--name-only', '--format=', 'HEAD'], repo).trim().split('\n');
+    for (const filePath of files) assert.ok(output.includes(filePath), `missing ${filePath}`);
+    assert.match(output, /commit: Do the thing/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close reports the paths it committed when it also swept in other work', () => {
+  const repo = makeRepo();
+  try {
+    writeFileSync(path.join(repo, 'src.mjs'), 'export const thing = 1;\n');
+    const output = run('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
+    const files = git(['show', '--name-only', '--format=', 'HEAD'], repo).trim().split('\n');
+    assert.equal(files.length, 3); // ticket, INDEX.md, src.mjs
+    for (const filePath of files) assert.ok(output.includes(filePath), `missing ${filePath}`);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close --note-file reports the paths of both commits, attributed to the right one', () => {
+  const repo = makeRepo();
+  try {
+    writeFileSync(path.join(repo, 'src.mjs'), 'export const thing = 1;\n');
+    const notePath = path.join(repo, 'note.md');
+    writeFileSync(notePath, 'Verified on staging.\n');
+    const output = run(
+      'seed-close.mjs',
+      [TICKET, '-m', 'Do the thing', '--note-file', notePath],
+      repo,
+    );
+
+    const lines = output.trim().split('\n');
+    const workIndex = lines.findIndex((line) => line.includes('commit: Do the thing'));
+    const closureIndex = lines.findIndex((line) =>
+      line.includes('commit: Close ticket 01: Do the thing'),
+    );
+    assert.ok(workIndex >= 0 && closureIndex > workIndex);
+    assert.ok(lines.slice(workIndex + 1, closureIndex).some((line) => line.includes('src.mjs')));
+    assert.ok(lines.slice(closureIndex + 1).some((line) => line.includes('01-do-the-thing.md')));
+    assert.ok(!lines.slice(workIndex + 1, closureIndex).some((line) => line.includes('note.md')));
+  } finally {
+    cleanup(repo);
+  }
+});
+
 test('seed-close falls back to the ticket Title as the commit subject', () => {
   const repo = makeRepo();
   try {
