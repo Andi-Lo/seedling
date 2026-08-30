@@ -1,6 +1,6 @@
 ---
 Title: seed:close still absorbs a peer session's work when no claim is held
-Status: ready-for-agent
+Status: needs-triage
 Blocked by: none
 ---
 
@@ -99,6 +99,27 @@ practice, which ticket 04 already documents, not as this ticket's code change.
 - `nextIssueNumber` (`seed-tracker.mjs`) allocating by `readdirSync(issuesDir)` means two worktrees
   filing a ticket pick the same number (`d70d285`). Real, pre-existing, independent of this ticket —
   it wants its own ticket and must not ride along here.
+
+### Retriage: does the residual gap disqualify D on its own?
+
+D closes the "peer was already dirty before this ticket's claim" half of the incident and leaves the
+"peer starts writing after the claim" half exactly as open as it is today: a claimless peer's
+mid-ticket file has no baseline entry, so `(current dirty) − (baseline)` cannot tell it apart from
+the ticket's own new work, and it gets staged regardless. That is not a corner case this ticket
+missed — it is the limit stated above — but on reflection it changes the ticket's value rather than
+just its scope: a code change that visibly closes only about half of a real incident, while the
+other half recurs exactly as before, may not be worth the added surface on its own. The acceptance
+criteria and `Status` below are written for D and are stale until this is resolved.
+
+## Open Questions
+
+- **Is D worth building alone, given it leaves the mid-ticket half open?** — undecided. Options on
+  the table: (a) ship D anyway as a partial mitigation, leaning on worktree-per-session (approach B)
+  for the other half exactly as documented in `docs/WORKFLOW.md`; (b) make B a stronger requirement
+  rather than documented practice — e.g. something in `seed:start` that steers toward a fresh
+  worktree instead of only naming the practice — so the code carries more of the guarantee; (c)
+  leave this ticket unbuilt until an approach exists that covers both halves, keeping D's reasoning
+  (and the rejected alternatives' reasoning) as the reference point for whoever retriages this next.
 
 ## Acceptance criteria
 
