@@ -54,6 +54,17 @@ test('MANIFEST.exclude never lists a path that MANIFEST.copy also ships', () => 
   assert.deepEqual(overlap, []);
 });
 
+test('MANIFEST.stub never lists a path that MANIFEST.copy also ships', () => {
+  const shipped = new Set(MANIFEST.copy);
+  const overlap = Object.keys(MANIFEST.stub ?? {}).filter((filePath) => shipped.has(filePath));
+  assert.deepEqual(
+    overlap,
+    [],
+    'planBuild would emit both ops for these, and the stub would overwrite the copy by ordering ' +
+      'alone — a silent win that depends on tier order rather than on intent',
+  );
+});
+
 // A file can ship in MANIFEST.copy while a local module it imports sits in MANIFEST.exclude --
 // buildDist then ships a live import whose target never arrives, and Node dies at
 // ERR_MODULE_NOT_FOUND on a consumer's fresh checkout instead of in seedling's own CI. Static

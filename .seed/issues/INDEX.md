@@ -8,7 +8,7 @@ _none_
 
 ## In progress
 
-- **agent-memory** — 19/21 done
+- **agent-memory** — 20/21 done
   - 01 — Secret-guardrails for a committed memory log — resolved
   - 02 — Agent-memory mechanics and prior-art — resolved
   - 03 — What a learning-loop should capture — resolved
@@ -29,7 +29,7 @@ _none_
   - 18 — Point CLAUDE.md at agent memory — done
   - 19 — Feature-less memory entries are write-reachable but read-unreachable — done
   - 20 — Write-seam nudges fire at close-out, not at the moment of cost — done
-  - 21 — Memory state ships verbatim to consumers, so activating it here activates it for everyone — ready-for-agent
+  - 21 — Memory state ships verbatim to consumers, so activating it here activates it for everyone — done
 - **branding** — 3/4 done
   - 01 — Naming vocabulary for the .scratch rename — resolved
   - 02 — Write one-time migration handover doc — resolved (blocked)

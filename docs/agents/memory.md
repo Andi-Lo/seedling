@@ -4,7 +4,11 @@
 for — a mistake, a dead-end, a repo gotcha, a working recipe. `seed:start` prints a digest of the
 log — the claimed ticket's `feature`, plus every repo-global lesson. The feature ships off
 (`inactive`); `npm run seed:memory-state` drives the four-state lifecycle
-(`inactive`/`active`/`paused`/`local`). The full design lives in
+(`inactive`/`active`/`paused`/`local`). "Ships off" is enforced at build time rather than
+assumed: `.seed/memory/state.json` is a manifest **stub**, so a consumer receives `inactive`
+no matter what state seedling's own tree is in, and the log itself never ships at all. Your own
+choice survives upgrades — `dist-apply` sees a marker you have changed as locally edited and
+leaves it alone. The full design lives in
 `.seed/issues/agent-memory/spec.md`; this page covers what's built — the schema, the secret
 guardrail, validation, the `/remember` write path, the `seed:start` digest, and the
 leak-remediation runbook.

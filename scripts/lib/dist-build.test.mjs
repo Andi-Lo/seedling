@@ -336,3 +336,39 @@ test('unaccountedManifestFiles counts a file inside a directories tree as covere
 test('unaccountedManifestFiles ignores files outside the monitored directories', () => {
   assert.deepEqual(unaccountedManifestFiles(COVERAGE_MANIFEST, ['README.md'], ['scripts']), []);
 });
+
+// The regression this guards is not a manifest typo but a build-output fact, so it asserts against
+// a real build with the real manifest rather than a synthetic one. Seedling's own marker says
+// `active` while this repo dogfoods the feature; a consumer's must still arrive off, because the
+// opt-in is the feature's central promise (CLAUDE.md, docs/agents/memory.md, spec.md all state it).
+test('a real build ships the memory marker off, whatever this repo has it set to', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const outDir = mkdtempSync(path.join(os.tmpdir(), 'dist-build-marker-'));
+  try {
+    buildDist({ sourceDir: repoRoot, outDir, manifest: MANIFEST });
+
+    const built = readFileSync(path.join(outDir, '.seed', 'memory', 'state.json'), 'utf8');
+    assert.equal(
+      JSON.parse(built).state,
+      'inactive',
+      'the built tree would switch agent memory on for every consumer without them opting in',
+    );
+  } finally {
+    rmSync(outDir, { recursive: true, force: true });
+  }
+});
+
+test("a real build never carries this repo's own memory log", () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const outDir = mkdtempSync(path.join(os.tmpdir(), 'dist-build-log-'));
+  try {
+    buildDist({ sourceDir: repoRoot, outDir, manifest: MANIFEST });
+    assert.equal(
+      existsSync(path.join(outDir, '.seed', 'memory', 'log.jsonl')),
+      false,
+      "seedling's own lessons would land in a consumer's digest under features they don't have",
+    );
+  } finally {
+    rmSync(outDir, { recursive: true, force: true });
+  }
+});

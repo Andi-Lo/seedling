@@ -1,6 +1,6 @@
 ---
 Title: Memory state ships verbatim to consumers, so activating it here activates it for everyone
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -58,19 +58,28 @@ one for `copy`/`exclude` overlap — the criteria below close the gap.
 
 ## Acceptance criteria
 
-- [ ] `.seed/memory/state.json` is removed from `MANIFEST.copy` and added to `MANIFEST.stub`, with
+- [x] `.seed/memory/state.json` is removed from `MANIFEST.copy` and added to `MANIFEST.stub`, with
       content equal to the `inactive` state file.
-- [ ] A parity test in the `scripts/lib/*-parity.test.mjs` family asserts the stub content equals
-      `formatStateFile('inactive')`, so the manifest literal cannot drift from the writer.
-- [ ] A manifest test asserts no path appears in both `MANIFEST.copy` and `MANIFEST.stub`,
-      mirroring the existing `MANIFEST.exclude`/`MANIFEST.copy` overlap test.
-- [ ] `manifest-coverage.test.mjs` still passes with the path in `stub`.
-- [ ] A `dist-build` test asserts the built tree's `.seed/memory/state.json` reads as `inactive`
-      even when the source repo's own state is `active` — the regression this ticket exists for,
-      checked at the build's output rather than at the manifest.
-- [ ] The rest of `MANIFEST.copy` is audited for other files carrying this repo's local state, and
-      each one found is either moved or documented in place. This ticket found one instance; it did
-      not audit the tier.
-- [ ] `CLAUDE.md`, `docs/agents/memory.md`, and `spec.md` checked rather than assumed — their
-      "ships inactive" claims are true again, and `docs/agents/memory.md` says the shipped state is
-      a stub, not a copy.
+- [x] A parity test in the `scripts/lib/*-parity.test.mjs` family asserts the stub content equals
+      `formatStateFile('inactive')`, so the manifest literal cannot drift from the writer. It also
+      asserts the shipped state is the off one, so a wrong-but-consistent value still fails.
+- [x] A manifest test asserts no path appears in both `MANIFEST.copy` and `MANIFEST.stub`,
+      mirroring the existing `MANIFEST.exclude`/`MANIFEST.copy` overlap test, and living in the
+      same file as it.
+- [x] `manifest-coverage.test.mjs` still passes with the path in `stub` — the `stub` tier already
+      counted as coverage, as triage established.
+- [x] A `dist-build` test asserts the built tree's `.seed/memory/state.json` reads as `inactive`
+      even when the source repo's own state is `active`. It builds from the real repo root with the
+      real `MANIFEST` rather than a synthetic one, and it was watched failing before the fix — the
+      regression was live, not hypothetical. A companion test asserts the log never ships at all.
+- [x] The rest of `MANIFEST.copy` audited for other files carrying this repo's local state. One
+      instance found, which is this ticket's. The other state-carrying paths are already handled:
+      `.seed/ui/public/data.json` is a stub, `.seed/memory/log.jsonl` is excluded, and
+      `.seed/.sessions.json` is gitignored and in no tier at all. The shipped config files
+      (`.claude/settings.json`, `.claude/launch.json`, `.prettierrc.json`) were checked for
+      machine-specific content and carry none.
+- [x] `CLAUDE.md`, `docs/agents/memory.md`, and `spec.md` checked rather than assumed — CLAUDE.md's
+      "Ships **inactive**" and spec.md:373's "ships **inactive by default**" are both true again,
+      now enforced by the build rather than by convention. `docs/agents/memory.md` says the shipped
+      marker is a stub, that the log never ships, and that a consumer's own activation survives
+      upgrades because `dist-apply` treats a changed marker as locally edited.
