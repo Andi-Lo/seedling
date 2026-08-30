@@ -120,6 +120,16 @@ judgment when a lesson seems worth keeping, never unattended and never as a rout
 close. The skill owns the judgment side: the capture-worthiness test, routing to
 `CONTEXT.md`/ADR when the fact belongs there instead, and choosing the entry's type.
 
+Nudges sit at two kinds of seam, and they ask different questions. A **close-out nudge** fires
+where a Skill says the work is done — `/implement` before `seed:close`, `/fix` step 6 after a
+verified fix — and asks the full four-part test. A **stop-point nudge** fires where a Skill says to
+stop, abandon, or escalate (`/fix`'s guardrails today) and asks only what is still open there: the
+stop already settled that the work was costly, so it asks whether the trace is non-derivable and
+could recur. The eligible types narrow with it — a stop has no confirmed correction, so it offers
+`dead-end` and `gotcha`, while `recipe` and a corrective `mistake` wait for close-out where the fix
+is verified. Both are guidance carried in Skill text, not enforcement: `seed-remember.mjs` receives
+an entry with no notion of what prompted the call.
+
 The backing script enforces the rest regardless of caller:
 
 ```bash

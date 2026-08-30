@@ -17,7 +17,7 @@ import {
 
 function issue(overrides = {}) {
   return {
-    feature: 'scratch-ui',
+    feature: 'seed-ui',
     number: '01',
     title: 'Example issue',
     status: 'ready-for-agent',
@@ -47,11 +47,9 @@ test('visibleIssues returns every issue for the "all" tab', () => {
 });
 
 test('parseSearchQuery extracts status/feature/blocked tokens and leftover free text', () => {
-  const parsed = parseSearchQuery(
-    'status:ready-for-agent feature:scratch-ui blocked:yes hello world',
-  );
+  const parsed = parseSearchQuery('status:ready-for-agent feature:seed-ui blocked:yes hello world');
   assert.equal(parsed.status, 'ready-for-agent');
-  assert.equal(parsed.feature, 'scratch-ui');
+  assert.equal(parsed.feature, 'seed-ui');
   assert.equal(parsed.blocked, 'yes');
   assert.equal(parsed.text, 'hello world');
 });
@@ -62,10 +60,10 @@ test('parseSearchQuery returns null text when only tokens are present', () => {
 });
 
 test('matchesQuery narrows by status (partial match), feature (exact), and blocked', () => {
-  const target = issue({ status: 'ready-for-agent', feature: 'scratch-ui', blockedBy: '03' });
+  const target = issue({ status: 'ready-for-agent', feature: 'seed-ui', blockedBy: '03' });
   assert.equal(matchesQuery(target, parseSearchQuery('status:ready')), true);
   assert.equal(matchesQuery(target, parseSearchQuery('status:done')), false);
-  assert.equal(matchesQuery(target, parseSearchQuery('feature:scratch-ui')), true);
+  assert.equal(matchesQuery(target, parseSearchQuery('feature:seed-ui')), true);
   assert.equal(matchesQuery(target, parseSearchQuery('feature:other')), false);
   assert.equal(matchesQuery(target, parseSearchQuery('blocked:yes')), true);
   assert.equal(matchesQuery(target, parseSearchQuery('blocked:no')), false);
@@ -79,15 +77,15 @@ test('matchesQuery free text matches title or body substrings', () => {
 });
 
 test('toggleFeatureToken sets the token on an empty query', () => {
-  assert.equal(toggleFeatureToken('', 'scratch-ui'), 'feature:scratch-ui');
+  assert.equal(toggleFeatureToken('', 'seed-ui'), 'feature:seed-ui');
 });
 
 test('toggleFeatureToken clears the token when the same feature is already active', () => {
-  assert.equal(toggleFeatureToken('feature:scratch-ui', 'scratch-ui'), '');
+  assert.equal(toggleFeatureToken('feature:seed-ui', 'seed-ui'), '');
 });
 
 test('toggleFeatureToken clears only the feature token, preserving other tokens/text', () => {
-  const result = toggleFeatureToken('status:done feature:scratch-ui hello', 'scratch-ui');
+  const result = toggleFeatureToken('status:done feature:seed-ui hello', 'seed-ui');
   const parsed = parseSearchQuery(result);
   assert.equal(parsed.feature, null);
   assert.equal(parsed.status, 'done');
@@ -95,7 +93,7 @@ test('toggleFeatureToken clears only the feature token, preserving other tokens/
 });
 
 test('toggleFeatureToken replaces a different active feature token, preserving other tokens/text', () => {
-  const result = toggleFeatureToken('status:done feature:scratch-ui hello', 'other-feature');
+  const result = toggleFeatureToken('status:done feature:seed-ui hello', 'other-feature');
   const parsed = parseSearchQuery(result);
   assert.equal(parsed.feature, 'other-feature');
   assert.equal(parsed.status, 'done');
@@ -103,9 +101,9 @@ test('toggleFeatureToken replaces a different active feature token, preserving o
 });
 
 test('toggleFeatureToken adds the token when none is present, preserving existing text', () => {
-  const result = toggleFeatureToken('status:done hello', 'scratch-ui');
+  const result = toggleFeatureToken('status:done hello', 'seed-ui');
   const parsed = parseSearchQuery(result);
-  assert.equal(parsed.feature, 'scratch-ui');
+  assert.equal(parsed.feature, 'seed-ui');
   assert.equal(parsed.status, 'done');
   assert.equal(parsed.text, 'hello');
 });
@@ -210,29 +208,29 @@ test('extractIssueRefs finds bare and prefixed numbers with their positions', ()
 
 test('findIssueByRef matches within the same feature, normalizing zero-padding', () => {
   const allIssues = [
-    issue({ feature: 'scratch-ui', number: '03' }),
+    issue({ feature: 'seed-ui', number: '03' }),
     issue({ feature: 'other-feature', number: '03' }),
   ];
-  assert.equal(findIssueByRef('3', 'scratch-ui', allIssues)?.number, '03');
-  assert.equal(findIssueByRef('03', 'scratch-ui', allIssues)?.number, '03');
+  assert.equal(findIssueByRef('3', 'seed-ui', allIssues)?.number, '03');
+  assert.equal(findIssueByRef('03', 'seed-ui', allIssues)?.number, '03');
   assert.equal(findIssueByRef('03', 'other-feature', allIssues)?.feature, 'other-feature');
-  assert.equal(findIssueByRef('99', 'scratch-ui', allIssues), null);
+  assert.equal(findIssueByRef('99', 'seed-ui', allIssues), null);
 });
 
 test('blockedBySegments returns a single text segment for "none"', () => {
-  assert.deepEqual(blockedBySegments('none', 'scratch-ui', []), [{ type: 'text', value: 'none' }]);
+  assert.deepEqual(blockedBySegments('none', 'seed-ui', []), [{ type: 'text', value: 'none' }]);
 });
 
 test('blockedBySegments resolves a reference to a link segment when the target exists', () => {
-  const allIssues = [issue({ feature: 'scratch-ui', number: '01' })];
-  assert.deepEqual(blockedBySegments('blocked by 01', 'scratch-ui', allIssues), [
+  const allIssues = [issue({ feature: 'seed-ui', number: '01' })];
+  assert.deepEqual(blockedBySegments('blocked by 01', 'seed-ui', allIssues), [
     { type: 'text', value: 'blocked by ' },
     { type: 'link', value: '01', target: allIssues[0] },
   ]);
 });
 
 test('blockedBySegments falls back to a text segment when the reference does not resolve', () => {
-  assert.deepEqual(blockedBySegments('ticket 99', 'scratch-ui', []), [
+  assert.deepEqual(blockedBySegments('ticket 99', 'seed-ui', []), [
     { type: 'text', value: 'ticket ' },
     { type: 'text', value: '99' },
   ]);
@@ -240,10 +238,10 @@ test('blockedBySegments falls back to a text segment when the reference does not
 
 test('blockedBySegments handles multiple references with text in between', () => {
   const allIssues = [
-    issue({ feature: 'scratch-ui', number: '03' }),
-    issue({ feature: 'scratch-ui', number: '05' }),
+    issue({ feature: 'seed-ui', number: '03' }),
+    issue({ feature: 'seed-ui', number: '05' }),
   ];
-  assert.deepEqual(blockedBySegments('03, 05', 'scratch-ui', allIssues), [
+  assert.deepEqual(blockedBySegments('03, 05', 'seed-ui', allIssues), [
     { type: 'link', value: '03', target: allIssues[0] },
     { type: 'text', value: ', ' },
     { type: 'link', value: '05', target: allIssues[1] },

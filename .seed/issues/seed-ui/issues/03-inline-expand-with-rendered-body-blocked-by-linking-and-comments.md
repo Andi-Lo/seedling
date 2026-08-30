@@ -26,7 +26,7 @@ Expanded view always shows, in order:
 3. A `Comments` section — always shown, rendered markdown, with a
    "(none yet)" placeholder when the comments portion is empty.
 
-Full spec: `.scratch/scratch-ui/spec.md`.
+Full spec: `.seed/issues/seed-ui/spec.md`.
 
 ## Acceptance criteria
 

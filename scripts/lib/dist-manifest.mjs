@@ -164,6 +164,10 @@ export const MANIFEST = {
     'scripts/lib/session-store-parity.test.mjs',
     'scripts/lib/foreign-claim-parity.test.mjs',
     'scripts/lib/manifest-coverage.test.mjs',
+    // Asserts that seedling's own Skill text still carries the stop-point memory nudge. A consumer
+    // is free to edit or delete that nudge from their copy of /fix, so shipping this would fail a
+    // test they never wrote -- the same reason the *-parity.test.mjs family above stays home.
+    'scripts/lib/memory-nudge-presence.test.mjs',
     'scripts/lib/readme-scripts.test.mjs',
     // README.md never ships either (see the entry above), so this parity check has nothing to
     // check in a consumer's tree.

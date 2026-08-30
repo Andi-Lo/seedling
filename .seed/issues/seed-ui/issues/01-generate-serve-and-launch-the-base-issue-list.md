@@ -6,11 +6,11 @@ Blocked by: none
 
 ## What to build
 
-Running `npm run scratch:ui` reads every issue under `.scratch/**`, reuses
+Running `npm run seed:ui` reads every issue under `.seed/issues/**`, reuses
 `parseFrontmatter` / `VALID_STATUSES` / `isResolvedStatus` from
-`scripts/lib/scratch-tracker.mjs` (no re-parsing frontmatter from scratch),
-writes `tools/scratch-ui/public/data.json`, starts a plain Node `http`
-static server on fixed port **3333** (serving `tools/scratch-ui/public/` plus
+`.seed/scripts/lib/seed-tracker.mjs` (no bespoke frontmatter re-parsing),
+writes `.seed/ui/public/data.json`, starts a plain Node `http`
+static server on fixed port **3333** (serving `.seed/ui/public/` plus
 `/vendor/marked/` mapped to `node_modules/marked/lib/marked.esm.js`), and
 auto-opens the default browser to `http://localhost:3333`. If port 3333 is
 already in use, fail with a clear error instead of silently picking another
@@ -27,15 +27,15 @@ set) — use `isResolvedStatus`. List is sorted newest-first by that same
 birthtime. No search bar and no row-expand yet — those are separate tickets.
 No checkboxes (this UI is read-only).
 
-Full spec: `.scratch/scratch-ui/spec.md`.
+Full spec: `.seed/issues/seed-ui/spec.md`.
 
 ## Acceptance criteria
 
-- [x] `npm run scratch:ui` script exists in `package.json`
-- [x] `tools/scratch-ui/generator.mjs` writes `public/data.json` from
-      `.scratch/**`, importing frontmatter parsing/status helpers from
-      `scripts/lib/scratch-tracker.mjs`
-- [x] `tools/scratch-ui/server.mjs` serves `public/` statically on port
+- [x] `npm run seed:ui` script exists in `package.json`
+- [x] `.seed/ui/generator.mjs` writes `public/data.json` from
+      `.seed/issues/**`, importing frontmatter parsing/status helpers from
+      `.seed/scripts/lib/seed-tracker.mjs`
+- [x] `.seed/ui/server.mjs` serves `public/` statically on port
       3333, serves `/vendor/marked/` from `node_modules/marked`, and exits
       with a clear error message (not a silent port fallback) if 3333 is
       taken

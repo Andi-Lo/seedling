@@ -1,8 +1,8 @@
-# Spec: minimalistic UI for the .scratch issue tracker
+# Spec: minimalistic UI for the .seed issue tracker
 
 ## Goal
 
-A minimalistic, sleek, local-only browser UI for browsing `.scratch/` issues —
+A minimalistic, sleek, local-only browser UI for browsing `.seed/` issues —
 inspired visually by GitHub's issue list — without turning the tracker into a
 second source of truth.
 
@@ -10,14 +10,14 @@ second source of truth.
 
 - **Read-only.** No editing, no status changes, no comment/issue creation from
   the UI. All writes still happen by hand-editing markdown or via the
-  existing `scripts/scratch-*.mjs` tools.
+  existing `.seed/scripts/seed-*.mjs` tools.
 - **Local-only.** No deployment, no auth, no hosting concerns.
 
 ## Runtime shape
 
-- New top-level directory: `tools/scratch-ui/`
-  - `generator.mjs` — reads `.scratch/**`, reuses `parseFrontmatter`,
-    `VALID_STATUSES`, `isResolvedStatus` from `scripts/lib/scratch-tracker.mjs`,
+- New top-level directory: `.seed/ui/`
+  - `generator.mjs` — reads `.seed/issues/**`, reuses `parseFrontmatter`,
+    `VALID_STATUSES`, `isResolvedStatus` from `.seed/scripts/lib/seed-tracker.mjs`,
     writes `public/data.json`. Sort key: filesystem birthtime (newest first);
     issue numbers aren't globally comparable since they reset per feature.
   - `server.mjs` — plain Node `http` server (no framework), fixed port
@@ -27,7 +27,7 @@ second source of truth.
     pick another port.
   - `public/index.html`, `public/style.css`, `public/app.js` — hand-authored,
     not generated.
-- New `package.json` script: `"scratch:ui": "..."` — runs the generator, then
+- New `package.json` script: `"seed:ui": "..."` — runs the generator, then
   starts the server, then auto-opens the default browser to
   `http://localhost:3333`.
 - `marked` added as a devDependency, imported client-side in `app.js`,

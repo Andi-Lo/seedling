@@ -1,6 +1,6 @@
 ---
 Title: Write-seam nudges fire at close-out, not at the moment of cost
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -35,7 +35,7 @@ seams-only) and for why `/diagnosing-bugs` is deferred rather than included.
 Two points the extension left open, settled by grilling on 2026-08-30:
 
 **The nudge says nothing about `feature`.** The extension's "Feature stamping" decision predates
-ticket 19 and assumed 19 would pick *either* required-`feature` *or* feature-less-as-global. It
+ticket 19 and assumed 19 would pick _either_ required-`feature` _or_ feature-less-as-global. It
 landed as both: `feature` is required on lesson records, and `*` is reserved for repo-global. That
 leaves `/fix` step 0's third position — "No ticket at all" — with a stop that has no ticket to stamp
 from, and the extension's "no nudge is placed where neither is available" cannot be honoured by a
@@ -68,25 +68,27 @@ And for `/implement`, appended to ticket 14's existing sentence, which stays ver
 
 ## Acceptance criteria
 
-- [ ] `skills/fix/SKILL.md` carries the stop-point nudge in its "Where a stop lands" routing: one
+- [x] `skills/fix/SKILL.md` carries the stop-point nudge in its "Where a stop lands" routing: one
       sentence, asking only the two criteria still open at a stop (non-derivable, recurring) and
       never whether the work was costly, naming `dead-end`/`gotcha` as the eligible types.
-- [ ] That nudge names no `.seed/` path, so `/fix`'s harness-coupling status is unchanged, and says
+- [x] That nudge names no `.seed/` path, so `/fix`'s harness-coupling status is unchanged, and says
       nothing about which `feature` to stamp — `/remember`'s "Which feature?" stays the single home
       for that rule.
-- [ ] `skills/implement/SKILL.md` keeps ticket 14's sentence verbatim and gains the recall clause;
-      `/fix` step 6's close-out nudge is unchanged.
-- [ ] A maintainer-only `node:test` under `scripts/lib/` asserts the nudge is present **within**
+- [x] `skills/implement/SKILL.md` keeps ticket 14's sentence verbatim and gains the recall clause;
+      `/fix` step 6's close-out nudge is unchanged. Confirmed by diff: the only change to
+      `implement` is an appended clause, and `fix`'s diff touches nothing but the new paragraph.
+- [x] A maintainer-only `node:test` under `scripts/lib/` asserts the nudge is present **within**
       `/fix`'s `## Guardrails — stop instead of grinding` section, not merely somewhere in the file —
-      verified by confirming it fails when the nudge sentence alone is removed.
-- [ ] That test is listed in `MANIFEST.exclude` with a reason, following the `*-parity.test.mjs`
+      verified by removing the nudge sentence alone and watching it fail while `/remember` still
+      appeared once in the file, which is exactly what a file-wide assertion would have missed.
+- [x] That test is listed in `MANIFEST.exclude` with a reason, following the `*-parity.test.mjs`
       precedent: it asserts against seedling's own Skill text, which a consumer is free to edit.
-- [ ] `npm run skills:sync` run, so `.claude/skills/` mirrors the edited Skills and this repo's own
-      sessions see the nudge.
-- [ ] `docs/agents/memory.md`'s "Writing: `/remember`" section gains the trigger rule and the
+      `manifest-coverage.test.mjs` passes with it there.
+- [x] `npm run skills:sync` run — 101 files mirrored, so `.claude/skills/` carries both edits.
+- [x] `docs/agents/memory.md`'s "Writing: `/remember`" section gains the trigger rule and the
       type-eligibility split; `docs/WORKFLOW.md`'s memory line notes that nudges sit at stops as well
       as at close-out.
-- [ ] `CONTEXT.md` checked rather than assumed — it already defines **Write-seam nudge** with
-      **Close-out nudge** and **Stop-point nudge**, so it needs no change unless this work introduces
-      a term those three don't cover.
-- [ ] `npm run lint`, `npm run test:scripts`, and the Skill-set contract check all pass.
+- [x] `CONTEXT.md` checked rather than assumed — it already defines **Write-seam nudge** with
+      **Close-out nudge** and **Stop-point nudge**, which cover everything this work introduced, so
+      it needed no change.
+- [x] `npm run lint`, `npm run test:scripts`, and the Skill-set contract check all pass.

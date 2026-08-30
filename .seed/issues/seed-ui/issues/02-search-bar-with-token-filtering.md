@@ -24,7 +24,7 @@ existing single `render(state)` pattern from ticket 01 rather than ad hoc
 DOM patches — this is the specific thing being guarded against per the
 spec's "avoid vanilla-JS spaghetti" decision.
 
-Full spec: `.scratch/scratch-ui/spec.md`.
+Full spec: `.seed/issues/seed-ui/spec.md`.
 
 ## Acceptance criteria
 
@@ -34,7 +34,7 @@ Full spec: `.scratch/scratch-ui/spec.md`.
 - [x] `feature:<slug>` filters to that feature only
 - [x] `blocked:yes` shows only issues whose `Blocked by` isn't `"none"`;
       `blocked:no` shows only issues whose `Blocked by` is `"none"`
-- [x] Tokens combine (e.g. `status:needs-info feature:scratch-ui` narrows
+- [x] Tokens combine (e.g. `status:needs-info feature:seed-ui` narrows
       by both)
 - [x] Filtering respects the active Open/Closed tab from ticket 01
 - [x] Query parsing/filtering logic lives in pure functions, not

@@ -8,7 +8,7 @@ _none_
 
 ## In progress
 
-- **agent-memory** — 18/21 done
+- **agent-memory** — 19/21 done
   - 01 — Secret-guardrails for a committed memory log — resolved
   - 02 — Agent-memory mechanics and prior-art — resolved
   - 03 — What a learning-loop should capture — resolved
@@ -28,13 +28,25 @@ _none_
   - 17 — Design and build seed:memory-consolidate — needs-triage
   - 18 — Point CLAUDE.md at agent memory — done
   - 19 — Feature-less memory entries are write-reachable but read-unreachable — done
-  - 20 — Write-seam nudges fire at close-out, not at the moment of cost — claimed
+  - 20 — Write-seam nudges fire at close-out, not at the moment of cost — done
   - 21 — Memory state ships verbatim to consumers, so activating it here activates it for everyone — ready-for-agent
 - **branding** — 3/4 done
   - 01 — Naming vocabulary for the .scratch rename — resolved
   - 02 — Write one-time migration handover doc — resolved (blocked)
   - 03 — Execute the .scratch to .seed rename in this repo — resolved (blocked)
   - 04 — Reconcile ticket and Issue as the canonical term — ready-for-agent
+- **seed-ui** — 5/11 done
+  - 01 — Generate, serve, and launch the base issue list — done
+  - 02 — Search bar with token filtering — done (blocked)
+  - 03 — Inline expand with rendered body, blocked-by linking, and comments — done (blocked)
+  - 04 — Per-issue status visibility (INDEX.md + seed-ui) — done
+  - 05 — seed-ui tab counts, sort modes, and live reload — done
+  - 06 — Render specs and a feature-level view — needs-triage
+  - 07 — Frontier view from Blocked-by edges — needs-triage
+  - 08 — Link issues to their commits via the Ticket trailer — needs-triage
+  - 09 — Memory-log viewer tab — needs-triage
+  - 10 — Board view grouped by status — needs-triage
+  - 11 — Stable createdAt from git history instead of file birthtime — needs-triage
 
 ## Done
 
@@ -42,6 +54,5 @@ _none_
 - **harness-hardening** — 30/30 done
 - **portable-hook-scripts** — 1/1 done
 - **scaffold-alignment** — 4/4 done
-- **scratch-ui** — 5/5 done
 - **skills-to-grill** — 5/5 done
 - **ticket-closure** — 3/3 done

@@ -90,16 +90,16 @@ refresh, while preserving the current tab/sort/query/expanded-row state.
 ## Out of Scope
 
 - Author/assignee tracking (a UI mockup shown during design showed an author name; there's no `Author` frontmatter field today and adding one is a separate, larger change).
-- Renaming the `scratch-ui` feature slug to something like `seed-ui` — a naming cleanup unrelated to these three requirements.
+- Renaming this feature's old slug to `seed-ui` — a naming cleanup unrelated to these three requirements. (That rename has since happened; the slug is now `seed-ui`.)
 - Any editing/write-back capability in the UI — it stays read-only, per the original founding spec for this feature.
 - A descending issue-number sort mode — only ascending was requested.
 - WebSockets or any bidirectional live channel — SSE is one-way and sufficient for a change notification.
 - A general "browse grouped by feature" mode outside of what the issue-number sort's grouping already provides.
 - Preserving compatibility with Node versions below 22 — the minimum is being raised, not kept flexible.
-- Rewriting the historical `.seed/issues/scratch-ui/spec.md` founding document — it stays as the historical record of the original build; this ticket is the addendum for this round of changes.
+- Rewriting the historical `.seed/issues/seed-ui/spec.md` founding document — it stays as the historical record of the original build; this ticket is the addendum for this round of changes.
 
 ## Further Notes
 
-- This ticket lives under the existing `scratch-ui` Feature directory (the slug predates the `.scratch` → `.seed` rename but renaming it is out of scope here — see Out of Scope).
+- This ticket was filed under the Feature's old slug, which predated the tracker's rename to `.seed`; renaming it was out of scope here (see Out of Scope) and has since been done — the Feature now lives at `.seed/issues/seed-ui/`.
 - `CONTEXT.md` was updated during design to flag that an Issue's `NN` number is scoped to its Feature, not globally unique — directly relevant to why the issue-number sort groups by Feature first.
 - No ADR was recorded for the SSE-over-WebSocket / no-new-dependency / Node-22 decision, at the requester's choice, despite meeting this project's ADR bar (hard to reverse, surprising without context, a real trade-off). Worth keeping in mind if a future reader wonders why.

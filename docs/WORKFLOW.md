@@ -123,7 +123,7 @@ Flags:
 
 **Closing is one-way.** `seed:close` refuses a terminal ticket. A closed ticket is a record; anything learned later is a new ticket referencing it. There is no reopen, deliberately.
 
-Before closing, `/implement` asks one more question: did this ticket teach something the next session shouldn't re-pay for? If agent memory is active, `/remember` records it ([docs/agents/memory.md](agents/memory.md)).
+Before closing, `/implement` asks one more question: did this ticket teach something the next session shouldn't re-pay for? If agent memory is active, `/remember` records it ([docs/agents/memory.md](agents/memory.md)). The same question is asked earlier too, wherever a Skill stops rather than finishes — `/fix`'s guardrails ask it at the stop, while the cost is still legible.
 
 After the close commit, one decision: **PR now, or keep going?** The work is safe on the branch either way — a branch can hold several closed tickets, each with its own trailer. The PR is the review round, and its merge carries the `done` statuses to master. A PR tracks its branch head: commits added after opening join the review.
 
