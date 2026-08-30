@@ -43,13 +43,29 @@ for (const filePath of result.toUpdate) console.log(`updated  ${filePath}`);
 for (const filePath of result.toRepair) {
   console.log(`repaired ${filePath}  (already current — version marker resynced)`);
 }
+for (const filePath of result.toMerge) {
+  console.log(`merged   ${filePath}  (three-way merge — review with git diff)`);
+}
 for (const filePath of result.skip) {
   console.log(`skipped  ${filePath}  (locally edited — review manually)`);
 }
 if (result.mergePackageJson) console.log('merged   package.json (scripts/devDependencies)');
 
+if (result.toMerge.length > 0) {
+  console.log(
+    `\n${result.toMerge.length} file(s) merged automatically — review the diff before committing.`,
+  );
+}
+
 if (result.skip.length > 0) {
   console.log(`\n${result.skip.length} file(s) skipped because they were edited locally.`);
+}
+
+if (result.mergeEngineUnavailable) {
+  console.error('');
+  console.error('warning: git merge-file could not be run (git not found on PATH) — files that');
+  console.error('         could otherwise have been merged were skipped instead. Install git and');
+  console.error('         re-run to enable automatic three-way merges.');
 }
 
 if (result.brokenImports.length > 0) {

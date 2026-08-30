@@ -1,22 +1,33 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { listFilesRecursive, writeFile, buildDist } from './dist-build.mjs';
 
 export const VERSION_MARKER_FILE = '.seedling-version';
+export const BASE_STORE_DIR = '.seedling/base';
 
 /**
  * Pure planning step: given the list of files `dist/` ships, the paths already present
  * in the target repo, and a `classify(path)` callback that reports whether an existing
  * target file matches what seedling last applied there (`matchesLastApplied`), already
  * equals the incoming dist content despite a stale marker entry (`matchesIncoming`),
- * or was edited locally, decides what to create, what's safe to update, what to repair
- * (resync the marker without changing content), and what to skip. `package.json` never
- * goes through this generic file plan — it's always merged by a dedicated step instead.
+ * merges cleanly against a stored base (`mergesCleanly`), or was edited locally with no
+ * clean merge available (`locallyEdited`), decides what to create, what's safe to update,
+ * what to repair (resync the marker without changing content), what to merge, and what to
+ * skip. `package.json` never goes through this generic file plan — it's always merged
+ * by a dedicated step instead.
  */
 export function planApply(distFiles, targetState, classify) {
-  const plan = { toCreate: [], toUpdate: [], toRepair: [], skip: [], mergePackageJson: false };
+  const plan = {
+    toCreate: [],
+    toUpdate: [],
+    toRepair: [],
+    toMerge: [],
+    skip: [],
+    mergePackageJson: false,
+  };
 
   for (const filePath of distFiles) {
     if (filePath === 'package.json') {
@@ -32,6 +43,7 @@ export function planApply(distFiles, targetState, classify) {
     const status = classify(filePath);
     if (status === 'matchesLastApplied') plan.toUpdate.push(filePath);
     else if (status === 'matchesIncoming') plan.toRepair.push(filePath);
+    else if (status === 'mergesCleanly') plan.toMerge.push(filePath);
     else if (status === 'locallyEdited') plan.skip.push(filePath);
   }
 
@@ -42,11 +54,15 @@ function sha256(content) {
   return createHash('sha256').update(content).digest('hex');
 }
 
-// CRLF→LF at the byte level, no decoding — a NUL byte means binary, returned untouched.
-// Windows tooling routinely leaves CRLF working trees that git's own `text=auto` calls
-// clean; a line-ending-only difference is therefore not a local edit.
+function isBinary(content) {
+  return content.includes(0x00);
+}
+
+// CRLF→LF at the byte level, no decoding — binary content is returned untouched. Windows
+// tooling routinely leaves CRLF working trees that git's own `text=auto` calls clean; a
+// line-ending-only difference is therefore not a local edit.
 function normalizeEol(content) {
-  if (content.includes(0x00) || !content.includes(0x0d)) return content;
+  if (isBinary(content) || !content.includes(0x0d)) return content;
   const out = Buffer.allocUnsafe(content.length);
   let length = 0;
   for (let i = 0; i < content.length; i++) {
@@ -61,6 +77,55 @@ function normalizeEol(content) {
 // normalization existed stay valid without migration.
 function contentHash(content) {
   return sha256(normalizeEol(content));
+}
+
+/**
+ * Three-way merges `local`'s edits against `incoming`'s changes, both diffed from
+ * `base`, via `git merge-file` — the one PATH dependency the apply path takes on,
+ * accepted by ADR 0002 as its documented exception on condition it never fails
+ * silently. `spawnMergeFile` defaults to the real `git` spawn; tests override it to
+ * simulate git being absent from PATH without touching the environment.
+ *
+ * Returns `{ status: 'merged', content }` on a clean merge, `{ status: 'conflict' }`
+ * when local and incoming changed the same lines, or `{ status: 'unavailable' }` when
+ * `git` itself could not be spawned.
+ */
+export function threeWayMerge({ base, local, incoming, spawnMergeFile = spawnSync }) {
+  const tempDir = mkdtempSync(path.join(os.tmpdir(), 'seedling-merge-'));
+  try {
+    const basePath = path.join(tempDir, 'base');
+    const localPath = path.join(tempDir, 'local');
+    const incomingPath = path.join(tempDir, 'incoming');
+    writeFileSync(basePath, base);
+    writeFileSync(localPath, local);
+    writeFileSync(incomingPath, incoming);
+
+    // -p prints the merge result to stdout instead of overwriting `localPath` in place,
+    // so a conflicting merge never leaves conflict markers anywhere on disk — not even
+    // in this scratch dir, let alone the consumer's real file.
+    const result = spawnMergeFile('git', ['merge-file', '-p', localPath, basePath, incomingPath], {
+      maxBuffer: 64 * 1024 * 1024,
+    });
+
+    if (result.error) return { status: 'unavailable' };
+    if (result.status === 0) return { status: 'merged', content: result.stdout };
+    return { status: 'conflict' };
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
+function baseBlobPath(targetDir, hash) {
+  return path.join(targetDir, BASE_STORE_DIR, hash);
+}
+
+function readBaseBlob(targetDir, hash) {
+  const blobPath = baseBlobPath(targetDir, hash);
+  return existsSync(blobPath) ? readFileSync(blobPath) : null;
+}
+
+function writeBaseBlob(targetDir, hash, content) {
+  writeFile(baseBlobPath(targetDir, hash), content);
 }
 
 // Drops `//` and `/* */` comments before the import scan below, walking the source
@@ -124,13 +189,13 @@ export function relativeImportSpecifiers(source) {
  * resolve anywhere outside the skip list (consumer-owned paths included) are none of
  * apply's business.
  */
-export function unsatisfiedImports({ writtenFiles, skippedFiles, readDistFile }) {
+export function unsatisfiedImports({ writtenFiles, skippedFiles, readWrittenContent }) {
   const skipped = new Set(skippedFiles);
   if (skipped.size === 0) return [];
   const violations = [];
   for (const importer of writtenFiles) {
     if (!importer.endsWith('.mjs')) continue;
-    for (const specifier of relativeImportSpecifiers(readDistFile(importer))) {
+    for (const specifier of relativeImportSpecifiers(readWrittenContent(importer))) {
       const dependency = path.posix.join(path.posix.dirname(importer), specifier);
       if (skipped.has(dependency)) violations.push({ importer, dependency });
     }
@@ -164,7 +229,7 @@ export function mergePackageJson(targetPackageJson, distFragment, mergeKeys) {
   return merged;
 }
 
-export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {}) {
+export function applyDist({ distDir, targetDir, ref = null, dryRun = false, spawnMergeFile } = {}) {
   if (!distDir || !targetDir) {
     throw new Error('applyDist requires both distDir and targetDir');
   }
@@ -181,14 +246,48 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {
     (filePath) => filePath !== 'package.json' && existsSync(path.join(targetDir, filePath)),
   );
 
+  // Populated by classify() when a locally-edited file merges cleanly, so the write loop
+  // below never has to re-run git merge-file: `mergeResults` holds the blended content to
+  // write, keyed by the same filePath the plan lists it under.
+  const mergeResults = new Map();
+  let mergeEngineUnavailable = false;
+
   const classify = (filePath) => {
-    const current = contentHash(readFileSync(path.join(targetDir, filePath)));
+    const localRaw = readFileSync(path.join(targetDir, filePath));
+    const current = contentHash(localRaw);
     if (marker.files[filePath] === current) return 'matchesLastApplied';
-    const incoming = contentHash(readFileSync(path.join(distDir, filePath)));
-    return current === incoming ? 'matchesIncoming' : 'locallyEdited';
+    const incomingRaw = readFileSync(path.join(distDir, filePath));
+    const incoming = contentHash(incomingRaw);
+    if (current === incoming) return 'matchesIncoming';
+
+    // A genuine local edit. Only mergeable if this file's marker hash has a stored base
+    // (it was applied at least once since this feature shipped) and none of the three
+    // inputs are binary — diff3's line-based merge on arbitrary binary bytes could
+    // "cleanly" recombine byte ranges into something that merely looks clean, which is
+    // worse than today's skip for exactly the files this guarantee protects.
+    const baseHash = marker.files[filePath];
+    const baseRaw = baseHash ? readBaseBlob(targetDir, baseHash) : null;
+    if (!baseRaw || isBinary(baseRaw) || isBinary(localRaw) || isBinary(incomingRaw)) {
+      return 'locallyEdited';
+    }
+
+    const result = threeWayMerge({
+      base: normalizeEol(baseRaw),
+      local: normalizeEol(localRaw),
+      incoming: normalizeEol(incomingRaw),
+      ...(spawnMergeFile ? { spawnMergeFile } : {}),
+    });
+
+    if (result.status === 'merged') {
+      mergeResults.set(filePath, result.content);
+      return 'mergesCleanly';
+    }
+    if (result.status === 'unavailable') mergeEngineUnavailable = true;
+    return 'locallyEdited';
   };
 
   const plan = planApply(distFiles, targetState, classify);
+  plan.mergeEngineUnavailable = mergeEngineUnavailable;
 
   // The broken-import guard only cares about files whose content actually changed this run,
   // not everything `toUpdate` is willing to overwrite: `toUpdate` also holds files that are
@@ -204,10 +303,20 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {
     contentHash(readFileSync(path.join(distDir, filePath))) !==
     contentHash(readFileSync(path.join(targetDir, filePath)));
 
+  // A cleanly merged file always counts as written even though its content came from
+  // threeWayMerge rather than dist verbatim — it changed relative to what was on disk,
+  // same as ticket 25/28 already established for toUpdate. Scan the merged blend itself,
+  // not dist's raw content, since that blend (consumer edits included) is what will
+  // actually execute.
+  const writtenContent = (filePath) =>
+    mergeResults.has(filePath)
+      ? mergeResults.get(filePath).toString('utf8')
+      : readFileSync(path.join(distDir, filePath), 'utf8');
+
   plan.brokenImports = unsatisfiedImports({
-    writtenFiles: [...plan.toCreate, ...plan.toUpdate.filter(changedThisRun)],
+    writtenFiles: [...plan.toCreate, ...plan.toUpdate.filter(changedThisRun), ...plan.toMerge],
     skippedFiles: plan.skip,
-    readDistFile: (filePath) => readFileSync(path.join(distDir, filePath), 'utf8'),
+    readWrittenContent: writtenContent,
   });
 
   if (dryRun) {
@@ -217,11 +326,15 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {
   // The marker is rewritten after every file write, not once at the end: an apply
   // interrupted mid-run (a throw in the package.json merge, a locked file, Ctrl+C)
   // must not leave already-written files recorded under their previous hashes, or
-  // every later run misreads them as locally edited and skips them forever.
+  // every later run misreads them as locally edited and skips them forever. `record`
+  // also stages `content` as this hash's base blob, so a future divergence of this same
+  // file always has something to diff against.
   const files = { ...marker.files };
   let wrote = false;
-  const record = (filePath, checksum) => {
+  const record = (filePath, content) => {
+    const checksum = contentHash(content);
     files[filePath] = checksum;
+    writeBaseBlob(targetDir, checksum, content);
     wrote = true;
     writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files });
   };
@@ -229,7 +342,21 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {
   for (const filePath of [...plan.toCreate, ...plan.toUpdate, ...plan.toRepair]) {
     const content = readFileSync(path.join(distDir, filePath));
     writeFile(path.join(targetDir, filePath), content);
-    record(filePath, contentHash(content));
+    record(filePath, content);
+  }
+
+  // A merged file is written as the blend (base+local+incoming), but recorded — marker
+  // hash and base blob alike — against the plain incoming content, not the blend. If the
+  // blend were recorded, the very next apply would see current === marker and route this
+  // file through toUpdate's unconditional overwrite, silently discarding the consumer's
+  // edit. Recording the incoming side instead guarantees current can never again equal
+  // the marker while the edit survives, so every future apply keeps returning here for
+  // another three-way merge — and the stored base for that merge is exactly the upstream
+  // content this merge just diffed against, which is what the next merge needs as its base.
+  for (const filePath of plan.toMerge) {
+    const incomingContent = readFileSync(path.join(distDir, filePath));
+    writeFile(path.join(targetDir, filePath), mergeResults.get(filePath));
+    record(filePath, incomingContent);
   }
 
   if (plan.mergePackageJson) {
@@ -244,7 +371,7 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false } = {
     ]);
     const mergedContent = JSON.stringify(merged, null, 2) + '\n';
     writeFile(targetPackageJsonPath, mergedContent);
-    record('package.json', contentHash(Buffer.from(mergedContent)));
+    record('package.json', Buffer.from(mergedContent));
   }
 
   // Every record() call above already wrote this exact `files` map (only `appliedAt` would
