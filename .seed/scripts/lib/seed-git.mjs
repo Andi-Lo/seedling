@@ -15,10 +15,36 @@ export function repoRoot(cwd) {
   }
 }
 
-export function isIgnored(cwd, filePath) {
+// `git worktree list --porcelain` prints one blank-line-separated stanza per worktree, each a
+// `key value` line per field; the first stanza is always the main worktree. Duplicated from
+// scripts/lib/reap.mjs rather than imported — `.seed/` ships as an independently copyable bundle
+// (see docs/agents/issue-tracker.md's opening line), and scripts/ does not, so the two can't share
+// an import across that boundary any more than seed-session.mjs and foreign-claim.mjs can.
+export function listWorktrees(cwd) {
+  const output = git(['worktree', 'list', '--porcelain'], cwd);
+  const entries = [];
+  let current = null;
+  for (const line of output.split('\n')) {
+    if (line.startsWith('worktree ')) {
+      current = { path: line.slice('worktree '.length) };
+    } else if (line === '' && current) {
+      entries.push(current);
+      current = null;
+    }
+  }
+  if (current) entries.push(current);
+  return entries;
+}
+
+// Whether `cwd` sits in the repository's main worktree rather than one carved out for a batch of
+// implementation work (see seed-start.mjs's claim-time refusal). Fails open (false, i.e. "not the
+// main worktree") on any git error, matching repoRoot's own fallback, since refusing to claim is
+// the wrong failure mode for "couldn't tell."
+export function isMainWorktree(cwd) {
   try {
-    git(['check-ignore', '-q', '--', filePath], cwd);
-    return true;
+    const root = repoRoot(cwd);
+    const [main] = listWorktrees(cwd);
+    return Boolean(root) && main?.path === root;
   } catch {
     return false;
   }
@@ -34,16 +60,6 @@ export function isTracked(cwd, filePath) {
   } catch {
     return false;
   }
-}
-
-// Stages every change in the tree except the given repo-relative paths. `:(exclude)` is git's own
-// pathspec magic, so the exclusion happens inside `git add` rather than by enumerating files here.
-// An already-ignored path is dropped from the pathspec first: naming one at all — even to exclude
-// it — makes `git add` refuse the whole command ("The following paths are ignored by one of your
-// .gitignore files"), and it needed no excluding in the first place.
-export function stageAll(cwd, excludes = []) {
-  const applicable = excludes.filter((filePath) => !isIgnored(cwd, filePath));
-  git(['add', '-A', '--', '.', ...applicable.map((p) => `:(exclude)${p}`)], cwd);
 }
 
 export function stagePaths(cwd, paths) {
@@ -69,6 +85,13 @@ export function untrackedPaths(cwd) {
     .split('\n')
     .filter((line) => line.startsWith('??'))
     .map((line) => line.slice(3));
+}
+
+// Repo-relative paths currently in the index, read before the commit that would clear them —
+// staging and committing are separate steps here specifically so a caller can capture this
+// in between (see seed-close.mjs's close-report output).
+export function stagedPaths(cwd) {
+  return git(['diff', '--cached', '--name-only'], cwd).split('\n').filter(Boolean);
 }
 
 export function hasStagedChanges(cwd) {

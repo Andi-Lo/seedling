@@ -98,6 +98,7 @@ export const MANIFEST = {
     '.seed/scripts/lib/seed-session.test.mjs',
     '.seed/scripts/lib/seed-close.mjs',
     '.seed/scripts/lib/seed-git.mjs',
+    '.seed/scripts/lib/seed-start.mjs',
     '.seed/scripts/lib/seed-ticket.mjs',
     '.seed/scripts/lib/seed-ritual.test.mjs',
     '.seed/scripts/seed-memory-state.mjs',

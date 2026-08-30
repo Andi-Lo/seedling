@@ -27,8 +27,20 @@ function withSession(store, sessionId, record) {
   return { ...store, sessions: { ...store.sessions, [sessionId]: record } };
 }
 
-export function bindSession(store, { sessionId, ticket, now }) {
-  return withSession(store, sessionId, { ticket, claimedAt: now, updatedAt: now });
+// `baseline` is the tree's dirty paths at claim time (see dirtyPaths in seed-git.mjs), read back
+// by seed-close.mjs to scope what it stages — see ticket-closure/05. Defaults to `[]` for a caller
+// that doesn't pass one, so a ticket claimed before this field existed reads as "nothing withheld,"
+// the same as today's unscoped behaviour.
+export function bindSession(store, { sessionId, ticket, now, baseline = [] }) {
+  return withSession(store, sessionId, { ticket, claimedAt: now, updatedAt: now, baseline });
+}
+
+// The baseline recorded for whichever session holds (or held) the claim on this ticket — read by
+// ticket, not session id, for the same reason closeBinding is: a resumed session claims under a
+// new id, so the close may run under a different session than the one that claimed it.
+export function baselineForTicket(store, ticket) {
+  const record = Object.values(store.sessions ?? {}).find((entry) => entry.ticket === ticket);
+  return record?.baseline ?? [];
 }
 
 // Keyed by ticket, not session id: a resumed session gets a new id, so the close may run under a

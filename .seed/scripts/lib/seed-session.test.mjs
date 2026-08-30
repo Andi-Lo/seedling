@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   PIPELINE_PHASES,
+  baselineForTicket,
   bindSession,
   buildSessionWarning,
   closeBinding,
@@ -46,13 +47,42 @@ test('resolveSessionId falls back to CLAUDE_SESSION_ID, then to "local"', () => 
 test('bindSession records the ticket, claim time, and drops a prior nudge marker', () => {
   const store = { sessions: { s1: { nudgedAt: NOW, updatedAt: NOW } } };
   const next = bindSession(store, { sessionId: 's1', ticket: 'a.md', now: NOW });
-  assert.deepEqual(next.sessions.s1, { ticket: 'a.md', claimedAt: NOW, updatedAt: NOW });
+  assert.deepEqual(next.sessions.s1, {
+    ticket: 'a.md',
+    claimedAt: NOW,
+    updatedAt: NOW,
+    baseline: [],
+  });
+});
+
+test('bindSession records the claim-time baseline when one is given', () => {
+  const store = { sessions: {} };
+  const next = bindSession(store, {
+    sessionId: 's1',
+    ticket: 'a.md',
+    now: NOW,
+    baseline: ['peer-draft.md'],
+  });
+  assert.deepEqual(next.sessions.s1.baseline, ['peer-draft.md']);
 });
 
 test('bindSession does not mutate the store it is given', () => {
   const store = { sessions: {} };
   bindSession(store, { sessionId: 's1', ticket: 'a.md', now: NOW });
   assert.deepEqual(store, { sessions: {} });
+});
+
+test('baselineForTicket reads the baseline of whichever session holds the ticket', () => {
+  const store = {
+    sessions: { s1: { ticket: 'a.md', claimedAt: NOW, baseline: ['peer-draft.md'] } },
+  };
+  assert.deepEqual(baselineForTicket(store, 'a.md'), ['peer-draft.md']);
+});
+
+test('baselineForTicket defaults to empty for a ticket with no recorded baseline', () => {
+  assert.deepEqual(baselineForTicket({ sessions: {} }, 'a.md'), []);
+  const legacy = { sessions: { s1: { ticket: 'a.md', claimedAt: NOW } } };
+  assert.deepEqual(baselineForTicket(legacy, 'a.md'), []);
 });
 
 test('closeBinding stamps closedAt on the session that owns the ticket', () => {

@@ -1,6 +1,6 @@
 ---
 Title: seed:close reports nothing about what it staged, so an absorbed change is invisible
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -61,16 +61,16 @@ is itself the signal worth seeing, so do not truncate it away to nothing.
 
 ## Acceptance criteria
 
-- [ ] `seed:close` prints the paths it committed, as part of its existing output rather than behind
+- [x] `seed:close` prints the paths it committed, as part of its existing output rather than behind
       a flag.
-- [ ] The `--note-file` two-commit path reports the paths of both commits, attributed to the right
+- [x] The `--note-file` two-commit path reports the paths of both commits, attributed to the right
       one.
-- [ ] The path list is read from what was actually staged, not inferred from the ticket or from a
+- [x] The path list is read from what was actually staged, not inferred from the ticket or from a
       pre-commit `git status` that a later step could change.
-- [ ] Tests cover a close that commits only the ticket's own bookkeeping and a close that commits
+- [x] Tests cover a close that commits only the ticket's own bookkeeping and a close that commits
       additional files, asserting the reported list matches the commit's contents in both.
-- [ ] `docs/WORKFLOW.md` notes that concurrent sessions belong on their own worktree or branch, and
+- [x] `docs/WORKFLOW.md` notes that concurrent sessions belong on their own worktree or branch, and
       says plainly that `seed:close` stages the whole dirty tree — so a shared branch means one
       session's work can land in another's commit.
-- [ ] No new refusal, flag, or prompt is added: the single-editor path behaves exactly as today
+- [x] No new refusal, flag, or prompt is added: the single-editor path behaves exactly as today
       apart from the extra output.

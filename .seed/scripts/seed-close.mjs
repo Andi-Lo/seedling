@@ -13,10 +13,12 @@ import {
   foreignClaimRefusal,
   parseCloseArgs,
   planCloseGuard,
+  planStagedPaths,
   terminalStatusRefusal,
 } from './lib/seed-close.mjs';
 import {
   SESSION_STORE_PATH,
+  baselineForTicket,
   closeBinding,
   findLiveForeignClaim,
   readSessionStore,
@@ -29,7 +31,7 @@ import {
   dirtyPaths,
   hasStagedChanges,
   repoRoot,
-  stageAll,
+  stagedPaths,
   stagePaths,
   untrackedPaths,
 } from './lib/seed-git.mjs';
@@ -85,7 +87,7 @@ function main() {
     if (insideRepo) neverStage.push(relativeNote.split(path.sep).join('/'));
   }
 
-  // Both guards run before any write, because staging sweeps in everything dirty. The cruft
+  // Both guards run before any write, so a refusal never leaves a half-finished closure. The cruft
   // guard fires on known machine droppings sitting untracked regardless of who else is around
   // — no claim attributes them, so no claim can clear them; a path someone already chose to
   // track past this guard (ticket 29). The foreign-claim guard reuses ticket 22's live-claim
@@ -99,7 +101,8 @@ function main() {
 
   const sessionId = resolveSessionId(process.env);
   const storePath = path.join(root, SESSION_STORE_PATH);
-  const foreignTicket = findLiveForeignClaim(readSessionStore(storePath), sessionId);
+  const store = readSessionStore(storePath);
+  const foreignTicket = findLiveForeignClaim(store, sessionId);
   if (foreignTicket) {
     const guard = planCloseGuard({
       foreignTicket,
@@ -110,6 +113,11 @@ function main() {
       return fail(foreignClaimRefusal({ ticket, foreignTicket, unrelated: guard.unrelated }));
     }
   }
+
+  // What was already dirty when this ticket was claimed — recorded by seed:start, read back here
+  // to scope what gets staged below. A ticket with no recorded baseline (claimed before this
+  // field existed) reads as empty, matching today's unscoped behaviour.
+  const baseline = baselineForTicket(store, ticket);
 
   const withStatus = setFrontmatterStatus(original, status);
   writeFileSync(absolute, note ? appendClosureNote(withStatus, note) : withStatus);
@@ -129,34 +137,55 @@ function main() {
   const subject = message ?? title;
   const trailerTicket = ticket;
   const committed = [];
+  let withheld;
 
   // Report what git said and what was already committed, rather than a stack trace over a
-  // half-finished closure.
+  // half-finished closure. Each commit's paths are captured from the index right before that
+  // commit runs — this is the only point where "staged" and "about to be committed" are still
+  // the same set. Staging is scoped by planStagedPaths: only what changed since this ticket's
+  // baseline, plus its own bookkeeping, ever reaches `git add` — see ticket-closure/05.
   try {
     if (note) {
-      stageAll(root, [...neverStage, ticket, INDEX_PATH]);
+      const plan = planStagedPaths({
+        baseline,
+        dirty: dirtyPaths(root),
+        bookkeeping: [],
+        exclude: [...neverStage, ticket, INDEX_PATH],
+      });
+      withheld = plan.withheld;
+      if (plan.staged.length > 0) stagePaths(root, plan.staged);
       if (hasStagedChanges(root)) {
+        const paths = stagedPaths(root);
         commit(root, buildCommitMessage({ subject, ticket: trailerTicket }));
-        committed.push(subject);
+        committed.push({ subject, paths });
       }
       const closureSubject = closureCommitSubject({ number: parts.number, title });
       stagePaths(root, [ticket, INDEX_PATH]);
+      const closurePaths = stagedPaths(root);
       commit(
         root,
         buildCommitMessage({ subject: closureSubject, body: note, ticket: trailerTicket }),
       );
-      committed.push(closureSubject);
+      committed.push({ subject: closureSubject, paths: closurePaths });
     } else {
-      stageAll(root, neverStage);
+      const plan = planStagedPaths({
+        baseline,
+        dirty: dirtyPaths(root),
+        bookkeeping: [ticket, INDEX_PATH],
+        exclude: neverStage,
+      });
+      withheld = plan.withheld;
+      if (plan.staged.length > 0) stagePaths(root, plan.staged);
       if (!hasStagedChanges(root)) {
         return fail(`${ticket}: nothing staged to commit — is the work already committed?`);
       }
+      const paths = stagedPaths(root);
       commit(root, buildCommitMessage({ subject, ticket: trailerTicket }));
-      committed.push(subject);
+      committed.push({ subject, paths });
     }
   } catch (error) {
     console.error(`${error.stdout ?? ''}${error.stderr ?? ''}`.trim());
-    for (const line of committed) console.error(`  already committed: ${line}`);
+    for (const entry of committed) console.error(`  already committed: ${entry.subject}`);
     return fail(
       `${ticket}: git failed during close — the ticket is set to "${status}" on disk, but the ` +
         'commit above is incomplete. Fix the git problem, then commit by hand — re-running is ' +
@@ -170,7 +199,14 @@ function main() {
   );
 
   console.log(`Closed ${parts.feature} #${parts.number} - ${title} (Status: ${status})`);
-  for (const line of committed) console.log(`  commit: ${line}`);
+  for (const { subject: committedSubject, paths } of committed) {
+    console.log(`  commit: ${committedSubject}`);
+    for (const filePath of paths) console.log(`    ${filePath}`);
+  }
+  if (withheld.length > 0) {
+    console.log('  withheld (dirty before this ticket was claimed):');
+    for (const filePath of withheld) console.log(`    ${filePath}`);
+  }
 }
 
 main();

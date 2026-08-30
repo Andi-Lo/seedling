@@ -115,6 +115,27 @@ export function cruftRefusal({ ticket, cruft }) {
   );
 }
 
+// Scopes what a close stages to what changed since this ticket's claim, plus its own bookkeeping
+// — see ticket-closure/05. A `baseline` path is withheld even when this ticket itself later edits
+// it, because close has no way to tell that edit apart from a peer's (same trade planCloseGuard
+// makes above, applied per-path instead of to the whole close). `bookkeeping` paths (the ticket
+// file, INDEX.md) stage regardless of the baseline, since claiming is itself what dirtied them.
+// `exclude` paths (the session store, an out-of-repo note file) neither stage nor get reported —
+// they were never eligible to be swept in the first place.
+export function planStagedPaths({ baseline, dirty, bookkeeping, exclude = [] }) {
+  const baselineSet = new Set(baseline);
+  const bookkeepingSet = new Set(bookkeeping);
+  const excludeSet = new Set(exclude);
+  const staged = [];
+  const withheld = [];
+  for (const filePath of dirty) {
+    if (excludeSet.has(filePath)) continue;
+    if (bookkeepingSet.has(filePath) || !baselineSet.has(filePath)) staged.push(filePath);
+    else withheld.push(filePath);
+  }
+  return { staged, withheld };
+}
+
 export function foreignClaimRefusal({ ticket, foreignTicket, unrelated }) {
   return (
     `${ticket}: refusing to close — ticket ${foreignTicket} has a live claim on this tree, and ` +

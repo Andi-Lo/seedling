@@ -64,7 +64,7 @@ Two sections carry the weight:
 
 Two lifetimes:
 
-- **The worktree lives for a batch.** Branch off master into a git worktree (`claude/<short-slug>`). The main checkout stays on master — the tracker stays current there, and parallel work gets its own directory. The worktree carries ticket after ticket until the batch ships.
+- **The worktree lives for a batch.** Branch off master into a git worktree (`claude/<short-slug>`). The main checkout stays on master — the tracker stays current there, and parallel work gets its own directory. The worktree carries ticket after ticket until the batch ships. This is enforced, not just documented: `seed:start` refuses to bind a claim from the repository's main worktree at all (`EnterWorktree`, or `git worktree add <path> -b <branch>`, fixes it). `SEED_ALLOW_MAIN_WORKTREE=1` is the one opt-out, for a repo or situation that genuinely doesn't use worktree-per-batch — deliberately an environment variable rather than a flag, since a flag sits next to the command and is too easy to habituate into routine use.
 - **The session lives for one ticket.** Each ticket gets a fresh context window (`/clear`; [why below](#context-handling)) and a fresh claim.
 
 ```mermaid
@@ -89,7 +89,7 @@ The two lifetimes above still describe manual work: a human notices a ticket clo
 
 ### `seed:start`
 
-The agent claims the ticket with `seed:start`: `Status: claimed`, index regenerated, session-to-ticket binding recorded (`.seed/.sessions.json`, machine-local), pipeline position printed. It refuses finished tickets; claiming twice is harmless. When agent memory is active, the claim also prints a digest of prior lessons recorded for the ticket's feature ([docs/agents/memory.md](agents/memory.md)).
+The agent claims the ticket with `seed:start`: `Status: claimed`, index regenerated, session-to-ticket binding recorded (`.seed/.sessions.json`, machine-local, including the tree's dirty paths at this moment as a claim-time baseline), pipeline position printed. It refuses finished tickets, and refuses to bind a claim from the main worktree (see above). Claiming twice is harmless. When agent memory is active, the claim also prints a digest of prior lessons recorded for the ticket's feature ([docs/agents/memory.md](agents/memory.md)).
 
 `/implement` then builds — `/tdd` at the pre-agreed seams, one red-green slice at a time. Substantial work goes through `/code-review`; simple work skips it. `seed:close` enforces QA against the acceptance criteria. Formatting, lint, and tests are hook-enforced: files are fixed as they're written, and a turn cannot end red ([docs/agents/quality-gate-hooks.md](agents/quality-gate-hooks.md)).
 
@@ -122,6 +122,10 @@ Flags:
 - `--note-file <path>` attaches a **closure note**: information that didn't exist when the implementation was written — a deliberate deviation, or after-the-fact verification. It lands in the ticket's `## Comments` **and** splits the closure into its own commit: one signal, two surfaces. Rare — about one closure in eight. A file, not a string, because `npm run` silently truncates arguments at the first newline.
 
 **Closing is one-way.** `seed:close` refuses a terminal ticket. A closed ticket is a record; anything learned later is a new ticket referencing it. There is no reopen, deliberately.
+
+**`seed:close` stages only what changed since this ticket's claim.** `seed:start` records the tree's dirty paths as a baseline the moment it claims. `seed:close` then stages what's dirty now minus that baseline, plus its own bookkeeping (the ticket file, `INDEX.md`) — a clean tree at claim time means an empty baseline, so a solo session stages everything, same as always. A path dirty before the claim is never staged, even one this ticket itself later edits, since close can't tell that edit apart from a peer's. It's printed after the commit instead, named and reasoned, so it stays visible rather than silently absorbed.
+
+That baseline only covers dirt predating the claim, not a peer who starts writing after it — closing that gap is what the main-worktree refusal above is for, not another staging rule.
 
 Before closing, `/implement` asks one more question: did this ticket teach something the next session shouldn't re-pay for? If agent memory is active, `/remember` records it ([docs/agents/memory.md](agents/memory.md)). The same question is asked earlier too, wherever a Skill stops rather than finishes — `/fix`'s guardrails ask it at the stop, while the cost is still legible.
 
