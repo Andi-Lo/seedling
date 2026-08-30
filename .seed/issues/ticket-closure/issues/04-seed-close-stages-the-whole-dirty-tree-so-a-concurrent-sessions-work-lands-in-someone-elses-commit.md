@@ -59,8 +59,8 @@ it cannot attribute?** Both are plausible and they trade differently:
   with an unrelated half-edit in the tree now cannot close until they stash it.
 
 A third possibility worth weighing during triage: the session store already records a
-session-to-ticket binding, and `dirtyPaths` already exists (`seed-git.mjs:56`). Recording *which
-paths* a session dirtied, rather than inferring it at close time, may be cheaper than either
+session-to-ticket binding, and `dirtyPaths` already exists (`seed-git.mjs:56`). Recording _which
+paths_ a session dirtied, rather than inferring it at close time, may be cheaper than either
 guess — at the cost of writing to the store on a hot path.
 
 Whatever lands should keep the property that made sweeping attractive: a ticket's own untracked
