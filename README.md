@@ -111,6 +111,7 @@ These are seedling's own maintainer-facing scripts — for the consumer-facing `
 | --------------------------------- | --------------------------------------------------- |
 | `npm run setup`                   | Verifies the Node version and installs dependencies |
 | `npm run reap`                    | Removes local branches/worktrees merged to default  |
+| `npm run sync-default-branch`     | Brings a worktree's branch up to date with default  |
 | `npm run format`                  | Formats the repo with Prettier                      |
 | `npm run format:check`            | Checks formatting without writing                   |
 | `npm run lint`                    | Lints with ESLint                                   |

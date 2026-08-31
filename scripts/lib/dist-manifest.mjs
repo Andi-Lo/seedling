@@ -85,6 +85,13 @@ export const MANIFEST = {
     'scripts/reap.mjs',
     'scripts/lib/reap.mjs',
     'scripts/lib/reap.test.mjs',
+    'scripts/sync-default-branch.mjs',
+    'scripts/lib/sync-default-branch.mjs',
+    'scripts/lib/sync-default-branch.test.mjs',
+    // Ships only for isWorkingTreeClean, which sync-default-branch.mjs imports -- see the
+    // exclude-tier comment on scripts/release.mjs for why the release-tagging CLI/test stay
+    // maintainer-only while this lib module now ships.
+    'scripts/lib/release.mjs',
     'CLAUDE.md',
     'docs/WORKFLOW.md',
     'docs/agents/domain.md',
@@ -166,9 +173,10 @@ export const MANIFEST = {
     'scripts/build.mjs',
     'scripts/release-template-branch.mjs',
     // Tags seedling's own releases (see "Releasing" in README.md) -- maintainer-only, a
-    // consumer never runs this against their own repo.
+    // consumer never runs this against their own repo. scripts/lib/release.mjs ships instead
+    // (moved to the `copy` tier below): sync-default-branch.mjs imports isWorkingTreeClean from
+    // it, and that script does reach a consumer's tree.
     'scripts/release.mjs',
-    'scripts/lib/release.mjs',
     'scripts/lib/release.test.mjs',
     // Mirrors skills/ into this repo's own .claude/skills/ so a session working on seedling
     // itself can discover its Skills — a problem only seedling's own checkout has, since a
@@ -290,6 +298,7 @@ yarn-error.log*
   consumerScripts: [
     'setup',
     'reap',
+    'sync-default-branch',
     'test:scripts',
     'format',
     'format:check',
