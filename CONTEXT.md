@@ -8,19 +8,41 @@ This repo's own domain is its `.seed/` issue-tracking tooling — the markdown-f
 A directory under `.seed/issues/<feature-slug>/` grouping related issue files (`issues/NN-<slug>.md`) plus an optional `spec.md`. The unit both `INDEX.md` and the `seed-ui` web app roll status up by.
 _Avoid_: Epic, project, initiative — all used loosely for the same concept; "feature" is the canonical term because it's what the code (`seed-index.mjs`, `data.json`'s `feature` field) already calls it.
 
+**State**:
+A `State:` frontmatter field on a Feature's `spec.md`, one of two values: **Effort** or **Area**, written once at founding and never rewritten. Sealing is always computed from the `Status:` of an Effort's Issues, at index time.
+
+**Effort**:
+A State value: a bounded batch of Issues, grilled together from one spec. Seals once every Issue is terminal, and moves under INDEX.md's `## Done`.
+
+**Area**:
+A State value: a perennial Feature that keeps absorbing new Issues indefinitely and stays out of `## Done`, however caught-up its Issue list looks at any moment. Exists to remove the pressure to fork a near-duplicate sibling Feature (`harness-improvements`, `harness-optimization`, …) just because the existing one currently reads 100% done.
+
+**Spec**:
+The `spec.md` file written at a Feature's founding — problem, solution, decisions made, and what was rejected, with reasons. Immutable once written, like a closed Issue; see `docs/agents/issue-tracker.md`'s "Records are immutable" for how a later Issue may diverge from it.
+_Avoid_: PRD — same concept; "spec" is what `/to-spec`/`/grill-with-docs` and the code already call it.
+
 **Issue**:
 A single ticket file, `.seed/issues/<feature-slug>/issues/NN-<slug>.md`, with `Title`/`Status`/`Blocked by` frontmatter. Belongs to exactly one Feature.
+
+**Draft**:
+An Issue-shaped file under `.seed/issues/drafts/`, captured with zero decisions (title only) via `seed:draft`. Exempt from the tracker's lifecycle — never claimed, closed, or referenced by a `Ticket:` trailer — and deleted freely. Its only purpose is disposable scratch input to `/explore-spec` or `/grill-with-docs`; once read, nothing links back to it.
+_Avoid_: Seedbed — ADR 0006 keeps metaphor out of mechanism names. Intake and inbox are the noun class that ADR endorses; "Draft" won over them on taste, not on the rule.
 
 ## Relationships
 
 - A **Feature** contains one or more **Issues**.
 - An **Issue** may be **Blocked by** one or more other Issues, tracked as free text in its `Blocked by` frontmatter field.
+- A **Draft** belongs to no **Feature**. When it seeds a grill, the resulting **Feature**/**Issue** carries no reference back to it.
+- A **Feature** carries exactly one **State** — **Effort** or **Area** — or none, if its `spec.md` predates this field or it has no `spec.md` at all (e.g. a wayfinder-shaped Feature with only `map.md`).
+- A **Feature** has at most one **Spec**, written once at founding — the full immutability rule lives in `docs/agents/issue-tracker.md`.
 
 ## Flagged ambiguities
 
 - "epic" was used to mean the same grouping as **Feature** (a `.seed/issues/<feature-slug>/` directory) — resolved: use **Feature**, since that's the term already load-bearing in code (`seed-tracker.mjs`, `data.json`).
 - "cue" was used for the same thing as a **Write-seam nudge** while drafting the memory write-trigger work — resolved: use **Write-seam nudge**, since that is the term ticket 14 and `agent-memory/spec.md` already carry.
 - An **Issue**'s `NN` number is scoped to its own **Feature** directory, not globally unique across the tracker — two different Features both have a "#01". Sorting or displaying issues "by number" across Features only makes sense grouped by Feature first, then by number within it.
+- A **Draft** looks like an **Issue** (same frontmatter shape, lives under `.seed/issues/`) but is not one — tracker-lifecycle ticket 02 originally framed it as "the no-grill lane into an area," implying the same lifecycle and a promote-with-linkage step. Resolved 2026-08-31 in favor of the definition above: disposable scratch input, no lifecycle, no linkage.
+- `harness-hardening` was assumed **Effort** ("sealed" — 30 of 31 Issues terminal) when tracker-lifecycle ticket 03 was first drafted; resolved 2026-08-31 as **Area** instead, once a new Issue was added after it had already read 100% done. Judge a Feature's **State** by its actual Issue flow, not by what its _name_ implies.
 
 **Skill**:
 A directory under `skills/<skill-name>/` containing a `SKILL.md` and any bundled resources, shipped into a consumer's `.claude/skills/` by `apply`. Seedling owns skill _content_, not just a mechanism for fetching it — a skill is versioned, tested, and released with the harness it drives, on the same footing as a hook or a tracker script.

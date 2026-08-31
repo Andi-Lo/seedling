@@ -1,3 +1,7 @@
+---
+State: effort
+---
+
 ## What to build
 
 Four small process/tooling changes that separate the tracker's two conflated notions of

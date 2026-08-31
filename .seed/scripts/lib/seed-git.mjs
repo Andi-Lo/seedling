@@ -103,6 +103,21 @@ export function hasStagedChanges(cwd) {
   }
 }
 
+// Last-activity timestamp for a Feature: `git log -1 --format=%ct` scoped to a single path
+// (directory-scoped, per tracker-lifecycle/03 — file mtimes were rejected, they don't survive
+// a fresh clone/checkout). `%ct` is the committer-date unix timestamp of the most recent commit
+// that touched `relativePath` — any commit, not just a `seed:close` one. Returns null when the
+// path has no commit history yet (a brand-new, uncommitted Feature directory), matching
+// `repoRoot`'s fail-open-to-null shape rather than throwing.
+export function lastActivityTimestamp(cwd, relativePath) {
+  try {
+    const output = git(['log', '-1', '--format=%ct', '--', relativePath], cwd).trim();
+    return output === '' ? null : Number(output);
+  } catch {
+    return null;
+  }
+}
+
 export function commit(cwd, message) {
   git(['commit', '-m', message], cwd);
 }

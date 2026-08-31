@@ -35,6 +35,8 @@ Write with clarity and vigor: one idea per sentence, direct verbs, every word lo
 
 **Pitch at the reader's level.** Work out what your reader already knows before writing. Experts skim past explained basics; newcomers stall on assumed ones.
 
+**Describe the state, not the transition.** Docs describe the state; git describes the transition. Write every sentence to be true for a reader who arrived today, with no memory of what came before.
+
 [RULES.md](RULES.md) holds the before/after examples, a symptom-to-rule diagnostic table for review passes, and the sources behind each rule.
 
 ## Reporting back

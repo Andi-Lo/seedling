@@ -1,3 +1,7 @@
+---
+State: area
+---
+
 ## Problem Statement
 
 A fresh Claude Code session in this repo starts from zero. Every mistake,

@@ -1,3 +1,7 @@
+---
+State: effort
+---
+
 ## What to build
 
 Two related gaps in the `/implement` workflow let tickets drift: agents finish work and never flip the ticket's `Status:` to `done`, and/or they flip it to `done` without checking the `## Acceptance criteria` boxes it claims are satisfied. Add a deterministic script plus a `PostToolUse` hook that blocks the mechanical version of the second failure, and make ticket closure an explicit, concrete step in `/implement` rather than an implied one — informed by, but not delegated to, `/code-review`'s existing Spec axis.

@@ -5,20 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { unaccountedManifestFiles } from './dist-build.mjs';
-import { MANIFEST } from './dist-manifest.mjs';
-
-// The directories where a hand-listed flat tier is the shipping mechanism -- as opposed to
-// `skills/`, which ships wholesale through the `directories` tier and so has no omission
-// footgun to close here.
-const MONITORED_DIRECTORIES = [
-  '.claude/hooks',
-  'docs/agents',
-  'docs/explainers',
-  'scripts',
-  '.seed/scripts',
-  '.seed/ui',
-  '.seed/memory',
-];
+import { MANIFEST, MONITORED_DIRECTORIES } from './dist-manifest.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 

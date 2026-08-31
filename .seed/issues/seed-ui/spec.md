@@ -1,3 +1,7 @@
+---
+State: area
+---
+
 # Spec: minimalistic UI for the .seed issue tracker
 
 ## Goal
