@@ -45,7 +45,7 @@ State: <effort|area>
 
 Parsed by the same `parseFrontmatter` issue files use — one parsing concept across the tracker. Written once at a feature's founding, never rewritten: it names which of the two kinds of feature this one is (see the State/Effort/Area terms in `CONTEXT.md`), not whether it has finished — that's derived from its tickets, below. `done` is deliberately not a valid value here; it can never be stored, only computed.
 
-Tolerant by design: a `spec.md` with no `State:` line (every spec.md in this repo predated the field, until tracker-lifecycle/03 added it), or a feature with no `spec.md` at all (a wayfinder-shaped feature carrying only `map.md`, like `branding`), is treated as `effort` — today's behavior — not an error. `seed-validate-issues.mjs` rejects only an explicit, invalid value.
+Tolerant by design: a `spec.md` with no `State:` line, or a feature with no `spec.md` at all (a wayfinder-shaped feature carrying only `map.md`, like `branding`), reads as `effort`. `seed-validate-issues.mjs` rejects only an explicit, invalid value.
 
 ## `.seed/issues/INDEX.md`
 
