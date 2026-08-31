@@ -387,8 +387,8 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false, spaw
 
 /**
  * Builds `dist/` fresh into a scratch temp dir from `packageRoot`'s own source tree, then
- * applies it — so `apply` never depends on a pre-built `dist/` already sitting on disk
- * (which previously required npm's `prepare` lifecycle script to have run first).
+ * applies it — so `apply` never depends on a pre-built `dist/` already sitting on disk, and so
+ * never depends on npm's `prepare` lifecycle script having run.
  */
 export function applyFromSource({
   packageRoot,

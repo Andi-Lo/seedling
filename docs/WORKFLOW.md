@@ -147,7 +147,7 @@ Every other boundary is a five-option tree — continue, `/clear`, `/handoff`, s
 
 ## When something turns up mid-ticket
 
-The part that used to be re-argued every session.
+The part that otherwise gets re-argued every session.
 
 Mid-ticket, something looks wrong — a bug in untouched code, a stale comment, a test passing by luck. Six questions compete: in scope, fix or defer, which commit, which branch, which PR, recorded where. One question answers them all:
 
