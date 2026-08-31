@@ -47,9 +47,9 @@ _none_
   - 09 — Memory-log viewer tab — needs-triage
   - 10 — Board view grouped by status — needs-triage
   - 11 — Stable createdAt from git history instead of file birthtime — needs-triage
-- **tracker-lifecycle** — 1/4 done
+- **tracker-lifecycle** — 2/4 done
   - 01 — Declare specs immutable founding records — done
-  - 02 — Zero-decision ticket capture — ready-for-agent
+  - 02 — Zero-decision ticket capture — done
   - 03 — Feature State frontmatter and an activity-ordered index — ready-for-agent
   - 04 — Auto-regenerate INDEX.md when ticket files change — ready-for-agent
 

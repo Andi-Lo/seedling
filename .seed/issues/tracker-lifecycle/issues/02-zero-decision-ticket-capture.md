@@ -1,6 +1,6 @@
 ---
 Title: Zero-decision ticket capture
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -51,18 +51,18 @@ Design, settled during grilling:
 
 ## Acceptance criteria
 
-- [ ] `npm run seed:draft -- "some idea"` creates `.seed/issues/drafts/issues/01-some-idea.md`
+- [x] `npm run seed:draft -- "some idea"` creates `.seed/issues/drafts/issues/01-some-idea.md`
       with `Title: some idea`, `Status: needs-triage`, `Blocked by: none`, and no body
       beyond the frontmatter fence, when `.seed/issues/drafts/` does not yet exist.
-- [ ] Running it again auto-numbers the next file (`02-...`) without touching the first.
-- [ ] A title containing `": "` is rejected before any file is written, with a clear error
+- [x] Running it again auto-numbers the next file (`02-...`) without touching the first.
+- [x] A title containing `": "` is rejected before any file is written, with a clear error
       message.
-- [ ] `npm run seed:index` includes `drafts` in `INDEX.md` via the existing grouping — no
+- [x] `npm run seed:index` includes `drafts` in `INDEX.md` via the existing grouping — no
       `seed-index.mjs` changes.
-- [ ] `npm run seed:validate` passes on a freshly captured draft.
-- [ ] `npm run test:scripts` covers `seed-draft.mjs` (creates the dir, auto-numbers,
+- [x] `npm run seed:validate` passes on a freshly captured draft.
+- [x] `npm run test:scripts` covers `seed-draft.mjs` (creates the dir, auto-numbers,
       rejects a colon-rule violation) via a script-level `.test.mjs`, matching the
       `seed-new-issue.test.mjs` pattern (shells out to the script itself).
-- [ ] `docs/agents/issue-tracker.md` documents `seed:draft`, the `drafts` folder, and that
+- [x] `docs/agents/issue-tracker.md` documents `seed:draft`, the `drafts` folder, and that
       Drafts are exempt from the claim/close ritual and carry no promote linkage.
-- [ ] `package.json` gains a `seed:draft` script entry.
+- [x] `package.json` gains a `seed:draft` script entry.

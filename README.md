@@ -116,6 +116,7 @@ These are seedling's own maintainer-facing scripts — for the consumer-facing `
 | `npm run lint`                    | Lints with ESLint                                   |
 | `npm run test:scripts`            | Runs the test suite for `scripts/`                  |
 | `npm run seed:new-issue`          | Scaffolds a new issue file under `.seed/`           |
+| `npm run seed:draft`              | Captures a zero-decision Draft under `.seed/`       |
 | `npm run seed:validate`           | Validates issue frontmatter across `.seed/`         |
 | `npm run seed:index`              | Regenerates `.seed/INDEX.md`                        |
 | `npm run seed:start`              | Claims a ticket and binds it to this session        |
