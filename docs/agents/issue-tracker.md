@@ -22,15 +22,53 @@ Issues and specs (you may know a spec as a PRD) for this repo live as markdown f
 - `.seed/scripts/seed-validate-issues.mjs` checks every issue file's frontmatter (field presence, order, valid `Status:` value) and runs in the `Stop` gate alongside lint/typecheck — a malformed header fails the turn the same way a lint error would.
 - `.seed/scripts/seed-check-ticket.mjs <path>` checks a single ticket's `Status:` against its `## Acceptance criteria` checkboxes, warning when `Status:` is `done`/`resolved` but a box is still unchecked. Wired into a `PostToolUse` hook that blocks the specific edit that introduces the mismatch — see `docs/agents/quality-gate-hooks.md`.
 - `.seed/scripts/seed-new-issue.mjs <feature-slug> <title> [--status <status>] [--blocked-by <text>] [--type <research|prototype|grilling|task>]` scaffolds a new issue with the frontmatter already correctly positioned and auto-numbered. Omitting `--type` scaffolds the `to-tickets` body shape (`## What to build` / `## Acceptance criteria`); passing it scaffolds the wayfinder body shape (`Type:` line, `## Question`) with the type-derived `Status:` default described below. Prefer it over hand-writing a new issue file.
+- `.seed/scripts/seed-draft.mjs <title>` (`npm run seed:draft -- "<title>"`) captures a **Draft** — see `CONTEXT.md` — at `.seed/issues/drafts/issues/NN-<slug>.md`: frontmatter only, fixed `Status: needs-triage` / `Blocked by: none`, no body, no feature slug to choose. It creates `.seed/issues/drafts/` on first use unconditionally, unlike `seed-new-issue.mjs`, which errors when the target feature dir doesn't exist. `drafts` is an ordinary feature directory to the rest of the tooling — `seed-index.mjs` lists it in `INDEX.md` like any other — but Drafts are exempt from the claim/close ritual below: never claimed, never closed, never named in a `Ticket:` trailer, and carry no promote linkage back from whatever reads them (`/explore-spec`, `/grill-with-docs`). Deleted freely with `rm`/`git rm`, no seed script involved. `drafts/` has no `spec.md` — capture is zero-decision by definition, so there's no founding record to write.
 - `.seed/scripts/seed-start.mjs <path>` and `.seed/scripts/seed-close.mjs <path>` open and close work on a ticket — see "The start/close ritual" below. Prefer them over hand-editing `Status:` and hand-assembling the closing commit.
 - A `## Blocked by` H2 section further down in the body (where present) is free-text rationale for the terse frontmatter value above it — kept for context, not re-parsed by tooling.
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading.
 
+## Records are immutable
+
+A spec and a closed ticket are both **records**: written once, then read-only. You amend neither. The frontmatter fence is bookkeeping rather than record — that is how `State:` reached specs that had already sealed — but a body never changes once written. `CONTEXT.md` defines both terms.
+
+Diverge by citing. A later ticket that diverges from its feature's spec cites the spec and states the divergence in its own body. Precedent: `.seed/issues/seed-ui/issues/10-board-view-grouped-by-status.md` cites the founding spec's rejected kanban layout and states why this ticket's narrower version is a different call. If triage accepts the divergence, the ticket's own text — or an ADR, for a decision that's hard to reverse or genuinely surprising — becomes the new decision record. The spec stays untouched. Anything found after a ticket closes takes the same route: a new ticket that references it (see the findings rule in `CLAUDE.md`).
+
+### `State:` frontmatter
+
+A `spec.md` may open with the same `---`-fenced shape as an issue file, holding a single field:
+
+```
+---
+State: <effort|area>
+---
+```
+
+Parsed by the same `parseFrontmatter` issue files use — one parsing concept across the tracker. Written once at a feature's founding, never rewritten: it names which of the two kinds of feature this one is (see the State/Effort/Area terms in `CONTEXT.md`), not whether it has finished — that's derived from its tickets, below. `done` is deliberately not a valid value here; it can never be stored, only computed.
+
+Tolerant by design: a `spec.md` with no `State:` line, or a feature with no `spec.md` at all (a wayfinder-shaped feature carrying only `map.md`, like `branding`), reads as `effort`. `seed-validate-issues.mjs` rejects only an explicit, invalid value.
+
 ## `.seed/issues/INDEX.md`
 
-A generated, read-only rollup — one line per feature directory, grouped under `## Open` / `## In progress` / `## Done` headings, each showing `<done>/<total> done` (or `no tickets yet` for a directory with no `issues/` yet). "Done" here means `Status:` is one of `done`/`wontfix`/`resolved`/`superseded` — anything else counts as outstanding.
+A generated, read-only rollup — one line per feature directory, grouped under four headings, each showing `<done>/<total> done` (or `no tickets yet` for a directory with no `issues/` yet). "Done" here means `Status:` is one of `done`/`wontfix`/`resolved`/`superseded` — anything else counts as outstanding.
+
+Section order, and how a feature lands in each — computed from its tickets' `Status:` plus its `State:` (via `computeBucket` in `.seed/scripts/lib/seed-tracker.mjs`):
+
+1. **`## In progress`** — at least one ticket that's neither `needs-triage` nor terminal, and at least one terminal ticket. Sorted by last activity, most recent first (see below) — this is the section that answers "where is work happening right now."
+2. **`## Open`** — at least one non-`needs-triage`, non-terminal ticket, and zero terminal tickets. Alphabetical.
+3. **`## Parked`** — nothing currently actionable: no tickets at all, or every non-terminal ticket is `needs-triage`, or (the Area case) every ticket is terminal but `State: area` keeps it out of Done. Alphabetical.
+4. **`## Done`** — at least one ticket, `State` is not `area`, and every ticket is terminal. Alphabetical. `done` is reserved for a sealed Effort; an Area with every ticket terminal falls to Parked instead — a quiet-but-perennial component (`seed-ui`, `harness-hardening`) reading as "done" is exactly what invites forking a near-duplicate sibling feature instead of reusing the one that exists.
+
+A `needs-triage` ticket never makes a feature actionable on its own, so a feature whose only outstanding tickets are all `needs-triage` parks rather than staying Open, even alongside completed ones.
+
+Last activity (the `## In progress` sort key) is `git log -1 --format=%ct -- .seed/issues/<feature>/` at index time — directory-scoped, so any commit touching the feature's `spec.md`, `map.md`, or tickets counts, not just a `seed:close` commit. Deliberately git log, not file mtimes: mtimes don't survive a fresh clone or checkout.
 
 Regenerated by `.seed/scripts/seed-index.mjs`, wired into the `PostToolUse` `Write|Edit` hook for paths matching `.seed/issues/*/issues/*.md` (see `.claude/settings.json`) — it refreshes automatically whenever an issue file is edited through Claude Code's `Write`/`Edit` tools. It does **not** catch edits made via `Bash` (e.g. `sed`); run `node .seed/scripts/seed-index.mjs` by hand if you've edited issue files that way and want the index current immediately. Never hand-edit `.seed/issues/INDEX.md` — it's overwritten on the next regeneration.
+
+Hand-editing a ticket is the **human triage path**. Flip the `Status:` line yourself — `needs-triage` → `wontfix`, say; valid values are listed under Conventions above. Worth recording why? Add a line under the ticket's own `## Comments` heading while you're there.
+
+The index catches up on its own, so that is the whole action. While `npm run seed:ui` runs, its watcher (`.seed/ui/server.mjs`) regenerates `INDEX.md` on any change under `.seed/issues/`, within its debounce window. A text editor, `sed`, a `git checkout` — none of it needs Claude Code in the loop, which is the gap the paragraph above describes.
+
+`npm run seed:close -- <path> --status wontfix [--note-file <path>]` is the commit-flavored alternative (see "The start/close ritual" below). It sets the terminal status, regenerates `INDEX.md`, and commits, same as any other close. Reach for it when the triage decision should be committed now rather than swept up by the next `seed:close`.
 
 ## The start/close ritual
 
@@ -60,7 +98,7 @@ The baseline only covers dirt that predates this ticket's claim, not a peer who 
 
   The note comes from a file rather than the command line because `npm run` forwards arguments through a shell that truncates any value at its first newline — silently, into both the ticket and the commit body. A note worth writing is more than one paragraph, so passing it as text was a trap. The old `--note` flag now fails with that explanation instead of truncating.
 
-Closing refuses a ticket whose `Status:` is already terminal. A closed ticket is a record; something found afterwards is a new ticket that references it, never an amendment (see the findings rule in `CLAUDE.md`). If a close failed partway through its git step and you need to re-run it, set `Status:` back by hand first.
+Closing refuses a ticket whose `Status:` is already terminal — a closed ticket is a record (see "Records are immutable" above). If a close failed partway through its git step and you need to re-run it, set `Status:` back by hand first.
 
 ## Does this need a ticket?
 

@@ -2,7 +2,7 @@
 
 How work moves through this repo, from vague idea to merged commit: which skill drives each phase, what each phase produces, and where your context window fits in.
 
-Read it top to bottom once; after that, the [decision table](#when-to-reach-for-what) at the end is all you need. It is not a reference for the tracker's file format ([docs/agents/issue-tracker.md](agents/issue-tracker.md)), the agent's rulebook ([CLAUDE.md](../CLAUDE.md)), or the full skill map (`/ask-matt`).
+Read it top to bottom once; after that, the [decision table](#when-to-reach-for-what) at the end is all you need.
 
 The `seed:*` scripts below are steps the **agent** runs, not commands for you to type. The pipeline is AI-invoked end to end, and hooks enforce the quality gates around it. The README's scripts table documents each script as a command; here they appear for what they contribute to the pipeline.
 
@@ -147,7 +147,7 @@ Every other boundary is a five-option tree — continue, `/clear`, `/handoff`, s
 
 ## When something turns up mid-ticket
 
-The part that used to be re-argued every session.
+The part that otherwise gets re-argued every session.
 
 Mid-ticket, something looks wrong — a bug in untouched code, a stale comment, a test passing by luck. Six questions compete: in scope, fix or defer, which commit, which branch, which PR, recorded where. One question answers them all:
 

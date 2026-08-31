@@ -1,3 +1,7 @@
+---
+State: effort
+---
+
 ## Problem Statement
 
 Claude Code hooks in `.claude/settings.json` are supposed to enforce safety and quality behaviors: blocking edits to `.env` files, blocking ad hoc ticket-file creation outside `seed-new-issue.mjs`, auto-formatting/auto-linting touched files, regenerating `.seed/issues/INDEX.md`, and trimming noisy Bash output. On this machine, `jq` is not installed anywhere reachable by the hook execution shell (confirmed absent from Git Bash's PATH and from Windows/PowerShell's PATH). Every one of those hooks pipes its decision logic through `jq`, so every one of them silently fails at the `jq` step and produces no valid decision — which Claude Code's harness treats as "no objection," i.e. every affected hook **fails open** with no visible error to the user or the agent.

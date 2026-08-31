@@ -25,7 +25,7 @@ This fork has an executable form: the user invokes `/fix "<bug description>"` (`
 
 ### Domain docs
 
-Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`. Writing or editing a `.md` file? `docs/agents/writing.md` says which document owns what.
 
 ### Agent memory
 
@@ -38,7 +38,7 @@ Before considering any code change done, run from the repo root:
 - `npm run format` — Prettier, fixes formatting in place
 - `npm run lint` — ESLint, must pass with zero errors
 
-Hooks are enforce via Claude Code hooks in `.claude/settings.json`:
+Hooks are enforced via Claude Code hooks in `.claude/settings.json`:
 
 - `PostToolUse` on `Write|Edit` runs `prettier --write` on the touched file, plus `eslint --fix` for `.ts`/`.mjs`/`.js` files.
 - `Stop` runs `npm run lint`, `seed-validate-issues.mjs`, the Skill-set contract check, and `npm run test:scripts` before a turn can end, and blocks completion (feeding the error back) if any fail.

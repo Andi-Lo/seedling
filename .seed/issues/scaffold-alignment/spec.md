@@ -1,3 +1,7 @@
+---
+State: effort
+---
+
 ## What to build
 
 Align the `Status:` vocabulary and ticket-creation path used by `wayfinder` (decision tickets) with the one used by `to-tickets`/`triage` (build tickets), so both skills produce tickets `seed-validate-issues.mjs` and the tracker hooks handle identically, and neither skill's tickets can accidentally bypass the scaffolding script.

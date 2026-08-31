@@ -1,3 +1,7 @@
+---
+State: effort
+---
+
 ## Problem Statement
 
 Seedling is currently distributed only as a GitHub template repo: "Use this template" (or a plain clone) makes a one-time, disconnected copy. Once a consuming project exists, there is no way to pull in later improvements to seedling's tooling — e.g. an improved `.seed/ui` viewer, a fixed hook, a new `docs/agents/*.md` convention — short of manually diffing and re-copying files by hand. The consuming repo also inherits seedling's own dogfooding content (its `CONTEXT.md`, its `.seed/issues/*` tickets, its `README.md`) as part of the clone, none of which belongs in a fresh project.

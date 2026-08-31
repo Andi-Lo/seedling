@@ -13,6 +13,21 @@
  * likeliest failure there is "a Skill ships whose SKILL.md links to a file that didn't come
  * with it": present, invoked, quietly broken. Every other tier stays an explicit list.
  */
+// The directories where a hand-listed flat tier is the shipping mechanism -- as opposed to
+// `skills/`, which ships wholesale through the `directories` tier and so has no omission
+// footgun to close here. Two checks read this list: manifest-coverage.test.mjs, which fails
+// when a tracked file here reaches neither `copy` nor `exclude`, and manifest-doc-parity.test.mjs,
+// which fails when one of these directories goes unnamed in CLAUDE.md's statement of the rule.
+export const MONITORED_DIRECTORIES = [
+  '.claude/hooks',
+  'docs/agents',
+  'docs/explainers',
+  'scripts',
+  '.seed/scripts',
+  '.seed/ui',
+  '.seed/memory',
+];
+
 export const MANIFEST = {
   copy: [
     '.claude/settings.json',
@@ -77,12 +92,14 @@ export const MANIFEST = {
     'docs/agents/memory.md',
     'docs/agents/quality-gate-hooks.md',
     'docs/agents/triage-labels.md',
+    'docs/agents/writing.md',
     // Ships the explainer shelf's convention doc, which also creates the folder itself in a
     // consumer's tree — the shipped `/explain` skill offers the shelf only where it exists,
     // and points at this README for the convention.
     'docs/explainers/README.md',
     '.seed/scripts/seed-index.mjs',
     '.seed/scripts/seed-new-issue.mjs',
+    '.seed/scripts/seed-draft.mjs',
     '.seed/scripts/seed-validate-issues.mjs',
     '.seed/scripts/seed-check-ticket.mjs',
     '.seed/scripts/seed-check-ticket-hook.mjs',
@@ -91,13 +108,17 @@ export const MANIFEST = {
     '.seed/scripts/seed-session-hook.mjs',
     '.seed/scripts/lib/seed-tracker.mjs',
     '.seed/scripts/lib/seed-tracker.test.mjs',
+    '.seed/scripts/lib/seed-index.mjs',
+    '.seed/scripts/lib/seed-index.test.mjs',
     '.seed/scripts/lib/seed-new-issue.test.mjs',
+    '.seed/scripts/lib/seed-draft.test.mjs',
     '.seed/scripts/lib/seed-check-ticket.test.mjs',
     '.seed/scripts/lib/seed-check-ticket-hook.test.mjs',
     '.seed/scripts/lib/seed-session.mjs',
     '.seed/scripts/lib/seed-session.test.mjs',
     '.seed/scripts/lib/seed-close.mjs',
     '.seed/scripts/lib/seed-git.mjs',
+    '.seed/scripts/lib/seed-git.test.mjs',
     '.seed/scripts/lib/seed-start.mjs',
     '.seed/scripts/lib/seed-ticket.mjs',
     '.seed/scripts/lib/seed-ritual.test.mjs',
@@ -164,6 +185,10 @@ export const MANIFEST = {
     'scripts/lib/session-store-parity.test.mjs',
     'scripts/lib/foreign-claim-parity.test.mjs',
     'scripts/lib/manifest-coverage.test.mjs',
+    // Asserts that CLAUDE.md still states this manifest's registration rule. A consumer owns
+    // their CLAUDE.md and may rewrite that paragraph, so shipping this would fail a test they
+    // never wrote -- the same reason the *-parity.test.mjs family above stays home.
+    'scripts/lib/manifest-doc-parity.test.mjs',
     // Asserts that seedling's own Skill text still carries the stop-point memory nudge. A consumer
     // is free to edit or delete that nudge from their copy of /fix, so shipping this would fail a
     // test they never wrote -- the same reason the *-parity.test.mjs family above stays home.
@@ -270,6 +295,7 @@ yarn-error.log*
     'format:check',
     'lint',
     'seed:new-issue',
+    'seed:draft',
     'seed:validate',
     'seed:index',
     'seed:ui',
