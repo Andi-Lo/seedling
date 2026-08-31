@@ -1,6 +1,6 @@
 ---
 Title: Auto-regenerate INDEX.md when ticket files change
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -29,14 +29,14 @@ Concretely:
 
 ## Acceptance criteria
 
-- [ ] With `npm run seed:ui` running, editing a ticket's frontmatter (e.g. its `Status:`)
+- [x] With `npm run seed:ui` running, editing a ticket's frontmatter (e.g. its `Status:`)
       regenerates `.seed/issues/INDEX.md` within the existing debounce window, alongside
       the current `data.json` regeneration.
-- [ ] The INDEX.md write does not retrigger the watcher into a regeneration loop.
-- [ ] Index-generation logic is reused from `seed-index.mjs`, not duplicated.
-- [ ] `docs/agents/issue-tracker.md` documents hand-editing as the human triage path and
+- [x] The INDEX.md write does not retrigger the watcher into a regeneration loop.
+- [x] Index-generation logic is reused from `seed-index.mjs`, not duplicated.
+- [x] `docs/agents/issue-tracker.md` documents hand-editing as the human triage path and
       mentions `seed:close --status wontfix` as the commit-flavored alternative.
-- [ ] Any extracted pure logic is covered by tests in the repo's existing style
+- [x] Any extracted pure logic is covered by tests in the repo's existing style
       (`npm run test:scripts` stays green).
 
 ## Comments

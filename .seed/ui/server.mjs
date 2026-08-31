@@ -5,6 +5,7 @@ import http from 'node:http';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateData, seedDir } from './generator.mjs';
+import { writeIndex } from '../scripts/lib/seed-index.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(__dirname, 'public');
@@ -86,11 +87,23 @@ function broadcastChange() {
 
 // A save can fire several fs events in quick succession (editors, git
 // checkouts) — collapse a burst into a single regenerate-and-notify cycle.
+//
+// Regenerating INDEX.md here (not just data.json) is what makes hand-editing a ticket's
+// Status: line a complete triage action on its own — see docs/agents/issue-tracker.md. INDEX.md
+// lives inside seedDir, so writing it fires this same watcher again; writeIndex breaks that loop
+// by skipping the write when the rendered markdown hasn't changed (see its own comment), rather
+// than this file filtering out INDEX.md's own change events.
+//
+// writeIndex shells out to `git log` once per Feature directory (see lastActivityTimestamp in
+// seed-git.mjs), synchronously — at this repo's own scale (~10 Features) that's well under a
+// second per debounced fire, blocking this process but not noticeably. Re-check that cost if the
+// Feature count grows an order of magnitude; nothing here batches or parallelizes the git calls.
 let watchTimer = null;
 function onIssuesChanged() {
   clearTimeout(watchTimer);
   watchTimer = setTimeout(() => {
     generateData();
+    writeIndex({ seedDir, root: repoRoot });
     broadcastChange();
   }, WATCH_DEBOUNCE_MS);
 }
