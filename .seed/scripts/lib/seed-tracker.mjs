@@ -12,6 +12,12 @@ export const VALID_STATUSES = [
 
 export const VALID_TICKET_TYPES = ['research', 'prototype', 'grilling', 'task'];
 
+// A Feature's lifecycle, per `spec.md`'s `State:` line — see the State/Effort/Area terms in
+// CONTEXT.md. Written once at founding, never rewritten. `done` is deliberately not a member:
+// it is always derived from the Feature's tickets at index time (see `computeBucket`), never
+// stored.
+export const VALID_STATES = ['effort', 'area'];
+
 export function defaultStatusForType(type) {
   return type === 'research' ? 'ready-for-agent' : 'needs-triage';
 }
@@ -111,6 +117,35 @@ export function validateIssueFrontmatter(content, { checkColonRule = false } = {
   return errors;
 }
 
+// Reads a Feature's State off its `spec.md` content, tolerantly: no content (no spec.md at
+// all — e.g. a wayfinder-shaped Feature with only `map.md`), no frontmatter fence (predates
+// this field — every spec.md in this repo did, before tracker-lifecycle/03), a fence with no
+// `State:` line, or an unrecognized value (validation, not this reader, is what rejects that)
+// all fall back to 'effort' — today's behavior. Only an exact `State: area` line reports 'area'.
+export function readFeatureState(specContent) {
+  if (specContent == null) return 'effort';
+  const parsed = parseFrontmatter(specContent);
+  if (!parsed) return 'effort';
+  const state = parsed.fields.find((f) => f.key === 'State')?.value;
+  return state === 'area' ? 'area' : 'effort';
+}
+
+// Validates a spec.md's `State:` line, same `---`-fenced shape as issue frontmatter (reusing
+// parseFrontmatter — one parsing concept across the tracker). Unlike validateIssueFrontmatter,
+// a spec with no fence at all, or a fence with no State: line, is not an error — see
+// readFeatureState above for why. Only an explicit, invalid State value is rejected.
+export function validateSpecFrontmatter(content) {
+  const parsed = parseFrontmatter(content);
+  if (!parsed) return [];
+
+  const state = parsed.fields.find((f) => f.key === 'State')?.value;
+  if (!state) return [];
+  if (!VALID_STATES.includes(state)) {
+    return [`invalid State "${state}" — must be one of: ${VALID_STATES.join(', ')}`];
+  }
+  return [];
+}
+
 const AC_HEADING = '## Acceptance criteria';
 
 // Statuses where the ticket claims the work (and its acceptance criteria) is settled — the only
@@ -148,12 +183,32 @@ export function checkTicketAcStatus(content) {
   return { status, hasAcSection: true, checked: ac.checked, total: ac.total, problem };
 }
 
-export function computeBucket(statuses) {
-  if (statuses.length === 0) return 'open';
+// The four-bucket algorithm (tracker-lifecycle/03), replacing the old open/wip/done-only
+// version. `state` is a Feature's State (see readFeatureState) and defaults to 'effort' —
+// today's behavior for a Feature with no spec.md or no State: line.
+//
+//   - done   — >=1 ticket, state is not 'area', every ticket terminal.
+//   - parked — nothing currently actionable: no tickets at all, OR every non-terminal ticket
+//              is needs-triage, OR (the area case) every ticket is terminal but state is
+//              'area', which keeps it out of done.
+//   - open   — >=1 non-needs-triage non-terminal ticket, and zero done.
+//   - wip    — >=1 non-needs-triage non-terminal ticket, and >=1 done.
+//
+// needs-triage tickets never make a Feature actionable on their own — an untriaged ticket
+// isn't work anyone can currently pick up.
+export function computeBucket(statuses, state = 'effort') {
+  if (statuses.length === 0) return 'parked';
+
   const doneCount = statuses.filter(isResolvedStatus).length;
-  if (doneCount === statuses.length) return 'done';
-  if (doneCount === 0) return 'open';
-  return 'wip';
+  const allTerminal = doneCount === statuses.length;
+  if (allTerminal) return state === 'area' ? 'parked' : 'done';
+
+  const actionableCount = statuses.filter(
+    (status) => status !== 'needs-triage' && !isResolvedStatus(status),
+  ).length;
+  if (actionableCount === 0) return 'parked';
+
+  return doneCount > 0 ? 'wip' : 'open';
 }
 
 export function nextIssueNumber(existingFilenames) {
@@ -177,10 +232,19 @@ export function issueFilename(number, title) {
   return `${number}-${slugify(title)}.md`;
 }
 
+// Section order: In progress (by last activity, most recent first) -> Open (alphabetical) ->
+// Parked (alphabetical) -> Done (alphabetical). `entry.lastActivity` (a unix seconds timestamp,
+// from git log — see `lastActivityTimestamp` in seed-git.mjs) drives only the In progress sort;
+// entries missing it (e.g. a test fixture, or a Feature with no commits at all) sort last within
+// that group via the `?? 0` fallback.
 export function formatIndexMarkdown(entries) {
-  const groups = { open: [], wip: [], done: [] };
+  const groups = { wip: [], open: [], parked: [], done: [] };
   for (const entry of entries) groups[entry.bucket].push(entry);
-  for (const group of Object.values(groups)) group.sort((a, b) => a.name.localeCompare(b.name));
+
+  groups.wip.sort((a, b) => (b.lastActivity ?? 0) - (a.lastActivity ?? 0));
+  for (const key of ['open', 'parked', 'done']) {
+    groups[key].sort((a, b) => a.name.localeCompare(b.name));
+  }
 
   const renderIssueLine = (issue) => {
     const marker = issue.blocked ? ' (blocked)' : '';
@@ -206,8 +270,9 @@ export function formatIndexMarkdown(entries) {
   ];
 
   for (const [key, heading] of [
-    ['open', '## Open'],
     ['wip', '## In progress'],
+    ['open', '## Open'],
+    ['parked', '## Parked'],
     ['done', '## Done'],
   ]) {
     lines.push(heading, '');

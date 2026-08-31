@@ -1,6 +1,6 @@
 ---
 Title: Feature State frontmatter and an activity-ordered index
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -57,19 +57,19 @@ Design, settled during grilling:
 
 ## Acceptance criteria
 
-- [ ] Every existing feature's `spec.md` carries the `State:` line from the classification
+- [x] Every existing feature's `spec.md` carries the `State:` line from the classification
       table above (`branding` excepted — no `spec.md` to add it to).
-- [ ] `npm run seed:index` groups features into `## In progress` / `## Open` / `## Parked`
+- [x] `npm run seed:index` groups features into `## In progress` / `## Open` / `## Parked`
       / `## Done` per the bucket algorithm above; `harness-hardening` (area, currently all
       terminal) shows under Parked, not Done.
-- [ ] `## In progress` is sorted by last activity (most recent first); the other three
+- [x] `## In progress` is sorted by last activity (most recent first); the other three
       sections stay alphabetical.
-- [ ] A feature with no `spec.md`, or a `spec.md` with no `State:` line, is treated as
+- [x] A feature with no `spec.md`, or a `spec.md` with no `State:` line, is treated as
       `effort` (today's behavior) without erroring.
-- [ ] `npm run seed:validate` rejects a `State:` value other than `effort`/`area` when
+- [x] `npm run seed:validate` rejects a `State:` value other than `effort`/`area` when
       present, and passes every existing `spec.md` unchanged.
-- [ ] `npm run test:scripts` covers the new bucket algorithm (all four buckets, the
+- [x] `npm run test:scripts` covers the new bucket algorithm (all four buckets, the
       area-never-done case, the needs-triage-only case) and the last-activity git-log
       sort, in `.seed/scripts/lib/*.test.mjs`.
-- [ ] `docs/agents/issue-tracker.md` documents `State:`, the four INDEX.md sections, and
+- [x] `docs/agents/issue-tracker.md` documents `State:`, the four INDEX.md sections, and
       the bucket rules.

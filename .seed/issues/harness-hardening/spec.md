@@ -1,3 +1,7 @@
+---
+State: area
+---
+
 ## What to build
 
 Three gaps let the grill → tickets → implement pipeline lose information at its seams: the harness assumes an environment it never establishes, it ships no **Skills** so the ones driving the workflow drift against its own conventions, and it documents its data model and gates but never its rituals — so an agent finishing work re-derives how to commit by reading git history. Close all three: verify the environment before work starts, move the **Skill** set into this repo where it can be versioned and tested with the tooling it drives, and replace the undocumented start/close rituals with two commands. A fourth gap surfaced once `/orchestrate` put a second editor in the same worktree: the gate and the close ritual both assumed a single editor and silently misattributed the other's work.

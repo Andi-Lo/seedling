@@ -3,11 +3,14 @@ import assert from 'node:assert/strict';
 import {
   VALID_STATUSES,
   VALID_TICKET_TYPES,
+  VALID_STATES,
   parseFrontmatter,
   formatIssueFrontmatter,
   formatWayfinderBody,
   defaultStatusForType,
   validateIssueFrontmatter,
+  validateSpecFrontmatter,
+  readFeatureState,
   computeBucket,
   nextIssueNumber,
   slugify,
@@ -139,28 +142,113 @@ test('validateIssueFrontmatter ignores the colon rule by default (checkColonRule
   assert.deepEqual(validateIssueFrontmatter(content), []);
 });
 
-test('computeBucket returns open for no issues', () => {
-  assert.equal(computeBucket([]), 'open');
+// --- computeBucket: the four-bucket algorithm (tracker-lifecycle/03) ---
+//
+// - done   — >=1 ticket, State is not 'area', every ticket terminal.
+// - parked — nothing actionable: no tickets at all, OR every non-terminal ticket is
+//            needs-triage, OR (the area case) every ticket is terminal but State: area.
+// - open   — >=1 non-needs-triage non-terminal ticket, zero done.
+// - wip    — >=1 non-needs-triage non-terminal ticket, >=1 done.
+//
+// `state` defaults to 'effort' (today's behavior, and the tolerant fallback for a feature
+// with no spec.md or no State: line).
+
+test('computeBucket returns parked for no issues at all', () => {
+  assert.equal(computeBucket([]), 'parked');
 });
 
-test('computeBucket returns open when nothing is done or wontfix', () => {
+test('computeBucket returns open when nothing is done and at least one actionable ticket exists', () => {
+  assert.equal(computeBucket(['ready-for-agent']), 'open');
   assert.equal(computeBucket(['needs-triage', 'ready-for-agent']), 'open');
 });
 
-test('computeBucket returns wip when some but not all are done/wontfix', () => {
+test('computeBucket returns wip when at least one actionable ticket remains alongside a done one', () => {
   assert.equal(computeBucket(['done', 'ready-for-agent']), 'wip');
-  assert.equal(computeBucket(['done', 'wontfix', 'needs-triage']), 'wip');
+  assert.equal(computeBucket(['done', 'wontfix', 'ready-for-agent', 'needs-triage']), 'wip');
 });
 
-test('computeBucket returns done when all are done or wontfix', () => {
+test('computeBucket returns done for an effort with every ticket terminal', () => {
   assert.equal(computeBucket(['done', 'done']), 'done');
   assert.equal(computeBucket(['done', 'wontfix']), 'done');
   assert.equal(computeBucket(['wontfix']), 'done');
+  assert.equal(computeBucket(['done', 'done'], 'effort'), 'done');
 });
 
 test('computeBucket treats resolved and superseded as resolved too', () => {
   assert.equal(computeBucket(['resolved', 'superseded']), 'done');
   assert.equal(computeBucket(['resolved', 'ready-for-agent']), 'wip');
+});
+
+test('computeBucket returns parked, never done, for an area with every ticket terminal', () => {
+  assert.equal(computeBucket(['done', 'done'], 'area'), 'parked');
+  assert.equal(computeBucket(['wontfix'], 'area'), 'parked');
+  assert.equal(computeBucket(['resolved', 'superseded'], 'area'), 'parked');
+});
+
+test('computeBucket does not affect open/wip buckets for an area — only the all-terminal case', () => {
+  assert.equal(computeBucket(['ready-for-agent'], 'area'), 'open');
+  assert.equal(computeBucket(['done', 'ready-for-agent'], 'area'), 'wip');
+});
+
+test('computeBucket returns parked when every non-terminal ticket is needs-triage', () => {
+  assert.equal(computeBucket(['needs-triage']), 'parked');
+  assert.equal(computeBucket(['needs-triage', 'needs-triage']), 'parked');
+});
+
+test('computeBucket returns parked when the only non-terminal tickets are needs-triage, even alongside a done ticket', () => {
+  assert.equal(computeBucket(['needs-triage', 'done']), 'parked');
+});
+
+// --- State: frontmatter on spec.md (tracker-lifecycle/03) ---
+
+test('VALID_STATES lists exactly effort and area', () => {
+  assert.deepEqual(VALID_STATES, ['effort', 'area']);
+});
+
+test('readFeatureState returns effort for a spec with no frontmatter fence at all', () => {
+  assert.equal(readFeatureState('## Problem Statement\n\nSome prose.\n'), 'effort');
+});
+
+test('readFeatureState returns effort when there is no spec.md (null/undefined content)', () => {
+  assert.equal(readFeatureState(null), 'effort');
+  assert.equal(readFeatureState(undefined), 'effort');
+});
+
+test('readFeatureState returns effort for a fenced spec with no State: line', () => {
+  assert.equal(readFeatureState('---\nTitle: x\n---\n\n## What to build\n'), 'effort');
+});
+
+test('readFeatureState returns area for State: area', () => {
+  assert.equal(readFeatureState('---\nState: area\n---\n\n## What to build\n'), 'area');
+});
+
+test('readFeatureState returns effort for an explicit State: effort', () => {
+  assert.equal(readFeatureState('---\nState: effort\n---\n\n## What to build\n'), 'effort');
+});
+
+test('readFeatureState falls back to effort for an unrecognized State value (validation is a separate concern)', () => {
+  assert.equal(readFeatureState('---\nState: bogus\n---\n\n## What to build\n'), 'effort');
+});
+
+test('validateSpecFrontmatter tolerates a spec with no frontmatter fence at all', () => {
+  assert.deepEqual(validateSpecFrontmatter('## Problem Statement\n\nSome prose.\n'), []);
+});
+
+test('validateSpecFrontmatter tolerates a fenced spec with no State: line', () => {
+  assert.deepEqual(validateSpecFrontmatter('---\nTitle: x\n---\n\nbody\n'), []);
+});
+
+test('validateSpecFrontmatter accepts State: effort and State: area', () => {
+  assert.deepEqual(validateSpecFrontmatter('---\nState: effort\n---\n\nbody\n'), []);
+  assert.deepEqual(validateSpecFrontmatter('---\nState: area\n---\n\nbody\n'), []);
+});
+
+test('validateSpecFrontmatter rejects a State value other than effort/area', () => {
+  const errors = validateSpecFrontmatter('---\nState: done\n---\n\nbody\n');
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /invalid State/i);
+  assert.match(errors[0], /effort/);
+  assert.match(errors[0], /area/);
 });
 
 test('isResolvedStatus is true for done/wontfix/resolved/superseded, false otherwise', () => {
@@ -195,25 +283,48 @@ test('issueFilename combines the number and slugified title', () => {
   assert.equal(issueFilename('07', 'Stop swap'), '07-stop-swap.md');
 });
 
-test('formatIndexMarkdown groups entries under Open/In progress/Done headings', () => {
+test('formatIndexMarkdown groups entries under In progress/Open/Parked/Done headings, in that order', () => {
   const md = formatIndexMarkdown([
     { name: 'zeta-feature', bucket: 'open', doneCount: 0, totalCount: 3 },
     { name: 'alpha-feature', bucket: 'wip', doneCount: 2, totalCount: 5 },
     { name: 'beta-feature', bucket: 'done', doneCount: 4, totalCount: 4 },
+    { name: 'gamma-feature', bucket: 'parked', doneCount: 0, totalCount: 2 },
   ]);
-  assert.match(md, /## Open\n\n- \*\*zeta-feature\*\* — 0\/3 done/);
   assert.match(md, /## In progress\n\n- \*\*alpha-feature\*\* — 2\/5 done/);
+  assert.match(md, /## Open\n\n- \*\*zeta-feature\*\* — 0\/3 done/);
+  assert.match(md, /## Parked\n\n- \*\*gamma-feature\*\* — 0\/2 done/);
   assert.match(md, /## Done\n\n- \*\*beta-feature\*\* — 4\/4 done/);
+
+  const order = ['## In progress', '## Open', '## Parked', '## Done'].map((h) => md.indexOf(h));
+  assert.deepEqual(
+    order,
+    [...order].sort((a, b) => a - b),
+  );
 });
 
-test('formatIndexMarkdown sorts entries alphabetically within a group', () => {
+test('formatIndexMarkdown sorts Open/Parked/Done entries alphabetically within their group', () => {
+  for (const bucket of ['open', 'parked', 'done']) {
+    const md = formatIndexMarkdown([
+      { name: 'zebra', bucket, doneCount: 0, totalCount: 1 },
+      { name: 'apple', bucket, doneCount: 0, totalCount: 1 },
+    ]);
+    const appleIndex = md.indexOf('apple');
+    const zebraIndex = md.indexOf('zebra');
+    assert.ok(appleIndex < zebraIndex, `expected apple before zebra in bucket ${bucket}`);
+  }
+});
+
+test('formatIndexMarkdown sorts In progress entries by last activity, most recent first', () => {
   const md = formatIndexMarkdown([
-    { name: 'zebra', bucket: 'open', doneCount: 0, totalCount: 1 },
-    { name: 'apple', bucket: 'open', doneCount: 0, totalCount: 1 },
+    { name: 'oldest', bucket: 'wip', doneCount: 1, totalCount: 2, lastActivity: 100 },
+    { name: 'newest', bucket: 'wip', doneCount: 1, totalCount: 2, lastActivity: 300 },
+    { name: 'middle', bucket: 'wip', doneCount: 1, totalCount: 2, lastActivity: 200 },
   ]);
-  const appleIndex = md.indexOf('apple');
-  const zebraIndex = md.indexOf('zebra');
-  assert.ok(appleIndex < zebraIndex);
+  const newestIndex = md.indexOf('newest');
+  const middleIndex = md.indexOf('middle');
+  const oldestIndex = md.indexOf('oldest');
+  assert.ok(newestIndex < middleIndex);
+  assert.ok(middleIndex < oldestIndex);
 });
 
 test("formatIndexMarkdown shows 'no tickets yet' for a dir with zero issues", () => {
@@ -227,6 +338,7 @@ test("formatIndexMarkdown renders '_none_' for an empty group", () => {
   const md = formatIndexMarkdown([{ name: 'solo', bucket: 'done', doneCount: 1, totalCount: 1 }]);
   assert.match(md, /## Open\n\n_none_/);
   assert.match(md, /## In progress\n\n_none_/);
+  assert.match(md, /## Parked\n\n_none_/);
 });
 
 test('formatIndexMarkdown nests per-issue lines under an open/wip entry, ascending by number', () => {
