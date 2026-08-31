@@ -49,7 +49,7 @@ Tolerant by design: a `spec.md` with no `State:` line, or a feature with no `spe
 
 ## `.seed/issues/INDEX.md`
 
-A generated, read-only rollup — one line per feature directory, grouped under four headings, each showing `<done>/<total> done` (or `no tickets yet` for a directory with no `issues/` yet). "Done" here means `Status:` is one of `done`/`wontfix`/`resolved`/`superseded` — anything else counts as outstanding.
+Git-ignored, not committed — a generated, read-only rollup — one line per feature directory, grouped under four headings, each showing `<done>/<total> done` (or `no tickets yet` for a directory with no `issues/` yet). "Done" here means `Status:` is one of `done`/`wontfix`/`resolved`/`superseded` — anything else counts as outstanding.
 
 Section order, and how a feature lands in each — computed from its tickets' `Status:` plus its `State:` (via `computeBucket` in `.seed/scripts/lib/seed-tracker.mjs`):
 
@@ -84,11 +84,11 @@ Sets `Status: claimed`, regenerates `INDEX.md`, records a session-to-ticket bind
 npm run seed:close -- .seed/issues/<feature>/issues/NN-<slug>.md [--status <status>] [--message <subject>] [--note-file <path>]
 ```
 
-In order: checks for a live foreign claim colliding with dirty work in the tree (see below), verifies the acceptance criteria with `seed-check-ticket.mjs` (restoring the ticket untouched and exiting non-zero if a box is still unchecked), sets the terminal `Status:`, regenerates and stages `INDEX.md`, stages the work, and commits — with a `Ticket: <path>` trailer, the only thing tying a commit back to the ticket it closed.
+In order: checks for a live foreign claim colliding with dirty work in the tree (see below), verifies the acceptance criteria with `seed-check-ticket.mjs` (restoring the ticket untouched and exiting non-zero if a box is still unchecked), sets the terminal `Status:`, regenerates `INDEX.md` (not staged — it's git-ignored), stages the work, and commits — with a `Ticket: <path>` trailer, the only thing tying a commit back to the ticket it closed.
 
-Staging is scoped, not `git add -A`: `seed:start` records the tree's dirty paths as a claim-time baseline, and `seed:close` stages what changed _since_ that baseline, plus its own bookkeeping (the ticket file, `INDEX.md`) — never a path that was already dirty when this ticket was claimed, even one this ticket goes on to edit, since close has no way to tell that edit apart from a peer's. A clean tree at claim time means an empty baseline, so a solo session stages everything, same as before. Anything withheld is printed after the commit, named and reasoned ("dirty before this ticket was claimed"), so an unattributed change is visible rather than silently absorbed (see ticket-closure/05).
+Staging is scoped, not `git add -A`: `seed:start` records the tree's dirty paths as a claim-time baseline, and `seed:close` stages what changed _since_ that baseline, plus its own bookkeeping (the ticket file) — never a path that was already dirty when this ticket was claimed, even one this ticket goes on to edit, since close has no way to tell that edit apart from a peer's. A clean tree at claim time means an empty baseline, so a solo session stages everything, same as before. Anything withheld is printed after the commit, named and reasoned ("dirty before this ticket was claimed"), so an unattributed change is visible rather than silently absorbed (see ticket-closure/05).
 
-Before staging anything, `seed:close` also checks `.seed/.sessions.json` for a live foreign claim (another session's ticket with no `closedAt` — the same detector `docs/agents/quality-gate-hooks.md`'s `Stop` gate uses) and refuses, naming every dirty path outside this ticket's own bookkeeping (the ticket file, `INDEX.md`, the session store, the note file), if one exists. That guard is unchanged by the scoping above and still the only thing that can refuse a close; scoping only narrows what an _unrefused_ close stages.
+Before staging anything, `seed:close` also checks `.seed/.sessions.json` for a live foreign claim (another session's ticket with no `closedAt` — the same detector `docs/agents/quality-gate-hooks.md`'s `Stop` gate uses) and refuses, naming every dirty path outside this ticket's own bookkeeping (the ticket file, the session store, the note file), if one exists. That guard is unchanged by the scoping above and still the only thing that can refuse a close; scoping only narrows what an _unrefused_ close stages.
 
 The baseline only covers dirt that predates this ticket's claim, not a peer who starts writing after it — closing that gap is what `seed:start`'s main-worktree refusal (above) is for instead, by removing the shared tree rather than trying to detect what lands in it.
 

@@ -36,8 +36,6 @@ import {
   untrackedPaths,
 } from './lib/seed-git.mjs';
 
-const INDEX_PATH = '.seed/issues/INDEX.md';
-
 function fail(message) {
   console.error(message);
   process.exitCode = 1;
@@ -107,7 +105,7 @@ function main() {
     const guard = planCloseGuard({
       foreignTicket,
       dirtyPaths: dirtyPaths(root),
-      excludedPaths: [...neverStage, ticket, INDEX_PATH],
+      excludedPaths: [...neverStage, ticket],
     });
     if (guard.refuse) {
       return fail(foreignClaimRefusal({ ticket, foreignTicket, unrelated: guard.unrelated }));
@@ -150,7 +148,7 @@ function main() {
         baseline,
         dirty: dirtyPaths(root),
         bookkeeping: [],
-        exclude: [...neverStage, ticket, INDEX_PATH],
+        exclude: [...neverStage, ticket],
       });
       withheld = plan.withheld;
       if (plan.staged.length > 0) stagePaths(root, plan.staged);
@@ -160,7 +158,7 @@ function main() {
         committed.push({ subject, paths });
       }
       const closureSubject = closureCommitSubject({ number: parts.number, title });
-      stagePaths(root, [ticket, INDEX_PATH]);
+      stagePaths(root, [ticket]);
       const closurePaths = stagedPaths(root);
       commit(
         root,
@@ -171,7 +169,7 @@ function main() {
       const plan = planStagedPaths({
         baseline,
         dirty: dirtyPaths(root),
-        bookkeeping: [ticket, INDEX_PATH],
+        bookkeeping: [ticket],
         exclude: neverStage,
       });
       withheld = plan.withheld;

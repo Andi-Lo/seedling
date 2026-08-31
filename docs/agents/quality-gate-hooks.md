@@ -20,7 +20,7 @@ Each hook splits into a pure decision function in `.claude/hooks/lib/<name>.mjs`
 
 **`bash-noise-trim.mjs`** (`PreToolUse`, matcher `Bash`) — for a noisy, unpiped `npm (run) test|build`/`vitest`/`jest`/`tsc` command, rewrites it to append `2>&1 | tail -n 150` so its output doesn't flood the transcript.
 
-**`regen-index-after-merge.mjs`** (`PostToolUse`, matcher `Bash`) — after a Bash command matching `git merge`/`pull`/`rebase` runs, regenerates `.seed/issues/INDEX.md` so the `merge=union`-resolved intermediate state (see "Merging `INDEX.md`" below) never survives into a commit. Best-effort, silent either way — nothing about a regen failure here is actionable mid-turn.
+**`regen-index-after-merge.mjs`** (`PostToolUse`, matcher `Bash`) — after a Bash command matching `git merge`/`pull`/`rebase` runs, regenerates `.seed/issues/INDEX.md` (see "Keeping `INDEX.md` current" below) so it doesn't sit stale until the next ticket claim or issue-file edit. Best-effort, silent either way — nothing about a regen failure here is actionable mid-turn.
 
 **`report-gate-failure.mjs`** — not wired to an event directly; `run-quality-gate.mjs` calls its pure `buildGateFailureDecision(stepName, output)` function directly (see "`Stop`" below) rather than shelling out to this CLI wrapper. The wrapper itself stays useful for a project whose `Stop` gate is still a shell command chain rather than `run-quality-gate.mjs`'s step runner: pipe the chain's captured failure text into it (only on failure) to build the same blocking decision JSON, reported generically as step `"checks"` since a shell chain doesn't know which of its steps failed by name.
 
@@ -56,9 +56,9 @@ The `session-start.mjs` hook above runs this same check (Node version plus an ac
 
 `subagent-start.mjs` runs the identical check on every `SubagentStart` instead, for the same reason at a different boundary: a skill like `/orchestrate` spawns subagent after subagent into its own already-running session, and none of those spawns is a `SessionStart` — without this second hook, only the very first subagent's turn would ever get checked, by accident, via whatever the top-level session's own `SessionStart` happened to catch before `/orchestrate` was even invoked.
 
-## Merging `.seed/issues/INDEX.md`
+## Keeping `.seed/issues/INDEX.md` current
 
-`INDEX.md` is fully generated (`seed-index.mjs` from the ticket files), so a merge conflict in it is never semantically real — the correct content is always whatever regeneration produces next. `.gitattributes` sets `.seed/issues/INDEX.md merge=union`, a merge strategy built into git itself (no `[merge "union"]` registration needed in local git config, unlike a custom merge driver) that keeps both sides' lines instead of leaving conflict markers. Its own output can still be wrong — duplicated lines from both sides — so the `regen-index-after-merge.mjs` hook above regenerates the file for real as soon as it sees a `git merge`/`pull`/`rebase` command, before that intermediate state can reach a commit.
+`INDEX.md` is fully generated (`seed-index.mjs` from the ticket files) and git-ignored, so it never conflicts on a merge — it just isn't touched by the merge itself, and would otherwise sit stale (reflecting pre-merge ticket state) until the next ticket claim or issue-file edit regenerates it. The `regen-index-after-merge.mjs` hook above closes that gap: it regenerates the file for real as soon as it sees a `git merge`/`pull`/`rebase` command.
 
 ## Reaping merged branches and worktrees
 

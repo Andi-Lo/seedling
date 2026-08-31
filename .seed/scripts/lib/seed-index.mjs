@@ -76,12 +76,10 @@ export function buildIndexMarkdown(seedDir, root) {
 }
 
 // Regenerates `.seed/issues/INDEX.md` in place, skipping the write when the freshly rendered
-// markdown is byte-identical to what's already on disk. Two callers depend on that: seed-close.mjs
-// stages INDEX.md on every close, so an unconditional write would show up as a diff with nothing
-// in it whenever nothing about the index actually changed; and the seed-ui watcher (server.mjs)
-// watches the very directory INDEX.md lives in, so a write that always happens would retrigger
-// itself on every regeneration. A ticket edit that actually changes a Feature's status, title, or
-// bucket changes what buildIndexMarkdown renders, so it still writes and still regenerates.
+// markdown is byte-identical to what's already on disk — the seed-ui watcher (server.mjs) watches
+// the very directory INDEX.md lives in, so an unconditional write would retrigger itself on every
+// regeneration. A ticket edit that actually changes a Feature's status, title, or bucket changes
+// what buildIndexMarkdown renders, so it still writes and still regenerates.
 export function writeIndex({ seedDir, root } = {}) {
   const resolvedRoot = root ?? repoRoot(process.cwd()) ?? process.cwd();
   const resolvedSeedDir = seedDir ?? path.join(resolvedRoot, '.seed', 'issues');

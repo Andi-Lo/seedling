@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // PostToolUse glue for the Bash hook in .claude/settings.json: after a `git merge`/`pull`/
-// `rebase` command runs, regenerates .seed/issues/INDEX.md so a `merge=union`-resolved
-// intermediate state (see .gitattributes) never survives into a commit. See
-// docs/agents/quality-gate-hooks.md.
+// `rebase` command runs, regenerates .seed/issues/INDEX.md — gitignored, so nothing about this
+// keeps a commit clean, but the local file would otherwise sit stale until the next ticket claim
+// or edit under .seed/issues/ regenerates it. See docs/agents/quality-gate-hooks.md.
 import { readStdin } from './lib/read-stdin.mjs';
 import { shouldRegenIndexAfterCommand } from './lib/regen-index-after-merge.mjs';
 import { regenIndex } from './lib/regen-index.mjs';
