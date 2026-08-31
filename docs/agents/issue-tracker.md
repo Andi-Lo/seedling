@@ -31,6 +31,8 @@ Issues and specs (you may know a spec as a PRD) for this repo live as markdown f
 
 A `spec.md` records what was decided when its feature was founded — problem, solution, decisions made, what was rejected and why. It is immutable, like a closed ticket: written once, then read-only, even as the folder keeps taking new tickets.
 
+Immutable means the record — the prose, and every decision in it. The frontmatter fence above it is bookkeeping, not record: `State:` was added to nine sealed specs when the field was introduced, and a later field would land the same way. Nothing in the body changes, then or ever.
+
 A later ticket that diverges from its feature's spec cites the spec and states the divergence in its own body. Precedent: `.seed/issues/seed-ui/issues/10-board-view-grouped-by-status.md` cites the founding spec's rejected kanban layout and states why this ticket's narrower version is a different call. If triage accepts the divergence, the ticket's own text — or an ADR, for a decision that's hard to reverse or genuinely surprising — becomes the new decision record. The spec stays untouched.
 
 This is the Effort/Area distinction (see `CONTEXT.md`) made mechanical. A grilling session (`/grill-with-docs` → `/to-spec` → `/to-tickets`) always produces a new Effort with a fresh spec. `seed:new-issue` straight into an existing feature, without a grill, is the legitimate no-grill path — but only for an Area, since an Effort seals once every ticket is terminal.

@@ -118,10 +118,9 @@ export function validateIssueFrontmatter(content, { checkColonRule = false } = {
 }
 
 // Reads a Feature's State off its `spec.md` content, tolerantly: no content (no spec.md at
-// all — e.g. a wayfinder-shaped Feature with only `map.md`), no frontmatter fence (predates
-// this field — every spec.md in this repo did, before tracker-lifecycle/03), a fence with no
-// `State:` line, or an unrecognized value (validation, not this reader, is what rejects that)
-// all fall back to 'effort' — today's behavior. Only an exact `State: area` line reports 'area'.
+// all — e.g. a wayfinder-shaped Feature with only `map.md`), no frontmatter fence, a fence with
+// no `State:` line, or an unrecognized value (validation, not this reader, is what rejects that)
+// all fall back to 'effort'. Only an exact `State: area` line reports 'area'.
 export function readFeatureState(specContent) {
   if (specContent == null) return 'effort';
   const parsed = parseFrontmatter(specContent);
@@ -183,9 +182,8 @@ export function checkTicketAcStatus(content) {
   return { status, hasAcSection: true, checked: ac.checked, total: ac.total, problem };
 }
 
-// The four-bucket algorithm (tracker-lifecycle/03), replacing the old open/wip/done-only
-// version. `state` is a Feature's State (see readFeatureState) and defaults to 'effort' —
-// today's behavior for a Feature with no spec.md or no State: line.
+// `state` is a Feature's State (see readFeatureState); it defaults to 'effort', the fallback
+// for a Feature with no spec.md or no State: line.
 //
 //   - done   — >=1 ticket, state is not 'area', every ticket terminal.
 //   - parked — nothing currently actionable: no tickets at all, OR every non-terminal ticket

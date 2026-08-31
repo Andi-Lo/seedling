@@ -142,17 +142,6 @@ test('validateIssueFrontmatter ignores the colon rule by default (checkColonRule
   assert.deepEqual(validateIssueFrontmatter(content), []);
 });
 
-// --- computeBucket: the four-bucket algorithm (tracker-lifecycle/03) ---
-//
-// - done   — >=1 ticket, State is not 'area', every ticket terminal.
-// - parked — nothing actionable: no tickets at all, OR every non-terminal ticket is
-//            needs-triage, OR (the area case) every ticket is terminal but State: area.
-// - open   — >=1 non-needs-triage non-terminal ticket, zero done.
-// - wip    — >=1 non-needs-triage non-terminal ticket, >=1 done.
-//
-// `state` defaults to 'effort' (today's behavior, and the tolerant fallback for a feature
-// with no spec.md or no State: line).
-
 test('computeBucket returns parked for no issues at all', () => {
   assert.equal(computeBucket([]), 'parked');
 });
