@@ -32,8 +32,6 @@ function main() {
     return;
   }
 
-  // Unconditional, unlike seed-new-issue.mjs (which errors if the feature dir is missing) —
-  // a Draft's whole point is that it never asks the caller to have set anything up first.
   const issuesDir = path.join('.seed', 'issues', 'drafts', 'issues');
   mkdirSync(issuesDir, { recursive: true });
 

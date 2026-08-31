@@ -26,7 +26,7 @@ A single ticket file, `.seed/issues/<feature-slug>/issues/NN-<slug>.md`, with `T
 
 **Draft**:
 A ticket-shaped file under `.seed/issues/drafts/`, captured with zero decisions (title only) via `seed:draft`. Exempt from the tracker's lifecycle — never claimed, closed, or referenced by a `Ticket:` trailer — and deleted freely. Its only purpose is disposable scratch input to `/explore-spec` or `/grill-with-docs`; once read, nothing links back to it.
-_Avoid_: Intake, inbox, seedbed — working/rejected names from before "Draft" settled (see ADR 0006).
+_Avoid_: Seedbed — ADR 0006 keeps metaphor out of mechanism names. Intake and inbox are the noun class that ADR endorses; "Draft" won over them on taste, not on the rule.
 
 ## Relationships
 
