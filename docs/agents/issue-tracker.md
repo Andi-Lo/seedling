@@ -27,15 +27,11 @@ Issues and specs (you may know a spec as a PRD) for this repo live as markdown f
 - A `## Blocked by` H2 section further down in the body (where present) is free-text rationale for the terse frontmatter value above it — kept for context, not re-parsed by tooling.
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading.
 
-## Specs are founding records
+## Records are immutable
 
-A `spec.md` records what was decided when its feature was founded — problem, solution, decisions made, what was rejected and why. It is immutable, like a closed ticket: written once, then read-only, even as the folder keeps taking new tickets.
+A spec and a closed ticket are both **records**: written once, then read-only. You amend neither. The frontmatter fence is bookkeeping rather than record — that is how `State:` reached specs that had already sealed — but a body never changes once written. `CONTEXT.md` defines both terms.
 
-Immutable means the record — the prose, and every decision in it. The frontmatter fence above it is bookkeeping, not record: `State:` was added to nine sealed specs when the field was introduced, and a later field would land the same way. Nothing in the body changes, then or ever.
-
-A later ticket that diverges from its feature's spec cites the spec and states the divergence in its own body. Precedent: `.seed/issues/seed-ui/issues/10-board-view-grouped-by-status.md` cites the founding spec's rejected kanban layout and states why this ticket's narrower version is a different call. If triage accepts the divergence, the ticket's own text — or an ADR, for a decision that's hard to reverse or genuinely surprising — becomes the new decision record. The spec stays untouched.
-
-This is the Effort/Area distinction (see `CONTEXT.md`) made mechanical. A grilling session (`/grill-with-docs` → `/to-spec` → `/to-tickets`) always produces a new Effort with a fresh spec. `seed:new-issue` straight into an existing feature, without a grill, is the legitimate no-grill path — but only for an Area, since an Effort seals once every ticket is terminal.
+Diverge by citing. A later ticket that diverges from its feature's spec cites the spec and states the divergence in its own body. Precedent: `.seed/issues/seed-ui/issues/10-board-view-grouped-by-status.md` cites the founding spec's rejected kanban layout and states why this ticket's narrower version is a different call. If triage accepts the divergence, the ticket's own text — or an ADR, for a decision that's hard to reverse or genuinely surprising — becomes the new decision record. The spec stays untouched. Anything found after a ticket closes takes the same route: a new ticket that references it (see the findings rule in `CLAUDE.md`).
 
 ### `State:` frontmatter
 
@@ -102,7 +98,7 @@ The baseline only covers dirt that predates this ticket's claim, not a peer who 
 
   The note comes from a file rather than the command line because `npm run` forwards arguments through a shell that truncates any value at its first newline — silently, into both the ticket and the commit body. A note worth writing is more than one paragraph, so passing it as text was a trap. The old `--note` flag now fails with that explanation instead of truncating.
 
-Closing refuses a ticket whose `Status:` is already terminal. A closed ticket is a record; something found afterwards is a new ticket that references it, never an amendment (see the findings rule in `CLAUDE.md`). If a close failed partway through its git step and you need to re-run it, set `Status:` back by hand first.
+Closing refuses a ticket whose `Status:` is already terminal — a closed ticket is a record (see "Records are immutable" above). If a close failed partway through its git step and you need to re-run it, set `Status:` back by hand first.
 
 ## Does this need a ticket?
 

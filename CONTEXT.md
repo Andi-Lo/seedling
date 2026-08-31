@@ -18,7 +18,7 @@ A State value: a bounded batch of Issues, grilled together from one spec. Seals 
 A State value: a perennial Feature that keeps absorbing new Issues indefinitely and stays out of `## Done`, however caught-up its Issue list looks at any moment. Exists to remove the pressure to fork a near-duplicate sibling Feature (`harness-improvements`, `harness-optimization`, …) just because the existing one currently reads 100% done.
 
 **Spec**:
-The `spec.md` file written at a Feature's founding — problem, solution, decisions made, and what was rejected, with reasons. Immutable once written, like a closed Issue; see `docs/agents/issue-tracker.md`'s "Specs are founding records" for how a later Issue may diverge from it.
+The `spec.md` file written at a Feature's founding — problem, solution, decisions made, and what was rejected, with reasons. Immutable once written, like a closed Issue; see `docs/agents/issue-tracker.md`'s "Records are immutable" for how a later Issue may diverge from it.
 _Avoid_: PRD — same concept; "spec" is what `/to-spec`/`/grill-with-docs` and the code already call it.
 
 **Issue**:
@@ -34,7 +34,7 @@ _Avoid_: Seedbed — ADR 0006 keeps metaphor out of mechanism names. Intake and 
 - An **Issue** may be **Blocked by** one or more other Issues, tracked as free text in its `Blocked by` frontmatter field.
 - A **Draft** belongs to no **Feature**. When it seeds a grill, the resulting **Feature**/**Issue** carries no reference back to it.
 - A **Feature** carries exactly one **State** — **Effort** or **Area** — or none, if its `spec.md` predates this field or it has no `spec.md` at all (e.g. a wayfinder-shaped Feature with only `map.md`).
-- A **Feature** has at most one **Spec**, written once at founding — the full founding-record rule lives in `docs/agents/issue-tracker.md`.
+- A **Feature** has at most one **Spec**, written once at founding — the full immutability rule lives in `docs/agents/issue-tracker.md`.
 
 ## Flagged ambiguities
 
