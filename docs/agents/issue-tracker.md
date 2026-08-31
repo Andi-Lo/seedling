@@ -26,6 +26,14 @@ Issues and specs (you may know a spec as a PRD) for this repo live as markdown f
 - A `## Blocked by` H2 section further down in the body (where present) is free-text rationale for the terse frontmatter value above it — kept for context, not re-parsed by tooling.
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading.
 
+## Specs are founding records
+
+A `spec.md` records what was decided when its feature was founded — problem, solution, decisions made, what was rejected and why. It is immutable, like a closed ticket: written once, then read-only, even as the folder keeps taking new tickets.
+
+A later ticket that diverges from its feature's spec cites the spec and states the divergence in its own body. Precedent: `.seed/issues/seed-ui/issues/10-board-view-grouped-by-status.md` cites the founding spec's rejected kanban layout and states why this ticket's narrower version is a different call. If triage accepts the divergence, the ticket's own text — or an ADR, for a decision that's hard to reverse or genuinely surprising — becomes the new decision record. The spec stays untouched.
+
+This is the Effort/Area distinction (see `CONTEXT.md`) made mechanical. A grilling session (`/grill-with-docs` → `/to-spec` → `/to-tickets`) always produces a new Effort with a fresh spec. `seed:new-issue` straight into an existing feature, without a grill, is the legitimate no-grill path — but only for an Area, since an Effort seals once every ticket is terminal.
+
 ## `.seed/issues/INDEX.md`
 
 A generated, read-only rollup — one line per feature directory, grouped under `## Open` / `## In progress` / `## Done` headings, each showing `<done>/<total> done` (or `no tickets yet` for a directory with no `issues/` yet). "Done" here means `Status:` is one of `done`/`wontfix`/`resolved`/`superseded` — anything else counts as outstanding.
