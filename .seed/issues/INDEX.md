@@ -38,7 +38,7 @@ _none_
   - 19 — Feature-less memory entries are write-reachable but read-unreachable — done
   - 20 — Write-seam nudges fire at close-out, not at the moment of cost — done
   - 21 — Memory state ships verbatim to consumers, so activating it here activates it for everyone — done
-- **harness-hardening** — 31/31 done
+- **harness-hardening** — 31/32 done
   - 01 — Make the harness verify and repair its own environment — done
   - 02 — Ship the skill set from seedling — done
   - 03 — Realign the shipped skills and enforce the contract — done (blocked)
@@ -70,6 +70,7 @@ _none_
   - 29 — cruft guard should decide whether tracked denylist matches can ever be legitimate — done
   - 30 — Stop-gate step executor doesn't pin cwd, so a drifted shell inherits into workspace-scoped npm resolution — done
   - 31 — A three-way merge upgrade path for diverged files — done
+  - 33 — Put document ownership and prose rules in context at write time — needs-triage
 - **seed-ui** — 5/11 done
   - 01 — Generate, serve, and launch the base issue list — done
   - 02 — Search bar with token filtering — done (blocked)
