@@ -38,6 +38,11 @@ _none_
   - 19 — Feature-less memory entries are write-reachable but read-unreachable — done
   - 20 — Write-seam nudges fire at close-out, not at the moment of cost — done
   - 21 — Memory state ships verbatim to consumers, so activating it here activates it for everyone — done
+- **branding** — 3/4 done
+  - 01 — Naming vocabulary for the .scratch rename — resolved
+  - 02 — Write one-time migration handover doc — resolved (blocked)
+  - 03 — Execute the .scratch to .seed rename in this repo — resolved (blocked)
+  - 04 — Reconcile ticket and Issue as the canonical term — ready-for-agent
 - **harness-hardening** — 31/32 done
   - 01 — Make the harness verify and repair its own environment — done
   - 02 — Ship the skill set from seedling — done
@@ -71,6 +76,7 @@ _none_
   - 30 — Stop-gate step executor doesn't pin cwd, so a drifted shell inherits into workspace-scoped npm resolution — done
   - 31 — A three-way merge upgrade path for diverged files — done
   - 33 — Put document ownership and prose rules in context at write time — needs-triage
+  - 32 — Extend the skills contract check to catch broken frontmatter — ready-for-agent
 - **seed-ui** — 5/11 done
   - 01 — Generate, serve, and launch the base issue list — done
   - 02 — Search bar with token filtering — done (blocked)
@@ -93,6 +99,7 @@ _none_
 ## Done
 
 - **dist-distribution** — 10/10 done
+- **dist-distribution** — 9/9 done
 - **portable-hook-scripts** — 1/1 done
 - **scaffold-alignment** — 4/4 done
 - **ticket-closure** — 5/5 done
