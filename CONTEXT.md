@@ -11,16 +11,22 @@ _Avoid_: Epic, project, initiative — all used loosely for the same concept; "f
 **Issue**:
 A single ticket file, `.seed/issues/<feature-slug>/issues/NN-<slug>.md`, with `Title`/`Status`/`Blocked by` frontmatter. Belongs to exactly one Feature.
 
+**Draft**:
+A ticket-shaped file under `.seed/issues/drafts/`, captured with zero decisions (title only) via `seed:draft`. Exempt from the tracker's lifecycle — never claimed, closed, or referenced by a `Ticket:` trailer — and deleted freely. Its only purpose is disposable scratch input to `/explore-spec` or `/grill-with-docs`; once read, nothing links back to it.
+_Avoid_: Intake, inbox, seedbed — working/rejected names from before "Draft" settled (see ADR 0006).
+
 ## Relationships
 
 - A **Feature** contains one or more **Issues**.
 - An **Issue** may be **Blocked by** one or more other Issues, tracked as free text in its `Blocked by` frontmatter field.
+- A **Draft** belongs to no **Feature**. When it seeds a grill, the resulting **Feature**/**Issue** carries no reference back to it.
 
 ## Flagged ambiguities
 
 - "epic" was used to mean the same grouping as **Feature** (a `.seed/issues/<feature-slug>/` directory) — resolved: use **Feature**, since that's the term already load-bearing in code (`seed-tracker.mjs`, `data.json`).
 - "cue" was used for the same thing as a **Write-seam nudge** while drafting the memory write-trigger work — resolved: use **Write-seam nudge**, since that is the term ticket 14 and `agent-memory/spec.md` already carry.
 - An **Issue**'s `NN` number is scoped to its own **Feature** directory, not globally unique across the tracker — two different Features both have a "#01". Sorting or displaying issues "by number" across Features only makes sense grouped by Feature first, then by number within it.
+- A **Draft** looks like an **Issue** (same frontmatter shape, lives under `.seed/issues/`) but is not one — original framing for tracker-lifecycle ticket 02 treated it as "the no-grill lane into an area," implying the same lifecycle and a promote-with-linkage step. Resolved 2026-08-31: a Draft is disposable scratch input with no lifecycle guarantees; promoting it means an agent reads it to seed `/explore-spec` or `/grill-with-docs`, nothing more.
 
 **Skill**:
 A directory under `skills/<skill-name>/` containing a `SKILL.md` and any bundled resources, shipped into a consumer's `.claude/skills/` by `apply`. Seedling owns skill _content_, not just a mechanism for fetching it — a skill is versioned, tested, and released with the harness it drives, on the same footing as a hook or a tracker script.
