@@ -1,6 +1,6 @@
 ---
 Title: npm run sync-default-branch brings a worktree's branch up to date with the default branch
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -20,10 +20,10 @@ Wire the new files into `scripts/lib/dist-manifest.mjs`'s `copy` list and `consu
 
 ## Acceptance criteria
 
-- [ ] `npm run sync-default-branch` fetches `origin --prune` and updates the current branch onto `origin/<default-branch>`, choosing rebase when `origin/<current-branch>` doesn't exist and merge when it does
-- [ ] Refuses (no git state changed) on a dirty working tree, when run from the main worktree, and when the current branch already equals the default branch
-- [ ] On success, prints the correct next push command for the strategy used (`git push -u origin <branch>` for rebase, `git push` for merge) and never pushes
-- [ ] On a conflict, exits non-zero, never runs `--abort`, and names `skills/resolving-merge-conflicts/SKILL.md` in its output
-- [ ] `scripts/lib/sync-default-branch.test.mjs` covers every refusal, both strategies' success paths, and both strategies' conflict paths against real throwaway git repos
-- [ ] `scripts/sync-default-branch.mjs`, `scripts/lib/sync-default-branch.mjs`, and `scripts/lib/sync-default-branch.test.mjs` are in `dist-manifest.mjs`'s `copy` list; `sync-default-branch` is in `consumerScripts`; README.md's script table has a row for it
-- [ ] `npm run format`, `npm run lint`, and `npm run test:scripts` all pass
+- [x] `npm run sync-default-branch` fetches `origin --prune` and updates the current branch onto `origin/<default-branch>`, choosing rebase when `origin/<current-branch>` doesn't exist and merge when it does
+- [x] Refuses (no git state changed) on a dirty working tree, when run from the main worktree, and when the current branch already equals the default branch
+- [x] On success, prints the correct next push command for the strategy used (`git push -u origin <branch>` for rebase, `git push` for merge) and never pushes
+- [x] On a conflict, exits non-zero, never runs `--abort`, and names `skills/resolving-merge-conflicts/SKILL.md` in its output
+- [x] `scripts/lib/sync-default-branch.test.mjs` covers every refusal, both strategies' success paths, and both strategies' conflict paths against real throwaway git repos
+- [x] `scripts/sync-default-branch.mjs`, `scripts/lib/sync-default-branch.mjs`, and `scripts/lib/sync-default-branch.test.mjs` are in `dist-manifest.mjs`'s `copy` list; `sync-default-branch` is in `consumerScripts`; README.md's script table has a row for it
+- [x] `npm run format`, `npm run lint`, and `npm run test:scripts` all pass
