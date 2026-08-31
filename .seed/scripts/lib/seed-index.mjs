@@ -26,8 +26,6 @@ function readIssue(issuePath) {
   };
 }
 
-// A Feature's State lives on its spec.md — see readFeatureState for the tolerance rules (no
-// spec.md, no fence, no State: line all fall back to 'effort').
 function readSpecState(featureDir) {
   const specPath = path.join(featureDir, 'spec.md');
   if (!existsSync(specPath)) return readFeatureState(null);

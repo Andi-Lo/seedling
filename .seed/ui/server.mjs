@@ -88,11 +88,9 @@ function broadcastChange() {
 // A save can fire several fs events in quick succession (editors, git
 // checkouts) — collapse a burst into a single regenerate-and-notify cycle.
 //
-// Regenerating INDEX.md here (not just data.json) is what makes hand-editing a ticket's
-// Status: line a complete triage action on its own — see docs/agents/issue-tracker.md. INDEX.md
-// lives inside seedDir, so writing it fires this same watcher again; writeIndex breaks that loop
-// by skipping the write when the rendered markdown hasn't changed (see its own comment), rather
-// than this file filtering out INDEX.md's own change events.
+// INDEX.md lives inside seedDir, so regenerating it here fires this same watcher again.
+// writeIndex is what breaks the loop; filtering INDEX.md's own events out here was the
+// rejected alternative, since fs.watch reports filenames inconsistently across platforms.
 //
 // writeIndex shells out to `git log` once per Feature directory (see lastActivityTimestamp in
 // seed-git.mjs), synchronously — at this repo's own scale (~10 Features) that's well under a
