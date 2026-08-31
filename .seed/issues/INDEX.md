@@ -91,7 +91,7 @@ _none_
 
 ## Done
 
-- **dist-distribution** — 9/9 done
+- **dist-distribution** — 10/10 done
 - **portable-hook-scripts** — 1/1 done
 - **scaffold-alignment** — 4/4 done
 - **ticket-closure** — 5/5 done

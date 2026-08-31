@@ -13,6 +13,21 @@
  * likeliest failure there is "a Skill ships whose SKILL.md links to a file that didn't come
  * with it": present, invoked, quietly broken. Every other tier stays an explicit list.
  */
+// The directories where a hand-listed flat tier is the shipping mechanism -- as opposed to
+// `skills/`, which ships wholesale through the `directories` tier and so has no omission
+// footgun to close here. Two checks read this list: manifest-coverage.test.mjs, which fails
+// when a tracked file here reaches neither `copy` nor `exclude`, and manifest-doc-parity.test.mjs,
+// which fails when one of these directories goes unnamed in CLAUDE.md's statement of the rule.
+export const MONITORED_DIRECTORIES = [
+  '.claude/hooks',
+  'docs/agents',
+  'docs/explainers',
+  'scripts',
+  '.seed/scripts',
+  '.seed/ui',
+  '.seed/memory',
+];
+
 export const MANIFEST = {
   copy: [
     '.claude/settings.json',
@@ -169,6 +184,10 @@ export const MANIFEST = {
     'scripts/lib/session-store-parity.test.mjs',
     'scripts/lib/foreign-claim-parity.test.mjs',
     'scripts/lib/manifest-coverage.test.mjs',
+    // Asserts that CLAUDE.md still states this manifest's registration rule. A consumer owns
+    // their CLAUDE.md and may rewrite that paragraph, so shipping this would fail a test they
+    // never wrote -- the same reason the *-parity.test.mjs family above stays home.
+    'scripts/lib/manifest-doc-parity.test.mjs',
     // Asserts that seedling's own Skill text still carries the stop-point memory nudge. A consumer
     // is free to edit or delete that nudge from their copy of /fix, so shipping this would fail a
     // test they never wrote -- the same reason the *-parity.test.mjs family above stays home.
