@@ -1,6 +1,6 @@
 ---
 Title: Declare specs immutable founding records
-Status: needs-triage
+Status: done
 Blocked by: none
 ---
 
