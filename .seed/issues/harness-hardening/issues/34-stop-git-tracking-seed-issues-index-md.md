@@ -1,6 +1,6 @@
 ---
 Title: Stop git-tracking .seed/issues/INDEX.md
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -78,28 +78,28 @@ the failure mode structurally instead of narrowing it.
 
 ## Acceptance criteria
 
-- [ ] `.seed/issues/INDEX.md` is no longer tracked by git (`git rm --cached`) and is
+- [x] `.seed/issues/INDEX.md` is no longer tracked by git (`git rm --cached`) and is
       listed in `.gitignore`
-- [ ] `.gitattributes`'s `.seed/issues/INDEX.md merge=union` line and its comment are
+- [x] `.gitattributes`'s `.seed/issues/INDEX.md merge=union` line and its comment are
       removed; the `.seed/memory/*.jsonl merge=union` line and its comment are untouched
-- [ ] `seed-close.mjs` never stages or commits `INDEX.md`, in neither the plain-close nor
+- [x] `seed-close.mjs` never stages or commits `INDEX.md`, in neither the plain-close nor
       the `--note-file` split-commit branch, but still regenerates it via
       `seed-index.mjs` so the local file stays current
-- [ ] `seed-start.mjs`'s claim-time regen and its `console.error` fallback warning are
+- [x] `seed-start.mjs`'s claim-time regen and its `console.error` fallback warning are
       unchanged
-- [ ] `.claude/hooks/format-and-index.mjs`'s Write/Edit-triggered regen is unchanged
-- [ ] `.claude/hooks/regen-index-after-merge.mjs` is kept, with its rationale comment
+- [x] `.claude/hooks/format-and-index.mjs`'s Write/Edit-triggered regen is unchanged
+- [x] `.claude/hooks/regen-index-after-merge.mjs` is kept, with its rationale comment
       reworded from preventing a union-merge conflict from surviving into a commit to
       keeping the local file fresh right after an interactive merge/rebase/pull
-- [ ] `.seed/scripts/lib/seed-ritual.test.mjs`'s integration tests that currently assert
+- [x] `.seed/scripts/lib/seed-ritual.test.mjs`'s integration tests that currently assert
       `INDEX.md` appears in a close commit's file list (at least "with a clean tree at
       claim time..." and "seed-close reports the paths it committed when it also swept in
       other work...") are updated to assert it's absent from every commit, while the
       existing assertion that its on-disk _content_ stays current ("seed-start claims the
       ticket...") is unchanged
-- [ ] `docs/agents/issue-tracker.md`'s `.seed/issues/INDEX.md` section notes it's
+- [x] `docs/agents/issue-tracker.md`'s `.seed/issues/INDEX.md` section notes it's
       git-ignored, not committed
-- [ ] `docs/WORKFLOW.md`'s `seed:close` flowchart and prose (currently "regenerate and
+- [x] `docs/WORKFLOW.md`'s `seed:close` flowchart and prose (currently "regenerate and
       stage the index" / "regenerate + stage INDEX.md" / "plus its own bookkeeping (the
       ticket file, `INDEX.md`)") are corrected to say it's regenerated but not staged
-- [ ] `npm run test:scripts`, `npm run lint`, and `seed-validate-issues.mjs` stay green
+- [x] `npm run test:scripts`, `npm run lint`, and `seed-validate-issues.mjs` stay green

@@ -48,8 +48,9 @@ function ticketFile({ status = 'ready-for-agent', checked = true } = {}) {
 }
 
 // `gitignoreStore: true` mirrors a real seedling checkout, where `.gitignore` covers the session
-// store. That is not incidental: `git add`'s exclude pathspec behaves differently for a path the
-// repo ignores, so a fixture without the ignore rule silently skips the case every real close hits.
+// store and INDEX.md. That is not incidental: `git add`'s exclude pathspec behaves differently for
+// a path the repo ignores, so a fixture without the ignore rule silently skips the case every real
+// close hits — including INDEX.md never showing up as dirty for seed-close to stage.
 function makeRepo(ticketContent = ticketFile(), { gitignoreStore = true } = {}) {
   const repo = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'seed-ritual-')));
   git(['init', '-b', 'main'], repo);
@@ -60,7 +61,9 @@ function makeRepo(ticketContent = ticketFile(), { gitignoreStore = true } = {}) 
   mkdirSync(path.join(repo, '.seed', 'issues', 'demo', 'issues'), { recursive: true });
   writeFileSync(path.join(repo, TICKET), ticketContent);
   writeFileSync(path.join(repo, 'README.md'), 'seed\n');
-  if (gitignoreStore) writeFileSync(path.join(repo, '.gitignore'), '/.seed/.sessions.json\n');
+  if (gitignoreStore) {
+    writeFileSync(path.join(repo, '.gitignore'), '/.seed/.sessions.json\n/.seed/issues/INDEX.md\n');
+  }
   git(['add', '-A'], repo);
   git(['commit', '-m', 'Initial'], repo);
   return repo;
@@ -593,13 +596,13 @@ test('with a clean tree at claim time, seed-close behaves exactly as before: sam
 
     assert.doesNotMatch(output, /withheld/);
     const files = git(['show', '--name-only', '--format=', 'HEAD'], repo).trim().split('\n');
-    assert.deepEqual(files.sort(), ['.seed/issues/INDEX.md', TICKET, 'src.mjs'].sort());
+    assert.deepEqual(files.sort(), [TICKET, 'src.mjs'].sort());
   } finally {
     cleanup(repo);
   }
 });
 
-test('seed-close bundles work, ticket, and index into one commit with a Ticket trailer', () => {
+test('seed-close bundles work and the ticket into one commit with a Ticket trailer, never staging INDEX.md', () => {
   const repo = makeRepo();
   try {
     run('seed-start.mjs', [TICKET], repo);
@@ -612,7 +615,7 @@ test('seed-close bundles work, ticket, and index into one commit with a Ticket t
     const files = git(['show', '--name-only', '--format=', 'HEAD'], repo);
     assert.match(files, /src\.mjs/);
     assert.match(files, /01-do-the-thing\.md/);
-    assert.match(files, /INDEX\.md/);
+    assert.doesNotMatch(files, /INDEX\.md/);
     assert.match(git(['log', '-1', '--format=%B'], repo), new RegExp(`Ticket: ${TICKET}`));
     assert.doesNotMatch(files, /\.sessions\.json/);
   } finally {
@@ -782,7 +785,7 @@ test('seed-close reports the paths it committed when it also swept in other work
     writeFileSync(path.join(repo, 'src.mjs'), 'export const thing = 1;\n');
     const output = run('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
     const files = git(['show', '--name-only', '--format=', 'HEAD'], repo).trim().split('\n');
-    assert.equal(files.length, 3); // ticket, INDEX.md, src.mjs
+    assert.equal(files.length, 2); // ticket, src.mjs — never INDEX.md
     for (const filePath of files) assert.ok(output.includes(filePath), `missing ${filePath}`);
   } finally {
     cleanup(repo);
@@ -890,7 +893,7 @@ test('seed-close --note-file records the note on the ticket and splits the closi
 
     const closureFiles = git(['show', '--name-only', '--format=', 'HEAD'], repo);
     assert.match(closureFiles, /01-do-the-thing\.md/);
-    assert.match(closureFiles, /INDEX\.md/);
+    assert.doesNotMatch(closureFiles, /INDEX\.md/);
     assert.doesNotMatch(closureFiles, /src\.mjs/);
 
     assert.match(

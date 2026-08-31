@@ -25,9 +25,9 @@ test('matches git merge/pull/rebase as the immediate subcommand', () => {
   assert.equal(shouldRegenIndexAfterCommand(undefined), false);
 });
 
-// Real git repo, real .gitattributes, real seed-index.mjs -- the acceptance criterion this
-// guards ("no conflict markers on a fresh clone with no local git configuration") is only
-// meaningful proven against actual git merge behaviour, not against a mock.
+// Real git repo, real .gitignore, real seed-index.mjs -- the property this guards (a gitignored
+// INDEX.md left stale by a merge until the hook regenerates it) is only meaningful proven against
+// actual git merge behaviour, not against a mock.
 const realSeedScriptsDir = path.resolve(import.meta.dirname, '..', '..', '..', '.seed', 'scripts');
 const hookPath = path.resolve(import.meta.dirname, '..', 'regen-index-after-merge.mjs');
 
@@ -66,7 +66,7 @@ function makeRepo() {
 
   mkdirSync(path.join(repo, '.seed', 'issues', 'demo', 'issues'), { recursive: true });
   cpSync(realSeedScriptsDir, path.join(repo, '.seed', 'scripts'), { recursive: true });
-  writeFileSync(path.join(repo, '.gitattributes'), '.seed/issues/INDEX.md merge=union\n');
+  writeFileSync(path.join(repo, '.gitignore'), '/.seed/issues/INDEX.md\n');
   writeFileSync(ticketPath(repo, '01-a.md'), ticket('ready-for-agent'));
   writeFileSync(ticketPath(repo, '02-b.md'), ticket('ready-for-agent'));
   regenIndex(repo);
@@ -75,7 +75,7 @@ function makeRepo() {
   return repo;
 }
 
-test('a union merge of two branches that each closed a different ticket leaves no conflict markers, and the hook restores a correct INDEX.md', () => {
+test('after merging two branches that each closed a different ticket, INDEX.md — gitignored, untouched by either merge — is stale until the hook regenerates it', () => {
   const repo = makeRepo();
   try {
     git(['checkout', '-b', 'close-01'], repo);
@@ -93,15 +93,13 @@ test('a union merge of two branches that each closed a different ticket leaves n
 
     git(['checkout', 'main'], repo);
     git(['merge', '--no-edit', 'close-01'], repo);
+    git(['merge', '--no-edit', 'close-02'], repo);
 
-    // Both branches edited the same INDEX.md lines differently -- without `merge=union` this
-    // second merge would leave conflict markers and a non-zero exit.
-    assert.doesNotThrow(() => git(['merge', '--no-edit', 'close-02'], repo));
-    assert.doesNotMatch(indexContent(repo), /<{7}|={7}|>{7}/);
+    // Both ticket files (tracked) now show Status: done, but INDEX.md is gitignored — a merge
+    // only ever updates tracked files, so it still holds whichever branch's regen last wrote to
+    // this shared working tree, not the two closes just merged.
+    assert.doesNotMatch(indexContent(repo), /2\/2 done/);
 
-    // The union merge's own output can still be wrong (e.g. duplicated lines from both sides) --
-    // simulate the PostToolUse hook observing the merge command and fixing it up before it can
-    // reach a commit.
     const result = JSON.parse(
       execFileSync('node', [hookPath], {
         cwd: repo,
@@ -110,11 +108,7 @@ test('a union merge of two branches that each closed a different ticket leaves n
       }),
     );
     assert.deepEqual(result, {});
-
-    const regenerated = indexContent(repo);
-    regenIndex(repo);
-    assert.equal(regenerated, indexContent(repo));
-    assert.match(regenerated, /2\/2 done/);
+    assert.match(indexContent(repo), /2\/2 done/);
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }

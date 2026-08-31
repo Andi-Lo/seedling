@@ -99,14 +99,14 @@ This phase is where the unexpected happens — a bug in untouched code, a stale 
 
 ### `seed:close`
 
-The agent closes the ticket with `seed:close`, five steps in order: verify every acceptance box, set the terminal status, regenerate and stage the index, stage the work, commit with a `Ticket: <path>` trailer. If a box is open, the script stops and leaves the ticket untouched.
+The agent closes the ticket with `seed:close`, five steps in order: verify every acceptance box, set the terminal status, regenerate the index (git-ignored, not staged), stage the work, commit with a `Ticket: <path>` trailer. If a box is open, the script stops and leaves the ticket untouched.
 
 ```mermaid
 flowchart TD
     S["seed:close"] --> V{"all boxes<br/>checked?"}
     V -->|no| X["stop — ticket untouched,<br/>exit non-zero"]
     V -->|yes| T["set Status: done"]
-    T --> I["regenerate + stage INDEX.md"]
+    T --> I["regenerate INDEX.md<br/>(git-ignored, not staged)"]
     I --> W["stage the work"]
     W --> N{"--note-file<br/>given?"}
     N -->|no| C1["one commit<br/>+ Ticket: trailer"]
@@ -123,7 +123,7 @@ Flags:
 
 **Closing is one-way.** `seed:close` refuses a terminal ticket. A closed ticket is a record; anything learned later is a new ticket referencing it. There is no reopen, deliberately.
 
-**`seed:close` stages only what changed since this ticket's claim.** `seed:start` records the tree's dirty paths as a baseline the moment it claims. `seed:close` then stages what's dirty now minus that baseline, plus its own bookkeeping (the ticket file, `INDEX.md`) — a clean tree at claim time means an empty baseline, so a solo session stages everything, same as always. A path dirty before the claim is never staged, even one this ticket itself later edits, since close can't tell that edit apart from a peer's. It's printed after the commit instead, named and reasoned, so it stays visible rather than silently absorbed.
+**`seed:close` stages only what changed since this ticket's claim.** `seed:start` records the tree's dirty paths as a baseline the moment it claims. `seed:close` then stages what's dirty now minus that baseline, plus its own bookkeeping (the ticket file) — a clean tree at claim time means an empty baseline, so a solo session stages everything, same as always. A path dirty before the claim is never staged, even one this ticket itself later edits, since close can't tell that edit apart from a peer's. It's printed after the commit instead, named and reasoned, so it stays visible rather than silently absorbed.
 
 That baseline only covers dirt predating the claim, not a peer who starts writing after it — closing that gap is what the main-worktree refusal above is for, not another staging rule.
 

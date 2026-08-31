@@ -71,8 +71,8 @@ export function closureCommitSubject({ number, title }) {
 }
 
 // Closing stages everything dirty, so a live foreign claim alone must not refuse it — only dirty
-// paths outside the closing ticket's own bookkeeping (the ticket file, the index, the session
-// store, an optional note file) mean someone else's work is sitting in the same tree. `seed:close`
+// paths outside the closing ticket's own bookkeeping (the ticket file, the session store, an
+// optional note file) mean someone else's work is sitting in the same tree. `seed:close`
 // has no way to attribute a dirty path to a ticket, so any such path is treated as unrelated,
 // even if it is really this ticket's own unfinished work.
 export function planCloseGuard({ foreignTicket, dirtyPaths, excludedPaths }) {
@@ -119,9 +119,9 @@ export function cruftRefusal({ ticket, cruft }) {
 // — see ticket-closure/05. A `baseline` path is withheld even when this ticket itself later edits
 // it, because close has no way to tell that edit apart from a peer's (same trade planCloseGuard
 // makes above, applied per-path instead of to the whole close). `bookkeeping` paths (the ticket
-// file, INDEX.md) stage regardless of the baseline, since claiming is itself what dirtied them.
-// `exclude` paths (the session store, an out-of-repo note file) neither stage nor get reported —
-// they were never eligible to be swept in the first place.
+// file) stage regardless of the baseline, since claiming is itself what dirtied them. `exclude`
+// paths (the session store, an out-of-repo note file) neither stage nor get reported — they were
+// never eligible to be swept in the first place.
 export function planStagedPaths({ baseline, dirty, bookkeeping, exclude = [] }) {
   const baselineSet = new Set(baseline);
   const bookkeepingSet = new Set(bookkeeping);
