@@ -145,12 +145,18 @@ tiers, so a consumer receives the pointer and the map; ten of the eleven mapped
 documents exist in a consumer tree (eight `copy`, two `stub`). The map carries one
 line telling a consumer to add rows for their own documents.
 
+## Out of scope
+
+- **A parity test guarding the map against drift.** Deferred deliberately, not
+  forgotten: the map would be checked for a row per `docs/agents/` file and root
+  doc, and for naming no document that no longer exists (the
+  `readme-scripts.test.mjs` shape, maintainer-only via `MANIFEST.exclude` since a
+  consumer owns their own `CLAUDE.md` and docs). Land the map first and see
+  whether it drifts; a guard written before there is anything to guard prices in
+  a shape the map has not settled into yet.
+
 ## Still open
 
-- Whether a parity test guards the map against drift — every `docs/agents/` file
-  and root doc has a row, and the map names no document that no longer exists
-  (the `readme-scripts.test.mjs` shape). Maintainer-only if built: a consumer owns
-  their `CLAUDE.md` and their docs, so it belongs in `MANIFEST.exclude`.
 - Whether the class earns a `CONTEXT.md` term. It is adjacent to **Write-seam
   nudge** but distinct: that one sits at a pipeline seam in Skill text and asks
   about recording a lesson; this one sits in a doc, triggers on editing a file,
