@@ -1,6 +1,6 @@
 ---
 Title: Put document ownership and prose rules in context at write time
-Status: needs-triage
+Status: ready-for-agent
 Blocked by: none
 ---
 
@@ -92,21 +92,89 @@ the document _set_, and a generic skill cannot: which document owns what is
 repo-specific data. It belongs in this repo's own always-loaded context, not in a
 shipped skill.
 
-## Open questions for triage
+## Settled by grilling, 2026-08-31
 
-- Where does the ownership map live? Inline in `CLAUDE.md` (always loaded, costs
-  every turn) or in a `docs/agents/` file behind a sharpened pointer (cheaper,
-  fires only if the pointer works — the failure mode already seen with
-  `dist-manifest.mjs`).
-- Does the map cover only the standing docs, or also specs, tickets, ADRs, and
-  closure notes? The `.seed/` records have placement rules too ("a spec is a
-  record, cite don't sync"), currently in `issue-tracker.md` and `CONTEXT.md`.
-- How does the vantage rule reach write time — a pointer added to each authoring
-  skill, or one line beside the ownership map, given both are write-time rules
-  about prose?
-- Does any of this ship to consumers? The skills do; the map is this repo's own.
-  A consumer inherits the same gap with different documents.
+**A new `docs/agents/writing.md` owns this whole class of rule.** Write-time
+obligations — "before you write X, check Y" — are a class, not three unrelated
+items, and `CLAUDE.md` cannot absorb them one at a time without becoming the
+sprawl it is meant to prevent. One document owns the class, so obligation four
+and five cost `CLAUDE.md` nothing. The manifest rule currently inline at
+`CLAUDE.md`'s "Code quality gates" section moves there too; it was added on
+2026-08-31 as the file's only inline rule pointing nowhere, which is the
+accretion this structure exists to stop.
+
+**`CLAUDE.md` gains exactly one pointer**, with the trigger stated as a concrete
+file-path condition rather than an abstract moment: "Writing or editing a `.md`
+file? `docs/agents/writing.md` says which document owns what." The earlier
+argument for inlining the map rested on the claim that an agent cannot recognise
+when it is about to write — withdrawn. "I am about to edit a `.md` file" is a
+condition an agent recognises. What failed for the manifest rule was the absence
+of any pointer, not the weakness of one; `CLAUDE.md`'s existing pointers to
+`docs/agents/issue-tracker.md` do fire.
+
+**No hook.** Ruled out on portability, not on fit (now [ADR 0007](../../../../docs/adr/0007-a-rule-that-must-hold-everywhere-lives-in-text.md)): seedling is used in projects
+where Claude Code hooks are unavailable, and there every gate is silent — no Stop
+gate, no `manifest-coverage`, no frontmatter validation — so documentation is the
+only delivery mechanism that works. `CONTEXT.md`'s **Write-seam nudge** already
+settled the same reasoning for the memory nudges ("never a hook ... the judgment
+it asks for is exactly what a hook cannot make, which is why it lives in Skill
+text"). This rule is that class.
+
+**The map covers every standing doc**, one line each: `CLAUDE.md`, `CONTEXT.md`,
+`docs/adr/`, `docs/WORKFLOW.md`, the five `docs/agents/` files,
+`docs/explainers/`, and `README.md` (marked seedling-only — it is the one mapped
+document that does not reach a consumer). `.seed/` record placement gets a single
+row deferring to `docs/agents/issue-tracker.md`, which already owns it. A partial
+map is worse than none: it reads as exhaustive while omitting half the tree.
+
+**The map is the sole authority on placement**, so statements it fully covers are
+deleted rather than kept in parallel. In practice that is one edit:
+`docs/WORKFLOW.md`'s "It is not a reference for ..." exclusion clause. Two
+statements stay, because each says something the map does not — `CLAUDE.md`'s
+memory discriminator ("too granular for `CONTEXT.md` or an ADR") and
+`docs/agents/issue-tracker.md`'s reader cross-reference ("`CONTEXT.md` defines
+both terms").
+
+**The vantage rule lands in `/clean-english` as a new rule**, its portable home,
+where none of the existing fourteen covers it — "pitch at the reader's level" is
+about expertise, not about when the reader arrived. `docs/agents/writing.md`
+states it compressed in one line and points at the skill for the full pass.
+
+**Everything here ships.** `CLAUDE.md` and `docs/agents/` are both `MANIFEST.copy`
+tiers, so a consumer receives the pointer and the map; ten of the eleven mapped
+documents exist in a consumer tree (eight `copy`, two `stub`). The map carries one
+line telling a consumer to add rows for their own documents.
+
+## Still open
+
+- Whether a parity test guards the map against drift — every `docs/agents/` file
+  and root doc has a row, and the map names no document that no longer exists
+  (the `readme-scripts.test.mjs` shape). Maintainer-only if built: a consumer owns
+  their `CLAUDE.md` and their docs, so it belongs in `MANIFEST.exclude`.
+- Whether the class earns a `CONTEXT.md` term. It is adjacent to **Write-seam
+  nudge** but distinct: that one sits at a pipeline seam in Skill text and asks
+  about recording a lesson; this one sits in a doc, triggers on editing a file,
+  and asks which document owns the content.
 
 ## Acceptance criteria
 
-- [ ] TODO — write these at triage, once the open questions above are settled.
+- [ ] `docs/agents/writing.md` exists and states, positively and one line each,
+      what every standing document owns, with `.seed/` records deferred to
+      `docs/agents/issue-tracker.md` and `README.md` marked seedling-only.
+- [ ] It carries the write-time question it exists to answer ("before writing a
+      paragraph, which document owns it?") and a line inviting a consumer to add
+      rows for their own documents.
+- [ ] It states the vantage rule in one line and points at `/clean-english`.
+- [ ] The manifest registration rule moved there from `CLAUDE.md`'s "Code quality
+      gates" section, which no longer states it inline.
+- [ ] `CLAUDE.md` carries exactly one pointer to it, leading with the file-path
+      trigger, and is no longer than it is today.
+- [ ] `/clean-english` gains the vantage rule alongside its existing rules.
+- [ ] `docs/WORKFLOW.md`'s "It is not a reference for ..." clause is gone; its
+      "read it top to bottom once" guidance stays.
+- [ ] `CLAUDE.md`'s memory discriminator and `docs/agents/issue-tracker.md`'s
+      `CONTEXT.md` cross-reference both survive unchanged.
+- [ ] `docs/agents/writing.md` is registered in `scripts/lib/dist-manifest.mjs`,
+      and `node --test scripts/lib/manifest-coverage.test.mjs` passes.
+- [ ] `npm run lint`, `npm run test:scripts`, and
+      `node scripts/check-skills-contract.mjs` all pass.
