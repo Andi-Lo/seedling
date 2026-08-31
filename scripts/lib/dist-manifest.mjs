@@ -92,6 +92,7 @@ export const MANIFEST = {
     'docs/agents/memory.md',
     'docs/agents/quality-gate-hooks.md',
     'docs/agents/triage-labels.md',
+    'docs/agents/writing.md',
     // Ships the explainer shelf's convention doc, which also creates the folder itself in a
     // consumer's tree — the shipped `/explain` skill offers the shelf only where it exists,
     // and points at this README for the convention.

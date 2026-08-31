@@ -1,6 +1,6 @@
 ---
 Title: Put document ownership and prose rules in context at write time
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -164,23 +164,23 @@ line telling a consumer to add rows for their own documents.
 
 ## Acceptance criteria
 
-- [ ] `docs/agents/writing.md` exists and states, positively and one line each,
+- [x] `docs/agents/writing.md` exists and states, positively and one line each,
       what every standing document owns, with `.seed/` records deferred to
       `docs/agents/issue-tracker.md` and `README.md` marked seedling-only.
-- [ ] It carries the write-time question it exists to answer ("before writing a
+- [x] It carries the write-time question it exists to answer ("before writing a
       paragraph, which document owns it?") and a line inviting a consumer to add
       rows for their own documents.
-- [ ] It states the vantage rule in one line and points at `/clean-english`.
-- [ ] The manifest registration rule moved there from `CLAUDE.md`'s "Code quality
+- [x] It states the vantage rule in one line and points at `/clean-english`.
+- [x] The manifest registration rule moved there from `CLAUDE.md`'s "Code quality
       gates" section, which no longer states it inline.
-- [ ] `CLAUDE.md` carries exactly one pointer to it, leading with the file-path
+- [x] `CLAUDE.md` carries exactly one pointer to it, leading with the file-path
       trigger, and is no longer than it is today.
-- [ ] `/clean-english` gains the vantage rule alongside its existing rules.
-- [ ] `docs/WORKFLOW.md`'s "It is not a reference for ..." clause is gone; its
+- [x] `/clean-english` gains the vantage rule alongside its existing rules.
+- [x] `docs/WORKFLOW.md`'s "It is not a reference for ..." clause is gone; its
       "read it top to bottom once" guidance stays.
-- [ ] `CLAUDE.md`'s memory discriminator and `docs/agents/issue-tracker.md`'s
+- [x] `CLAUDE.md`'s memory discriminator and `docs/agents/issue-tracker.md`'s
       `CONTEXT.md` cross-reference both survive unchanged.
-- [ ] `docs/agents/writing.md` is registered in `scripts/lib/dist-manifest.mjs`,
+- [x] `docs/agents/writing.md` is registered in `scripts/lib/dist-manifest.mjs`,
       and `node --test scripts/lib/manifest-coverage.test.mjs` passes.
-- [ ] `npm run lint`, `npm run test:scripts`, and
+- [x] `npm run lint`, `npm run test:scripts`, and
       `node scripts/check-skills-contract.mjs` all pass.

@@ -25,7 +25,7 @@ This fork has an executable form: the user invokes `/fix "<bug description>"` (`
 
 ### Domain docs
 
-Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`. Writing or editing a `.md` file? `docs/agents/writing.md` says which document owns what.
 
 ### Agent memory
 
@@ -37,8 +37,6 @@ Before considering any code change done, run from the repo root:
 
 - `npm run format` — Prettier, fixes formatting in place
 - `npm run lint` — ESLint, must pass with zero errors
-
-Adding a file under `.claude/hooks/`, `docs/agents/`, `docs/explainers/`, `scripts/`, `.seed/scripts/`, `.seed/ui/`, or `.seed/memory/`? Register it in `scripts/lib/dist-manifest.mjs` as part of the same change — `copy` ships it to consumer projects, `exclude` records why it stays here. A file in neither list fails `manifest-coverage.test.mjs`, and that runs last in the Stop gate, after `seed:close` has already committed.
 
 Hooks are enforced via Claude Code hooks in `.claude/settings.json`:
 
