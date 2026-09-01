@@ -311,7 +311,12 @@ test('a real build never ships a script whose target file is missing from dist/'
 
     const shippedPackageJson = JSON.parse(readFileSync(path.join(outDir, 'package.json'), 'utf8'));
     for (const command of Object.values(shippedPackageJson.scripts)) {
-      for (const token of command.split(/\s+/).filter((t) => t.endsWith('.mjs'))) {
+      for (const rawToken of command.split(/\s+/)) {
+        // A CLI flag can carry its value as --flag=path.mjs (e.g. --test-reporter=<path>)
+        // rather than as a bare token -- check the value, not the flag=value token itself.
+        const flagValue = rawToken.match(/^--[\w-]+=(.+)$/)?.[1];
+        const token = flagValue ?? rawToken;
+        if (!token.endsWith('.mjs')) continue;
         // A glob token (e.g. scripts/lib/*.test.mjs) matching zero files is a harmless
         // no-op for `node --test` — only a concrete path is a hard failure if missing.
         if (token.includes('*')) continue;

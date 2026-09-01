@@ -79,6 +79,11 @@ export const MANIFEST = {
     // scripts/lib/*.test.mjs files that actually ship, and only skills-contract.test.mjs does.
     'scripts/lib/dist-build.mjs',
     'scripts/lib/dist-manifest.mjs',
+    // test:scripts (below, consumerScripts) passes this as --test-reporter=<path> -- it has
+    // to ship or a consumer's first run hits ERR_MODULE_NOT_FOUND on the reporter path,
+    // exactly the failure mode the comment above dist-build.mjs already warns about.
+    'scripts/lib/quiet-test-reporter.mjs',
+    'scripts/lib/quiet-test-reporter.test.mjs',
     'scripts/setup.mjs',
     'scripts/lib/setup.mjs',
     'scripts/lib/setup.test.mjs',
