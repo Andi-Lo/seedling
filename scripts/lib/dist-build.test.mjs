@@ -269,6 +269,25 @@ test('a real build ships a non-empty .nvmrc', () => {
   }
 });
 
+test('a real build ships a .gitignore that ignores the generated .seed/issues/INDEX.md', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const root = mkdtempSync(path.join(os.tmpdir(), 'dist-build-gitignore-test-'));
+  const outDir = path.join(root, 'dist');
+  try {
+    buildDist({ sourceDir: repoRoot, outDir, manifest: MANIFEST });
+
+    // The shipped .gitignore is a hand-maintained stub (dist-manifest.mjs), not built from
+    // this repo's real .gitignore — see the comment above manifest.stub — so it can drift
+    // from it silently. seed-index.mjs generates .seed/issues/INDEX.md locally and
+    // seed-close.mjs never stages it, so a consumer needs the same ignore rule this repo
+    // carries or the file sits untracked instead of cleanly ignored.
+    const shipped = readFileSync(path.join(outDir, '.gitignore'), 'utf8');
+    assert.match(shipped, /^\/\.seed\/issues\/INDEX\.md$/m);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('a real build ships the whole skills/ tree into .claude/skills, including nested resources', () => {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const root = mkdtempSync(path.join(os.tmpdir(), 'dist-build-skills-test-'));
