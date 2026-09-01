@@ -14,6 +14,16 @@ import { VALID_STATUSES } from '../../.seed/scripts/lib/seed-tracker.mjs';
 // path, a settings file. Extend this list rather than loosen the pattern that finds them.
 const KNOWN_NON_SKILL_TOKENS = new Set(['clear', 'compact', 'tmp', 'settings']);
 
+// seedling's own repo keeps Skills at <repo>/skills; a consumer only ever has
+// <repo>/.claude/skills, from the `directories` manifest tier's `to:` (see
+// scripts/lib/dist-manifest.mjs). Prefer the former and fall back to the latter so callers work
+// unmodified in both layouts instead of ENOENT-ing in every consumer project.
+export function resolveRealSkillsDir(repoRoot) {
+  const ownRepoLayout = path.join(repoRoot, 'skills');
+  if (existsSync(ownRepoLayout)) return ownRepoLayout;
+  return path.join(repoRoot, '.claude', 'skills');
+}
+
 function listShippedSkillNames(skillsDir) {
   return readdirSync(skillsDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())

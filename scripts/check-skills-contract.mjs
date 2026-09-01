@@ -2,10 +2,10 @@
 // it describes. See scripts/lib/skills-contract.mjs for the three checks and why they exist.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkSkillsContract } from './lib/skills-contract.mjs';
+import { checkSkillsContract, resolveRealSkillsDir } from './lib/skills-contract.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const skillsDir = path.join(repoRoot, 'skills');
+const skillsDir = resolveRealSkillsDir(repoRoot);
 
 const violations = checkSkillsContract(skillsDir);
 
