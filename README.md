@@ -9,7 +9,7 @@ There are two ways to get it, depending on whether you're starting a project or 
 Use GitHub's **Use this template** button — it clones from seedling's `template` branch, which carries only the generic tooling (no seedling's own tickets, glossary, or README):
 
 ```bash
-git clone https://github.com/<you>/seedling.git my-project
+git clone https://github.com/Andi-Lo/seedling.git my-project
 cd my-project
 npm run setup
 ```
@@ -19,7 +19,7 @@ npm run setup
 Add seedling as a git-URL dependency pinned to a release tag, then run the apply script:
 
 ```bash
-npm install --save-dev "seedling@github:<owner>/seedling#<tag>"
+npm install --save-dev "seedling@github:Andi-Lo/seedling#<vX.X.X>"
 npx seedling apply
 ```
 
@@ -30,7 +30,7 @@ npx seedling apply
 Bump the pinned tag in your `package.json` and re-run:
 
 ```bash
-npm install --save-dev "seedling@github:<owner>/seedling#<newer-tag>"
+npm install --save-dev "seedling@github:Andi-Lo/seedling#<newer-tag>"
 npx seedling apply
 ```
 
