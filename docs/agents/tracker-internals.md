@@ -52,3 +52,5 @@ Before staging anything, `seed:close` also checks `.seed/.sessions.json` for a l
 The baseline only covers dirt that predates this ticket's claim, not a peer who starts writing after it — closing that gap is what `seed:start`'s main-worktree refusal (`docs/agents/issue-tracker.md`'s "The start/close ritual") is for instead, by removing the shared tree rather than trying to detect what lands in it.
 
 Closing refuses a ticket whose `Status:` is already terminal — a closed ticket is a record (see "Records are immutable" above). If a close failed partway through its git step and you need to re-run it, set `Status:` back by hand first.
+
+`--note-file` takes a path rather than inline text because `npm run` forwards arguments through a shell that truncates any value at its first newline — silently, into both the ticket and the commit body. A Closure note worth writing is usually more than one paragraph, so passing it as text was a trap; the old `--note` flag now fails with that explanation instead of truncating.

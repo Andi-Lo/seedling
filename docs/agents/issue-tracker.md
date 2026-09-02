@@ -45,11 +45,7 @@ Verifies the acceptance criteria with `seed-check-ticket.mjs`, sets the terminal
 
 - `--status` defaults to `done`; it accepts any terminal status (`done`, `resolved`, `wontfix`, `superseded`). `wontfix`/`superseded` are exempt from the acceptance-criteria check, matching the gate above.
 - `--message` defaults to the ticket's `Title`.
-- `--note-file <path>` is the single flag for a **Closure note** (see `CONTEXT.md`): information that did not exist when the implementation was written — a deliberate deviation, or verification performed afterwards. It writes the file's contents into the ticket's `## Comments` section **and** splits the closure into its own commit, because those are one signal, not two decisions. Without it, everything bundles into one commit, which is what the overwhelming majority of closures should do.
-
-  The note comes from a file rather than the command line because `npm run` forwards arguments through a shell that truncates any value at its first newline — silently, into both the ticket and the commit body. A note worth writing is more than one paragraph, so passing it as text was a trap. The old `--note` flag now fails with that explanation instead of truncating.
-
-`npm run seed:close -- <path> --status wontfix [--note-file <path>]` is the commit-flavored alternative to hand-editing a ticket's `Status:` — see `docs/agents/tracker-internals.md`'s `INDEX.md` section for that human-triage path and how the generated rollup catches up either way.
+- `--note-file <path>` is the single flag for a **Closure note** (see `CONTEXT.md`): writes the file's contents into the ticket's `## Comments` section and splits the closure into its own commit, because those are one signal, not two decisions. Without it, everything bundles into one commit, which is what the overwhelming majority of closures should do. Pass a file, never inline text — see `docs/agents/tracker-internals.md` for why.
 
 ## Does this need a ticket?
 
