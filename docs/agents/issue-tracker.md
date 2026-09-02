@@ -21,7 +21,7 @@ Issues and specs (you may know a spec as a PRD) for this repo live as markdown f
 
 - `.seed/scripts/seed-validate-issues.mjs` checks every issue file's frontmatter (field presence, order, valid `Status:` value) and runs in the `Stop` gate alongside lint/typecheck — a malformed header fails the turn the same way a lint error would.
 - `.seed/scripts/seed-check-ticket.mjs <path>` checks a single ticket's `Status:` against its `## Acceptance criteria` checkboxes, warning when `Status:` is `done`/`resolved` but a box is still unchecked. Wired into a `PostToolUse` hook that blocks the specific edit that introduces the mismatch — see `docs/agents/quality-gate-hooks.md`.
-- `.seed/scripts/seed-new-issue.mjs <feature-slug> <title> [--status <status>] [--blocked-by <text>] [--type <research|prototype|grilling|task>]` scaffolds a new issue with the frontmatter already correctly positioned and auto-numbered. Omitting `--type` scaffolds the `to-tickets` body shape (`## What to build` / `## Acceptance criteria`); passing it scaffolds the wayfinder body shape (`Type:` line, `## Question`) — see `docs/agents/wayfinding.md` for the type-derived `Status:` default. Prefer it over hand-writing a new issue file.
+- `npm run seed:new-issue -- <feature-slug> <title> [--status <status>] [--blocked-by <text>] [--type <research|prototype|grilling|task>]` scaffolds a new issue with the frontmatter already correctly positioned and auto-numbered. Omitting `--type` scaffolds the `to-tickets` body shape (`## What to build` / `## Acceptance criteria`); passing it scaffolds the wayfinder body shape (`Type:` line, `## Question`) — see `docs/agents/wayfinding.md` for the type-derived `Status:` default. Prefer it over hand-writing a new issue file.
 - `.seed/scripts/seed-draft.mjs <title>` (`npm run seed:draft -- "<title>"`) captures a **Draft** — see `CONTEXT.md` — at `.seed/issues/drafts/issues/NN-<slug>.md`: frontmatter only, fixed `Status: needs-triage` / `Blocked by: none`, no body, no feature slug to choose. It creates `.seed/issues/drafts/` on first use unconditionally, unlike `seed-new-issue.mjs`, which errors when the target feature dir doesn't exist. `drafts` is an ordinary feature directory to the rest of the tooling — `seed-index.mjs` lists it in `INDEX.md` like any other — but Drafts are exempt from the claim/close ritual below: never claimed, never closed, never named in a `Ticket:` trailer, and carry no promote linkage back from whatever reads them (`/explore-spec`, `/grill-with-docs`). Deleted freely with `rm`/`git rm`, no seed script involved. `drafts/` has no `spec.md` — capture is zero-decision by definition, so there's no founding record to write.
 - A `## Blocked by` H2 section further down in the body (where present) is free-text rationale for the terse frontmatter value above it — kept for context, not re-parsed by tooling.
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading.
@@ -49,7 +49,7 @@ Verifies the acceptance criteria with `seed-check-ticket.mjs`, sets the terminal
 
 ## Does this need a ticket?
 
-Ticket creation is the user's call, not yours. Never run `seed-new-issue.mjs` on your own judgment.
+Ticket creation is the user's call, not yours. Never run `npm run seed:new-issue` on your own judgment.
 
 Suggest a ticket when you notice work worth tracking: something substantial, or a decision a future reader would want the reasoning behind. Create it only once the user agrees, or asks for one directly. Default to no ticket until then.
 
@@ -61,7 +61,7 @@ This governs only whether to open a ticket — not whether or when to commit.
 
 ## When a skill says "publish to the issue tracker"
 
-Create a new file under `.seed/issues/<feature-slug>/` (creating the directory if needed) — prefer `.seed/scripts/seed-new-issue.mjs` for issue files.
+Create a new file under `.seed/issues/<feature-slug>/` (creating the directory if needed) — prefer `npm run seed:new-issue -- <feature-slug> <title>` (flags in Conventions above) over hand-writing one.
 
 ## When a skill says "fetch the relevant ticket"
 
