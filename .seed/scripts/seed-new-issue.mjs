@@ -82,7 +82,11 @@ function main() {
       ? formatWayfinderBody(type)
       : '\n## What to build\n\nTODO\n\n## Acceptance criteria\n\n- [ ] TODO\n');
 
-  const errors = validateIssueFrontmatter(content);
+  // `checkColonRule` is opt-in because validating an existing corpus must stay
+  // lenient about tickets that predate the rule. A ticket being created right now
+  // has no such excuse, so scaffolding always holds to it — catching a
+  // YAML-breaking title here rather than leaving it for a later --strict run.
+  const errors = validateIssueFrontmatter(content, { checkColonRule: true });
   if (errors.length > 0) {
     for (const error of errors) console.error(error);
     process.exitCode = 1;
