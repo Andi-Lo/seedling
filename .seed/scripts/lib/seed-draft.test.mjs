@@ -65,6 +65,18 @@ test('a second capture auto-numbers to 02 without touching the first', () => {
   assert.match(first, /^---\nTitle: some idea\n/);
 });
 
+test('an optional body is appended after the frontmatter', () => {
+  run(['idea with body', 'some extra context']);
+
+  const dir = path.join(workRoot, issuesDir);
+  const filename = readdirSync(dir).find((f) => f.includes('idea-with-body'));
+  const content = readFileSync(path.join(dir, filename), 'utf8');
+  assert.equal(
+    content,
+    '---\nTitle: idea with body\nStatus: needs-triage\nBlocked by: none\n---\n\nsome extra context\n',
+  );
+});
+
 test('a title containing ": " is rejected before any file is written', () => {
   const dir = path.join(workRoot, issuesDir);
   const before = readdirSync(dir);

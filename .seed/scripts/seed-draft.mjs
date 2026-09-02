@@ -15,15 +15,17 @@ import {
 // drafts directory is auto-created unconditionally instead of erroring, fixed frontmatter
 // values, no flags at all).
 function main() {
-  const [title] = process.argv.slice(2);
+  const [title, body] = process.argv.slice(2);
 
   if (!title) {
-    console.error('Usage: node .seed/scripts/seed-draft.mjs "<title>"');
+    console.error('Usage: node .seed/scripts/seed-draft.mjs "<title>" ["<body>"]');
     process.exitCode = 1;
     return;
   }
 
-  const content = formatIssueFrontmatter({ title, status: 'needs-triage', blockedBy: 'none' });
+  const content =
+    formatIssueFrontmatter({ title, status: 'needs-triage', blockedBy: 'none' }) +
+    (body ? `\n${body}\n` : '');
 
   const errors = validateIssueFrontmatter(content, { checkColonRule: true });
   if (errors.length > 0) {
