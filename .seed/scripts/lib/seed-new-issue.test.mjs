@@ -83,3 +83,34 @@ test('omitting --type keeps the to-tickets shape and needs-triage default (regre
   assert.match(content, /## What to build\n\nTODO\n\n## Acceptance criteria\n\n- \[ \] TODO\n/);
   assert.doesNotMatch(content, /Type:/);
 });
+
+// The colon rule is off by default in `validateIssueFrontmatter` so that
+// validating an *existing* corpus stays lenient about tickets that predate it.
+// A ticket being scaffolded right now has no such legacy excuse, so the CLI
+// opts in — otherwise it writes a title that breaks GitHub's YAML frontmatter
+// parser and only `seed-validate-issues.mjs --strict` ever notices, long after
+// the fact.
+test('a title containing ": " is refused rather than scaffolded', () => {
+  const error = runExpectingFailure([featureSlug, 'Complete the tokens: radius, shadow, motion']);
+  assert.match(error.stderr.toString(), /Title must not contain ": "/);
+  assert.equal(
+    readdirSync(issuesDir).find((f) => f.includes('complete-the-tokens')),
+    undefined,
+    'no file should be written when the frontmatter is invalid',
+  );
+});
+
+test('a --blocked-by containing ": " is refused rather than scaffolded', () => {
+  const error = runExpectingFailure([
+    featureSlug,
+    'Blocked thing',
+    '--blocked-by',
+    'see ticket 02: the reducer',
+  ]);
+  assert.match(error.stderr.toString(), /Blocked by must not contain ": "/);
+  assert.equal(
+    readdirSync(issuesDir).find((f) => f.includes('blocked-thing')),
+    undefined,
+    'no file should be written when the frontmatter is invalid',
+  );
+});
