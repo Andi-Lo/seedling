@@ -5,7 +5,7 @@ Rename `.scratch/` and its tooling to a Seedling-themed name (`.seed/`, `seed:*`
 ## Notes
 
 - This effort overrides wayfinder's "plan, don't do" default: the map's destination includes the actual rename being executed in this repo, not just the naming decision. The last ticket is execution, and it IS the deliverable.
-- Consult `docs/agents/issue-tracker.md` ("Wayfinding operations") for how map/tickets/blocking are expressed in this repo's local-markdown tracker.
+- Consult `docs/agents/wayfinding.md` for how map/tickets/blocking are expressed in this repo's local-markdown tracker.
 - `CONTEXT.md` already canonicalizes `Feature`/`Issue` as domain terms — those stay untouched, see Out of scope.
 - Chartered from ticket 04-tracker-branding.md (scratch-ui effort) — the original loose idea (mascot, plant/drone persona) that seeded this map.
 

@@ -14,7 +14,9 @@ this whole class, so a new obligation costs `CLAUDE.md` nothing to add.
 | `docs/adr/`                         | Hard-to-reverse decisions.                                                                                                                 |
 | `docs/WORKFLOW.md`                  | Phase mechanics — how work moves through the pipeline.                                                                                     |
 | `docs/agents/domain.md`             | How the engineering skills consume domain docs.                                                                                            |
-| `docs/agents/issue-tracker.md`      | The tracker's file format and operations.                                                                                                  |
+| `docs/agents/issue-tracker.md`      | The tracker's file format and everyday ticket commands.                                                                                    |
+| `docs/agents/tracker-internals.md`  | Why the tracker behaves as it does: record immutability, `INDEX.md` computation, close-staging mechanics.                                  |
+| `docs/agents/wayfinding.md`         | `/wayfinder`'s tracker-specific bindings: map, child ticket, blocking, frontier, claim, resolve.                                           |
 | `docs/agents/memory.md`             | The agent-memory log's schema, guardrail, and lifecycle.                                                                                   |
 | `docs/agents/quality-gate-hooks.md` | Hook wiring and the `Stop` gate.                                                                                                           |
 | `docs/agents/triage-labels.md`      | The triage-label vocabulary mapping.                                                                                                       |

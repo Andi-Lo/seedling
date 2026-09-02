@@ -101,6 +101,8 @@ export const MANIFEST = {
     'docs/WORKFLOW.md',
     'docs/agents/domain.md',
     'docs/agents/issue-tracker.md',
+    'docs/agents/tracker-internals.md',
+    'docs/agents/wayfinding.md',
     'docs/agents/memory.md',
     'docs/agents/quality-gate-hooks.md',
     'docs/agents/triage-labels.md',
