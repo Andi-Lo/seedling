@@ -55,6 +55,8 @@ export const MANIFEST = {
     '.claude/hooks/lib/report-gate-failure.test.mjs',
     '.claude/hooks/lib/session-start.mjs',
     '.claude/hooks/lib/session-start.test.mjs',
+    '.claude/hooks/lib/install-dependencies.mjs',
+    '.claude/hooks/lib/install-dependencies.test.mjs',
     '.claude/hooks/lib/regen-index-after-merge.mjs',
     '.claude/hooks/lib/regen-index-after-merge.test.mjs',
     '.claude/hooks/lib/regen-index.mjs',

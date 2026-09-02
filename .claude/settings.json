@@ -6,7 +6,8 @@
           {
             "type": "command",
             "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/session-start.mjs",
-            "statusMessage": "Verifying the environment is ready..."
+            "statusMessage": "Verifying the environment is ready...",
+            "timeout": 600
           }
         ]
       }
@@ -17,7 +18,8 @@
           {
             "type": "command",
             "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/subagent-start.mjs",
-            "statusMessage": "Verifying the environment is ready..."
+            "statusMessage": "Verifying the environment is ready...",
+            "timeout": 600
           }
         ]
       }
