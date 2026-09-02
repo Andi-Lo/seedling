@@ -1,6 +1,6 @@
 ---
 Title: SessionStart passes on a nested worktree that inherits the parent checkout's node_modules
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -101,28 +101,28 @@ readiness to `subagent-start.mjs`, which stays true.
 
 ## Acceptance criteria
 
-- [ ] `planSessionStart` accepts the repo root and a `probeDependencyOwner` injection, and reports
+- [x] `planSessionStart` accepts the repo root and a `probeDependencyOwner` injection, and reports
       an inherited `node_modules` as a problem when — and only when — the repo root's
       `package.json` declares `workspaces`, or its `package-lock.json` differs from the owning
       root's
-- [ ] A worktree in a single-package repo whose lockfile matches the owning checkout's produces no
+- [x] A worktree in a single-package repo whose lockfile matches the owning checkout's produces no
       warning, so the common case the probe deliberately allows stays silent
-- [ ] On a positive detection the hook runs `npm install` in the worktree, after announcing the
+- [x] On a positive detection the hook runs `npm install` in the worktree, after announcing the
       worktree and the inherited `node_modules` it resolved to
-- [ ] The install is serialised behind an exclusive per-worktree lock; a spawn that cannot take the
+- [x] The install is serialised behind an exclusive per-worktree lock; a spawn that cannot take the
       lock emits the advisory message and returns immediately rather than waiting or installing
-- [ ] A failed or unavailable install degrades to the existing advisory message naming
+- [x] A failed or unavailable install degrades to the existing advisory message naming
       `npm run setup` — neither hook ever blocks a session or a spawn
-- [ ] Both `.claude/hooks/session-start.mjs` and `.claude/hooks/subagent-start.mjs` pass the new
+- [x] Both `.claude/hooks/session-start.mjs` and `.claude/hooks/subagent-start.mjs` pass the new
       injection, so the check fires at session start and at every subagent spawn
-- [ ] `.claude/hooks/lib/session-start.test.mjs` covers all four detection shapes: not inherited,
+- [x] `.claude/hooks/lib/session-start.test.mjs` covers all four detection shapes: not inherited,
       inherited with a matching lockfile and no workspaces (silent), inherited in a workspaces repo,
       and inherited with a diverged lockfile — plus lock-held and install-failure, both degrading to
       the advisory message
-- [ ] `docs/agents/quality-gate-hooks.md`'s `session-start.mjs` paragraph and `probeDependency`'s
+- [x] `docs/agents/quality-gate-hooks.md`'s `session-start.mjs` paragraph and `probeDependency`'s
       own header comment in `.claude/hooks/lib/session-start.mjs` are corrected — both currently
       state that an inheriting worktree passing is the intended outcome, without qualification
-- [ ] `npm run format` and `npm run lint` pass, and `npm run test:scripts` passes
+- [x] `npm run format` and `npm run lint` pass, and `npm run test:scripts` passes
 
 ## Decisions
 
