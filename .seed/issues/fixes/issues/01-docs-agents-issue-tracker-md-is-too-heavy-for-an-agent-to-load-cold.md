@@ -1,6 +1,6 @@
 ---
 Title: docs/agents/issue-tracker.md is too heavy for an agent to load cold
-Status: needs-triage
+Status: done
 Blocked by: none
 ---
 
@@ -23,26 +23,37 @@ needs in the main file, and push branch-specific reference into separate
 linked docs, each reached by a context pointer and given a row in
 `docs/agents/writing.md`'s ownership table.
 
-## Open design question
+## Design decision
 
-The current text reads as roughly four branches: (1) authoring a single issue
-file — frontmatter shape, "records are immutable," `State:` frontmatter; (2)
-the start/close ritual's claim/staging mechanics; (3) INDEX.md's bucket
-computation; (4) wayfinder operations. Candidates: one new file per branch, or
-fold (3) and (4) together since neither is needed at ticket-creation time.
-Whoever triages this picks the split, names the new file(s), adds their row(s)
-to `docs/agents/writing.md`'s ownership table, and updates every existing
-pointer to `docs/agents/issue-tracker.md` (`CLAUDE.md`, `docs/WORKFLOW.md`,
-other skills) that now needs to name the more specific file instead.
+Two new files, chosen over one-file-per-branch or a single grab-bag file by
+checking which sections are cited by name from elsewhere first:
+
+- `docs/agents/issue-tracker.md` keeps the high-traffic material — frontmatter
+  shape, the core commands, short "Does this need a ticket?" and "The
+  start/close ritual" sections — since `CLAUDE.md` and `implement/SKILL.md`
+  already cite those two section titles directly and every ticket touches
+  them.
+- `docs/agents/tracker-internals.md` takes the deep reference nobody needs
+  mid-ticket: "Records are immutable" + `State:` frontmatter, `INDEX.md`'s
+  bucket computation, and the close-staging/foreign-claim mechanics.
+- `docs/agents/wayfinding.md` takes the wayfinder-specific operations
+  (Map/Child ticket/Blocking/Frontier/Claim/Resolve), since
+  `wayfinder/SKILL.md` and `triage-labels.md` already cite that section by
+  name and it's the one branch with exactly one consumer.
+
+Rejected: three files (splitting tracker-internals.md further into
+`INDEX.md` rules vs. close-staging mechanics) — more ownership-table rows and
+pointers to maintain for two sections that are already read together as "the
+mechanics behind the everyday commands."
 
 ## Acceptance criteria
 
-- [ ] `docs/agents/issue-tracker.md` states only the file-format essentials
+- [x] `docs/agents/issue-tracker.md` states only the file-format essentials
       (frontmatter shape) and the commands needed to open/close a ticket
       (`seed-new-issue.mjs`, `seed-start`/`seed-close`); reference material
       moves to linked doc(s) reached by a context pointer.
-- [ ] Every relocated section keeps a single source of truth — no content
+- [x] Every relocated section keeps a single source of truth — no content
       duplicated between the trimmed main file and the new file(s).
-- [ ] `docs/agents/writing.md`'s ownership table gains a row for each new file.
-- [ ] Every existing reference to `docs/agents/issue-tracker.md` for material
+- [x] `docs/agents/writing.md`'s ownership table gains a row for each new file.
+- [x] Every existing reference to `docs/agents/issue-tracker.md` for material
       that moved is updated to point at the new file instead.
