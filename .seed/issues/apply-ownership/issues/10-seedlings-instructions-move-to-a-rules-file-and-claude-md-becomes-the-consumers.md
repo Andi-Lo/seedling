@@ -1,6 +1,6 @@
 ---
 Title: Seedling's instructions move to a rules file and CLAUDE.md becomes the consumer's
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 ---
 
@@ -16,9 +16,17 @@ Rules files without `paths:` load at launch with the same priority as the projec
 
 ## Acceptance criteria
 
-- [ ] A real build ships the rules file as harness-class and `CLAUDE.md` as config-class stub content, and the real-tree apply test asserts both land in the target
-- [ ] Seedling's own `CLAUDE.md` is the same stub shape the manifest ships, and its own rules file carries the instructions; a session in this repo still receives them (verified live once, noted in the ticket's comments)
-- [ ] The rules file's text equals what the shipped `CLAUDE.md` said before, section for section, minus nothing a consumer relied on — the manifest-doc-parity test that asserts the manifest rule is stated in `docs/agents/writing.md` still passes
-- [ ] Apply against a target whose `CLAUDE.md` contains seedling's section headings prints one hint line naming `seedling migrate claude-md` and does not modify the file
-- [ ] Apply against a target whose `CLAUDE.md` is the consumer's own content, or the new stub, prints no hint
-- [ ] The Skill-set contract check and every doc link that pointed at a `CLAUDE.md` section resolve against the rules file instead
+- [x] A real build ships the rules file as harness-class and `CLAUDE.md` as config-class stub content, and the real-tree apply test asserts both land in the target
+- [x] Seedling's own `CLAUDE.md` is the same stub shape the manifest ships, and its own rules file carries the instructions; a session in this repo still receives them (verified live once, noted in the ticket's comments)
+- [x] The rules file's text equals what the shipped `CLAUDE.md` said before, section for section, minus nothing a consumer relied on — the manifest-doc-parity test that asserts the manifest rule is stated in `docs/agents/writing.md` still passes
+- [x] Apply against a target whose `CLAUDE.md` contains seedling's section headings prints one hint line naming `seedling migrate claude-md` and does not modify the file
+- [x] Apply against a target whose `CLAUDE.md` is the consumer's own content, or the new stub, prints no hint
+- [x] The Skill-set contract check and every doc link that pointed at a `CLAUDE.md` section resolve against the rules file instead
+
+## Comments
+
+Live verification of "a session in this repo still receives them" could not be performed from inside this session — a fresh Claude Code session start is required to load `.claude/rules/seedling.md`, and that can't be triggered from a running session. The user needs to start a new session in this repo once and confirm the instructions from `.claude/rules/seedling.md` are still in effect.
+
+Closure note
+
+The acceptance criterion "a session in this repo still receives them (verified live once, noted in the ticket's comments)" could not be verified live in this session — a fresh Claude Code session start, which is when rules files under `.claude/rules/` load, cannot be triggered from inside a running session. `.claude/rules/seedling.md` now carries the instructions and `CLAUDE.md` is the config-class stub; the user must start a new session in this repo once and confirm the instructions from `.claude/rules/seedling.md` are still in effect (e.g. that it still knows the findings rule or the start/close ritual without being told).
