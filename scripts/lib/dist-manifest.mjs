@@ -29,7 +29,7 @@
  * `ownershipClass` looks a path's class up here; `manifest-coverage.test.mjs` fails the
  * build if a shipped path resolves to none or to more than one.
  *
- * Two entries above -- `.prettierignore` (`merge`-class, via `MERGE_OVERRIDES`) and
+ * Two entries below -- `.prettierignore` (`merge`-class, via `MERGE_OVERRIDES`) and
  * `eslint.config.js` (`config`-class, via `CONFIG_OVERRIDES`) -- need content that differs
  * between what this repo applies to itself (it's the harness's own source, so it formats/lints
  * every harness path) and what it ships (every harness path pre-ignored, so a consumer's
