@@ -405,10 +405,10 @@ export function applyDist({
   const defaultChangedFiles = [];
 
   // Populated by classify() when a `kept` config-class `CLAUDE.md` still carries seedling's
-  // pre-migration section headings verbatim -- the legacy-consumer case ticket 10/11 exist
-  // for. One string, not a per-file map: today only `CLAUDE.md` can trigger it, and a fixed
-  // vocabulary line (see bin/seedling.mjs's REPORT_SECTIONS) is easier for a Skill to act on
-  // than a growing collection would be.
+  // pre-migration section headings verbatim -- the legacy consumer that `seedling migrate
+  // claude-md` exists for. A flat list of fixed-vocabulary lines, not a per-file map: only
+  // `CLAUDE.md` can trigger one today, and a fixed line (see bin/seedling.mjs's
+  // REPORT_SECTIONS) is easier for a Skill to act on than a growing structure would be.
   const hints = [];
 
   // Populated by classify() for every `conflict`/`collision`/`kept` outcome — the three
