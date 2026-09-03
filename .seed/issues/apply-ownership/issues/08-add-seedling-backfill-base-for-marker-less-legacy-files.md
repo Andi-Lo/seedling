@@ -1,6 +1,6 @@
 ---
 Title: Add seedling backfill-base for marker-less legacy files
-Status: ready-for-agent
+Status: done
 Blocked by: 02, 06
 ---
 
@@ -17,10 +17,10 @@ A consumer whose project predates the base store (velato: 13 of its 16 skips car
 
 ## Acceptance criteria
 
-- [ ] For a named path present in the target with no marker entry, the marker gains that path's hash of the installed content and the base store gains the blob, and the target file is untouched
-- [ ] For a named path with a marker entry but no base blob on disk, the blob is written and the marker entry is left as it was
-- [ ] `--matching` records every marker-less shipped path whose target content equals the installed content and skips every one that differs, listing both sets
-- [ ] A named path whose content differs from the installed content is recorded only because it was named; the same path under `--matching` alone is refused with a line naming it
-- [ ] A path seedling does not ship, or one absent from the target, is a one-line error and nothing is recorded
-- [ ] Running the command a second time reports nothing to do and changes no file
-- [ ] After a backfill, an apply that ships a change touching different lines from the consumer's edit reports the file as `merged`, where before the backfill it reported `conflict`
+- [x] For a named path present in the target with no marker entry, the marker gains that path's hash of the installed content and the base store gains the blob, and the target file is untouched
+- [x] For a named path with a marker entry but no base blob on disk, the blob is written and the marker entry is left as it was
+- [x] `--matching` records every marker-less shipped path whose target content equals the installed content and skips every one that differs, listing both sets
+- [x] A named path whose content differs from the installed content is recorded only because it was named; the same path under `--matching` alone is refused with a line naming it
+- [x] A path seedling does not ship, or one absent from the target, is a one-line error and nothing is recorded
+- [x] Running the command a second time reports nothing to do and changes no file
+- [x] After a backfill, an apply that ships a change touching different lines from the consumer's edit reports the file as `merged`, where before the backfill it reported `conflict`

@@ -92,8 +92,9 @@ export function normalizeEol(content) {
 
 // The one hash used for classification and marker recording. Shipped content is LF, so
 // this equals the raw sha256 for everything seedling writes — markers recorded before
-// normalization existed stay valid without migration.
-function contentHash(content) {
+// normalization existed stay valid without migration. Exported for backfill-base.mjs,
+// which hashes installed and target content the same way apply does.
+export function contentHash(content) {
   return sha256(normalizeEol(content));
 }
 
@@ -197,12 +198,15 @@ function baseBlobPath(targetDir, hash) {
   return path.join(targetDir, BASE_STORE_DIR, hash);
 }
 
-function readBaseBlob(targetDir, hash) {
+// Exported alongside the version-marker read/write below: backfill-base.mjs is the other
+// caller that needs to inspect and populate the base store and marker directly, without
+// going through a full applyDist run.
+export function readBaseBlob(targetDir, hash) {
   const blobPath = baseBlobPath(targetDir, hash);
   return existsSync(blobPath) ? readFileSync(blobPath) : null;
 }
 
-function writeBaseBlob(targetDir, hash, content) {
+export function writeBaseBlob(targetDir, hash, content) {
   writeFile(baseBlobPath(targetDir, hash), content);
 }
 
@@ -281,7 +285,9 @@ export function unsatisfiedImports({ writtenFiles, staleFiles, readWrittenConten
   return violations;
 }
 
-function readVersionMarker(targetDir) {
+// Exported for backfill-base.mjs, which reads and rewrites the marker directly rather than
+// going through a full applyDist run.
+export function readVersionMarker(targetDir) {
   const markerPath = path.join(targetDir, VERSION_MARKER_FILE);
   if (!existsSync(markerPath)) {
     return { ref: null, appliedAt: null, files: {} };
@@ -289,7 +295,7 @@ function readVersionMarker(targetDir) {
   return JSON.parse(readFileSync(markerPath, 'utf8'));
 }
 
-function writeVersionMarker(targetDir, marker) {
+export function writeVersionMarker(targetDir, marker) {
   writeFileSync(path.join(targetDir, VERSION_MARKER_FILE), JSON.stringify(marker, null, 2) + '\n');
 }
 

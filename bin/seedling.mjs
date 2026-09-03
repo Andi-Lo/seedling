@@ -6,6 +6,7 @@ import { createInterface } from 'node:readline/promises';
 import { applyFromSource, diffAgainstShipped, CONFLICT_DIR } from '../scripts/lib/dist-apply.mjs';
 import { createForceResolver } from '../scripts/lib/force-resolver.mjs';
 import { createInteractiveResolver } from '../scripts/lib/interactive-resolver.mjs';
+import { backfillFromSource } from '../scripts/lib/backfill-base.mjs';
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -115,9 +116,44 @@ if (command === 'diff') {
   process.exit(0);
 }
 
+if (command === 'backfill-base') {
+  const matching = rest.includes('--matching');
+  const paths = rest
+    .filter((arg) => arg !== '--matching' && !arg.startsWith('--'))
+    // Windows lets a CLI argument arrive with backslashes; backfillBase's plan always uses
+    // forward slashes (see backfill-base.mjs's toDistPath).
+    .map((arg) => arg.split('\\').join('/'));
+
+  if (!matching && paths.length === 0) {
+    console.error(
+      'Usage: seedling backfill-base <path...> | seedling backfill-base --matching [<path...>]',
+    );
+    process.exit(1);
+  }
+
+  const result = backfillFromSource({ packageRoot, targetDir: process.cwd(), paths, matching });
+
+  for (const filePath of result.recorded) {
+    console.log(`recorded ${filePath}`);
+  }
+  for (const filePath of result.refused) {
+    console.log(
+      `refused  ${filePath}  (differs from the installed content — name it explicitly: seedling backfill-base ${filePath})`,
+    );
+  }
+  for (const { message } of result.errors) {
+    console.error(`error: ${message}`);
+  }
+  if (result.recorded.length === 0 && result.refused.length === 0 && result.errors.length === 0) {
+    console.log('Nothing to backfill.');
+  }
+
+  process.exit(result.errors.length > 0 ? 1 : 0);
+}
+
 if (command !== 'apply') {
   console.error(
-    'Usage: seedling apply [--dry-run] [--force [<path>...]] [--interactive] | seedling diff <path>',
+    'Usage: seedling apply [--dry-run] [--force [<path>...]] [--interactive] | seedling diff <path> | seedling backfill-base <path...>',
   );
   process.exit(1);
 }
