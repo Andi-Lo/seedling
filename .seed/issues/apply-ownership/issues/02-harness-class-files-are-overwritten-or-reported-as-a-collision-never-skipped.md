@@ -1,6 +1,6 @@
 ---
 Title: Harness-class files are overwritten or reported as a collision, never skipped
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 ---
 
@@ -16,9 +16,9 @@ This ticket also introduces the fixed report vocabulary the rest of the feature 
 
 ## Acceptance criteria
 
-- [ ] A harness-class file with a marker entry and a local edit is written with the incoming content and reported as `overwrote`, and its marker hash and base blob record the incoming content
-- [ ] A harness-class path present in the target with no marker entry is left byte-for-byte untouched, reported as `collision`, and the line names both `--force <path>` and rename as the resolutions
-- [ ] A harness-class file that matches its marker entry is `updated` exactly as before, and one that already equals incoming is `repaired` exactly as before
-- [ ] `--dry-run` prints every line the real run would, including `collision` and `overwrote`, and writes nothing (no file, no marker, no base blob)
-- [ ] The plan no longer routes a harness-class file to `skip`; a test asserts the outcome set for harness paths is exactly `created`/`updated`/`repaired`/`overwrote`/`collision`
-- [ ] The real-tree apply test still passes, and applying twice in a row against a fresh target reports only `updated`/`repaired` the second time
+- [x] A harness-class file with a marker entry and a local edit is written with the incoming content and reported as `overwrote`, and its marker hash and base blob record the incoming content
+- [x] A harness-class path present in the target with no marker entry is left byte-for-byte untouched, reported as `collision`, and the line names both `--force <path>` and rename as the resolutions
+- [x] A harness-class file that matches its marker entry is `updated` exactly as before, and one that already equals incoming is `repaired` exactly as before
+- [x] `--dry-run` prints every line the real run would, including `collision` and `overwrote`, and writes nothing (no file, no marker, no base blob)
+- [x] The plan no longer routes a harness-class file to `skip`; a test asserts the outcome set for harness paths is exactly `created`/`updated`/`repaired`/`overwrote`/`collision`
+- [x] The real-tree apply test still passes, and applying twice in a row against a fresh target reports only `updated`/`repaired` the second time

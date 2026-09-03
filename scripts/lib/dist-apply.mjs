@@ -3,29 +3,36 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { listFilesRecursive, writeFile, buildDist } from './dist-build.mjs';
+import { listFilesRecursive, writeFile, buildDist, ownershipClass } from './dist-build.mjs';
+import { MANIFEST } from './dist-manifest.mjs';
 
 export const VERSION_MARKER_FILE = '.seedling-version';
 export const BASE_STORE_DIR = '.seedling/base';
 
 /**
  * Pure planning step: given the list of files `dist/` ships, the paths already present
- * in the target repo, and a `classify(path)` callback that reports whether an existing
- * target file matches what seedling last applied there (`matchesLastApplied`), already
- * equals the incoming dist content despite a stale marker entry (`matchesIncoming`),
- * merges cleanly against a stored base (`mergesCleanly`), or was edited locally with no
- * clean merge available (`locallyEdited`), decides what to create, what's safe to update,
- * what to repair (resync the marker without changing content), what to merge, and what to
- * skip. `package.json` never goes through this generic file plan — it's always merged
- * by a dedicated step instead.
+ * in the target repo, and a `classify(path)` callback that reports one of six statuses
+ * for an existing target file, decides what to create, what's safe to update, what to
+ * repair (resync the marker without changing content), what to overwrite, what to merge,
+ * and what's a collision. `package.json` never goes through this generic file plan —
+ * it's always merged by a dedicated step instead.
+ *
+ * `classify`'s statuses: `matchesLastApplied` (unedited since apply last wrote it),
+ * `matchesIncoming` (already equals the incoming content despite a stale marker entry),
+ * `mergesCleanly` (a merge-class edit that merges cleanly against a stored base),
+ * `locallyEdited` (a merge-class edit with no clean merge available), `overwrote` (a
+ * harness-class file edited since apply last wrote it), and `collision` (a harness-class
+ * path present in the target with no marker entry — see CONTEXT.md's Collision entry).
  */
 export function planApply(distFiles, targetState, classify) {
   const plan = {
     toCreate: [],
     toUpdate: [],
     toRepair: [],
+    toOverwrite: [],
     toMerge: [],
     skip: [],
+    collision: [],
     mergePackageJson: false,
   };
 
@@ -45,6 +52,8 @@ export function planApply(distFiles, targetState, classify) {
     else if (status === 'matchesIncoming') plan.toRepair.push(filePath);
     else if (status === 'mergesCleanly') plan.toMerge.push(filePath);
     else if (status === 'locallyEdited') plan.skip.push(filePath);
+    else if (status === 'overwrote') plan.toOverwrite.push(filePath);
+    else if (status === 'collision') plan.collision.push(filePath);
   }
 
   return plan;
@@ -182,22 +191,22 @@ export function relativeImportSpecifiers(source) {
 
 /**
  * Pure guard: among the .mjs files apply wrote, finds relative static imports that
- * resolve to a file apply knowingly left stale (skipped as locally edited). A written
- * file depending on a stale one is how two releases in a row broke a consumer at
- * import time with apply reporting success — the skip itself is legitimate, but it
- * must not stay silent when something apply just wrote depends on it. Imports that
- * resolve anywhere outside the skip list (consumer-owned paths included) are none of
- * apply's business.
+ * resolve to a file apply knowingly left stale (skipped as locally edited, or left
+ * alone as a collision). A written file depending on a stale one is how two releases
+ * in a row broke a consumer at import time with apply reporting success — leaving the
+ * file stale is legitimate, but it must not stay silent when something apply just
+ * wrote depends on it. Imports that resolve anywhere outside the stale list
+ * (consumer-owned paths included) are none of apply's business.
  */
-export function unsatisfiedImports({ writtenFiles, skippedFiles, readWrittenContent }) {
-  const skipped = new Set(skippedFiles);
-  if (skipped.size === 0) return [];
+export function unsatisfiedImports({ writtenFiles, staleFiles, readWrittenContent }) {
+  const stale = new Set(staleFiles);
+  if (stale.size === 0) return [];
   const violations = [];
   for (const importer of writtenFiles) {
     if (!importer.endsWith('.mjs')) continue;
     for (const specifier of relativeImportSpecifiers(readWrittenContent(importer))) {
       const dependency = path.posix.join(path.posix.dirname(importer), specifier);
-      if (skipped.has(dependency)) violations.push({ importer, dependency });
+      if (stale.has(dependency)) violations.push({ importer, dependency });
     }
   }
   return violations;
@@ -229,7 +238,17 @@ export function mergePackageJson(targetPackageJson, distFragment, mergeKeys) {
   return merged;
 }
 
-export function applyDist({ distDir, targetDir, ref = null, dryRun = false, spawnMergeFile } = {}) {
+export function applyDist({
+  distDir,
+  targetDir,
+  ref = null,
+  dryRun = false,
+  spawnMergeFile,
+  // Defaults to the real manifest so a caller that ships from the actual dist build
+  // gets the real ownership policy for free; tests inject their own to say which class
+  // a hand-made fixture path has, the same way spawnMergeFile is injected.
+  ownershipClassOf = (filePath) => ownershipClass(MANIFEST, filePath),
+} = {}) {
   if (!distDir || !targetDir) {
     throw new Error('applyDist requires both distDir and targetDir');
   }
@@ -255,6 +274,17 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false, spaw
   const classify = (filePath) => {
     const localRaw = readFileSync(path.join(targetDir, filePath));
     const current = contentHash(localRaw);
+
+    // Harness-class files never merge — seedling owns them outright, so a local edit
+    // is always drift rather than a legitimate customization. What happened to the
+    // marker entry, not the three-way-merge machinery below, decides the outcome.
+    if (ownershipClassOf(filePath) === 'harness') {
+      const incomingHarnessRaw = readFileSync(path.join(distDir, filePath));
+      if (current === contentHash(incomingHarnessRaw)) return 'matchesIncoming';
+      if (marker.files[filePath] === undefined) return 'collision';
+      return marker.files[filePath] === current ? 'matchesLastApplied' : 'overwrote';
+    }
+
     if (marker.files[filePath] === current) return 'matchesLastApplied';
     const incomingRaw = readFileSync(path.join(distDir, filePath));
     const incoming = contentHash(incomingRaw);
@@ -314,8 +344,15 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false, spaw
       : readFileSync(path.join(distDir, filePath), 'utf8');
 
   plan.brokenImports = unsatisfiedImports({
-    writtenFiles: [...plan.toCreate, ...plan.toUpdate.filter(changedThisRun), ...plan.toMerge],
-    skippedFiles: plan.skip,
+    writtenFiles: [
+      ...plan.toCreate,
+      ...plan.toUpdate.filter(changedThisRun),
+      ...plan.toMerge,
+      ...plan.toOverwrite,
+    ],
+    // A collision is left stale exactly like a skip: apply never wrote it, so a written
+    // file that imports it may not get what it expects.
+    staleFiles: [...plan.skip, ...plan.collision],
     readWrittenContent: writtenContent,
   });
 
@@ -339,7 +376,14 @@ export function applyDist({ distDir, targetDir, ref = null, dryRun = false, spaw
     writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files });
   };
 
-  for (const filePath of [...plan.toCreate, ...plan.toUpdate, ...plan.toRepair]) {
+  // toOverwrite writes and records exactly like toUpdate — a harness-class file is
+  // written unconditionally either way; only the report line and the reason differ.
+  for (const filePath of [
+    ...plan.toCreate,
+    ...plan.toUpdate,
+    ...plan.toRepair,
+    ...plan.toOverwrite,
+  ]) {
     const content = readFileSync(path.join(distDir, filePath));
     writeFile(path.join(targetDir, filePath), content);
     record(filePath, content);
@@ -405,7 +449,16 @@ export function applyFromSource({
   try {
     const distDir = path.join(tempRoot, 'dist');
     buildDist({ sourceDir: packageRoot, outDir: distDir, manifest });
-    return applyDist({ distDir, targetDir, ref, dryRun });
+    return applyDist({
+      distDir,
+      targetDir,
+      ref,
+      dryRun,
+      // A caller-supplied manifest (tests only — production always builds from the real
+      // MANIFEST) must also govern ownership classification, or a fixture manifest with
+      // no `classes` at all would still classify against the real one.
+      ...(manifest ? { ownershipClassOf: (filePath) => ownershipClass(manifest, filePath) } : {}),
+    });
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
   }

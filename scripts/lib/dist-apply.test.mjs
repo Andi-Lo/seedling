@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  rmSync,
+  readFileSync,
+  readdirSync,
+  existsSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -922,6 +930,294 @@ test('applyDist throws a clear error when the dist directory does not exist', ()
   rmSync(distDir, { recursive: true, force: true });
   try {
     assert.throws(() => applyDist({ distDir, targetDir }), /dist directory does not exist/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// Marks every path in `paths` as harness-class and everything else unclassified, so a
+// fixture can exercise the harness-only outcomes (overwrote/collision) without touching
+// the real MANIFEST — the same role a hand-made classify() plays for planApply's own tests.
+const harnessOnly =
+  (...paths) =>
+  (filePath) =>
+    paths.includes(filePath) ? 'harness' : 'unclassified';
+
+test('planApply routes overwrote and collision statuses to their own plan fields', () => {
+  const classify = (p) => ({ a: 'overwrote', b: 'collision' })[p];
+  const plan = planApply(['a', 'b'], ['a', 'b'], classify);
+  assert.deepEqual(plan.toOverwrite, ['a']);
+  assert.deepEqual(plan.collision, ['b']);
+  assert.deepEqual(plan.toUpdate, []);
+  assert.deepEqual(plan.skip, []);
+});
+
+test('applyDist overwrites a harness file edited locally since its marker entry was recorded, reporting overwrote', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'hook.mjs'), 'first version\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0', ownershipClassOf: harnessOnly('hook.mjs') });
+
+    writeFileSync(path.join(targetDir, 'hook.mjs'), 'the consumer patched this\n');
+    writeFileSync(path.join(distDir, 'hook.mjs'), 'second version\n');
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      ownershipClassOf: harnessOnly('hook.mjs'),
+    });
+
+    assert.deepEqual(plan.toOverwrite, ['hook.mjs']);
+    assert.deepEqual(plan.skip, []);
+    assert.equal(readFileSync(path.join(targetDir, 'hook.mjs'), 'utf8'), 'second version\n');
+
+    const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+    const recordedHash = marker.files['hook.mjs'];
+    assert.ok(recordedHash);
+    assert.equal(
+      readFileSync(path.join(targetDir, BASE_STORE_DIR, recordedHash), 'utf8'),
+      'second version\n',
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist leaves a marker-less harness file untouched and reports it as a collision', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    mkdirSync(path.join(distDir, 'scripts'), { recursive: true });
+    writeFileSync(path.join(distDir, 'scripts', 'setup.mjs'), 'incoming seedling script\n');
+    mkdirSync(path.join(targetDir, 'scripts'), { recursive: true });
+    writeFileSync(path.join(targetDir, 'scripts', 'setup.mjs'), "the consumer's own script\n");
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: harnessOnly('scripts/setup.mjs'),
+    });
+
+    assert.deepEqual(plan.collision, ['scripts/setup.mjs']);
+    assert.deepEqual(plan.toCreate, []);
+    assert.deepEqual(plan.skip, []);
+    assert.equal(
+      readFileSync(path.join(targetDir, 'scripts', 'setup.mjs'), 'utf8'),
+      "the consumer's own script\n",
+    );
+    const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+    assert.equal(marker.files['scripts/setup.mjs'], undefined);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist reports identical content as repaired, not a collision, even with no marker entry', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'hook.mjs'), 'same on both sides\n');
+    // The target already carries this content but was never recorded by apply — the
+    // rule this test locks in: identical content is `repaired`, differing marker-less
+    // content is a `collision` (the previous test).
+    writeFileSync(path.join(targetDir, 'hook.mjs'), 'same on both sides\n');
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: harnessOnly('hook.mjs'),
+    });
+
+    assert.deepEqual(plan.toRepair, ['hook.mjs']);
+    assert.deepEqual(plan.collision, []);
+    const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+    assert.ok(marker.files['hook.mjs']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist updates an unedited harness file exactly as before', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'hook.mjs'), 'first version\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0', ownershipClassOf: harnessOnly('hook.mjs') });
+
+    writeFileSync(path.join(distDir, 'hook.mjs'), 'second version\n');
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      ownershipClassOf: harnessOnly('hook.mjs'),
+    });
+
+    assert.deepEqual(plan.toUpdate, ['hook.mjs']);
+    assert.deepEqual(plan.toOverwrite, []);
+    assert.equal(readFileSync(path.join(targetDir, 'hook.mjs'), 'utf8'), 'second version\n');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist never routes a harness path to skip or toMerge — the outcome set is exactly created/updated/repaired/overwrote/collision', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    const harnessPaths = ['created.mjs', 'updated.mjs', 'repaired.mjs', 'overwrote.mjs'];
+    for (const p of harnessPaths.filter((p) => p !== 'created.mjs')) {
+      writeFileSync(path.join(distDir, p), 'v1\n');
+    }
+    applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: harnessOnly(...harnessPaths),
+    });
+
+    writeFileSync(path.join(distDir, 'created.mjs'), 'v1\n');
+    writeFileSync(path.join(distDir, 'updated.mjs'), 'v2\n');
+    // repaired.mjs: incoming changes to v2, and the target already carries v2 too —
+    // matches incoming despite the marker still recording v1, hence `repaired` rather
+    // than `updated` (which would rewrite an already-correct file for no reason).
+    writeFileSync(path.join(distDir, 'repaired.mjs'), 'v2\n');
+    writeFileSync(path.join(targetDir, 'repaired.mjs'), 'v2\n');
+    writeFileSync(path.join(targetDir, 'overwrote.mjs'), 'consumer edit\n');
+    writeFileSync(path.join(distDir, 'overwrote.mjs'), 'v2\n');
+    // collision.mjs: present in the target from outside apply, never created by it.
+    writeFileSync(path.join(distDir, 'collision.mjs'), 'incoming\n');
+    writeFileSync(path.join(targetDir, 'collision.mjs'), 'consumer file, same name\n');
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      ownershipClassOf: harnessOnly(...harnessPaths, 'collision.mjs'),
+    });
+
+    assert.deepEqual(plan.toCreate.sort(), ['created.mjs']);
+    assert.deepEqual(plan.toUpdate, ['updated.mjs']);
+    assert.deepEqual(plan.toRepair, ['repaired.mjs']);
+    assert.deepEqual(plan.toOverwrite, ['overwrote.mjs']);
+    assert.deepEqual(plan.collision, ['collision.mjs']);
+    assert.deepEqual(plan.skip, []);
+    assert.deepEqual(plan.toMerge, []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist with dryRun reports overwrote and collision without writing, recording a marker, or a base blob', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'hook.mjs'), 'first version\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0', ownershipClassOf: harnessOnly('hook.mjs') });
+
+    writeFileSync(path.join(targetDir, 'hook.mjs'), 'the consumer patched this\n');
+    writeFileSync(path.join(distDir, 'hook.mjs'), 'second version\n');
+    writeFileSync(path.join(distDir, 'unrecorded.mjs'), 'incoming\n');
+    writeFileSync(path.join(targetDir, 'unrecorded.mjs'), 'consumer file, same name\n');
+
+    const beforeMarker = readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8');
+    const beforeBaseBlobs = readdirSync(path.join(targetDir, BASE_STORE_DIR)).sort();
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      dryRun: true,
+      ownershipClassOf: harnessOnly('hook.mjs', 'unrecorded.mjs'),
+    });
+
+    assert.deepEqual(plan.toOverwrite, ['hook.mjs']);
+    assert.deepEqual(plan.collision, ['unrecorded.mjs']);
+    assert.equal(
+      readFileSync(path.join(targetDir, 'hook.mjs'), 'utf8'),
+      'the consumer patched this\n',
+    );
+    assert.equal(
+      readFileSync(path.join(targetDir, 'unrecorded.mjs'), 'utf8'),
+      'consumer file, same name\n',
+    );
+    assert.equal(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'), beforeMarker);
+    assert.deepEqual(readdirSync(path.join(targetDir, BASE_STORE_DIR)).sort(), beforeBaseBlobs);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist flags a written file that imports a collision path as a broken import', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    mkdirSync(path.join(distDir, 'lib'), { recursive: true });
+    writeFileSync(path.join(distDir, 'lib', 'dep.mjs'), 'export const x = 1;\n');
+    writeFileSync(path.join(distDir, 'lib', 'entry.mjs'), "import { x } from './dep.mjs';\nx;\n");
+    // dep.mjs is present in the target already, outside apply's knowledge — a collision
+    // from the very first run, since it's never gone through applyDist before.
+    mkdirSync(path.join(targetDir, 'lib'), { recursive: true });
+    writeFileSync(path.join(targetDir, 'lib', 'dep.mjs'), 'export const x = 2; // consumer file\n');
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: harnessOnly('lib/dep.mjs', 'lib/entry.mjs'),
+    });
+
+    assert.deepEqual(plan.collision, ['lib/dep.mjs']);
+    assert.deepEqual(plan.brokenImports, [
+      { importer: 'lib/entry.mjs', dependency: 'lib/dep.mjs' },
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyFromSource threads a caller-supplied manifest into ownership classification', () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'apply-from-source-manifest-classify-test-'));
+  const packageRoot = path.join(root, 'package');
+  const targetDir = path.join(root, 'target');
+  mkdirSync(packageRoot, { recursive: true });
+  mkdirSync(targetDir, { recursive: true });
+  try {
+    writeFileSync(path.join(packageRoot, 'hook.mjs'), 'first version\n');
+    writeFileSync(path.join(packageRoot, 'package.json'), JSON.stringify({ scripts: {} }));
+    const manifest = {
+      copy: ['hook.mjs'],
+      stub: {},
+      merge: 'package.json',
+      mergeKeys: ['scripts'],
+      classes: { harness: ['hook.mjs'], config: [], merge: [], package: ['package.json'] },
+    };
+
+    applyFromSource({ packageRoot, targetDir, ref: 'v1.0.0', manifest });
+
+    writeFileSync(path.join(targetDir, 'hook.mjs'), 'the consumer patched this\n');
+    writeFileSync(path.join(packageRoot, 'hook.mjs'), 'second version\n');
+    const plan = applyFromSource({ packageRoot, targetDir, ref: 'v1.1.0', manifest });
+
+    assert.deepEqual(plan.toOverwrite, ['hook.mjs']);
+    assert.equal(readFileSync(path.join(targetDir, 'hook.mjs'), 'utf8'), 'second version\n');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyFromSource against the real repo tree reports only updated/repaired on a second, unmodified apply', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const root = mkdtempSync(path.join(os.tmpdir(), 'apply-from-source-second-run-test-'));
+  const targetDir = path.join(root, 'target');
+  mkdirSync(targetDir, { recursive: true });
+  try {
+    const firstPlan = applyFromSource({ packageRoot: repoRoot, targetDir, ref: 'v1.0.0' });
+    assert.ok(firstPlan.toCreate.length > 0);
+
+    const secondPlan = applyFromSource({ packageRoot: repoRoot, targetDir, ref: 'v1.0.0' });
+
+    assert.deepEqual(secondPlan.toCreate, []);
+    assert.deepEqual(secondPlan.toOverwrite, []);
+    assert.deepEqual(secondPlan.collision, []);
+    assert.deepEqual(secondPlan.skip, []);
+    assert.deepEqual(secondPlan.toMerge, []);
+    assert.ok(secondPlan.toUpdate.length + secondPlan.toRepair.length > 0);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

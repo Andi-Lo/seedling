@@ -23,37 +23,73 @@ function resolveRef(targetDir) {
   return 'unknown';
 }
 
-const [, , command] = process.argv;
+// One line per file, first token from the fixed report vocabulary (see
+// .seed/issues/apply-ownership/spec.md) so a Skill reading a consumer's report can act
+// on it without parsing prose. Each entry names the plan field it reads and, where the
+// outcome needs one, a note carrying its next action — new outcomes (kept, conflict,
+// default-changed) are additional entries here, not a restructuring of this loop.
+const REPORT_SECTIONS = [
+  { field: 'toCreate', outcome: 'created' },
+  { field: 'toUpdate', outcome: 'updated' },
+  {
+    field: 'toRepair',
+    outcome: 'repaired',
+    note: () => 'already current — version marker resynced',
+  },
+  {
+    field: 'toOverwrite',
+    outcome: 'overwrote',
+    note: () => 'locally edited — the incoming version won; move your change upstream instead',
+  },
+  { field: 'toMerge', outcome: 'merged', note: () => 'three-way merge — review with git diff' },
+  {
+    field: 'collision',
+    outcome: 'collision',
+    note: (filePath) =>
+      `exists in your tree, not tracked by seedling — run "seedling apply --force ${filePath}" if it's seedling's file, or rename yours if it isn't`,
+  },
+  { field: 'skip', outcome: 'skipped', note: () => 'locally edited — review manually' },
+];
+const OUTCOME_WIDTH = Math.max(...REPORT_SECTIONS.map(({ outcome }) => outcome.length));
+
+const [, , command, ...rest] = process.argv;
 
 if (command !== 'apply') {
-  console.error('Usage: seedling apply');
+  console.error('Usage: seedling apply [--dry-run]');
   process.exit(1);
 }
 
+const dryRun = rest.includes('--dry-run');
 const targetDir = process.cwd();
 
 const result = applyFromSource({
   packageRoot,
   targetDir,
   ref: resolveRef(targetDir),
+  dryRun,
 });
 
-for (const filePath of result.toCreate) console.log(`created  ${filePath}`);
-for (const filePath of result.toUpdate) console.log(`updated  ${filePath}`);
-for (const filePath of result.toRepair) {
-  console.log(`repaired ${filePath}  (already current — version marker resynced)`);
+if (dryRun) {
+  console.log('Dry run — nothing was written.\n');
 }
-for (const filePath of result.toMerge) {
-  console.log(`merged   ${filePath}  (three-way merge — review with git diff)`);
-}
-for (const filePath of result.skip) {
-  console.log(`skipped  ${filePath}  (locally edited — review manually)`);
+
+for (const { field, outcome, note } of REPORT_SECTIONS) {
+  for (const filePath of result[field]) {
+    const suffix = note ? `  (${note(filePath)})` : '';
+    console.log(`${outcome.padEnd(OUTCOME_WIDTH)} ${filePath}${suffix}`);
+  }
 }
 if (result.mergePackageJson) console.log('merged   package.json (scripts/devDependencies)');
 
 if (result.toMerge.length > 0) {
   console.log(
     `\n${result.toMerge.length} file(s) merged automatically — review the diff before committing.`,
+  );
+}
+
+if (result.collision.length > 0) {
+  console.log(
+    `\n${result.collision.length} file(s) collided — present in your tree but never recorded by seedling.`,
   );
 }
 
@@ -71,11 +107,11 @@ if (result.mergeEngineUnavailable) {
 if (result.brokenImports.length > 0) {
   console.error('');
   for (const { importer, dependency } of result.brokenImports) {
-    console.error(`error: wrote ${importer}, which imports ${dependency} — but that file was`);
-    console.error(`       skipped as locally edited and may not satisfy the new imports.`);
+    console.error(`error: wrote ${importer}, which imports ${dependency} — but that file was left`);
+    console.error(`       unwritten (skipped or a collision) and may not satisfy the new imports.`);
   }
   console.error('');
-  console.error('To bring a skipped file back under automatic updates, copy it verbatim out of');
+  console.error('To bring that file back under automatic updates, copy it verbatim out of');
   console.error(
     'node_modules/seedling (see "Updating later" in the seedling README), then re-run: npx seedling apply',
   );
