@@ -187,7 +187,7 @@ export const MANIFEST = {
   // never copied into a consumer's own tree — see ADR 0003) or tests something that only
   // makes sense against seedling's own repo tree.
   exclude: [
-    // Ticket 09: every `*.test.mjs` leaves the copy tier -- a merge surface with no
+    // No `*.test.mjs` ships from the copy tier -- each would be a merge surface with no
     // consumer-side value once the file it tests is seedling-owned. The consumer still runs
     // seedling's harness suite (see MANIFEST.consumerScripts' `test:scripts` rename below), but
     // from the installed package's own tree in node_modules/seedling, which already holds every
@@ -224,11 +224,9 @@ export const MANIFEST = {
     '.seed/scripts/lib/seed-memory-validate.test.mjs',
     '.seed/scripts/lib/seed-memory-digest.test.mjs',
     '.seed/ui/logic.test.mjs',
-    // Shipped today only to satisfy test:scripts' `--test-reporter=<path>` when that path had
-    // to resolve inside the consumer's own applied tree. Now that the consumer-facing
-    // `test:scripts` runs entirely against node_modules/seedling's own tree (see above), this
-    // reporter has no reason to also live in the consumer's tree -- it's still used, just from
-    // where its caller (scripts/run-consumer-tests.mjs) already lives.
+    // The reporter test:scripts passes as `--test-reporter=<path>` is only ever resolved from
+    // node_modules/seedling, where its caller (scripts/run-consumer-tests.mjs) lives, so a
+    // copy in the consumer's tree would be one more merge surface with nothing reading it.
     'scripts/lib/quiet-test-reporter.mjs',
     'scripts/lib/quiet-test-reporter.test.mjs',
     // The consumer-suite runner and the module that computes its file list (ticket 09). Both

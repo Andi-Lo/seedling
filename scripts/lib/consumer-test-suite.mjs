@@ -27,8 +27,6 @@ export const SCRIPTS_LIB_EXCLUDES = new Set([
   'skills-mirror.test.mjs',
   'ticket-path-parity.test.mjs',
   'unified-diff.test.mjs',
-  // consumer-test-suite.test.mjs (this module's own test) and dist-build.test.mjs above are the
-  // same kind of self-consistency check the rest of this list already excludes.
   'consumer-test-suite.test.mjs',
 ]);
 
