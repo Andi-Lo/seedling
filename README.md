@@ -48,6 +48,8 @@ npx seedling apply
 
 `apply` never silently overwrites a file you've customized. A shared file (`.gitignore`, the hook wiring) merges automatically when your edit and seedling's touch different lines; a genuine conflict is written out — never discarded — to a gitignored side directory for you to resolve.
 
+If your `CLAUDE.md` predates the move to `.claude/rules/seedling.md`, `apply` hints at it every run; `npx seedling migrate claude-md` removes seedling's old sections and leaves the rest of the file byte-for-byte, so the cleanup is a reviewable `git diff` rather than hand surgery.
+
 ## Structure
 
 Once installed it gives you this structure

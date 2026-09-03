@@ -7,6 +7,7 @@ import { applyFromSource, diffAgainstShipped, CONFLICT_DIR } from '../scripts/li
 import { createForceResolver } from '../scripts/lib/force-resolver.mjs';
 import { createInteractiveResolver } from '../scripts/lib/interactive-resolver.mjs';
 import { backfillFromSource } from '../scripts/lib/backfill-base.mjs';
+import { migrateClaudeMdFromSource } from '../scripts/lib/migrate-claude-md.mjs';
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -151,9 +152,32 @@ if (command === 'backfill-base') {
   process.exit(result.errors.length > 0 ? 1 : 0);
 }
 
+if (command === 'migrate' && rest[0] === 'claude-md') {
+  const result = migrateClaudeMdFromSource({ packageRoot, targetDir: process.cwd() });
+
+  if (!result.changed) {
+    if (result.unmatched.length > 0) {
+      console.log("CLAUDE.md wasn't changed — these sections couldn't be matched exactly:");
+      for (const heading of result.unmatched) {
+        console.log(`  ${heading}`);
+      }
+      console.log('Edited by hand since seedling shipped them — resolve by hand, or not at all.');
+    } else {
+      console.log('Nothing to migrate — CLAUDE.md carries no seedling sections.');
+    }
+    process.exit(0);
+  }
+
+  console.log('Removed from CLAUDE.md:');
+  for (const heading of result.removed) {
+    console.log(`  ${heading}`);
+  }
+  process.exit(0);
+}
+
 if (command !== 'apply') {
   console.error(
-    'Usage: seedling apply [--dry-run] [--force [<path>...]] [--interactive] | seedling diff <path> | seedling backfill-base <path...>',
+    'Usage: seedling apply [--dry-run] [--force [<path>...]] [--interactive] | seedling diff <path> | seedling backfill-base <path...> | seedling migrate claude-md',
   );
   process.exit(1);
 }

@@ -260,6 +260,8 @@ export const MANIFEST = {
     'scripts/lib/dist-apply.test.mjs',
     'scripts/lib/backfill-base.mjs',
     'scripts/lib/backfill-base.test.mjs',
+    'scripts/lib/migrate-claude-md.mjs',
+    'scripts/lib/migrate-claude-md.test.mjs',
     // Apply machinery, not a consumer-facing tool — bin/seedling.mjs pulls it in through
     // node_modules/seedling instead, the same as dist-apply.mjs above.
     'scripts/lib/unified-diff.mjs',
