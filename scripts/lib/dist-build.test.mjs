@@ -9,6 +9,9 @@ import {
   buildDist,
   buildPackageJsonFragment,
   unaccountedManifestFiles,
+  shippedManifestPaths,
+  ownershipClass,
+  ownershipClassificationProblems,
 } from './dist-build.mjs';
 import { MANIFEST } from './dist-manifest.mjs';
 
@@ -359,6 +362,71 @@ test('unaccountedManifestFiles counts a file inside a directories tree as covere
 
 test('unaccountedManifestFiles ignores files outside the monitored directories', () => {
   assert.deepEqual(unaccountedManifestFiles(COVERAGE_MANIFEST, ['README.md'], ['scripts']), []);
+});
+
+test('shippedManifestPaths lists copy, stub, the merge singleton, and each directory root', () => {
+  const manifest = {
+    copy: ['a.mjs'],
+    stub: { 'b.json': '{}' },
+    merge: 'package.json',
+    directories: [{ from: 'skills', to: '.claude/skills', class: 'harness' }],
+  };
+  assert.deepEqual(shippedManifestPaths(manifest), ['a.mjs', 'b.json', 'package.json', 'skills']);
+});
+
+test("ownershipClass reads a directories entry's own class field", () => {
+  const manifest = {
+    copy: [],
+    stub: {},
+    directories: [{ from: 'skills', to: '.claude/skills', class: 'harness' }],
+    classes: { harness: [], config: [], merge: [], package: [] },
+  };
+  assert.equal(ownershipClass(manifest, 'skills'), 'harness');
+});
+
+test('ownershipClass reports a shipped path claimed by no class as unclassified', () => {
+  const manifest = {
+    copy: ['a.mjs'],
+    stub: {},
+    classes: { harness: [], config: [], merge: [], package: [] },
+  };
+  assert.equal(ownershipClass(manifest, 'a.mjs'), 'unclassified');
+});
+
+test('ownershipClass reports a shipped path claimed by two classes as ambiguous', () => {
+  const manifest = {
+    copy: ['a.mjs'],
+    stub: {},
+    classes: { harness: ['a.mjs'], config: ['a.mjs'], merge: [], package: [] },
+  };
+  assert.equal(ownershipClass(manifest, 'a.mjs'), 'ambiguous');
+});
+
+test('ownershipClassificationProblems names an unclassified and an ambiguous path, and nothing else', () => {
+  const manifest = {
+    copy: ['unclassified.mjs', 'ambiguous.mjs', 'fine.mjs'],
+    stub: {},
+    classes: {
+      harness: ['fine.mjs', 'ambiguous.mjs'],
+      config: ['ambiguous.mjs'],
+      merge: [],
+      package: [],
+    },
+  };
+  assert.deepEqual(ownershipClassificationProblems(manifest), [
+    'unclassified.mjs: unclassified',
+    'ambiguous.mjs: ambiguous',
+  ]);
+});
+
+test('the real manifest classifies package.json as the package class', () => {
+  assert.equal(ownershipClass(MANIFEST, 'package.json'), 'package');
+});
+
+test('the real manifest classifies a harness path, a config path, and a merge path correctly', () => {
+  assert.equal(ownershipClass(MANIFEST, 'docs/agents/domain.md'), 'harness');
+  assert.equal(ownershipClass(MANIFEST, 'CLAUDE.md'), 'config');
+  assert.equal(ownershipClass(MANIFEST, '.gitignore'), 'merge');
 });
 
 // The regression this guards is not a manifest typo but a build-output fact, so it asserts against

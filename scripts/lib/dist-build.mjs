@@ -56,6 +56,53 @@ export function unaccountedManifestFiles(manifest, filePaths, monitoredDirs) {
 }
 
 /**
+ * Every path this manifest ships: `copy` files, `stub` files, the `package.json` merge
+ * singleton, and each `directories` entry's own `from` root — a directory ships as one
+ * whole tree rather than file by file, so its ownership class is asserted once for the
+ * root rather than per file inside it.
+ */
+export function shippedManifestPaths(manifest) {
+  return [
+    ...manifest.copy,
+    ...Object.keys(manifest.stub ?? {}),
+    ...(manifest.merge ? [manifest.merge] : []),
+    ...(manifest.directories ?? []).map((entry) => entry.from),
+  ];
+}
+
+/**
+ * Looks up `filePath`'s ownership class (`harness` / `config` / `merge` / `package` — see
+ * CONTEXT.md and dist-manifest.mjs's `classes`). A `directories` entry reads its class off
+ * the entry itself; every other shipped path is looked up across `manifest.classes`'s four
+ * buckets. Returns `'unclassified'` when no bucket claims the path and `'ambiguous'` when
+ * more than one does, rather than picking one silently — manifest-coverage.test.mjs turns
+ * both into a build-failing assertion that names the path.
+ */
+export function ownershipClass(manifest, filePath) {
+  const directoryEntry = (manifest.directories ?? []).find((entry) => entry.from === filePath);
+  if (directoryEntry) return directoryEntry.class ?? 'unclassified';
+
+  const matches = Object.entries(manifest.classes ?? {}).filter(([, paths]) =>
+    paths.includes(filePath),
+  );
+  if (matches.length === 0) return 'unclassified';
+  if (matches.length > 1) return 'ambiguous';
+  return matches[0][0];
+}
+
+/**
+ * Every shipped path whose ownership class isn't exactly one of `harness`/`config`/`merge`/
+ * `package`, as `"path: unclassified"` / `"path: ambiguous"` strings — a plain array so a
+ * failing assertion prints the offending paths directly instead of a boolean.
+ */
+export function ownershipClassificationProblems(manifest) {
+  return shippedManifestPaths(manifest)
+    .map((filePath) => [filePath, ownershipClass(manifest, filePath)])
+    .filter(([, result]) => result === 'unclassified' || result === 'ambiguous')
+    .map(([filePath, result]) => `${filePath}: ${result}`);
+}
+
+/**
  * Pure planning step: given the manifest and the list of file paths present in the
  * source tree, decides what to copy verbatim, what to write as an empty stub, what to
  * merge (package.json), what whole directories to copy at a possibly-renamed path, and

@@ -77,3 +77,19 @@ _Avoid_: Global memory, shared lesson — "repo-global" says what the scope actu
 - A **Write-seam nudge** points at exactly one write path (`/remember`); no seam appends to the memory log directly.
 - A **Stop-point nudge** asks a narrower question than a **Close-out nudge**, because a stop has already established that the work was costly.
 - Every lesson in the memory log names exactly one feature, or is a **Repo-global lesson**; there is no third, untagged state on write.
+
+**Ownership class**:
+The per-path policy — `harness`, `config`, `merge`, or `package` — that decides what `apply` may do to a shipped file. `harness` is seedling-owned and written unconditionally; `config` is consumer-owned and written once; `merge` is shared and three-way merged; `package` is `package.json`'s dedicated key-merge. Assigned in `scripts/lib/dist-manifest.mjs`'s `classes` and enforced by `manifest-coverage.test.mjs`: every shipped path must resolve to exactly one.
+_Avoid_: Copy policy, tier — `copy`/`stub`/`merge`/`exclude`/`directories` are shipping tiers (how a path's bytes reach `dist/`), a separate axis from the class (what apply may then do with them); the two used to be conflated under a single copy-or-skip rule this term replaces.
+
+**Collision**:
+A `harness`-class path present in a consumer's tree that `apply` has never recorded — apply cannot tell it from the consumer's own file of the same name, so it never writes it, and reports the path for the consumer to resolve.
+_Avoid_: Locally edited — the classifier's only outcome for this case before ownership classes existed, and still what a config/merge-class path's genuine edit is called; a harness path with no marker entry was never edited by the consumer at all, so folding it into the same label hid a namespace clash behind a term meant for real drift.
+
+**Base**:
+The stored copy of the content `apply` last wrote for a path — the base blob under `.seedling/base/`, keyed by the marker hash recorded for that path — the third input to a three-way merge alongside the consumer's local edit and seedling's incoming content.
+
+## Relationships (ownership)
+
+- A **Collision** can only occur for a `harness`-class path; a `config`/`merge`-class path present without a marker entry is `created` instead, since apply never claimed sole ownership of it.
+- A **Base** is read only for a `merge`-class path's three-way merge; `harness` and `config`-class paths are written or kept outright and never consult one.

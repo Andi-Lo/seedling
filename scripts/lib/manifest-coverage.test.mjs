@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { unaccountedManifestFiles } from './dist-build.mjs';
+import { unaccountedManifestFiles, ownershipClassificationProblems } from './dist-build.mjs';
 import { MANIFEST, MONITORED_DIRECTORIES } from './dist-manifest.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -39,6 +39,16 @@ test('MANIFEST.exclude never lists a path that MANIFEST.copy also ships', () => 
   const shipped = new Set(MANIFEST.copy);
   const overlap = (MANIFEST.exclude ?? []).filter((filePath) => shipped.has(filePath));
   assert.deepEqual(overlap, []);
+});
+
+test('every shipped path resolves to exactly one ownership class', () => {
+  assert.deepEqual(
+    ownershipClassificationProblems(MANIFEST),
+    [],
+    'give each of these paths exactly one of harness/config/merge/package in ' +
+      "MANIFEST.classes (scripts/lib/dist-manifest.mjs) -- 'unclassified' means no class " +
+      "claims it, 'ambiguous' means more than one does",
+  );
 });
 
 test('MANIFEST.stub never lists a path that MANIFEST.copy also ships', () => {

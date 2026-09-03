@@ -1,6 +1,7 @@
 /**
  * The manifest describing what `buildDist` ships into `dist/`.
- * See docs/adr/0001-distribution-via-git-url-dependency.md and .seed/issues/dist-distribution/spec.md.
+ * See docs/adr/0001-distribution-via-git-url-dependency.md and .seed/issues/dist-distribution/spec.md,
+ * and .seed/issues/apply-ownership/spec.md for the ownership classes below.
  *
  * `copy`/`stub`/`merge` are maintained by hand: a new generic tooling file must be added to
  * `copy` (or `stub`) here, or it silently won't ship. `exclude` closes that gap for files
@@ -12,6 +13,21 @@
  * scoped to `skills/` only (see docs/adr/0004-seedling-owns-skill-content.md), because the
  * likeliest failure there is "a Skill ships whose SKILL.md links to a file that didn't come
  * with it": present, invoked, quietly broken. Every other tier stays an explicit list.
+ *
+ * `classes` says who owns each shipped path (see CONTEXT.md's Ownership class entry):
+ * `harness` (seedling-owned), `config` (consumer-owned), `merge` (both, three-way merged),
+ * or `package` (`package.json`'s dedicated key-merge). It defaults every `copy` entry to
+ * `harness` and every `stub` entry to `config` -- a stub is a `config` file whose content
+ * happens to live here instead of a source file, the `.gitkeep` blanks included, decided
+ * deliberately rather than left to fall out of the shipping mechanism -- then applies
+ * `CONFIG_OVERRIDES`/`MERGE_OVERRIDES` for the paths that don't fit their tier's default.
+ * Both override sets exist because a path's shipping tier (how `buildDist` gets its bytes
+ * into `dist/`) and its ownership class (what `applyDist` may do to it once there) are
+ * independent questions -- `.gitignore` ships from `stub` but is `merge`-class, `CLAUDE.md`
+ * ships from `copy` but is `config`-class. `directories` entries carry their own `class`
+ * since they ship whole trees rather than individually-listed paths. `dist-build.mjs`'s
+ * `ownershipClass` looks a path's class up here; `manifest-coverage.test.mjs` fails the
+ * build if a shipped path resolves to none or to more than one.
  */
 // The directories where a hand-listed flat tier is the shipping mechanism -- as opposed to
 // `skills/`, which ships wholesale through the `directories` tier and so has no omission
@@ -27,6 +43,23 @@ export const MONITORED_DIRECTORIES = [
   '.seed/ui',
   '.seed/memory',
 ];
+
+// Copy-tier paths whose class is `config`, not the tier's `harness` default.
+const CONFIG_OVERRIDES = [
+  'eslint.config.js',
+  '.prettierrc.json',
+  '.nvmrc',
+  '.env.example',
+  '.gitattributes',
+  '.claude/launch.json',
+  '.claude/hooks/lib/quality-gate-steps.mjs',
+  'CLAUDE.md',
+];
+
+// Paths whose class is `merge` regardless of which tier ships them (two from `copy`, one --
+// `.gitignore` -- from `stub`, since npm strips real `.gitignore` files from a git-dependency
+// install; see the `stub` comment below).
+const MERGE_OVERRIDES = ['.claude/settings.json', '.gitignore', '.prettierignore'];
 
 export const MANIFEST = {
   copy: [
@@ -168,7 +201,7 @@ export const MANIFEST = {
   // source location; `to` is where it lands in a consumer's tree — a consumer's Skills must
   // land at `.claude/skills/` for Claude Code to discover them (see CONTEXT.md's Skill
   // definition), which this repo's own `skills/` source location is not.
-  directories: [{ from: 'skills', to: '.claude/skills' }],
+  directories: [{ from: 'skills', to: '.claude/skills', class: 'harness' }],
 
   // Files under the tool/script/doc directories that scripts/lib/manifest-coverage.test.mjs
   // checks and that deliberately don't ship: each one either drives the build/apply
@@ -326,4 +359,19 @@ yarn-error.log*
     'seed:validate-memory',
     'seed:remember',
   ],
+};
+
+// Computed after the object literal above so it can derive from `copy`/`stub` instead of
+// hand-listing the ~130 harness paths a second time -- see the module header comment for
+// why the overrides exist and dist-build.mjs's `ownershipClass` for how this is read.
+MANIFEST.classes = {
+  harness: MANIFEST.copy.filter(
+    (filePath) => !CONFIG_OVERRIDES.includes(filePath) && !MERGE_OVERRIDES.includes(filePath),
+  ),
+  config: [
+    ...Object.keys(MANIFEST.stub).filter((filePath) => !MERGE_OVERRIDES.includes(filePath)),
+    ...CONFIG_OVERRIDES,
+  ],
+  merge: [...MERGE_OVERRIDES],
+  package: [MANIFEST.merge],
 };

@@ -1,6 +1,6 @@
 ---
 Title: Ownership classes in the manifest, enforced by coverage
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -19,8 +19,8 @@ Apply's output, the plan shape, and every existing apply test stay as they are.
 
 ## Acceptance criteria
 
-- [ ] Every path in the manifest's shipped set resolves to exactly one of `harness`, `config`, `merge`, `package`, and a test asserts it over the real manifest
-- [ ] Removing the class from any shipped path, or giving it two, fails the coverage test with a message naming the path
-- [ ] The former `stub` entries ship byte-identically to before, now as `config`-class paths with manifest-held content (the memory-marker parity test still passes)
-- [ ] `CONTEXT.md` defines Ownership class, Collision, and Base, with an _Avoid_ line each where a competing term was in use
-- [ ] `npm run test:scripts` passes with no change to apply's behaviour or report
+- [x] Every path in the manifest's shipped set resolves to exactly one of `harness`, `config`, `merge`, `package`, and a test asserts it over the real manifest
+- [x] Removing the class from any shipped path, or giving it two, fails the coverage test with a message naming the path
+- [x] The former `stub` entries ship byte-identically to before, now as `config`-class paths with manifest-held content (the memory-marker parity test still passes)
+- [x] `CONTEXT.md` defines Ownership class, Collision, and Base, with an _Avoid_ line each where a competing term was in use
+- [x] `npm run test:scripts` passes with no change to apply's behaviour or report
