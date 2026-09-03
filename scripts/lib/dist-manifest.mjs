@@ -338,7 +338,8 @@ _No terms defined yet — see \`docs/agents/domain.md\` and the \`/domain-modeli
     // seedling's own tree is in -- `active`, while this repo dogfoods it -- making the opt-in
     // on their behalf. Byte-identical to `formatStateFile('inactive')`, which
     // memory-state-stub-parity.test.mjs enforces: any difference and `dist-apply` reads an
-    // untouched consumer marker as `locallyEdited` and skips it from then on.
+    // untouched consumer marker as the consumer's own edit of this config-class file, so a
+    // later change to the shipped default reports `kept` instead of `default-changed`.
     '.seed/memory/state.json': '{\n  "state": "inactive"\n}\n',
     '.gitignore': `
 # Merge conflicts apply couldn't resolve automatically -- see CONTEXT.md's Conflict entry
