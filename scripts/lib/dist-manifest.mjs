@@ -28,6 +28,19 @@
  * since they ship whole trees rather than individually-listed paths. `dist-build.mjs`'s
  * `ownershipClass` looks a path's class up here; `manifest-coverage.test.mjs` fails the
  * build if a shipped path resolves to none or to more than one.
+ *
+ * Two entries above -- `.prettierignore` (`merge`-class, via `MERGE_OVERRIDES`) and
+ * `eslint.config.js` (`config`-class, via `CONFIG_OVERRIDES`) -- need content that differs
+ * between what this repo applies to itself (it's the harness's own source, so it formats/lints
+ * every harness path) and what it ships (every harness path pre-ignored, so a consumer's
+ * formatter/linter can never turn one into a phantom local edit — see
+ * .seed/issues/apply-ownership/spec.md, "Harness paths are formatter-ignored by default"). Of
+ * the ways to hold two different contents for one shipped path, `dist-build.mjs`'s `buildDist`
+ * transforms the copied bytes at build time (`harnessIgnorePatterns`, `buildPrettierIgnoreContent`,
+ * `applyEslintHarnessIgnores`) rather than holding the shipped content here like the `stub` tier
+ * does: unlike `.gitignore`, neither file is npm-packlist-stripped, so there's no packaging gap
+ * to fill with manifest-held content, and a build-time transform keeps one real source file per
+ * path instead of two copies (one here, one on disk) that could drift against each other.
  */
 // The directories where a hand-listed flat tier is the shipping mechanism -- as opposed to
 // `skills/`, which ships wholesale through the `directories` tier and so has no omission

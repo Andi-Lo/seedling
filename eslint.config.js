@@ -3,6 +3,13 @@ import tseslint from 'typescript-eslint';
 import globals from 'globals';
 import eslintConfigPrettier from 'eslint-config-prettier';
 
+// Left empty here: this repo's own checkout is the source of truth for its harness files, so
+// it lints every one of them. `buildDist` (scripts/lib/dist-build.mjs) replaces this line's
+// empty array with the manifest's actual harness-class paths when it writes the shipped copy
+// of this file, so a consumer's lint autofix never turns one into a phantom local edit — see
+// .seed/issues/apply-ownership/spec.md, "Harness paths are formatter-ignored by default".
+const HARNESS_IGNORES = [];
+
 export default tseslint.config(
   {
     ignores: [
@@ -18,6 +25,7 @@ export default tseslint.config(
       // "multiple candidate TSConfigRootDirs" (this tree's tsconfig vs. the
       // worktree's own).
       '.claude/worktrees/**',
+      ...HARNESS_IGNORES,
     ],
   },
   {
