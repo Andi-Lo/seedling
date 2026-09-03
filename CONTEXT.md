@@ -89,7 +89,14 @@ _Avoid_: Locally edited — the classifier's only outcome for this case before o
 **Base**:
 The stored copy of the content `apply` last wrote for a path — the base blob under `.seedling/base/`, keyed by the marker hash recorded for that path — the third input to a three-way merge alongside the consumer's local edit and seedling's incoming content.
 
+**Kept**:
+The outcome for a `config`-class path already present in the target: apply leaves it untouched regardless of content, and never writes it. Silent on a default run; named only under `--dry-run`/`--interactive`, since the whole point of the class is to stop reporting a file the consumer owns as drift.
+
+**Default-changed**:
+The report line for a `kept` path whose marker hash (recorded when the consumer's copy was created) no longer matches seedling's current shipped content for that path — the default the consumer started from has since moved. Repeats on every apply until the marker entry moves, which only `--force` (ticket 07) does; an ordinary apply never updates a `config`-class marker entry. A path with no marker entry at all (a legacy config file that predates the marker) is `kept` with no `default-changed` line, since there's no recorded hash to compare against.
+
 ## Relationships (ownership)
 
-- A **Collision** can only occur for a `harness`-class path; a `config`/`merge`-class path present without a marker entry is `created` instead, since apply never claimed sole ownership of it.
+- A **Collision** can only occur for a `harness`-class path; a marker-less `config`-class path present in the target is `kept` instead, since a config path is the consumer's outright and can never be mistaken for someone else's file the way a `harness` path can; a marker-less `merge`-class path still merges or updates by the usual rule.
 - A **Base** is read only for a `merge`-class path's three-way merge; `harness` and `config`-class paths are written or kept outright and never consult one.
+- A **Kept** path and a **Default-changed** line for that same path are not mutually exclusive — the file stays kept either way, and default-changed is an additional note on top, not a different outcome.

@@ -11,18 +11,21 @@ export const BASE_STORE_DIR = '.seedling/base';
 
 /**
  * Pure planning step: given the list of files `dist/` ships, the paths already present
- * in the target repo, and a `classify(path)` callback that reports one of six statuses
+ * in the target repo, and a `classify(path)` callback that reports one of seven statuses
  * for an existing target file, decides what to create, what's safe to update, what to
  * repair (resync the marker without changing content), what to overwrite, what to merge,
- * and what's a collision. `package.json` never goes through this generic file plan —
- * it's always merged by a dedicated step instead.
+ * what's a collision, and what to leave as the consumer's own. `package.json` never goes
+ * through this generic file plan — it's always merged by a dedicated step instead.
  *
  * `classify`'s statuses: `matchesLastApplied` (unedited since apply last wrote it),
  * `matchesIncoming` (already equals the incoming content despite a stale marker entry),
  * `mergesCleanly` (a merge-class edit that merges cleanly against a stored base),
  * `locallyEdited` (a merge-class edit with no clean merge available), `overwrote` (a
- * harness-class file edited since apply last wrote it), and `collision` (a harness-class
- * path present in the target with no marker entry — see CONTEXT.md's Collision entry).
+ * harness-class file edited since apply last wrote it), `collision` (a harness-class
+ * path present in the target with no marker entry — see CONTEXT.md's Collision entry),
+ * and `kept` (a config-class path present in the target, left exactly as the consumer
+ * has it regardless of content — `applyDist` tracks a separate `defaultChanged` list
+ * alongside this plan for the subset whose shipped default has since moved).
  */
 export function planApply(distFiles, targetState, classify) {
   const plan = {
@@ -33,6 +36,7 @@ export function planApply(distFiles, targetState, classify) {
     toMerge: [],
     skip: [],
     collision: [],
+    kept: [],
     mergePackageJson: false,
   };
 
@@ -54,6 +58,7 @@ export function planApply(distFiles, targetState, classify) {
     else if (status === 'locallyEdited') plan.skip.push(filePath);
     else if (status === 'overwrote') plan.toOverwrite.push(filePath);
     else if (status === 'collision') plan.collision.push(filePath);
+    else if (status === 'kept') plan.kept.push(filePath);
   }
 
   return plan;
@@ -271,18 +276,40 @@ export function applyDist({
   const mergeResults = new Map();
   let mergeEngineUnavailable = false;
 
+  // Populated by classify() for a `kept` config path whose marker hash (the hash recorded
+  // when the consumer's copy was created) no longer matches the shipped content — read
+  // alongside `plan.kept` rather than replacing it, since the two are independent facts
+  // about the same path.
+  const defaultChangedFiles = [];
+
   const classify = (filePath) => {
     const localRaw = readFileSync(path.join(targetDir, filePath));
     const current = contentHash(localRaw);
+    const ownership = ownershipClassOf(filePath);
 
     // Harness-class files never merge — seedling owns them outright, so a local edit
     // is always drift rather than a legitimate customization. What happened to the
     // marker entry, not the three-way-merge machinery below, decides the outcome.
-    if (ownershipClassOf(filePath) === 'harness') {
+    if (ownership === 'harness') {
       const incomingHarnessRaw = readFileSync(path.join(distDir, filePath));
       if (current === contentHash(incomingHarnessRaw)) return 'matchesIncoming';
       if (marker.files[filePath] === undefined) return 'collision';
       return marker.files[filePath] === current ? 'matchesLastApplied' : 'overwrote';
+    }
+
+    // Config-class files are the consumer's outright — apply never rewrites one that's
+    // already there, regardless of what it contains. A recorded marker hash with no
+    // match against the current shipped content means the default the consumer built on
+    // has since moved; that's worth a separate note (`defaultChangedFiles`), not a
+    // different outcome — a marker-less legacy file has nothing recorded to compare
+    // against, so it's silently `kept` too.
+    if (ownership === 'config') {
+      const recordedHash = marker.files[filePath];
+      if (recordedHash !== undefined) {
+        const incomingConfigRaw = readFileSync(path.join(distDir, filePath));
+        if (contentHash(incomingConfigRaw) !== recordedHash) defaultChangedFiles.push(filePath);
+      }
+      return 'kept';
     }
 
     if (marker.files[filePath] === current) return 'matchesLastApplied';
@@ -318,6 +345,7 @@ export function applyDist({
 
   const plan = planApply(distFiles, targetState, classify);
   plan.mergeEngineUnavailable = mergeEngineUnavailable;
+  plan.defaultChanged = defaultChangedFiles;
 
   // The broken-import guard only cares about files whose content actually changed this run,
   // not everything `toUpdate` is willing to overwrite: `toUpdate` also holds files that are
@@ -325,10 +353,7 @@ export function applyDist({
   // release where that particular file didn't change), and `toRepair` is unchanged by
   // definition (`matchesIncoming`). A file sitting untouched next to a locally-edited
   // dependency was already sitting there before this apply ran — re-stating the same content
-  // isn't new information, so it's not this apply's problem to flag. Ticket 28's live case:
-  // `run-quality-gate.mjs` permanently imports the consumer's own `quality-gate-steps.mjs`
-  // (locally edited by design); without this, every apply would re-flag that pair even when
-  // neither file changed, since `toUpdate` rewrites unconditionally.
+  // isn't new information, so it's not this apply's problem to flag.
   const changedThisRun = (filePath) =>
     contentHash(readFileSync(path.join(distDir, filePath))) !==
     contentHash(readFileSync(path.join(targetDir, filePath)));
@@ -351,7 +376,11 @@ export function applyDist({
       ...plan.toOverwrite,
     ],
     // A collision is left stale exactly like a skip: apply never wrote it, so a written
-    // file that imports it may not get what it expects.
+    // file that imports it may not get what it expects. A `kept` config file is
+    // deliberately not in this list — it's the consumer's outright, never a byproduct of
+    // apply declining to resolve an edit, so a harness file depending on it (ticket 28's
+    // `run-quality-gate.mjs` importing the consumer's own `quality-gate-steps.mjs`) is
+    // depending on exactly what it's supposed to.
     staleFiles: [...plan.skip, ...plan.collision],
     readWrittenContent: writtenContent,
   });

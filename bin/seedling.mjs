@@ -26,8 +26,10 @@ function resolveRef(targetDir) {
 // One line per file, first token from the fixed report vocabulary (see
 // .seed/issues/apply-ownership/spec.md) so a Skill reading a consumer's report can act
 // on it without parsing prose. Each entry names the plan field it reads and, where the
-// outcome needs one, a note carrying its next action — new outcomes (kept, conflict,
-// default-changed) are additional entries here, not a restructuring of this loop.
+// outcome needs one, a note carrying its next action — new outcomes (conflict) are
+// additional entries here, not a restructuring of this loop. `dryRunOnly` sections print
+// only under `--dry-run`: `kept` names every config file the consumer owns, which is
+// exactly what makes it too noisy for a default run.
 const REPORT_SECTIONS = [
   { field: 'toCreate', outcome: 'created' },
   { field: 'toUpdate', outcome: 'updated' },
@@ -35,6 +37,18 @@ const REPORT_SECTIONS = [
     field: 'toRepair',
     outcome: 'repaired',
     note: () => 'already current — version marker resynced',
+  },
+  {
+    field: 'kept',
+    outcome: 'kept',
+    dryRunOnly: true,
+    note: () => "consumer-owned — apply never writes it once it's there",
+  },
+  {
+    field: 'defaultChanged',
+    outcome: 'default-changed',
+    note: (filePath) =>
+      `seedling's shipped default moved since you got this file — see: seedling diff ${filePath}`,
   },
   {
     field: 'toOverwrite',
@@ -73,7 +87,8 @@ if (dryRun) {
   console.log('Dry run — nothing was written.\n');
 }
 
-for (const { field, outcome, note } of REPORT_SECTIONS) {
+for (const { field, outcome, note, dryRunOnly } of REPORT_SECTIONS) {
+  if (dryRunOnly && !dryRun) continue;
   for (const filePath of result[field]) {
     const suffix = note ? `  (${note(filePath)})` : '';
     console.log(`${outcome.padEnd(OUTCOME_WIDTH)} ${filePath}${suffix}`);
