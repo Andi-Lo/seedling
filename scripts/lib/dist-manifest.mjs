@@ -243,6 +243,10 @@ export const MANIFEST = {
     'scripts/lib/dist-build.test.mjs',
     'scripts/lib/dist-apply.mjs',
     'scripts/lib/dist-apply.test.mjs',
+    // Apply machinery, not a consumer-facing tool — bin/seedling.mjs pulls it in through
+    // node_modules/seedling instead, the same as dist-apply.mjs above.
+    'scripts/lib/unified-diff.mjs',
+    'scripts/lib/unified-diff.test.mjs',
     'scripts/lib/ticket-path-parity.test.mjs',
     'scripts/lib/node-version-parity.test.mjs',
     'scripts/lib/session-store-parity.test.mjs',

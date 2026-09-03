@@ -15,6 +15,8 @@ import {
   planApply,
   applyDist,
   applyFromSource,
+  withBuiltDist,
+  diffAgainstShipped,
   mergePackageJson,
   relativeImportSpecifiers,
   threeWayMerge,
@@ -1451,6 +1453,127 @@ test('applyFromSource against the real repo tree reports only updated/repaired o
     // drift — this is what removes them from the report entirely on an everyday run.
     assert.ok(secondPlan.kept.includes('.seed/memory/state.json'));
     assert.ok(secondPlan.kept.includes('.seed/ui/public/data.json'));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('withBuiltDist builds dist into a scratch temp dir, hands it to the callback, and deletes it afterward', () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'with-built-dist-test-'));
+  const packageRoot = path.join(root, 'package');
+  mkdirSync(packageRoot, { recursive: true });
+  try {
+    writeFileSync(path.join(packageRoot, 'CLAUDE.md'), 'tooling doc');
+    writeFileSync(path.join(packageRoot, 'package.json'), JSON.stringify({ scripts: {} }));
+
+    const manifest = { copy: ['CLAUDE.md'], stub: {}, merge: 'package.json', mergeKeys: [] };
+    let seenDistDir;
+    const result = withBuiltDist({ packageRoot, manifest }, (distDir) => {
+      seenDistDir = distDir;
+      assert.equal(readFileSync(path.join(distDir, 'CLAUDE.md'), 'utf8'), 'tooling doc');
+      return 'callback result';
+    });
+
+    assert.equal(result, 'callback result');
+    assert.equal(existsSync(seenDistDir), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+function makeDiffFixture() {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'diff-against-shipped-test-'));
+  const packageRoot = path.join(root, 'package');
+  const targetDir = path.join(root, 'target');
+  mkdirSync(packageRoot, { recursive: true });
+  mkdirSync(targetDir, { recursive: true });
+  writeFileSync(path.join(packageRoot, 'CLAUDE.md'), 'line1\nline2\nline3\n');
+  mkdirSync(path.join(packageRoot, 'docs', 'agents'), { recursive: true });
+  writeFileSync(path.join(packageRoot, 'docs', 'agents', 'x.md'), 'shipped content\n');
+  writeFileSync(path.join(packageRoot, 'package.json'), JSON.stringify({ scripts: {} }));
+  const manifest = {
+    copy: ['CLAUDE.md', 'docs/agents/x.md'],
+    stub: {},
+    merge: 'package.json',
+    mergeKeys: [],
+  };
+  return { root, packageRoot, targetDir, manifest };
+}
+
+test('diffAgainstShipped reports not-shipped for a path outside the built dist', () => {
+  const { root, packageRoot, targetDir, manifest } = makeDiffFixture();
+  try {
+    const result = diffAgainstShipped({
+      packageRoot,
+      targetDir,
+      filePath: 'never-shipped.txt',
+      manifest,
+    });
+    assert.deepEqual(result, { status: 'not-shipped' });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('diffAgainstShipped reports missing for a shipped path absent from the target', () => {
+  const { root, packageRoot, targetDir, manifest } = makeDiffFixture();
+  try {
+    const result = diffAgainstShipped({ packageRoot, targetDir, filePath: 'CLAUDE.md', manifest });
+    assert.deepEqual(result, { status: 'missing' });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('diffAgainstShipped reports current when the target already equals the shipped content', () => {
+  const { root, packageRoot, targetDir, manifest } = makeDiffFixture();
+  try {
+    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'line1\nline2\nline3\n');
+    const result = diffAgainstShipped({ packageRoot, targetDir, filePath: 'CLAUDE.md', manifest });
+    assert.deepEqual(result, { status: 'current' });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('diffAgainstShipped reports current when the only difference is CRLF line endings', () => {
+  const { root, packageRoot, targetDir, manifest } = makeDiffFixture();
+  try {
+    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'line1\r\nline2\r\nline3\r\n');
+    const result = diffAgainstShipped({ packageRoot, targetDir, filePath: 'CLAUDE.md', manifest });
+    assert.deepEqual(result, { status: 'current' });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('diffAgainstShipped returns a unified diff with the target as old and shipped as new', () => {
+  const { root, packageRoot, targetDir, manifest } = makeDiffFixture();
+  try {
+    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'line1\nCHANGED\nline3\n');
+    const result = diffAgainstShipped({ packageRoot, targetDir, filePath: 'CLAUDE.md', manifest });
+    assert.equal(result.status, 'differs');
+    assert.match(result.diff, /^-CHANGED$/m);
+    assert.match(result.diff, /^\+line2$/m);
+    assert.match(result.diff, /--- CLAUDE\.md \(yours\)/);
+    assert.match(result.diff, /\+\+\+ CLAUDE\.md \(shipped\)/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('diffAgainstShipped normalizes a backslash path before matching the dist tree', () => {
+  const { root, packageRoot, targetDir, manifest } = makeDiffFixture();
+  try {
+    mkdirSync(path.join(targetDir, 'docs', 'agents'), { recursive: true });
+    writeFileSync(path.join(targetDir, 'docs', 'agents', 'x.md'), 'shipped content\n');
+    const result = diffAgainstShipped({
+      packageRoot,
+      targetDir,
+      filePath: 'docs' + String.fromCharCode(92) + 'agents' + String.fromCharCode(92) + 'x.md',
+      manifest,
+    });
+    assert.deepEqual(result, { status: 'current' });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

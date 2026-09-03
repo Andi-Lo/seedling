@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { listFilesRecursive, writeFile, buildDist, ownershipClass } from './dist-build.mjs';
 import { MANIFEST } from './dist-manifest.mjs';
+import { unifiedDiff } from './unified-diff.mjs';
 
 export const VERSION_MARKER_FILE = '.seedling-version';
 export const BASE_STORE_DIR = '.seedling/base';
@@ -75,7 +76,7 @@ function isBinary(content) {
 // CRLF→LF at the byte level, no decoding — binary content is returned untouched. Windows
 // tooling routinely leaves CRLF working trees that git's own `text=auto` calls clean; a
 // line-ending-only difference is therefore not a local edit.
-function normalizeEol(content) {
+export function normalizeEol(content) {
   if (isBinary(content) || !content.includes(0x0d)) return content;
   const out = Buffer.allocUnsafe(content.length);
   let length = 0;
@@ -459,9 +460,29 @@ export function applyDist({
 }
 
 /**
- * Builds `dist/` fresh into a scratch temp dir from `packageRoot`'s own source tree, then
- * applies it — so `apply` never depends on a pre-built `dist/` already sitting on disk, and so
- * never depends on npm's `prepare` lifecycle script having run.
+ * Builds `dist/` fresh into a scratch temp dir from `packageRoot`'s own source tree, hands its
+ * path to `callback`, and always deletes the temp dir afterward — the one build seam shared by
+ * `applyFromSource` and `diffAgainstShipped`, so `apply` and `diff` never depend on a pre-built
+ * `dist/` already sitting on disk, and never depend on npm's `prepare` lifecycle script having
+ * run.
+ */
+export function withBuiltDist({ packageRoot, manifest } = {}, callback) {
+  if (!packageRoot) {
+    throw new Error('withBuiltDist requires packageRoot');
+  }
+
+  const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'seedling-dist-'));
+  try {
+    const distDir = path.join(tempRoot, 'dist');
+    buildDist({ sourceDir: packageRoot, outDir: distDir, manifest });
+    return callback(distDir);
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Builds `dist/` from `packageRoot` (see `withBuiltDist`) and applies it to `targetDir`.
  */
 export function applyFromSource({
   packageRoot,
@@ -474,11 +495,8 @@ export function applyFromSource({
     throw new Error('applyFromSource requires packageRoot');
   }
 
-  const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'seedling-dist-'));
-  try {
-    const distDir = path.join(tempRoot, 'dist');
-    buildDist({ sourceDir: packageRoot, outDir: distDir, manifest });
-    return applyDist({
+  return withBuiltDist({ packageRoot, manifest }, (distDir) =>
+    applyDist({
       distDir,
       targetDir,
       ref,
@@ -487,8 +505,63 @@ export function applyFromSource({
       // MANIFEST) must also govern ownership classification, or a fixture manifest with
       // no `classes` at all would still classify against the real one.
       ...(manifest ? { ownershipClassOf: (filePath) => ownershipClass(manifest, filePath) } : {}),
-    });
-  } finally {
-    rmSync(tempRoot, { recursive: true, force: true });
+    }),
+  );
+}
+
+// Windows lets a CLI argument arrive with backslashes (`docs\agents\x.md`); every dist path
+// this module works with is forward-slash (see listFilesRecursive), so a caller's path is
+// normalized here rather than trusting every call site to remember.
+function toDistPath(filePath) {
+  return filePath.split('\\').join('/');
+}
+
+/**
+ * Builds `dist/` from `packageRoot` (see `withBuiltDist`) and compares `filePath`'s copy in
+ * `targetDir` against the freshly built version, read-only — no write, no marker, no base
+ * blob. Returns one of:
+ *
+ * - `{ status: 'not-shipped' }` — `filePath` isn't in the built dist at all.
+ * - `{ status: 'missing' }` — dist ships it, but `targetDir` doesn't have it.
+ * - `{ status: 'current' }` — the two sides are equal once CRLF-only differences are
+ *   normalized away (see `normalizeEol` — the same rule `applyDist` uses to decide a file
+ *   was never edited).
+ * - `{ status: 'differs', diff }` — a unified diff (see `unifiedDiff`) of the target's
+ *   content (old side) against the incoming content (new side).
+ */
+export function diffAgainstShipped({ packageRoot, targetDir, filePath, manifest }) {
+  if (!packageRoot) {
+    throw new Error('diffAgainstShipped requires packageRoot');
   }
+  if (!targetDir) {
+    throw new Error('diffAgainstShipped requires targetDir');
+  }
+  if (!filePath) {
+    throw new Error('diffAgainstShipped requires filePath');
+  }
+
+  const distPath = toDistPath(filePath);
+
+  return withBuiltDist({ packageRoot, manifest }, (distDir) => {
+    if (!listFilesRecursive(distDir).includes(distPath)) {
+      return { status: 'not-shipped' };
+    }
+
+    const targetPath = path.join(targetDir, distPath);
+    if (!existsSync(targetPath)) {
+      return { status: 'missing' };
+    }
+
+    const localContent = normalizeEol(readFileSync(targetPath));
+    const incomingContent = normalizeEol(readFileSync(path.join(distDir, distPath)));
+    if (localContent.equals(incomingContent)) {
+      return { status: 'current' };
+    }
+
+    const diff = unifiedDiff(localContent.toString('utf8'), incomingContent.toString('utf8'), {
+      oldLabel: `${distPath} (yours)`,
+      newLabel: `${distPath} (shipped)`,
+    });
+    return { status: 'differs', diff };
+  });
 }

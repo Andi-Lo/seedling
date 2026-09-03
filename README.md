@@ -1,13 +1,13 @@
 # Seedling
 
-A personal AI Harness for starting projects with a working set of conventions already wired in: a vendored agent Skill set, enforced formatting/linting on every edit, a lightweight local issue tracker, and a 
+A personal AI Harness for starting projects with a working set of conventions already wired in: a vendored agent Skill set, enforced formatting/linting on every edit, a lightweight local issue tracker, and a
 place for domain documentation to live.
 
-* Workflow and Skills
-* Local Issue tracker with UI
-* Agent Memory
-* Guardrails and prebuild hooks
-* Smarter tooling that save tokens
+- Workflow and Skills
+- Local Issue tracker with UI
+- Agent Memory
+- Guardrails and prebuild hooks
+- Smarter tooling that save tokens
 
 ## Getting started
 
@@ -33,7 +33,7 @@ npm install --save-dev "seedling@github:Andi-Lo/seedling#<vX.X.X>"
 npx seedling apply
 ```
 
-`npm install` just clones seedling's source tree into `node_modules/seedling` — no lifecycle script runs, so there's nothing for an install-script allowlist to gate. `npx seedling apply` builds a `dist/` containing only the generic tooling tier on the spot, from that source tree, into a scratch temp dir, then copies its files into your repo: creating anything missing, and merging seedling's `scripts`/`devDependencies` into your `package.json` without touching anything else in it (your own `name`, `dependencies`, and any scripts/deps seedling doesn't own are left alone).
+`npm install` just clones seedling's source tree into `node_modules/seedling` — no lifecycle script runs, so there's nothing for an install-script allowlist to gate. `npx seedling apply` builds a `dist/` containing only the generic tooling tier on the spot, from that source tree, into a scratch temp dir, then copies its files into your repo: creating anything missing, and merging seedling's `scripts`/`devDependencies` into your `package.json` without touching anything else in it (your own `name`, `dependencies`, and any scripts/deps seedling doesn't own are left alone). `npx seedling diff <path>` shows what changed for a single shipped file — your copy against what seedling currently ships — without writing anything.
 
 ### Updating later
 
@@ -55,7 +55,7 @@ Once installed it gives you this structure
 ├── .claude/settings.json   # hooks: format/lint on edit, lint+test gate on Stop
 ├── CLAUDE.md               # instructions Claude reads at the start of every session
 ├── CONTEXT.md              # domain glossary (empty, ready for your domain wording)
-├── .seed/                  # The Issue Tracker 
+├── .seed/                  # The Issue Tracker
 │   ├── issues/             # the growing ground for tickets :)
 │   ├── INDEX.md            # an auto generated overview of your tickets
 ├── docs/

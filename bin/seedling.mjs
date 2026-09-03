@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { applyFromSource } from '../scripts/lib/dist-apply.mjs';
+import { applyFromSource, diffAgainstShipped } from '../scripts/lib/dist-apply.mjs';
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -68,8 +68,33 @@ const OUTCOME_WIDTH = Math.max(...REPORT_SECTIONS.map(({ outcome }) => outcome.l
 
 const [, , command, ...rest] = process.argv;
 
+if (command === 'diff') {
+  const [filePath] = rest;
+  if (!filePath) {
+    console.error('Usage: seedling diff <path>');
+    process.exit(1);
+  }
+
+  const result = diffAgainstShipped({ packageRoot, targetDir: process.cwd(), filePath });
+
+  if (result.status === 'not-shipped') {
+    console.error(`error: seedling does not ship ${filePath}`);
+    process.exit(1);
+  }
+  if (result.status === 'missing') {
+    console.error(`error: ${filePath} is not in your tree`);
+    process.exit(1);
+  }
+  if (result.status === 'current') {
+    console.log(`${filePath} is current — no differences from what seedling ships.`);
+    process.exit(0);
+  }
+  process.stdout.write(result.diff);
+  process.exit(0);
+}
+
 if (command !== 'apply') {
-  console.error('Usage: seedling apply [--dry-run]');
+  console.error('Usage: seedling apply [--dry-run] | seedling diff <path>');
   process.exit(1);
 }
 
