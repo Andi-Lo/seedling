@@ -51,6 +51,34 @@ test('a generated file that git ignores is never treated as a manifest candidate
   );
 });
 
+// See .seed/issues/apply-ownership/issues/09-*.md: a *.test.mjs file is a merge surface with
+// no consumer-side value once the file it tests is seedling-owned, and the consumer's own
+// `test:scripts` now runs the harness suite from node_modules/seedling instead (see
+// scripts/run-consumer-tests.mjs). This holds the policy without a reviewer remembering it --
+// add one back to MANIFEST.copy and this test names it.
+test('MANIFEST.copy never ships a file matching *.test.mjs', () => {
+  const testFilesInCopy = MANIFEST.copy.filter((filePath) => filePath.endsWith('.test.mjs'));
+  assert.deepEqual(
+    testFilesInCopy,
+    [],
+    "move these to MANIFEST.exclude -- *.test.mjs files never ship (see this test's comment)",
+  );
+});
+
+test('a real build ships no file matching *.test.mjs', () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'dist-build-no-test-files-'));
+  const outDir = path.join(root, 'dist');
+  try {
+    const plan = buildDist({ sourceDir: repoRoot, outDir, manifest: MANIFEST });
+    const shippedTestFiles = plan
+      .filter((op) => (op.type === 'copy' || op.type === 'stub') && op.path.endsWith('.test.mjs'))
+      .map((op) => op.path);
+    assert.deepEqual(shippedTestFiles, []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('MANIFEST.exclude never lists a path that MANIFEST.copy also ships', () => {
   const shipped = new Set(MANIFEST.copy);
   const overlap = (MANIFEST.exclude ?? []).filter((filePath) => shipped.has(filePath));

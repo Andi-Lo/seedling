@@ -215,6 +215,12 @@ export function planBuild(manifest, sourceEntries) {
  * maintainer-only scripts (e.g. `build`, `prepare`) invoke files that never ship in
  * `dist/`, so copying the whole `scripts` object verbatim would hand consumers scripts
  * they can't run.
+ *
+ * Each allowlist entry is either a plain script name (copied verbatim, source key === consumer
+ * key) or `{ from, as }`, which reads `sourcePackageJson.scripts[from]` but writes it under the
+ * `as` key instead — for a script whose consumer-facing command must differ from what the same
+ * name runs inside seedling's own repo (see dist-manifest.mjs's `test:scripts` entry and
+ * comment for why).
  */
 export function buildPackageJsonFragment(sourcePackageJson, mergeKeys, scriptsAllowlist) {
   const fragment = {};
@@ -222,9 +228,11 @@ export function buildPackageJsonFragment(sourcePackageJson, mergeKeys, scriptsAl
     if (sourcePackageJson[key] === undefined) continue;
     if (key === 'scripts' && scriptsAllowlist) {
       const scripts = {};
-      for (const scriptName of scriptsAllowlist) {
-        if (sourcePackageJson.scripts[scriptName] !== undefined) {
-          scripts[scriptName] = sourcePackageJson.scripts[scriptName];
+      for (const entry of scriptsAllowlist) {
+        const sourceName = typeof entry === 'string' ? entry : entry.from;
+        const consumerName = typeof entry === 'string' ? entry : entry.as;
+        if (sourcePackageJson.scripts[sourceName] !== undefined) {
+          scripts[consumerName] = sourcePackageJson.scripts[sourceName];
         }
       }
       fragment.scripts = scripts;

@@ -88,59 +88,35 @@ export const MANIFEST = {
     '.claude/hooks/regen-index-after-merge.mjs',
     '.claude/hooks/lib/read-stdin.mjs',
     '.claude/hooks/lib/paths.mjs',
-    '.claude/hooks/lib/paths.test.mjs',
     '.claude/hooks/lib/env-block.mjs',
-    '.claude/hooks/lib/env-block.test.mjs',
     '.claude/hooks/lib/ticket-creation-guard.mjs',
-    '.claude/hooks/lib/ticket-creation-guard.test.mjs',
     '.claude/hooks/lib/format-and-index.mjs',
-    '.claude/hooks/lib/format-and-index.test.mjs',
     '.claude/hooks/lib/bash-noise-trim.mjs',
-    '.claude/hooks/lib/bash-noise-trim.test.mjs',
     '.claude/hooks/lib/report-gate-failure.mjs',
-    '.claude/hooks/lib/report-gate-failure.test.mjs',
     '.claude/hooks/lib/session-start.mjs',
-    '.claude/hooks/lib/session-start.test.mjs',
     '.claude/hooks/lib/install-dependencies.mjs',
-    '.claude/hooks/lib/install-dependencies.test.mjs',
     '.claude/hooks/lib/regen-index-after-merge.mjs',
-    '.claude/hooks/lib/regen-index-after-merge.test.mjs',
     '.claude/hooks/lib/regen-index.mjs',
     '.claude/hooks/run-quality-gate.mjs',
     '.claude/hooks/lib/quality-gate-runner.mjs',
-    '.claude/hooks/lib/quality-gate-runner.test.mjs',
     '.claude/hooks/lib/quality-gate-steps.mjs',
     '.claude/hooks/lib/quality-gate-executor.mjs',
-    '.claude/hooks/lib/quality-gate-executor.test.mjs',
     '.claude/hooks/lib/foreign-claim.mjs',
-    '.claude/hooks/lib/foreign-claim.test.mjs',
     '.claude/hooks/lib/quality-gate-decision.mjs',
-    '.claude/hooks/lib/quality-gate-decision.test.mjs',
     '.claude/hooks/lib/session-store.mjs',
     'scripts/check-skills-contract.mjs',
     'scripts/lib/skills-contract.mjs',
-    'scripts/lib/skills-contract.test.mjs',
     // skills-contract.mjs imports listFilesRecursive from dist-build.mjs, which in turn
     // imports MANIFEST from dist-manifest.mjs at module scope -- both have to ship or the
-    // import chain dies at ERR_MODULE_NOT_FOUND on a consumer's first `npm run test:scripts`.
-    // dist-build.test.mjs stays excluded: the consumer-facing test:scripts glob only picks up
-    // scripts/lib/*.test.mjs files that actually ship, and only skills-contract.test.mjs does.
+    // import chain dies at ERR_MODULE_NOT_FOUND on a consumer's first `node scripts/check-skills-contract.mjs`.
     'scripts/lib/dist-build.mjs',
     'scripts/lib/dist-manifest.mjs',
-    // test:scripts (below, consumerScripts) passes this as --test-reporter=<path> -- it has
-    // to ship or a consumer's first run hits ERR_MODULE_NOT_FOUND on the reporter path,
-    // exactly the failure mode the comment above dist-build.mjs already warns about.
-    'scripts/lib/quiet-test-reporter.mjs',
-    'scripts/lib/quiet-test-reporter.test.mjs',
     'scripts/setup.mjs',
     'scripts/lib/setup.mjs',
-    'scripts/lib/setup.test.mjs',
     'scripts/reap.mjs',
     'scripts/lib/reap.mjs',
-    'scripts/lib/reap.test.mjs',
     'scripts/sync-default-branch.mjs',
     'scripts/lib/sync-default-branch.mjs',
-    'scripts/lib/sync-default-branch.test.mjs',
     // Ships only for isWorkingTreeClean, which sync-default-branch.mjs imports -- see the
     // exclude-tier comment on scripts/release.mjs for why the release-tagging CLI/test stay
     // maintainer-only while this lib module now ships.
@@ -169,33 +145,20 @@ export const MANIFEST = {
     '.seed/scripts/seed-close.mjs',
     '.seed/scripts/seed-session-hook.mjs',
     '.seed/scripts/lib/seed-tracker.mjs',
-    '.seed/scripts/lib/seed-tracker.test.mjs',
     '.seed/scripts/lib/seed-index.mjs',
-    '.seed/scripts/lib/seed-index.test.mjs',
-    '.seed/scripts/lib/seed-new-issue.test.mjs',
-    '.seed/scripts/lib/seed-draft.test.mjs',
-    '.seed/scripts/lib/seed-check-ticket.test.mjs',
-    '.seed/scripts/lib/seed-check-ticket-hook.test.mjs',
     '.seed/scripts/lib/seed-session.mjs',
-    '.seed/scripts/lib/seed-session.test.mjs',
     '.seed/scripts/lib/seed-close.mjs',
     '.seed/scripts/lib/seed-git.mjs',
-    '.seed/scripts/lib/seed-git.test.mjs',
     '.seed/scripts/lib/seed-start.mjs',
     '.seed/scripts/lib/seed-ticket.mjs',
-    '.seed/scripts/lib/seed-ritual.test.mjs',
     '.seed/scripts/seed-memory-state.mjs',
     '.seed/scripts/lib/seed-memory-state.mjs',
-    '.seed/scripts/lib/seed-memory-state.test.mjs',
     '.seed/scripts/seed-validate-memory.mjs',
     '.seed/scripts/lib/seed-memory-validate.mjs',
-    '.seed/scripts/lib/seed-memory-validate.test.mjs',
     '.seed/scripts/lib/seed-memory-digest.mjs',
-    '.seed/scripts/lib/seed-memory-digest.test.mjs',
     '.seed/scripts/seed-remember.mjs',
     '.seed/ui/generator.mjs',
     '.seed/ui/server.mjs',
-    '.seed/ui/logic.test.mjs',
     '.seed/ui/public/app.js',
     '.seed/ui/public/logic.js',
     '.seed/ui/public/localStorage.js',
@@ -222,6 +185,56 @@ export const MANIFEST = {
   // never copied into a consumer's own tree — see ADR 0003) or tests something that only
   // makes sense against seedling's own repo tree.
   exclude: [
+    // Ticket 09: every `*.test.mjs` leaves the copy tier -- a merge surface with no
+    // consumer-side value once the file it tests is seedling-owned. The consumer still runs
+    // seedling's harness suite (see MANIFEST.consumerScripts' `test:scripts` rename below), but
+    // from the installed package's own tree in node_modules/seedling, which already holds every
+    // one of these files as part of the git-dependency's full source checkout -- see ADR 0003.
+    // scripts/run-consumer-tests.mjs (also excluded, below the dist-machinery block) is what
+    // resolves and runs that suite from wherever it's invoked.
+    '.claude/hooks/lib/paths.test.mjs',
+    '.claude/hooks/lib/env-block.test.mjs',
+    '.claude/hooks/lib/ticket-creation-guard.test.mjs',
+    '.claude/hooks/lib/format-and-index.test.mjs',
+    '.claude/hooks/lib/bash-noise-trim.test.mjs',
+    '.claude/hooks/lib/report-gate-failure.test.mjs',
+    '.claude/hooks/lib/session-start.test.mjs',
+    '.claude/hooks/lib/install-dependencies.test.mjs',
+    '.claude/hooks/lib/regen-index-after-merge.test.mjs',
+    '.claude/hooks/lib/quality-gate-runner.test.mjs',
+    '.claude/hooks/lib/quality-gate-executor.test.mjs',
+    '.claude/hooks/lib/foreign-claim.test.mjs',
+    '.claude/hooks/lib/quality-gate-decision.test.mjs',
+    'scripts/lib/skills-contract.test.mjs',
+    'scripts/lib/setup.test.mjs',
+    'scripts/lib/reap.test.mjs',
+    'scripts/lib/sync-default-branch.test.mjs',
+    '.seed/scripts/lib/seed-tracker.test.mjs',
+    '.seed/scripts/lib/seed-index.test.mjs',
+    '.seed/scripts/lib/seed-new-issue.test.mjs',
+    '.seed/scripts/lib/seed-draft.test.mjs',
+    '.seed/scripts/lib/seed-check-ticket.test.mjs',
+    '.seed/scripts/lib/seed-check-ticket-hook.test.mjs',
+    '.seed/scripts/lib/seed-session.test.mjs',
+    '.seed/scripts/lib/seed-git.test.mjs',
+    '.seed/scripts/lib/seed-ritual.test.mjs',
+    '.seed/scripts/lib/seed-memory-state.test.mjs',
+    '.seed/scripts/lib/seed-memory-validate.test.mjs',
+    '.seed/scripts/lib/seed-memory-digest.test.mjs',
+    '.seed/ui/logic.test.mjs',
+    // Shipped today only to satisfy test:scripts' `--test-reporter=<path>` when that path had
+    // to resolve inside the consumer's own applied tree. Now that the consumer-facing
+    // `test:scripts` runs entirely against node_modules/seedling's own tree (see above), this
+    // reporter has no reason to also live in the consumer's tree -- it's still used, just from
+    // where its caller (scripts/run-consumer-tests.mjs) already lives.
+    'scripts/lib/quiet-test-reporter.mjs',
+    'scripts/lib/quiet-test-reporter.test.mjs',
+    // The consumer-suite runner and the module that computes its file list (ticket 09). Both
+    // are invoked directly from node_modules/seedling by the shipped `test:scripts` command
+    // (below), never copied into the consumer's own tree.
+    'scripts/run-consumer-tests.mjs',
+    'scripts/lib/consumer-test-suite.mjs',
+    'scripts/lib/consumer-test-suite.test.mjs',
     'scripts/archive/sync-skills/sync-skills.mjs',
     'scripts/archive/sync-skills/lib/skills-sync.mjs',
     'scripts/archive/sync-skills/lib/skills-sync.test.mjs',
@@ -366,11 +379,19 @@ yarn-error.log*
   // that are maintainer-only and never appear in the `copy` tier above. Merging them into a
   // consumer's package.json would give them an unrunnable `prepare` script that crashes
   // their next `npm install`.
+  //
+  // Every entry is a plain script name copied verbatim (source key === consumer key), except
+  // `test:scripts`: seedling's own `test:scripts` (unchanged, full suite) runs against files in
+  // *this* repo's own tree, which is exactly what a consumer's applied tree does not have once
+  // ticket 09 stops shipping `*.test.mjs` files. `{ from, as }` renames the source script
+  // `test:scripts:consumer` -- a template command hard-coded to run against
+  // node_modules/seedling, not against `../../scripts` relative to itself, so it only makes
+  // sense once installed as a dependency -- to the consumer-facing `test:scripts` key.
   consumerScripts: [
     'setup',
     'reap',
     'sync-default-branch',
-    'test:scripts',
+    { from: 'test:scripts:consumer', as: 'test:scripts' },
     'format',
     'format:check',
     'lint',

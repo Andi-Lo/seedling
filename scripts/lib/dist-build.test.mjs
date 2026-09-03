@@ -108,6 +108,44 @@ test('buildPackageJsonFragment ships the whole scripts object when no allowlist 
   assert.deepEqual(fragment, { scripts: { build: 'node scripts/build.mjs' } });
 });
 
+test('buildPackageJsonFragment renames a { from, as } allowlist entry to its consumer-facing key', () => {
+  const fragment = buildPackageJsonFragment(
+    {
+      scripts: {
+        'test:scripts': 'node --test scripts/lib/*.test.mjs',
+        'test:scripts:consumer': 'node node_modules/seedling/scripts/run-consumer-tests.mjs',
+      },
+    },
+    ['scripts'],
+    ['setup', { from: 'test:scripts:consumer', as: 'test:scripts' }],
+  );
+  assert.deepEqual(fragment, {
+    scripts: {
+      'test:scripts': 'node node_modules/seedling/scripts/run-consumer-tests.mjs',
+    },
+  });
+});
+
+test('buildPackageJsonFragment drops a { from, as } entry entirely when the source script is absent', () => {
+  const fragment = buildPackageJsonFragment(
+    { scripts: { setup: 'node scripts/setup.mjs' } },
+    ['scripts'],
+    ['setup', { from: 'test:scripts:consumer', as: 'test:scripts' }],
+  );
+  assert.deepEqual(fragment, { scripts: { setup: 'node scripts/setup.mjs' } });
+});
+
+test("the real manifest ships a test:scripts command that resolves against node_modules/seedling, not the consumer's own tree", () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const packageJson = JSON.parse(readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+  const fragment = buildPackageJsonFragment(
+    packageJson,
+    MANIFEST.mergeKeys,
+    MANIFEST.consumerScripts,
+  );
+  assert.match(fragment.scripts['test:scripts'], /^node node_modules\/seedling\//);
+});
+
 function makeTempDirs() {
   const root = mkdtempSync(path.join(os.tmpdir(), 'dist-build-test-'));
   const sourceDir = path.join(root, 'source');
@@ -342,6 +380,10 @@ test('a real build never ships a script whose target file is missing from dist/'
         // A glob token (e.g. scripts/lib/*.test.mjs) matching zero files is a harmless
         // no-op for `node --test` — only a concrete path is a hard failure if missing.
         if (token.includes('*')) continue;
+        // The consumer-facing test:scripts command (see dist-manifest.mjs's { from, as } rename
+        // comment) deliberately resolves against node_modules/seedling, not dist/ -- that's the
+        // whole point of ticket 09, so it's not a candidate for this check.
+        if (token.startsWith('node_modules/seedling/')) continue;
         assert.ok(
           existsSync(path.join(outDir, token)),
           `script command "${command}" references "${token}", which isn't in dist/`,
