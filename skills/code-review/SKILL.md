@@ -66,13 +66,13 @@ On top of the smell baseline, the Standards axis always carries the **comment ba
 
 - The full diff command and commit list.
 - The list of standards-source files you found in step 3, **plus the smell baseline from step 3, plus the full content of `skills/code-comments/SKILL.md`** pasted in — the sub-agent has no other access to any of it.
-- The brief: "Report — per file/hunk where relevant — (a) every place the diff violates a documented standard: cite the standard (file + the rule); (b) any baseline smell you spot: name it and quote the hunk; and (c) any code-comments violation: cite the specific rule broken and quote the hunk, labelled **must-resolve**. Distinguish hard violations from judgement calls within (a) and (b) — documented-standard breaches can be hard, baseline smells are always judgement calls, and a documented repo standard overrides the baseline — but (c) is never a judgement call and never optional. Skip anything tooling enforces. Under 400 words."
+- The brief: "Report — per file/hunk where relevant — (a) every place the diff violates a documented standard: cite the standard (file + the rule); (b) any baseline smell you spot: name it and quote the hunk; and (c) any code-comments violation: cite the specific rule broken and quote the hunk, labelled **must-resolve**. Distinguish hard violations from judgement calls within (a) and (b) — documented-standard breaches can be hard, baseline smells are always judgement calls, and a documented repo standard overrides the baseline — but (c) is never a judgement call and never optional. Skip anything tooling enforces. Keep it scan-able: one line per finding, no preamble."
 
 **Spec sub-agent prompt** — include:
 
 - The diff command and commit list.
 - The path or fetched contents of the spec.
-- The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding. Under 400 words."
+- The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding. Keep it scan-able: one line per finding, no preamble."
 
 If the spec is missing, skip the Spec sub-agent and note this in the final report.
 
