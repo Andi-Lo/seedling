@@ -260,7 +260,9 @@ for (const { field, outcome, note, dryRunOnly } of REPORT_SECTIONS) {
     console.log(`${outcome.padEnd(OUTCOME_WIDTH)} ${filePath}${suffix}`);
   }
 }
-if (result.mergePackageJson) console.log('merged   package.json (scripts/devDependencies)');
+if (result.mergePackageJson) {
+  console.log(`${'merged'.padEnd(OUTCOME_WIDTH)} package.json (scripts/devDependencies)`);
+}
 
 if (result.toMerge.length > 0) {
   console.log(
