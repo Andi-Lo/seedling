@@ -17,21 +17,21 @@ export function parseAnswer(raw) {
  * The prompt loop `--interactive` runs per unresolved entry (see the Resolver typedef in
  * scripts/lib/dist-apply.mjs): asks via the injected `ask(promptText) -> string | Promise
  * <string>`, and on `diff` calls `printDiff(entry)` and asks again rather than returning.
- * Kept free of any real terminal I/O so a scripted `ask` can drive it in a test — the
- * `readline`-backed `ask`/`printDiff` bin/seedling.mjs wires up are the only untested part.
+ * Kept free of any real terminal I/O so a scripted `ask` can drive it in a test.
  */
 export async function promptResolve(entry, { ask, printDiff }) {
-  let prompt = `${entry.path}: [o]verwrite / [k]eep / [d]iff? `;
+  const question = `${entry.path}: [o]verwrite / [k]eep / [d]iff? `;
+  let prompt = question;
   for (;;) {
     const raw = await ask(prompt);
     const choice = parseAnswer(raw);
     if (choice === 'overwrite' || choice === 'keep') return choice;
     if (choice === 'diff') {
       printDiff(entry);
-      prompt = `${entry.path}: [o]verwrite / [k]eep / [d]iff? `;
+      prompt = question;
       continue;
     }
-    prompt = `"${raw.trim()}" wasn't o, k, or d — ${entry.path}: [o]verwrite / [k]eep / [d]iff? `;
+    prompt = `"${raw.trim()}" wasn't o, k, or d — ${question}`;
   }
 }
 

@@ -338,7 +338,7 @@ export function mergePackageJson(targetPackageJson, distFragment, mergeKeys) {
  * `'keep'`, synchronously or via a Promise — `applyDist` always `await`s it, so a plain
  * scripted resolver in a test and the CLI's `readline`-driven prompt both fit the same
  * shape. `applyDist` calls `resolve` at all only when a caller supplies one: omit it and
- * `applyDist` returns the plan synchronously, exactly as it always has. A path resolved to
+ * `applyDist` returns the plan synchronously. A path resolved to
  * `'overwrite'` is written and recorded exactly like an `updated` file — marker hash and
  * base blob against the incoming content — and moves from its original plan field into
  * `plan.resolved`; `'keep'` leaves the path (and its plan field) untouched.
@@ -353,6 +353,15 @@ export function mergePackageJson(targetPackageJson, distFragment, mergeKeys) {
  * @typedef {(entry: UnresolvedEntry) => ('overwrite' | 'keep') | Promise<'overwrite' | 'keep'>} Resolver
  */
 
+/**
+ * Applies a built `distDir` onto `targetDir`: classifies every shipped path by ownership
+ * class against the version marker and base store, writes what may be written (unless
+ * `dryRun`), records marker hashes and base blobs, and returns the plan — one path list per
+ * report outcome (`toCreate`, `toUpdate`, `toRepair`, `toOverwrite`, `toMerge`, `conflict`,
+ * `collision`, `kept`, `resolved`, `defaultChanged`) plus `hints`, `brokenImports`,
+ * `mergePackageJson`, and `mergeEngineUnavailable`. Synchronous without `resolve`; with one,
+ * returns a Promise of the plan after the resolution pass.
+ */
 export function applyDist({
   distDir,
   targetDir,
@@ -364,8 +373,7 @@ export function applyDist({
   // a hand-made fixture path has, the same way spawnMergeFile is injected.
   ownershipClassOf = (filePath) => ownershipClass(MANIFEST, filePath),
   // See the Resolver typedef above. Undefined for an ordinary apply — the resolution pass
-  // below is skipped entirely and applyDist returns synchronously, unchanged from before
-  // this parameter existed.
+  // below is skipped entirely and applyDist returns synchronously.
   resolve,
 } = {}) {
   if (!distDir || !targetDir) {
@@ -549,7 +557,7 @@ export function applyDist({
 
     // A cleanly merged file always counts as written even though its content came from
     // threeWayMerge rather than dist verbatim — it changed relative to what was on disk,
-    // same as ticket 25/28 already established for toUpdate. Scan the merged blend itself,
+    // the same test that puts toUpdate in the written set. Scan the merged blend itself,
     // not dist's raw content, since that blend (consumer edits included) is what will
     // actually execute.
     const writtenContent = (filePath) =>
@@ -571,7 +579,7 @@ export function applyDist({
       // A collision is left stale exactly like a conflict: apply never wrote it, so a
       // written file that imports it may not get what it expects. A `kept` config file is
       // deliberately not in this list — it's the consumer's outright, never a byproduct of
-      // apply declining to resolve an edit, so a harness file depending on it (ticket 28's
+      // apply declining to resolve an edit, so a harness file depending on it (the shipped
       // `run-quality-gate.mjs` importing the consumer's own `quality-gate-steps.mjs`) is
       // depending on exactly what it's supposed to.
       staleFiles: [...plan.conflict, ...plan.collision],
