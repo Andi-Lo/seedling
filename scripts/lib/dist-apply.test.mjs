@@ -21,6 +21,7 @@ import {
   VERSION_MARKER_FILE,
   BASE_STORE_DIR,
 } from './dist-apply.mjs';
+import { MANIFEST } from './dist-manifest.mjs';
 import { fileURLToPath } from 'node:url';
 
 test('planApply queues files missing from the target as toCreate, without calling classify', () => {
@@ -140,15 +141,15 @@ test('applyDist creates every dist file on a first run against an empty target',
   const { root, distDir, targetDir } = makeTempDirs();
   try {
     mkdirSync(path.join(distDir, 'docs'), { recursive: true });
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'root tooling doc');
+    writeFileSync(path.join(distDir, 'doc.md'), 'root tooling doc');
     writeFileSync(path.join(distDir, 'docs', 'agents.md'), 'agent doc');
     writeFileSync(path.join(distDir, 'package.json'), JSON.stringify({ scripts: { x: 'node x' } }));
 
     const plan = applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
-    assert.deepEqual(plan.toCreate.sort(), ['CLAUDE.md', 'docs/agents.md']);
+    assert.deepEqual(plan.toCreate.sort(), ['doc.md', 'docs/agents.md']);
     assert.equal(plan.mergePackageJson, true);
-    assert.equal(readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'), 'root tooling doc');
+    assert.equal(readFileSync(path.join(targetDir, 'doc.md'), 'utf8'), 'root tooling doc');
     assert.equal(readFileSync(path.join(targetDir, 'docs', 'agents.md'), 'utf8'), 'agent doc');
 
     const targetPackageJson = JSON.parse(
@@ -158,7 +159,7 @@ test('applyDist creates every dist file on a first run against an empty target',
 
     const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
     assert.equal(marker.ref, 'v1.0.0');
-    assert.ok(marker.files['CLAUDE.md']);
+    assert.ok(marker.files['doc.md']);
     assert.ok(marker.files['docs/agents.md']);
     assert.ok(marker.files['package.json']);
   } finally {
@@ -169,13 +170,13 @@ test('applyDist creates every dist file on a first run against an empty target',
 test('applyDist with dryRun computes the plan without writing anything', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'root tooling doc');
+    writeFileSync(path.join(distDir, 'doc.md'), 'root tooling doc');
     writeFileSync(path.join(distDir, 'package.json'), JSON.stringify({ scripts: {} }));
 
     const plan = applyDist({ distDir, targetDir, dryRun: true });
 
-    assert.deepEqual(plan.toCreate, ['CLAUDE.md']);
-    assert.equal(existsSync(path.join(targetDir, 'CLAUDE.md')), false);
+    assert.deepEqual(plan.toCreate, ['doc.md']);
+    assert.equal(existsSync(path.join(targetDir, 'doc.md')), false);
     assert.equal(existsSync(path.join(targetDir, VERSION_MARKER_FILE)), false);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -185,14 +186,14 @@ test('applyDist with dryRun computes the plan without writing anything', () => {
 test('applyDist updates a target file unchanged since last apply when dist content differs', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'first version');
+    writeFileSync(path.join(distDir, 'doc.md'), 'first version');
     applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'second version');
+    writeFileSync(path.join(distDir, 'doc.md'), 'second version');
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
-    assert.deepEqual(plan.toUpdate, ['CLAUDE.md']);
-    assert.equal(readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'), 'second version');
+    assert.deepEqual(plan.toUpdate, ['doc.md']);
+    assert.equal(readFileSync(path.join(targetDir, 'doc.md'), 'utf8'), 'second version');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -201,16 +202,16 @@ test('applyDist updates a target file unchanged since last apply when dist conte
 test('applyDist leaves a locally-edited file untouched and reports it in skip', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'first version');
+    writeFileSync(path.join(distDir, 'doc.md'), 'first version');
     applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
-    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'the consumer customized this');
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'second version');
+    writeFileSync(path.join(targetDir, 'doc.md'), 'the consumer customized this');
+    writeFileSync(path.join(distDir, 'doc.md'), 'second version');
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
-    assert.deepEqual(plan.skip, ['CLAUDE.md']);
+    assert.deepEqual(plan.skip, ['doc.md']);
     assert.equal(
-      readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'),
+      readFileSync(path.join(targetDir, 'doc.md'), 'utf8'),
       'the consumer customized this',
     );
   } finally {
@@ -221,18 +222,18 @@ test('applyDist leaves a locally-edited file untouched and reports it in skip', 
 test('applyDist keeps a skipped file locally-edited forever, even across repeated runs', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'first version');
+    writeFileSync(path.join(distDir, 'doc.md'), 'first version');
     applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
-    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'the consumer customized this');
+    writeFileSync(path.join(targetDir, 'doc.md'), 'the consumer customized this');
     applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'third version');
+    writeFileSync(path.join(distDir, 'doc.md'), 'third version');
     const plan = applyDist({ distDir, targetDir, ref: 'v1.2.0' });
 
-    assert.deepEqual(plan.skip, ['CLAUDE.md']);
+    assert.deepEqual(plan.skip, ['doc.md']);
     assert.equal(
-      readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'),
+      readFileSync(path.join(targetDir, 'doc.md'), 'utf8'),
       'the consumer customized this',
     );
   } finally {
@@ -243,17 +244,17 @@ test('applyDist keeps a skipped file locally-edited forever, even across repeate
 test('applyDist merges a locally-edited file cleanly when the edit and the upstream change touch different lines', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), MERGE_BASE);
+    writeFileSync(path.join(distDir, 'doc.md'), MERGE_BASE);
     applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
-    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'alpha EDITED\nbeta\ngamma\ndelta\nepsilon\n');
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'alpha\nbeta\ngamma\ndelta\nepsilon UPDATED\n');
+    writeFileSync(path.join(targetDir, 'doc.md'), 'alpha EDITED\nbeta\ngamma\ndelta\nepsilon\n');
+    writeFileSync(path.join(distDir, 'doc.md'), 'alpha\nbeta\ngamma\ndelta\nepsilon UPDATED\n');
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
-    assert.deepEqual(plan.toMerge, ['CLAUDE.md']);
+    assert.deepEqual(plan.toMerge, ['doc.md']);
     assert.deepEqual(plan.skip, []);
     assert.equal(
-      readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'),
+      readFileSync(path.join(targetDir, 'doc.md'), 'utf8'),
       'alpha EDITED\nbeta\ngamma\ndelta\nepsilon UPDATED\n',
     );
   } finally {
@@ -264,11 +265,11 @@ test('applyDist merges a locally-edited file cleanly when the edit and the upstr
 test('applyDist merges the same consumer edit again on a later release, so it survives repeated releases', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), MERGE_BASE);
+    writeFileSync(path.join(distDir, 'doc.md'), MERGE_BASE);
     applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
-    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'alpha EDITED\nbeta\ngamma\ndelta\nepsilon\n');
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'alpha\nbeta\ngamma\ndelta\nepsilon UPDATED\n');
+    writeFileSync(path.join(targetDir, 'doc.md'), 'alpha EDITED\nbeta\ngamma\ndelta\nepsilon\n');
+    writeFileSync(path.join(distDir, 'doc.md'), 'alpha\nbeta\ngamma\ndelta\nepsilon UPDATED\n');
     applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
     // A second release changes yet another, still-separate line. If the marker had
@@ -276,15 +277,15 @@ test('applyDist merges the same consumer edit again on a later release, so it su
     // would see current === marker and silently overwrite via toUpdate, destroying the
     // consumer's edit — this is the regression this test locks in.
     writeFileSync(
-      path.join(distDir, 'CLAUDE.md'),
+      path.join(distDir, 'doc.md'),
       'alpha\nbeta\ngamma\ndelta CHANGED\nepsilon UPDATED\n',
     );
     const plan = applyDist({ distDir, targetDir, ref: 'v1.2.0' });
 
-    assert.deepEqual(plan.toMerge, ['CLAUDE.md']);
+    assert.deepEqual(plan.toMerge, ['doc.md']);
     assert.deepEqual(plan.toUpdate, []);
     assert.equal(
-      readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'),
+      readFileSync(path.join(targetDir, 'doc.md'), 'utf8'),
       'alpha EDITED\nbeta\ngamma\ndelta CHANGED\nepsilon UPDATED\n',
     );
   } finally {
@@ -295,16 +296,16 @@ test('applyDist merges the same consumer edit again on a later release, so it su
 test('applyDist leaves an overlapping conflict byte-for-byte untouched, with no partial write and no conflict markers', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), MERGE_BASE);
+    writeFileSync(path.join(distDir, 'doc.md'), MERGE_BASE);
     applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
-    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'alpha LOCAL\nbeta\ngamma\ndelta\nepsilon\n');
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'alpha INCOMING\nbeta\ngamma\ndelta\nepsilon\n');
+    writeFileSync(path.join(targetDir, 'doc.md'), 'alpha LOCAL\nbeta\ngamma\ndelta\nepsilon\n');
+    writeFileSync(path.join(distDir, 'doc.md'), 'alpha INCOMING\nbeta\ngamma\ndelta\nepsilon\n');
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
-    assert.deepEqual(plan.skip, ['CLAUDE.md']);
+    assert.deepEqual(plan.skip, ['doc.md']);
     assert.deepEqual(plan.toMerge, []);
-    const content = readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8');
+    const content = readFileSync(path.join(targetDir, 'doc.md'), 'utf8');
     assert.equal(content, 'alpha LOCAL\nbeta\ngamma\ndelta\nepsilon\n');
     assert.ok(!content.includes('<<<<<<<'));
   } finally {
@@ -315,7 +316,7 @@ test('applyDist leaves an overlapping conflict byte-for-byte untouched, with no 
 test('applyDist skips a locally-edited file with no stored base exactly as before this feature, no merge attempted', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), MERGE_BASE);
+    writeFileSync(path.join(distDir, 'doc.md'), MERGE_BASE);
     applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
     // Simulate a pre-feature divergence: the marker entry exists (this file was applied
@@ -323,14 +324,14 @@ test('applyDist skips a locally-edited file with no stored base exactly as befor
     // real .seedling-version predating this ticket looks exactly like this.
     rmSync(path.join(targetDir, BASE_STORE_DIR), { recursive: true, force: true });
 
-    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'alpha EDITED\nbeta\ngamma\ndelta\nepsilon\n');
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'alpha\nbeta\ngamma\ndelta\nepsilon UPDATED\n');
+    writeFileSync(path.join(targetDir, 'doc.md'), 'alpha EDITED\nbeta\ngamma\ndelta\nepsilon\n');
+    writeFileSync(path.join(distDir, 'doc.md'), 'alpha\nbeta\ngamma\ndelta\nepsilon UPDATED\n');
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
-    assert.deepEqual(plan.skip, ['CLAUDE.md']);
+    assert.deepEqual(plan.skip, ['doc.md']);
     assert.deepEqual(plan.toMerge, []);
     assert.equal(
-      readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'),
+      readFileSync(path.join(targetDir, 'doc.md'), 'utf8'),
       'alpha EDITED\nbeta\ngamma\ndelta\nepsilon\n',
     );
   } finally {
@@ -341,30 +342,30 @@ test('applyDist skips a locally-edited file with no stored base exactly as befor
 test('applyDist stores a base blob for every write — created, updated, repaired, and merged alike', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), MERGE_BASE);
+    writeFileSync(path.join(distDir, 'doc.md'), MERGE_BASE);
     const createPlan = applyDist({ distDir, targetDir, ref: 'v1.0.0' });
     const createdHash = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'))
-      .files['CLAUDE.md'];
-    assert.deepEqual(createPlan.toCreate, ['CLAUDE.md']);
+      .files['doc.md'];
+    assert.deepEqual(createPlan.toCreate, ['doc.md']);
     assert.ok(existsSync(path.join(targetDir, BASE_STORE_DIR, createdHash)));
 
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), MERGE_BASE + 'zeta\n');
+    writeFileSync(path.join(distDir, 'doc.md'), MERGE_BASE + 'zeta\n');
     const updatePlan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
     const updatedHash = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'))
-      .files['CLAUDE.md'];
-    assert.deepEqual(updatePlan.toUpdate, ['CLAUDE.md']);
+      .files['doc.md'];
+    assert.deepEqual(updatePlan.toUpdate, ['doc.md']);
     assert.ok(existsSync(path.join(targetDir, BASE_STORE_DIR, updatedHash)));
 
     writeFileSync(
-      path.join(targetDir, 'CLAUDE.md'),
+      path.join(targetDir, 'doc.md'),
       'alpha EDITED\nbeta\ngamma\ndelta\nepsilon\nzeta\n',
     );
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), MERGE_BASE + 'zeta UPDATED\n');
+    writeFileSync(path.join(distDir, 'doc.md'), MERGE_BASE + 'zeta UPDATED\n');
     const mergePlan = applyDist({ distDir, targetDir, ref: 'v1.2.0' });
     const mergedRoundHash = JSON.parse(
       readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'),
-    ).files['CLAUDE.md'];
-    assert.deepEqual(mergePlan.toMerge, ['CLAUDE.md']);
+    ).files['doc.md'];
+    assert.deepEqual(mergePlan.toMerge, ['doc.md']);
     assert.ok(existsSync(path.join(targetDir, BASE_STORE_DIR, mergedRoundHash)));
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -374,22 +375,22 @@ test('applyDist stores a base blob for every write — created, updated, repaire
 test('applyDist merges a CRLF local variant against the LF base/incoming without line-ending-only conflicts, writing LF', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), MERGE_BASE);
+    writeFileSync(path.join(distDir, 'doc.md'), MERGE_BASE);
     applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
     // Windows tooling turned the whole tree CRLF; the consumer's genuine edit rides
     // along on line one.
     writeFileSync(
-      path.join(targetDir, 'CLAUDE.md'),
+      path.join(targetDir, 'doc.md'),
       'alpha EDITED\r\nbeta\r\ngamma\r\ndelta\r\nepsilon\r\n',
     );
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'alpha\nbeta\ngamma\ndelta\nepsilon UPDATED\n');
+    writeFileSync(path.join(distDir, 'doc.md'), 'alpha\nbeta\ngamma\ndelta\nepsilon UPDATED\n');
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
-    assert.deepEqual(plan.toMerge, ['CLAUDE.md']);
+    assert.deepEqual(plan.toMerge, ['doc.md']);
     assert.deepEqual(plan.skip, []);
     assert.equal(
-      readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'),
+      readFileSync(path.join(targetDir, 'doc.md'), 'utf8'),
       'alpha EDITED\nbeta\ngamma\ndelta\nepsilon UPDATED\n',
     );
   } finally {
@@ -433,21 +434,21 @@ test('applyDist counts a cleanly merged .mjs file as written for the broken-impo
 test('applyDist degrades to skip-and-report when the merge engine cannot be spawned, flagging it explicitly', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), MERGE_BASE);
+    writeFileSync(path.join(distDir, 'doc.md'), MERGE_BASE);
     applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
-    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'alpha EDITED\nbeta\ngamma\ndelta\nepsilon\n');
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'alpha\nbeta\ngamma\ndelta\nepsilon UPDATED\n');
+    writeFileSync(path.join(targetDir, 'doc.md'), 'alpha EDITED\nbeta\ngamma\ndelta\nepsilon\n');
+    writeFileSync(path.join(distDir, 'doc.md'), 'alpha\nbeta\ngamma\ndelta\nepsilon UPDATED\n');
     const spawnMergeFile = () => ({
       error: Object.assign(new Error('spawn git ENOENT'), { code: 'ENOENT' }),
     });
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0', spawnMergeFile });
 
-    assert.deepEqual(plan.skip, ['CLAUDE.md']);
+    assert.deepEqual(plan.skip, ['doc.md']);
     assert.deepEqual(plan.toMerge, []);
     assert.equal(plan.mergeEngineUnavailable, true);
     assert.equal(
-      readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'),
+      readFileSync(path.join(targetDir, 'doc.md'), 'utf8'),
       'alpha EDITED\nbeta\ngamma\ndelta\nepsilon\n',
     );
   } finally {
@@ -499,7 +500,7 @@ test('applyDist with dryRun classifies a clean merge and a conflict without writ
 test('applyDist interrupted after writing files still records their checksums, so the next run updates instead of skipping', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'first version');
+    writeFileSync(path.join(distDir, 'doc.md'), 'first version');
     writeFileSync(path.join(distDir, 'package.json'), JSON.stringify({ scripts: {} }));
     applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
@@ -507,18 +508,18 @@ test('applyDist interrupted after writing files still records their checksums, s
     // files and then throws in the merge step — after the file writes, before the
     // final marker write.
     writeFileSync(path.join(targetDir, 'package.json'), '{ not json');
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'second version');
+    writeFileSync(path.join(distDir, 'doc.md'), 'second version');
     assert.throws(() => applyDist({ distDir, targetDir, ref: 'v1.1.0' }));
-    assert.equal(readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'), 'second version');
+    assert.equal(readFileSync(path.join(targetDir, 'doc.md'), 'utf8'), 'second version');
 
     // Once the consumer repairs their package.json, the interrupted run's writes
     // must not read as local edits.
     writeFileSync(path.join(targetDir, 'package.json'), JSON.stringify({ scripts: {} }));
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'third version');
+    writeFileSync(path.join(distDir, 'doc.md'), 'third version');
     const plan = applyDist({ distDir, targetDir, ref: 'v1.2.0' });
 
     assert.deepEqual(plan.skip, []);
-    assert.equal(readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'), 'third version');
+    assert.equal(readFileSync(path.join(targetDir, 'doc.md'), 'utf8'), 'third version');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -527,7 +528,7 @@ test('applyDist interrupted after writing files still records their checksums, s
 test('applyDist resyncs a stale marker entry when the target file already equals the incoming content', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'shipped content');
+    writeFileSync(path.join(distDir, 'doc.md'), 'shipped content');
     applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
     // Simulate any historical desync: the marker entry no longer matches the
@@ -535,18 +536,18 @@ test('applyDist resyncs a stale marker entry when the target file already equals
     // the shipped file back over a stranded one).
     const markerPath = path.join(targetDir, VERSION_MARKER_FILE);
     const marker = JSON.parse(readFileSync(markerPath, 'utf8'));
-    marker.files['CLAUDE.md'] = 'f'.repeat(64);
+    marker.files['doc.md'] = 'f'.repeat(64);
     writeFileSync(markerPath, JSON.stringify(marker));
 
     const repairPlan = applyDist({ distDir, targetDir, ref: 'v1.0.0' });
     assert.deepEqual(repairPlan.skip, []);
-    assert.deepEqual(repairPlan.toRepair, ['CLAUDE.md']);
+    assert.deepEqual(repairPlan.toRepair, ['doc.md']);
 
     // The resynced marker must make the next real update apply normally.
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'newer shipped content');
+    writeFileSync(path.join(distDir, 'doc.md'), 'newer shipped content');
     const updatePlan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
-    assert.deepEqual(updatePlan.toUpdate, ['CLAUDE.md']);
-    assert.equal(readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'), 'newer shipped content');
+    assert.deepEqual(updatePlan.toUpdate, ['doc.md']);
+    assert.equal(readFileSync(path.join(targetDir, 'doc.md'), 'utf8'), 'newer shipped content');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -555,22 +556,22 @@ test('applyDist resyncs a stale marker entry when the target file already equals
 test('applyDist repairs a target file that is the CRLF variant of the incoming content, even with a stale marker', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'line one\nline two\n');
+    writeFileSync(path.join(distDir, 'doc.md'), 'line one\nline two\n');
     applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
     // The tree turns CRLF (Windows tooling), and the marker entry goes stale —
     // the velato state: content identical to shipped, line endings aside.
-    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'line one\r\nline two\r\n');
+    writeFileSync(path.join(targetDir, 'doc.md'), 'line one\r\nline two\r\n');
     const markerPath = path.join(targetDir, VERSION_MARKER_FILE);
     const marker = JSON.parse(readFileSync(markerPath, 'utf8'));
-    marker.files['CLAUDE.md'] = 'f'.repeat(64);
+    marker.files['doc.md'] = 'f'.repeat(64);
     writeFileSync(markerPath, JSON.stringify(marker));
 
     const plan = applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
     assert.deepEqual(plan.skip, []);
-    assert.deepEqual(plan.toRepair, ['CLAUDE.md']);
-    assert.equal(readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'), 'line one\nline two\n');
+    assert.deepEqual(plan.toRepair, ['doc.md']);
+    assert.equal(readFileSync(path.join(targetDir, 'doc.md'), 'utf8'), 'line one\nline two\n');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -579,16 +580,16 @@ test('applyDist repairs a target file that is the CRLF variant of the incoming c
 test('applyDist updates a target file that is the CRLF variant of what the marker recorded', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'old content\n');
+    writeFileSync(path.join(distDir, 'doc.md'), 'old content\n');
     applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
-    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'old content\r\n');
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'new content\n');
+    writeFileSync(path.join(targetDir, 'doc.md'), 'old content\r\n');
+    writeFileSync(path.join(distDir, 'doc.md'), 'new content\n');
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
     assert.deepEqual(plan.skip, []);
-    assert.deepEqual(plan.toUpdate, ['CLAUDE.md']);
-    assert.equal(readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'), 'new content\n');
+    assert.deepEqual(plan.toUpdate, ['doc.md']);
+    assert.equal(readFileSync(path.join(targetDir, 'doc.md'), 'utf8'), 'new content\n');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -613,16 +614,16 @@ test('applyDist never normalizes binary content — a NUL-bearing file differing
 test('applyDist still skips a text file edited beyond its line endings', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'line one\nline two\n');
+    writeFileSync(path.join(distDir, 'doc.md'), 'line one\nline two\n');
     applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
-    writeFileSync(path.join(targetDir, 'CLAUDE.md'), 'line one\r\nline two, but mine\r\n');
-    writeFileSync(path.join(distDir, 'CLAUDE.md'), 'line one\nline three\n');
+    writeFileSync(path.join(targetDir, 'doc.md'), 'line one\r\nline two, but mine\r\n');
+    writeFileSync(path.join(distDir, 'doc.md'), 'line one\nline three\n');
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
-    assert.deepEqual(plan.skip, ['CLAUDE.md']);
+    assert.deepEqual(plan.skip, ['doc.md']);
     assert.equal(
-      readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'),
+      readFileSync(path.join(targetDir, 'doc.md'), 'utf8'),
       'line one\r\nline two, but mine\r\n',
     );
   } finally {
@@ -864,10 +865,9 @@ test('applyFromSource never flags a customized quality-gate-steps.mjs as a broke
 
     const plan = applyFromSource({ packageRoot: repoRoot, targetDir, ref: 'v1.0.1' });
 
-    // Upstream shipped no change to this file between the two applies, so the three-way
-    // merge (base === incoming) auto-resolves cleanly to the consumer's own content —
-    // this is now `toMerge`, not `skip`, but the write is a no-op either way.
-    assert.ok(plan.toMerge.includes('.claude/hooks/lib/quality-gate-steps.mjs'));
+    // quality-gate-steps.mjs is config-class — the consumer's file, kept exactly as they
+    // left it, never a stale source for the broken-import guard.
+    assert.ok(plan.kept.includes('.claude/hooks/lib/quality-gate-steps.mjs'));
     assert.deepEqual(plan.brokenImports, []);
     assert.equal(
       readFileSync(
@@ -1171,6 +1171,226 @@ test('applyDist flags a written file that imports a collision path as a broken i
   }
 });
 
+// The config counterpart to harnessOnly above — everything named is config-class,
+// everything else unclassified, so a fixture can exercise kept/created/default-changed
+// without touching the real MANIFEST.
+const configOnly =
+  (...paths) =>
+  (filePath) =>
+    paths.includes(filePath) ? 'config' : 'unclassified';
+
+test('planApply routes a kept status to its own plan field', () => {
+  const classify = (p) => ({ a: 'kept' })[p];
+  const plan = planApply(['a'], ['a'], classify);
+  assert.deepEqual(plan.kept, ['a']);
+  assert.deepEqual(plan.toUpdate, []);
+});
+
+test('applyDist creates an absent config file, recording the shipped content as the marker hash and base blob', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'eslint.config.js'), 'module.exports = {};\n');
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: configOnly('eslint.config.js'),
+    });
+
+    assert.deepEqual(plan.toCreate, ['eslint.config.js']);
+    assert.deepEqual(plan.kept, []);
+    assert.equal(
+      readFileSync(path.join(targetDir, 'eslint.config.js'), 'utf8'),
+      'module.exports = {};\n',
+    );
+
+    const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+    const recordedHash = marker.files['eslint.config.js'];
+    assert.ok(recordedHash);
+    assert.equal(
+      readFileSync(path.join(targetDir, BASE_STORE_DIR, recordedHash), 'utf8'),
+      'module.exports = {};\n',
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist never writes a present config file, whatever its content, and reports it kept', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'eslint.config.js'), 'module.exports = { incoming: true };\n');
+    writeFileSync(path.join(targetDir, 'eslint.config.js'), "the consumer's own config\n");
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: configOnly('eslint.config.js'),
+    });
+
+    assert.deepEqual(plan.kept, ['eslint.config.js']);
+    assert.deepEqual(plan.toCreate, []);
+    assert.deepEqual(plan.toUpdate, []);
+    assert.deepEqual(plan.skip, []);
+    assert.deepEqual(plan.collision, []);
+    assert.deepEqual(plan.toMerge, []);
+    assert.equal(
+      readFileSync(path.join(targetDir, 'eslint.config.js'), 'utf8'),
+      "the consumer's own config\n",
+    );
+    const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+    assert.equal(marker.files['eslint.config.js'], undefined);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist with dryRun reports a present config file as kept without writing or recording', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'eslint.config.js'), 'incoming\n');
+    writeFileSync(path.join(targetDir, 'eslint.config.js'), 'consumer config\n');
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      dryRun: true,
+      ownershipClassOf: configOnly('eslint.config.js'),
+    });
+
+    assert.deepEqual(plan.kept, ['eslint.config.js']);
+    assert.equal(
+      readFileSync(path.join(targetDir, 'eslint.config.js'), 'utf8'),
+      'consumer config\n',
+    );
+    assert.equal(existsSync(path.join(targetDir, VERSION_MARKER_FILE)), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist reports default-changed once the shipped default diverges from the hash recorded at creation, and keeps reporting it on later applies until the record moves', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, '.nvmrc'), '20\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0', ownershipClassOf: configOnly('.nvmrc') });
+
+    // The consumer never touches their copy; seedling's shipped default moves.
+    writeFileSync(path.join(distDir, '.nvmrc'), '22\n');
+    const secondPlan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      ownershipClassOf: configOnly('.nvmrc'),
+    });
+
+    assert.deepEqual(secondPlan.kept, ['.nvmrc']);
+    assert.deepEqual(secondPlan.defaultChanged, ['.nvmrc']);
+    assert.equal(readFileSync(path.join(targetDir, '.nvmrc'), 'utf8'), '20\n');
+
+    // Same still-unresolved shipped default, another release: still reported.
+    const thirdPlan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.2.0',
+      ownershipClassOf: configOnly('.nvmrc'),
+    });
+    assert.deepEqual(thirdPlan.defaultChanged, ['.nvmrc']);
+    assert.equal(readFileSync(path.join(targetDir, '.nvmrc'), 'utf8'), '20\n');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist reports no default-changed line while the shipped default still matches the hash recorded at creation', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, '.nvmrc'), '20\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0', ownershipClassOf: configOnly('.nvmrc') });
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      ownershipClassOf: configOnly('.nvmrc'),
+    });
+
+    assert.deepEqual(plan.kept, ['.nvmrc']);
+    assert.deepEqual(plan.defaultChanged, []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist reports a marker-less legacy config file as kept, with no default-changed line and nothing recorded for it', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'CONTEXT.md'), '# shipped default\n');
+    // Predates the marker entirely — a hand-written file, or one that existed before this
+    // feature shipped. Differs from the shipped default, but that's not this test's point:
+    // a marker-less config path is `kept` whatever it contains, matching or not.
+    writeFileSync(path.join(targetDir, 'CONTEXT.md'), "# the project's own hand-written notes\n");
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: configOnly('CONTEXT.md'),
+    });
+
+    assert.deepEqual(plan.kept, ['CONTEXT.md']);
+    assert.deepEqual(plan.defaultChanged, []);
+    assert.equal(
+      readFileSync(path.join(targetDir, 'CONTEXT.md'), 'utf8'),
+      "# the project's own hand-written notes\n",
+    );
+    const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+    assert.equal(marker.files['CONTEXT.md'], undefined);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist never routes a config path to update/overwrite/merge/skip/collision — the outcome set is exactly created/kept', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    const configPaths = ['created.mjs', 'kept.mjs', 'changed-default.mjs'];
+    writeFileSync(path.join(distDir, 'kept.mjs'), 'v1\n');
+    writeFileSync(path.join(distDir, 'changed-default.mjs'), 'v1\n');
+    applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: configOnly(...configPaths),
+    });
+
+    writeFileSync(path.join(distDir, 'created.mjs'), 'v1\n');
+    writeFileSync(path.join(targetDir, 'kept.mjs'), 'consumer edit\n');
+    writeFileSync(path.join(distDir, 'changed-default.mjs'), 'v2\n');
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      ownershipClassOf: configOnly(...configPaths),
+    });
+
+    assert.deepEqual(plan.toCreate, ['created.mjs']);
+    assert.deepEqual(plan.kept.sort(), ['changed-default.mjs', 'kept.mjs']);
+    assert.deepEqual(plan.defaultChanged, ['changed-default.mjs']);
+    assert.deepEqual(plan.toUpdate, []);
+    assert.deepEqual(plan.toOverwrite, []);
+    assert.deepEqual(plan.toMerge, []);
+    assert.deepEqual(plan.skip, []);
+    assert.deepEqual(plan.collision, []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('applyFromSource threads a caller-supplied manifest into ownership classification', () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'apply-from-source-manifest-classify-test-'));
   const packageRoot = path.join(root, 'package');
@@ -1209,6 +1429,13 @@ test('applyFromSource against the real repo tree reports only updated/repaired o
   try {
     const firstPlan = applyFromSource({ packageRoot: repoRoot, targetDir, ref: 'v1.0.0' });
     assert.ok(firstPlan.toCreate.length > 0);
+    // The former-stub config content (ticket 03) lands byte-identical to the manifest's
+    // own literal on first apply — same content memory-state-stub-parity.test.mjs checks
+    // against dist-manifest.mjs's formatStateFile output.
+    assert.equal(
+      readFileSync(path.join(targetDir, '.seed', 'memory', 'state.json'), 'utf8'),
+      MANIFEST.stub['.seed/memory/state.json'],
+    );
 
     const secondPlan = applyFromSource({ packageRoot: repoRoot, targetDir, ref: 'v1.0.0' });
 
@@ -1217,7 +1444,13 @@ test('applyFromSource against the real repo tree reports only updated/repaired o
     assert.deepEqual(secondPlan.collision, []);
     assert.deepEqual(secondPlan.skip, []);
     assert.deepEqual(secondPlan.toMerge, []);
+    assert.deepEqual(secondPlan.defaultChanged, []);
     assert.ok(secondPlan.toUpdate.length + secondPlan.toRepair.length > 0);
+    // The memory state marker and the tracker UI's data.json are config-class: once
+    // present, a default (non-dry-run) apply reports them only via `kept`, never as
+    // drift — this is what removes them from the report entirely on an everyday run.
+    assert.ok(secondPlan.kept.includes('.seed/memory/state.json'));
+    assert.ok(secondPlan.kept.includes('.seed/ui/public/data.json'));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
