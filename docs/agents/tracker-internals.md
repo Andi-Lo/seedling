@@ -6,7 +6,7 @@ Reference for the tracker mechanics behind `docs/agents/issue-tracker.md` — re
 
 A spec and a closed ticket are both **records**: written once, then read-only. You amend neither. The frontmatter fence is bookkeeping rather than record — that is how `State:` reached specs that had already sealed — but a body never changes once written. `CONTEXT.md` defines both terms.
 
-Diverge by citing. A later ticket that diverges from its feature's spec cites the spec and states the divergence in its own body. Precedent: `.seed/issues/seed-ui/issues/10-board-view-grouped-by-status.md` cites the founding spec's rejected kanban layout and states why this ticket's narrower version is a different call. If triage accepts the divergence, the ticket's own text — or an ADR, for a decision that's hard to reverse or genuinely surprising — becomes the new decision record. The spec stays untouched. Anything found after a ticket closes takes the same route: a new ticket that references it (see the findings rule in `CLAUDE.md`).
+Diverge by citing. A later ticket that diverges from its feature's spec cites the spec and states the divergence in its own body. Precedent: `.seed/issues/seed-ui/issues/10-board-view-grouped-by-status.md` cites the founding spec's rejected kanban layout and states why this ticket's narrower version is a different call. If triage accepts the divergence, the ticket's own text — or an ADR, for a decision that's hard to reverse or genuinely surprising — becomes the new decision record. The spec stays untouched. Anything found after a ticket closes takes the same route: a new ticket that references it (see the findings rule in `.claude/rules/seedling.md`).
 
 ### `State:` frontmatter
 

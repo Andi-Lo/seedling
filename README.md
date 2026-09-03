@@ -55,7 +55,8 @@ Once installed it gives you this structure
 ```
 .
 ├── .claude/settings.json   # hooks: format/lint on edit, lint+test gate on Stop
-├── CLAUDE.md               # instructions Claude reads at the start of every session
+├── .claude/rules/seedling.md  # seedling's own instructions, loaded at launch alongside CLAUDE.md
+├── CLAUDE.md               # a stub inviting your own instructions; seedling never rewrites it
 ├── CONTEXT.md              # domain glossary (empty, ready for your domain wording)
 ├── .seed/                  # The Issue Tracker
 │   ├── issues/             # the growing ground for tickets :)
@@ -118,7 +119,7 @@ These are seedling's own maintainer-facing scripts — for the consumer-facing a
 ## Documentation
 
 - [docs/WORKFLOW.md](docs/WORKFLOW.md) — the tutorial: the four phases, the commands, and the findings rule. Start here.
-- [CLAUDE.md](CLAUDE.md) — instructions Claude reads at the start of every session
+- [.claude/rules/seedling.md](.claude/rules/seedling.md) — seedling's own instructions, loaded at launch alongside `CLAUDE.md`
 - [docs/agents/](docs/agents/) — how the issue tracker, domain docs, and quality gates are meant to be used
 - [docs/explainers/](docs/explainers/) — human-facing explainer snapshots of shipped features, produced by `/explain`; the reference docs above stay authoritative
 - [docs/adr/](docs/adr/) — architecture decision records, added as decisions get made

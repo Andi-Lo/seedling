@@ -49,6 +49,7 @@
 // which fails when one of these directories goes unnamed in CLAUDE.md's statement of the rule.
 export const MONITORED_DIRECTORIES = [
   '.claude/hooks',
+  '.claude/rules',
   'docs/agents',
   'docs/explainers',
   'scripts',
@@ -122,6 +123,7 @@ export const MANIFEST = {
     // maintainer-only while this lib module now ships.
     'scripts/lib/release.mjs',
     'CLAUDE.md',
+    '.claude/rules/seedling.md',
     'docs/WORKFLOW.md',
     'docs/agents/domain.md',
     'docs/agents/issue-tracker.md',

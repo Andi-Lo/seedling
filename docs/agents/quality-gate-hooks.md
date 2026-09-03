@@ -1,6 +1,6 @@
 # Quality gate hooks
 
-Prettier/ESLint/typecheck ([see `CLAUDE.md`](../../CLAUDE.md#code-quality-gates)) are enforced inside Claude Code via hooks in `.claude/settings.json`, rather than a git pre-commit hook or CI (neither exists yet for this repo).
+Prettier/ESLint/typecheck ([see `.claude/rules/seedling.md`](../../.claude/rules/seedling.md#code-quality-gates)) are enforced inside Claude Code via hooks in `.claude/settings.json`, rather than a git pre-commit hook or CI (neither exists yet for this repo).
 
 ## The `.claude/hooks/` scripts
 
@@ -44,7 +44,7 @@ test:scripts       npm run test:scripts
 
 This template ships as a single package with no `typecheck` or app-level `test` script yet. If you split code into `packages/*` sub-packages later, add `npm --prefix packages/<name> run typecheck` / `test` steps to `GATE_STEPS` (see "Reconfiguring").
 
-If a step fails, `run-quality-gate.mjs` prints `{"decision": "block", "reason": "<that step's own captured output>"}` — stopping the turn from ending and feeding only the failing step's own output back to Claude to fix, not the output of any step that already passed or one that never ran. This is the actual enforcement mechanism — `CLAUDE.md` alone is guidance Claude could in principle ignore; this hook can't be.
+If a step fails, `run-quality-gate.mjs` prints `{"decision": "block", "reason": "<that step's own captured output>"}` — stopping the turn from ending and feeding only the failing step's own output back to Claude to fix, not the output of any step that already passed or one that never ran. This is the actual enforcement mechanism — `.claude/rules/seedling.md` alone is guidance Claude could in principle ignore; this hook can't be.
 
 The one exception: `/orchestrate` (`.claude/skills/orchestrate/SKILL.md`) runs every subagent inside the orchestrating session's own worktree, so a subagent's half-finished work can fail the parent's gate on a tree the parent didn't break and can't safely fix mid-edit. Before falling back to `buildGateFailureDecision`, `run-quality-gate.mjs` resolves the current session id (from the `Stop` hook's stdin payload, falling back to `CLAUDE_CODE_SESSION_ID`/`CLAUDE_SESSION_ID`/`'local'` — the same resolution `seed-session-hook.mjs` uses) and checks `.seed/.sessions.json` for a **live foreign claim**: an entry under a different session id that names a ticket and has no `closedAt` yet. If one exists, the failure is reported once as `{"systemMessage": "..."}` naming that ticket instead of blocking. With no live foreign claim — including the common single-editor case, where the only claim on record is the caller's own — behaviour is unchanged from above.
 
@@ -109,4 +109,4 @@ Then reload the hook config in-session with `/hooks` (settings.json changes aren
 - Only active inside Claude Code — running `git commit` from a plain terminal, or another tool entirely, bypasses these. Run `npm run format && npm run lint && npm run typecheck` manually in that case.
 - The `Stop` hook re-runs on every turn end, including turns with no code changes. Fine for this repo's size; worth revisiting if lint/typecheck get noticeably slower as the codebase grows.
 - `settings.local.json` (gitignored, personal permission allowlist) is separate from `settings.json` (committed, these hooks) — don't confuse the two when looking for this config.
-- A new `.claude/hooks/*.mjs` file ships only once it is registered in `scripts/lib/dist-manifest.mjs`. That holds for six other directories too, so `CLAUDE.md`'s "Code quality gates" section states the rule for all of them (see `docs/adr/0001-distribution-via-git-url-dependency.md`).
+- A new `.claude/hooks/*.mjs` file ships only once it is registered in `scripts/lib/dist-manifest.mjs`. That holds for several other directories too, so `.claude/rules/seedling.md`'s "Code quality gates" section states the rule for all of them (see `docs/adr/0001-distribution-via-git-url-dependency.md`).

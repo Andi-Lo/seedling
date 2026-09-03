@@ -2,14 +2,16 @@
 
 Before writing a paragraph, ask which document owns it. This page answers that
 question for every standing document in this repo, and carries the other
-write-time rules that don't belong inline in `CLAUDE.md` — one document owning
-this whole class, so a new obligation costs `CLAUDE.md` nothing to add.
+write-time rules that don't belong inline in `.claude/rules/seedling.md` — one
+document owning this whole class, so a new obligation costs
+`.claude/rules/seedling.md` nothing to add.
 
 ## The ownership map
 
 | Document                            | Owns                                                                                                                                       |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `CLAUDE.md`                         | The agent's standing rules.                                                                                                                |
+| `CLAUDE.md`                         | The consumer's own instructions. Seedling ships it once as a stub and never writes to it again.                                            |
+| `.claude/rules/seedling.md`         | The agent's standing rules — seedling-owned, updated on every apply.                                                                       |
 | `CONTEXT.md`                        | Term definitions.                                                                                                                          |
 | `docs/adr/`                         | Hard-to-reverse decisions.                                                                                                                 |
 | `docs/WORKFLOW.md`                  | Phase mechanics — how work moves through the pipeline.                                                                                     |
@@ -38,8 +40,9 @@ Full rule, checklist, and the discriminating question: `/clean-english`.
 
 ## Manifest registration
 
-Adding a file under `.claude/hooks/`, `docs/agents/`, `docs/explainers/`,
-`scripts/`, `.seed/scripts/`, `.seed/ui/`, or `.seed/memory/`? Register it in
+Adding a file under `.claude/hooks/`, `.claude/rules/`, `docs/agents/`,
+`docs/explainers/`, `scripts/`, `.seed/scripts/`, `.seed/ui/`, or
+`.seed/memory/`? Register it in
 `scripts/lib/dist-manifest.mjs` as part of the same change — `copy` ships it to
 consumer projects, `exclude` records why it stays here. A file in neither list
 fails `manifest-coverage.test.mjs`, and that runs last in the `Stop` gate, after

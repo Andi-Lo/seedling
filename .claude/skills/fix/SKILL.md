@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # /fix — the gap between implement and done
 
-Something that was just built doesn't behave as intended, or the work uncovered a problem nearby. `/fix` resolves **one defect per invocation** at its root cause and lands the recording where the findings fork (`CLAUDE.md`, `docs/WORKFLOW.md`) says it belongs — without a fresh grill → spec → tickets round and without inventing tracker machinery.
+Something that was just built doesn't behave as intended, or the work uncovered a problem nearby. `/fix` resolves **one defect per invocation** at its root cause and lands the recording where the findings fork (`.claude/rules/seedling.md`, `docs/WORKFLOW.md`) says it belongs — without a fresh grill → spec → tickets round and without inventing tracker machinery.
 
 ```
 /fix "annotation persistence drops fields between save and reload"

@@ -957,7 +957,14 @@ test('applyFromSource works against the real repo tree, exercising the real MANI
   try {
     const plan = applyFromSource({ packageRoot: repoRoot, targetDir, ref: 'v1.0.0' });
 
+    // Ticket 10: the shipped CLAUDE.md is a config-class stub and seedling's own instructions
+    // ship as a separate harness-class rules file — both land in the target on a first apply.
     assert.ok(plan.toCreate.includes('CLAUDE.md'));
+    assert.ok(plan.toCreate.includes('.claude/rules/seedling.md'));
+    assert.equal(
+      readFileSync(path.join(targetDir, '.claude', 'rules', 'seedling.md'), 'utf8'),
+      readFileSync(path.join(repoRoot, '.claude', 'rules', 'seedling.md'), 'utf8'),
+    );
     assert.equal(plan.mergePackageJson, true);
     assert.equal(existsSync(path.join(targetDir, VERSION_MARKER_FILE)), true);
   } finally {
@@ -1358,6 +1365,77 @@ test('applyDist never writes a present config file, whatever its content, and re
     );
     const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
     assert.equal(marker.files['eslint.config.js'], undefined);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist hints at "seedling migrate claude-md" when the target CLAUDE.md still carries seedling\'s legacy section headings', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(distDir + '/CLAUDE.md', 'a stub\n');
+    writeFileSync(
+      targetDir + '/CLAUDE.md',
+      '## Agent skills\n\n### Findings during implementation\n\n## Code quality gates\n',
+    );
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: configOnly('CLAUDE.md'),
+    });
+
+    assert.deepEqual(plan.kept, ['CLAUDE.md']);
+    assert.equal(plan.hints.length, 1);
+    assert.match(plan.hints[0], /seedling migrate claude-md/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("applyDist prints no hint for a target CLAUDE.md that is the consumer's own content or the new stub", () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(
+      distDir + '/CLAUDE.md',
+      "Add this project's own instructions here — seedling never writes to this file after it first creates it.\n",
+    );
+    writeFileSync(
+      targetDir + '/CLAUDE.md',
+      'Our own project instructions, nothing to do with seedling.\n',
+    );
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: configOnly('CLAUDE.md'),
+    });
+
+    assert.deepEqual(plan.kept, ['CLAUDE.md']);
+    assert.deepEqual(plan.hints, []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist never writes CLAUDE.md even when it hints at the legacy-heading case', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    const legacyContent =
+      '## Agent skills\n\n### Findings during implementation\n\n## Code quality gates\n';
+    writeFileSync(distDir + '/CLAUDE.md', 'a stub\n');
+    writeFileSync(targetDir + '/CLAUDE.md', legacyContent);
+
+    applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: configOnly('CLAUDE.md'),
+    });
+
+    assert.equal(readFileSync(targetDir + '/CLAUDE.md', 'utf8'), legacyContent);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

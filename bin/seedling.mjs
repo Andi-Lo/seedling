@@ -257,6 +257,10 @@ if (result.conflict.length > 0) {
   );
 }
 
+for (const hint of result.hints) {
+  console.log(`\n${hint}`);
+}
+
 if (result.mergeEngineUnavailable) {
   console.error('');
   console.error('warning: git merge-file could not be run (git not found on PATH) — files that');

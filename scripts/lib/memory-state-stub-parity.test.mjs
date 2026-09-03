@@ -30,6 +30,6 @@ test('the shipped memory marker is the off state', () => {
   assert.equal(
     JSON.parse(MANIFEST.stub[MARKER_PATH]).state,
     'inactive',
-    'the feature ships off — see CLAUDE.md, docs/agents/memory.md, and the spec',
+    'the feature ships off — see .claude/rules/seedling.md, docs/agents/memory.md, and the spec',
   );
 });

@@ -11,6 +11,22 @@ export const VERSION_MARKER_FILE = '.seedling-version';
 export const BASE_STORE_DIR = '.seedling/base';
 export const CONFLICT_DIR = '.seedling/conflicts';
 
+// The legacy consumer case (ticket 10): a `CLAUDE.md` written by a seedling release before the
+// instructions moved to `.claude/rules/seedling.md` still carries these section headings
+// verbatim. Apply never rewrites a config-class file, so the only thing it can do is name the
+// duplication and point at `seedling migrate claude-md` (ticket 11) -- detection has to work off
+// headings alone since apply has no record of what an older release shipped as CLAUDE.md.
+const LEGACY_CLAUDE_MD_HEADINGS = [
+  '## Agent skills',
+  '### Findings during implementation',
+  '## Code quality gates',
+];
+
+function claudeMdCarriesLegacySeedlingHeadings(content) {
+  const text = content.toString('utf8');
+  return LEGACY_CLAUDE_MD_HEADINGS.every((heading) => text.includes(heading));
+}
+
 /**
  * Pure planning step: given the list of files `dist/` ships, the paths already present
  * in the target repo, and a `classify(path)` callback that reports one of seven statuses
@@ -388,6 +404,13 @@ export function applyDist({
   // about the same path.
   const defaultChangedFiles = [];
 
+  // Populated by classify() when a `kept` config-class `CLAUDE.md` still carries seedling's
+  // pre-migration section headings verbatim -- the legacy-consumer case ticket 10/11 exist
+  // for. One string, not a per-file map: today only `CLAUDE.md` can trigger it, and a fixed
+  // vocabulary line (see bin/seedling.mjs's REPORT_SECTIONS) is easier for a Skill to act on
+  // than a growing collection would be.
+  const hints = [];
+
   // Populated by classify() for every `conflict`/`collision`/`kept` outcome — the three
   // outcomes a `resolve` callback (see below) gets to decide on. Keyed by filePath, so the
   // resolution pass can hand each one back to the caller without re-reading the files.
@@ -429,6 +452,12 @@ export function applyDist({
       const incomingConfigRaw = readFileSync(path.join(distDir, filePath));
       if (recordedHash !== undefined && contentHash(incomingConfigRaw) !== recordedHash) {
         defaultChangedFiles.push(filePath);
+      }
+      if (filePath === 'CLAUDE.md' && claudeMdCarriesLegacySeedlingHeadings(localRaw)) {
+        hints.push(
+          "CLAUDE.md still contains seedling's section headings from an earlier release, now " +
+            'duplicated by .claude/rules/seedling.md — run "seedling migrate claude-md" to remove them.',
+        );
       }
       captureUnresolvedContent(
         filePath,
@@ -494,6 +523,7 @@ export function applyDist({
   const plan = planApply(distFiles, targetState, classify);
   plan.mergeEngineUnavailable = mergeEngineUnavailable;
   plan.defaultChanged = defaultChangedFiles;
+  plan.hints = hints;
   // One reason per `plan.conflict` entry (`markers` / `two-way` / `binary` / `unavailable`),
   // for a report line that says why, not just that — see CONTEXT.md's Conflict entry.
   plan.conflictReason = Object.fromEntries(conflictReasons);
@@ -689,6 +719,9 @@ export function applyDist({
       plan.collision = plan.collision.filter((filePath) => !resolvedSet.has(filePath));
       plan.kept = plan.kept.filter((filePath) => !resolvedSet.has(filePath));
       plan.defaultChanged = plan.defaultChanged.filter((filePath) => !resolvedSet.has(filePath));
+      // The legacy-CLAUDE.md hint stops applying the moment a resolver sends CLAUDE.md to
+      // incoming -- the headings it warned about are gone in the same run.
+      if (resolvedSet.has('CLAUDE.md')) plan.hints = [];
       for (const filePath of plan.resolved) delete plan.conflictReason[filePath];
     }
 

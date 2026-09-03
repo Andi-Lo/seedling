@@ -32,7 +32,7 @@ Before spawning anything, read:
 
 - The spec at `<spec-path>`.
 - Every ticket file under its `issues/` directory (all of them if no `#N #M` was given, just the named ones otherwise).
-- The standing docs: `CLAUDE.md`, `docs/agents/issue-tracker.md`, `docs/WORKFLOW.md`, `CONTEXT.md`, and any ADRs under `docs/adr/` that touch the tickets' area.
+- The standing docs: `.claude/rules/seedling.md`, `docs/agents/issue-tracker.md`, `docs/WORKFLOW.md`, `CONTEXT.md`, and any ADRs under `docs/adr/` that touch the tickets' area.
 
 **Check scope before anything else.** If any ticket named via `#N #M` has a `Blocked by:` value that isn't yet done, that's a stop-gate (§7) — surface it here, before the sizing table or the confirmation gate, so the user isn't asked to confirm a run that can't proceed as scoped.
 
