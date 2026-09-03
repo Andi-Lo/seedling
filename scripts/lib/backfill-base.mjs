@@ -8,14 +8,8 @@ import {
   writeBaseBlob,
   contentHash,
   withBuiltDist,
+  toDistPath,
 } from './dist-apply.mjs';
-
-// Windows lets a CLI argument arrive with backslashes; every dist path this module works
-// with is forward-slash (see dist-build.mjs's listFilesRecursive), same normalization
-// dist-apply.mjs's toDistPath applies to apply's own path arguments.
-function toDistPath(filePath) {
-  return filePath.split('\\').join('/');
-}
 
 /**
  * Records the currently installed dist content (built from `distDir`, the same "installed"

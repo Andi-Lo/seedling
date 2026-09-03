@@ -803,9 +803,9 @@ export function applyFromSource({
 }
 
 // Windows lets a CLI argument arrive with backslashes (`docs\agents\x.md`); every dist path
-// this module works with is forward-slash (see listFilesRecursive), so a caller's path is
-// normalized here rather than trusting every call site to remember.
-function toDistPath(filePath) {
+// apply, diff, and backfill work with is forward-slash (see listFilesRecursive), so a
+// caller's path is normalized through this one helper rather than at each call site.
+export function toDistPath(filePath) {
   return filePath.split('\\').join('/');
 }
 

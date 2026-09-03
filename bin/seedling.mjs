@@ -3,7 +3,12 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline/promises';
-import { applyFromSource, diffAgainstShipped, CONFLICT_DIR } from '../scripts/lib/dist-apply.mjs';
+import {
+  applyFromSource,
+  diffAgainstShipped,
+  toDistPath,
+  CONFLICT_DIR,
+} from '../scripts/lib/dist-apply.mjs';
 import { createForceResolver } from '../scripts/lib/force-resolver.mjs';
 import { createInteractiveResolver } from '../scripts/lib/interactive-resolver.mjs';
 import { backfillFromSource } from '../scripts/lib/backfill-base.mjs';
@@ -119,11 +124,7 @@ if (command === 'diff') {
 
 if (command === 'backfill-base') {
   const matching = rest.includes('--matching');
-  const paths = rest
-    .filter((arg) => arg !== '--matching' && !arg.startsWith('--'))
-    // Windows lets a CLI argument arrive with backslashes; backfillBase's plan always uses
-    // forward slashes (see backfill-base.mjs's toDistPath).
-    .map((arg) => arg.split('\\').join('/'));
+  const paths = rest.filter((arg) => arg !== '--matching' && !arg.startsWith('--')).map(toDistPath);
 
   if (!matching && paths.length === 0) {
     console.error(
@@ -192,9 +193,7 @@ const forcePaths = force
   ? rest
       .slice(forceIndex + 1)
       .filter((arg) => !arg.startsWith('--'))
-      // Windows lets a path arrive with backslashes; applyDist's plan always uses forward
-      // slashes (see dist-apply.mjs's toDistPath).
-      .map((arg) => arg.split('\\').join('/'))
+      .map(toDistPath)
   : [];
 
 if (force && interactive) {
