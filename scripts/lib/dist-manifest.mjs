@@ -247,6 +247,10 @@ export const MANIFEST = {
     // node_modules/seedling instead, the same as dist-apply.mjs above.
     'scripts/lib/unified-diff.mjs',
     'scripts/lib/unified-diff.test.mjs',
+    'scripts/lib/force-resolver.mjs',
+    'scripts/lib/force-resolver.test.mjs',
+    'scripts/lib/interactive-resolver.mjs',
+    'scripts/lib/interactive-resolver.test.mjs',
     'scripts/lib/ticket-path-parity.test.mjs',
     'scripts/lib/node-version-parity.test.mjs',
     'scripts/lib/session-store-parity.test.mjs',
