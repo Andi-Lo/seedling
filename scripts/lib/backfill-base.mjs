@@ -46,21 +46,19 @@ export function backfillBase({ distDir, targetDir, paths = [], matching = false 
   const recorded = [];
   const refused = [];
   const errors = [];
-  let wrote = false;
 
   // Mirrors applyDist's own record(): writes the marker after every recording, not once at
   // the end, so a run interrupted partway through never leaves an already-written base blob
   // unrecorded in the marker. A path that already carries a marker hash (the memory-marker
   // case: recorded once, its blob since lost) keeps that exact hash — only the blob is
   // written — so this never overwrites an existing entry the ticket says to leave as it was;
-  // a marker-less path gets a fresh hash of the installed content, same as ever.
+  // a marker-less path gets a fresh hash of the installed content.
   const record = (filePath) => {
     const content = readFileSync(path.join(distDir, filePath));
     const existingHash = files[filePath];
     const hash = existingHash !== undefined ? existingHash : contentHash(content);
     if (existingHash === undefined) files[filePath] = hash;
     writeBaseBlob(targetDir, hash, content);
-    wrote = true;
     writeVersionMarker(targetDir, { ...marker, files });
     recorded.push(filePath);
   };
@@ -92,8 +90,8 @@ export function backfillBase({ distDir, targetDir, paths = [], matching = false 
   if (matching) {
     for (const filePath of distFiles) {
       if (handled.has(filePath)) continue;
-      if (files[filePath] !== undefined) continue; // only marker-less paths are in scope
-      if (!existsSync(path.join(targetDir, filePath))) continue; // not in the target — none of this command's business
+      if (files[filePath] !== undefined) continue;
+      if (!existsSync(path.join(targetDir, filePath))) continue;
 
       const targetContent = readFileSync(path.join(targetDir, filePath));
       const installedContent = readFileSync(path.join(distDir, filePath));
@@ -105,10 +103,8 @@ export function backfillBase({ distDir, targetDir, paths = [], matching = false 
     }
   }
 
-  if (!wrote) {
-    // Nothing to record — leave the marker exactly as it was, no rewrite, no timestamp bump.
-  }
-
+  // record() is the only marker write, so a run with nothing to record leaves the marker
+  // byte-for-byte as it was — no rewrite, no timestamp bump.
   return { recorded, refused, errors };
 }
 

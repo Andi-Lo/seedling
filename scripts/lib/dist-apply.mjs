@@ -92,9 +92,11 @@ function isBinary(content) {
   return content.includes(0x00);
 }
 
-// CRLF→LF at the byte level, no decoding — binary content is returned untouched. Windows
-// tooling routinely leaves CRLF working trees that git's own `text=auto` calls clean; a
-// line-ending-only difference is therefore not a local edit.
+/**
+ * Returns `content` with CRLF folded to LF at the byte level, no decoding; binary content
+ * comes back untouched. Windows tooling routinely leaves CRLF working trees that git's own
+ * `text=auto` calls clean, so a line-ending-only difference is not a local edit.
+ */
 export function normalizeEol(content) {
   if (isBinary(content) || !content.includes(0x0d)) return content;
   const out = Buffer.allocUnsafe(content.length);
@@ -106,10 +108,11 @@ export function normalizeEol(content) {
   return out.subarray(0, length);
 }
 
-// The one hash used for classification and marker recording. Shipped content is LF, so
-// this equals the raw sha256 for everything seedling writes — markers recorded before
-// normalization existed stay valid without migration. Exported for backfill-base.mjs,
-// which hashes installed and target content the same way apply does.
+/**
+ * The one hash used for classification and marker recording: sha256 of the EOL-normalized
+ * bytes. Shipped content is LF, so this equals the raw sha256 for everything seedling
+ * writes, and markers recorded before normalization existed stay valid without migration.
+ */
 export function contentHash(content) {
   return sha256(normalizeEol(content));
 }
@@ -214,14 +217,17 @@ function baseBlobPath(targetDir, hash) {
   return path.join(targetDir, BASE_STORE_DIR, hash);
 }
 
-// Exported alongside the version-marker read/write below: backfill-base.mjs is the other
-// caller that needs to inspect and populate the base store and marker directly, without
-// going through a full applyDist run.
+/**
+ * Reads the base blob recorded under `hash` in `targetDir`'s base store, or `null` when
+ * none was recorded. Exported, with the marker read/write below, for backfill-base.mjs,
+ * which populates the store without a full applyDist run.
+ */
 export function readBaseBlob(targetDir, hash) {
   const blobPath = baseBlobPath(targetDir, hash);
   return existsSync(blobPath) ? readFileSync(blobPath) : null;
 }
 
+/** Stores `content` as the base blob for `hash`, creating the store directory as needed. */
 export function writeBaseBlob(targetDir, hash, content) {
   writeFile(baseBlobPath(targetDir, hash), content);
 }
@@ -301,8 +307,10 @@ export function unsatisfiedImports({ writtenFiles, staleFiles, readWrittenConten
   return violations;
 }
 
-// Exported for backfill-base.mjs, which reads and rewrites the marker directly rather than
-// going through a full applyDist run.
+/**
+ * Reads `targetDir`'s version marker as `{ ref, appliedAt, files }`, where `files` maps
+ * each recorded path to its content hash; a target without a marker reads as empty.
+ */
 export function readVersionMarker(targetDir) {
   const markerPath = path.join(targetDir, VERSION_MARKER_FILE);
   if (!existsSync(markerPath)) {
@@ -311,6 +319,7 @@ export function readVersionMarker(targetDir) {
   return JSON.parse(readFileSync(markerPath, 'utf8'));
 }
 
+/** Writes `marker` as `targetDir`'s version marker, pretty-printed with a trailing newline. */
 export function writeVersionMarker(targetDir, marker) {
   writeFileSync(path.join(targetDir, VERSION_MARKER_FILE), JSON.stringify(marker, null, 2) + '\n');
 }
