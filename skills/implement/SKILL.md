@@ -12,6 +12,8 @@ Use /tdd where possible, at pre-agreed seams.
 
 Run typechecking regularly and single test files regularly.
 
+When writing a code comment you MUST follow `skills/code-comments/SKILL.md`
+
 You MUST ask me if you should hand over your work to code-review, after adding non trivial code and apply review fixes where applicable. The one exception: when code-review runs, resolve every code-comments finding it reports — fix it, or rewrite the flagged comment until it clears code-comments' own bar — before running seed:close; that category doesn't get the "where applicable" latitude the rest of the Standards axis does.
 
 Before closing, weigh whether this ticket left a lesson worth keeping — the #03 test: costly, non-derivable, actionable, recurring. A repo-wide fact belongs in `CONTEXT.md`, a hard decision in an ADR; a granular trap, dead-end, gotcha, or recipe from this ticket's own execution is `/remember`'s job instead. If a stop earlier in this ticket already flagged something worth keeping, recall it now rather than re-deriving it.
