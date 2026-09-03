@@ -14,6 +14,7 @@ import {
   ownershipClassificationProblems,
 } from './dist-build.mjs';
 import { MANIFEST } from './dist-manifest.mjs';
+import { CONFLICT_DIR } from './dist-apply.mjs';
 
 test('planBuild queues a copy op for every manifest.copy entry', () => {
   const manifest = { copy: ['a.txt', 'b.txt'], stub: {}, merge: null, mergeKeys: [] };
@@ -286,6 +287,24 @@ test('a real build ships a .gitignore that ignores the generated .seed/issues/IN
     // carries or the file sits untracked instead of cleanly ignored.
     const shipped = readFileSync(path.join(outDir, '.gitignore'), 'utf8');
     assert.match(shipped, /^\/\.seed\/issues\/INDEX\.md$/m);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a real build ships a .gitignore that ignores the conflict side directory', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const root = mkdtempSync(path.join(os.tmpdir(), 'dist-build-gitignore-conflict-test-'));
+  const outDir = path.join(root, 'dist');
+  try {
+    buildDist({ sourceDir: repoRoot, outDir, manifest: MANIFEST });
+
+    // applyDist writes a merge-class conflict's side file under CONFLICT_DIR in the
+    // consumer's own tree (see .seed/issues/apply-ownership/spec.md, "Conflicts are
+    // written out, not discarded") — it must never show up as untracked drift.
+    const shipped = readFileSync(path.join(outDir, '.gitignore'), 'utf8');
+    const escapedConflictDir = CONFLICT_DIR.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.match(shipped, new RegExp(`^/${escapedConflictDir}/$`, 'm'));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

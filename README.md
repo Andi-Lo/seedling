@@ -44,7 +44,7 @@ npm install
 npx seedling apply
 ```
 
-`apply` never silently overwrites a file you've customized and skip them. For files that changed within an updat eof Seedling, it trys to apply a three-way merge strategy against them.
+`apply` never silently overwrites a file you've customized. A shared file (`.gitignore`, the hook wiring) merges automatically when your edit and seedling's touch different lines; a genuine conflict is written out — never discarded — to a gitignored side directory for you to resolve.
 
 ## Structure
 

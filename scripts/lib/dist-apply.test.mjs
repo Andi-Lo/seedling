@@ -22,6 +22,7 @@ import {
   threeWayMerge,
   VERSION_MARKER_FILE,
   BASE_STORE_DIR,
+  CONFLICT_DIR,
 } from './dist-apply.mjs';
 import { MANIFEST } from './dist-manifest.mjs';
 import { fileURLToPath } from 'node:url';
@@ -32,14 +33,35 @@ test('planApply queues files missing from the target as toCreate, without callin
   });
   assert.deepEqual(plan.toCreate, ['a.txt', 'b.txt']);
   assert.deepEqual(plan.toUpdate, []);
-  assert.deepEqual(plan.skip, []);
+  assert.deepEqual(plan.conflict, []);
 });
 
 test('planApply routes existing target files by classification', () => {
-  const classify = (p) => ({ a: 'matchesLastApplied', b: 'locallyEdited' })[p];
+  const classify = (p) => ({ a: 'matchesLastApplied', b: 'conflict' })[p];
   const plan = planApply(['a', 'b'], ['a', 'b'], classify);
   assert.deepEqual(plan.toUpdate, ['a']);
-  assert.deepEqual(plan.skip, ['b']);
+  assert.deepEqual(plan.conflict, ['b']);
+});
+
+// Locks in the plan's fixed field set — no `skip` field survives, and no field for this
+// is added or removed without this test naming it (see .seed/issues/apply-ownership/spec.md,
+// "The `skipped` outcome disappears").
+test('planApply exposes exactly the fixed set of outcome fields, with no skip field', () => {
+  const plan = planApply([], [], () => {});
+  assert.deepEqual(
+    Object.keys(plan).sort(),
+    [
+      'collision',
+      'conflict',
+      'kept',
+      'mergePackageJson',
+      'toCreate',
+      'toMerge',
+      'toOverwrite',
+      'toRepair',
+      'toUpdate',
+    ].sort(),
+  );
 });
 
 test('planApply never routes package.json through the general file plan, only sets mergePackageJson', () => {
@@ -113,6 +135,23 @@ test('threeWayMerge reports a conflict when both sides change the same line', ()
   const result = threeWayMerge({ base: Buffer.from(MERGE_BASE), local, incoming });
 
   assert.equal(result.status, 'conflict');
+});
+
+test('threeWayMerge labels conflict markers with `label`, not the scratch temp file path', () => {
+  const local = Buffer.from('alpha LOCAL\nbeta\ngamma\ndelta\nepsilon\n');
+  const incoming = Buffer.from('alpha INCOMING\nbeta\ngamma\ndelta\nepsilon\n');
+
+  const result = threeWayMerge({
+    base: Buffer.from(MERGE_BASE),
+    local,
+    incoming,
+    label: 'docs/agents/x.md',
+  });
+
+  const content = result.content.toString('utf8');
+  assert.match(content, /<<<<<<< docs\/agents\/x\.md \(yours\)/);
+  assert.match(content, />>>>>>> docs\/agents\/x\.md \(incoming\)/);
+  assert.ok(!content.includes(os.tmpdir()));
 });
 
 test('threeWayMerge reports unavailable when the merge engine cannot be spawned, without throwing', () => {
@@ -201,7 +240,7 @@ test('applyDist updates a target file unchanged since last apply when dist conte
   }
 });
 
-test('applyDist leaves a locally-edited file untouched and reports it in skip', () => {
+test('applyDist leaves a conflicting file untouched and writes the merge markers to the conflict side directory', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
     writeFileSync(path.join(distDir, 'doc.md'), 'first version');
@@ -211,17 +250,26 @@ test('applyDist leaves a locally-edited file untouched and reports it in skip', 
     writeFileSync(path.join(distDir, 'doc.md'), 'second version');
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
-    assert.deepEqual(plan.skip, ['doc.md']);
+    assert.deepEqual(plan.conflict, ['doc.md']);
+    assert.equal(plan.conflictReason['doc.md'], 'markers');
     assert.equal(
       readFileSync(path.join(targetDir, 'doc.md'), 'utf8'),
       'the consumer customized this',
     );
+    const sideContent = readFileSync(path.join(targetDir, CONFLICT_DIR, 'doc.md'), 'utf8');
+    assert.match(sideContent, /<<<<<<< doc\.md \(yours\)/);
+    assert.match(sideContent, /=======/);
+    assert.match(sideContent, />>>>>>> doc\.md \(incoming\)/);
+    // git merge-file labels conflict markers with the scratch temp file's own path by
+    // default — meaningless once that directory is deleted — so the caller must override
+    // it with something the consumer can actually read.
+    assert.ok(!sideContent.includes(os.tmpdir()));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('applyDist keeps a skipped file locally-edited forever, even across repeated runs', () => {
+test('applyDist keeps a conflicting file unresolved forever, even across repeated runs', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
     writeFileSync(path.join(distDir, 'doc.md'), 'first version');
@@ -233,7 +281,7 @@ test('applyDist keeps a skipped file locally-edited forever, even across repeate
     writeFileSync(path.join(distDir, 'doc.md'), 'third version');
     const plan = applyDist({ distDir, targetDir, ref: 'v1.2.0' });
 
-    assert.deepEqual(plan.skip, ['doc.md']);
+    assert.deepEqual(plan.conflict, ['doc.md']);
     assert.equal(
       readFileSync(path.join(targetDir, 'doc.md'), 'utf8'),
       'the consumer customized this',
@@ -254,7 +302,7 @@ test('applyDist merges a locally-edited file cleanly when the edit and the upstr
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
     assert.deepEqual(plan.toMerge, ['doc.md']);
-    assert.deepEqual(plan.skip, []);
+    assert.deepEqual(plan.conflict, []);
     assert.equal(
       readFileSync(path.join(targetDir, 'doc.md'), 'utf8'),
       'alpha EDITED\nbeta\ngamma\ndelta\nepsilon UPDATED\n',
@@ -305,7 +353,7 @@ test('applyDist leaves an overlapping conflict byte-for-byte untouched, with no 
     writeFileSync(path.join(distDir, 'doc.md'), 'alpha INCOMING\nbeta\ngamma\ndelta\nepsilon\n');
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
-    assert.deepEqual(plan.skip, ['doc.md']);
+    assert.deepEqual(plan.conflict, ['doc.md']);
     assert.deepEqual(plan.toMerge, []);
     const content = readFileSync(path.join(targetDir, 'doc.md'), 'utf8');
     assert.equal(content, 'alpha LOCAL\nbeta\ngamma\ndelta\nepsilon\n');
@@ -315,27 +363,34 @@ test('applyDist leaves an overlapping conflict byte-for-byte untouched, with no 
   }
 });
 
-test('applyDist skips a locally-edited file with no stored base exactly as before this feature, no merge attempted', () => {
+test('applyDist reports a marker-less merge-class edit as a conflict, with a two-way diff in the side file, no merge attempted', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
     writeFileSync(path.join(distDir, 'doc.md'), MERGE_BASE);
     applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
     // Simulate a pre-feature divergence: the marker entry exists (this file was applied
-    // before), but its base blob was never stored (or has since been pruned) — a
-    // real .seedling-version predating this ticket looks exactly like this.
+    // before), but its base blob was never stored (or has since been pruned) — a real
+    // .seedling-version predating the base store looks exactly like this.
     rmSync(path.join(targetDir, BASE_STORE_DIR), { recursive: true, force: true });
 
     writeFileSync(path.join(targetDir, 'doc.md'), 'alpha EDITED\nbeta\ngamma\ndelta\nepsilon\n');
     writeFileSync(path.join(distDir, 'doc.md'), 'alpha\nbeta\ngamma\ndelta\nepsilon UPDATED\n');
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
-    assert.deepEqual(plan.skip, ['doc.md']);
+    assert.deepEqual(plan.conflict, ['doc.md']);
+    assert.equal(plan.conflictReason['doc.md'], 'two-way');
     assert.deepEqual(plan.toMerge, []);
     assert.equal(
       readFileSync(path.join(targetDir, 'doc.md'), 'utf8'),
       'alpha EDITED\nbeta\ngamma\ndelta\nepsilon\n',
     );
+
+    const sideContent = readFileSync(path.join(targetDir, CONFLICT_DIR, 'doc.md'), 'utf8');
+    assert.match(sideContent.split('\n')[0], /only a two-way diff was possible/i);
+    assert.match(sideContent, /^-alpha EDITED$/m);
+    assert.match(sideContent, /^\+alpha$/m);
+    assert.ok(!sideContent.includes('<<<<<<<'));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -390,7 +445,7 @@ test('applyDist merges a CRLF local variant against the LF base/incoming without
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
     assert.deepEqual(plan.toMerge, ['doc.md']);
-    assert.deepEqual(plan.skip, []);
+    assert.deepEqual(plan.conflict, []);
     assert.equal(
       readFileSync(path.join(targetDir, 'doc.md'), 'utf8'),
       'alpha EDITED\nbeta\ngamma\ndelta\nepsilon UPDATED\n',
@@ -414,8 +469,8 @@ test('applyDist counts a cleanly merged .mjs file as written for the broken-impo
     // The consumer edits one line of dep.mjs; upstream, independently, changes a
     // different line of dep.mjs and rewrites entry.mjs to import a file that was never
     // shipped — dep.mjs merges cleanly, so it must not appear in brokenImports (it isn't
-    // skipped), while the genuinely missing import is irrelevant to this guard (it only
-    // flags imports of files apply itself skipped).
+    // a conflict), while the genuinely missing import is irrelevant to this guard (it only
+    // flags imports of files apply itself left stale).
     writeFileSync(
       path.join(targetDir, 'lib', 'dep.mjs'),
       'alpha EDITED\nbeta\ngamma\ndelta\nepsilon\n',
@@ -433,7 +488,7 @@ test('applyDist counts a cleanly merged .mjs file as written for the broken-impo
   }
 });
 
-test('applyDist degrades to skip-and-report when the merge engine cannot be spawned, flagging it explicitly', () => {
+test('applyDist degrades to conflict-and-report when the merge engine cannot be spawned, flagging it explicitly', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
     writeFileSync(path.join(distDir, 'doc.md'), MERGE_BASE);
@@ -446,13 +501,16 @@ test('applyDist degrades to skip-and-report when the merge engine cannot be spaw
     });
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0', spawnMergeFile });
 
-    assert.deepEqual(plan.skip, ['doc.md']);
+    assert.deepEqual(plan.conflict, ['doc.md']);
     assert.deepEqual(plan.toMerge, []);
     assert.equal(plan.mergeEngineUnavailable, true);
+    assert.equal(plan.conflictReason['doc.md'], 'unavailable');
     assert.equal(
       readFileSync(path.join(targetDir, 'doc.md'), 'utf8'),
       'alpha EDITED\nbeta\ngamma\ndelta\nepsilon\n',
     );
+    const sideContent = readFileSync(path.join(targetDir, CONFLICT_DIR, 'doc.md'), 'utf8');
+    assert.match(sideContent, /git merge-file could not be run/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -485,7 +543,7 @@ test('applyDist with dryRun classifies a clean merge and a conflict without writ
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0', dryRun: true });
 
     assert.deepEqual(plan.toMerge, ['merge-me.md']);
-    assert.deepEqual(plan.skip, ['conflict-me.md']);
+    assert.deepEqual(plan.conflict, ['conflict-me.md']);
     assert.equal(
       readFileSync(path.join(targetDir, 'merge-me.md'), 'utf8'),
       'alpha EDITED\nbeta\ngamma\ndelta\nepsilon\n',
@@ -494,12 +552,62 @@ test('applyDist with dryRun classifies a clean merge and a conflict without writ
       readFileSync(path.join(targetDir, 'conflict-me.md'), 'utf8'),
       'alpha LOCAL\nbeta\ngamma\ndelta\nepsilon\n',
     );
+    // A dry run computes the plan only — see the comment above the conflict-dir rebuild in
+    // applyDist — so no side file exists yet for a conflict a dry run merely reported.
+    assert.equal(existsSync(path.join(targetDir, CONFLICT_DIR)), false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('applyDist interrupted after writing files still records their checksums, so the next run updates instead of skipping', () => {
+test('applyDist with dryRun leaves a stale conflict side file from an earlier real apply untouched', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'doc.md'), 'first version');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+    writeFileSync(path.join(targetDir, 'doc.md'), 'the consumer customized this');
+    writeFileSync(path.join(distDir, 'doc.md'), 'second version');
+    applyDist({ distDir, targetDir, ref: 'v1.1.0' });
+    assert.ok(existsSync(path.join(targetDir, CONFLICT_DIR, 'doc.md')));
+
+    // The consumer resolves it by hand, but only a dry run is run afterward — a dry run
+    // must not clean up on the real apply's behalf, since it never writes anything.
+    writeFileSync(path.join(targetDir, 'doc.md'), 'second version');
+    applyDist({ distDir, targetDir, ref: 'v1.2.0', dryRun: true });
+
+    assert.ok(existsSync(path.join(targetDir, CONFLICT_DIR, 'doc.md')));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist empties the conflict side directory at the start of a real apply, dropping a stale entry before the new report prints', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'doc.md'), 'first version');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+    writeFileSync(path.join(targetDir, 'doc.md'), 'the consumer customized this');
+    writeFileSync(path.join(distDir, 'doc.md'), 'second version');
+    applyDist({ distDir, targetDir, ref: 'v1.1.0' });
+    assert.ok(existsSync(path.join(targetDir, CONFLICT_DIR, 'doc.md')));
+
+    // The consumer resolves the conflict by hand, matching whatever dist now ships —
+    // nothing conflicts on the next apply, so the stale side file must be gone, not just
+    // shadowed by an empty plan.conflict.
+    writeFileSync(path.join(targetDir, 'doc.md'), 'second version');
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.2.0' });
+
+    assert.deepEqual(plan.conflict, []);
+    assert.equal(existsSync(path.join(targetDir, CONFLICT_DIR, 'doc.md')), false);
+    // Nothing conflicted this run, so the rebuilt directory holds nothing at all — not
+    // merely missing the stale file.
+    assert.equal(existsSync(path.join(targetDir, CONFLICT_DIR)), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist interrupted after writing files still records their checksums, so the next run updates instead of conflicting', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
     writeFileSync(path.join(distDir, 'doc.md'), 'first version');
@@ -520,7 +628,7 @@ test('applyDist interrupted after writing files still records their checksums, s
     writeFileSync(path.join(distDir, 'doc.md'), 'third version');
     const plan = applyDist({ distDir, targetDir, ref: 'v1.2.0' });
 
-    assert.deepEqual(plan.skip, []);
+    assert.deepEqual(plan.conflict, []);
     assert.equal(readFileSync(path.join(targetDir, 'doc.md'), 'utf8'), 'third version');
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -542,7 +650,7 @@ test('applyDist resyncs a stale marker entry when the target file already equals
     writeFileSync(markerPath, JSON.stringify(marker));
 
     const repairPlan = applyDist({ distDir, targetDir, ref: 'v1.0.0' });
-    assert.deepEqual(repairPlan.skip, []);
+    assert.deepEqual(repairPlan.conflict, []);
     assert.deepEqual(repairPlan.toRepair, ['doc.md']);
 
     // The resynced marker must make the next real update apply normally.
@@ -571,7 +679,7 @@ test('applyDist repairs a target file that is the CRLF variant of the incoming c
 
     const plan = applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
-    assert.deepEqual(plan.skip, []);
+    assert.deepEqual(plan.conflict, []);
     assert.deepEqual(plan.toRepair, ['doc.md']);
     assert.equal(readFileSync(path.join(targetDir, 'doc.md'), 'utf8'), 'line one\nline two\n');
   } finally {
@@ -589,7 +697,7 @@ test('applyDist updates a target file that is the CRLF variant of what the marke
     writeFileSync(path.join(distDir, 'doc.md'), 'new content\n');
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
-    assert.deepEqual(plan.skip, []);
+    assert.deepEqual(plan.conflict, []);
     assert.deepEqual(plan.toUpdate, ['doc.md']);
     assert.equal(readFileSync(path.join(targetDir, 'doc.md'), 'utf8'), 'new content\n');
   } finally {
@@ -597,7 +705,7 @@ test('applyDist updates a target file that is the CRLF variant of what the marke
   }
 });
 
-test('applyDist never normalizes binary content — a NUL-bearing file differing in 0x0D stays skipped', () => {
+test('applyDist never normalizes binary content — a NUL-bearing file differing in 0x0D is a conflict with no markers or diff', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
     writeFileSync(path.join(distDir, 'asset.bin'), Buffer.from([0x00, 0x61, 0x0d, 0x0a, 0x62]));
@@ -607,13 +715,18 @@ test('applyDist never normalizes binary content — a NUL-bearing file differing
     writeFileSync(path.join(distDir, 'asset.bin'), Buffer.from([0x00, 0x61, 0x0d, 0x0a, 0x63]));
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
-    assert.deepEqual(plan.skip, ['asset.bin']);
+    assert.deepEqual(plan.conflict, ['asset.bin']);
+    assert.equal(plan.conflictReason['asset.bin'], 'binary');
+    const sideContent = readFileSync(path.join(targetDir, CONFLICT_DIR, 'asset.bin'), 'utf8');
+    assert.match(sideContent, /binary content couldn't be merged/i);
+    assert.ok(!sideContent.includes('<<<<<<<'));
+    assert.ok(!sideContent.includes('---'));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('applyDist still skips a text file edited beyond its line endings', () => {
+test('applyDist still reports a conflict for a text file edited beyond its line endings', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
     writeFileSync(path.join(distDir, 'doc.md'), 'line one\nline two\n');
@@ -623,7 +736,7 @@ test('applyDist still skips a text file edited beyond its line endings', () => {
     writeFileSync(path.join(distDir, 'doc.md'), 'line one\nline three\n');
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
-    assert.deepEqual(plan.skip, ['doc.md']);
+    assert.deepEqual(plan.conflict, ['doc.md']);
     assert.equal(
       readFileSync(path.join(targetDir, 'doc.md'), 'utf8'),
       'line one\r\nline two, but mine\r\n',
@@ -633,7 +746,7 @@ test('applyDist still skips a text file edited beyond its line endings', () => {
   }
 });
 
-test('applyDist reports a written file whose relative import points at a skipped file', () => {
+test('applyDist reports a written file whose relative import points at a conflicting file', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
     mkdirSync(path.join(distDir, 'lib'), { recursive: true });
@@ -645,8 +758,8 @@ test('applyDist reports a written file whose relative import points at a skipped
     applyDist({ distDir, targetDir, ref: 'v1.0.0' });
 
     // The consumer and upstream both edit the same single line of the dependency — a
-    // genuine conflict (not one ticket 31's three-way merge can resolve), so this stays
-    // skipped and keeps exercising the broken-import guard exactly as before that feature.
+    // genuine conflict three-way merge can't resolve, so this stays stale and keeps
+    // exercising the broken-import guard.
     writeFileSync(
       path.join(targetDir, 'lib', 'dep.mjs'),
       'export function helper() { /* mine */ }\n',
@@ -658,7 +771,7 @@ test('applyDist reports a written file whose relative import points at a skipped
     );
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
-    assert.deepEqual(plan.skip, ['lib/dep.mjs']);
+    assert.deepEqual(plan.conflict, ['lib/dep.mjs']);
     assert.deepEqual(plan.brokenImports, [
       { importer: 'lib/entry.mjs', dependency: 'lib/dep.mjs' },
     ]);
@@ -667,7 +780,7 @@ test('applyDist reports a written file whose relative import points at a skipped
   }
 });
 
-test('applyDist reports no broken imports when skipped files are imported by nothing it wrote', () => {
+test('applyDist reports no broken imports when a conflicting file is imported by nothing it wrote', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
     writeFileSync(path.join(distDir, 'standalone.mjs'), 'export const x = 1;\n');
@@ -682,7 +795,7 @@ test('applyDist reports no broken imports when skipped files are imported by not
     );
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
-    assert.deepEqual(plan.skip, ['standalone.mjs']);
+    assert.deepEqual(plan.conflict, ['standalone.mjs']);
     assert.deepEqual(plan.brokenImports, []);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -739,7 +852,7 @@ test('applyDist never flags relative imports that resolve outside the dist file 
   const { root, distDir, targetDir } = makeTempDirs();
   try {
     // entry.mjs imports a consumer-owned path dist does not ship; a sibling dist
-    // file is skipped so the guard has a live skip list to check against.
+    // file conflicts so the guard has a live stale-file list to check against.
     writeFileSync(
       path.join(distDir, 'entry.mjs'),
       "import { local } from './consumer-only.mjs';\n",
@@ -755,7 +868,7 @@ test('applyDist never flags relative imports that resolve outside the dist file 
     );
     const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
 
-    assert.deepEqual(plan.skip, ['sibling.mjs']);
+    assert.deepEqual(plan.conflict, ['sibling.mjs']);
     assert.deepEqual(plan.brokenImports, []);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -951,7 +1064,7 @@ test('planApply routes overwrote and collision statuses to their own plan fields
   assert.deepEqual(plan.toOverwrite, ['a']);
   assert.deepEqual(plan.collision, ['b']);
   assert.deepEqual(plan.toUpdate, []);
-  assert.deepEqual(plan.skip, []);
+  assert.deepEqual(plan.conflict, []);
 });
 
 test('applyDist overwrites a harness file edited locally since its marker entry was recorded, reporting overwrote', () => {
@@ -970,7 +1083,7 @@ test('applyDist overwrites a harness file edited locally since its marker entry 
     });
 
     assert.deepEqual(plan.toOverwrite, ['hook.mjs']);
-    assert.deepEqual(plan.skip, []);
+    assert.deepEqual(plan.conflict, []);
     assert.equal(readFileSync(path.join(targetDir, 'hook.mjs'), 'utf8'), 'second version\n');
 
     const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
@@ -1002,7 +1115,7 @@ test('applyDist leaves a marker-less harness file untouched and reports it as a 
 
     assert.deepEqual(plan.collision, ['scripts/setup.mjs']);
     assert.deepEqual(plan.toCreate, []);
-    assert.deepEqual(plan.skip, []);
+    assert.deepEqual(plan.conflict, []);
     assert.equal(
       readFileSync(path.join(targetDir, 'scripts', 'setup.mjs'), 'utf8'),
       "the consumer's own script\n",
@@ -1061,7 +1174,7 @@ test('applyDist updates an unedited harness file exactly as before', () => {
   }
 });
 
-test('applyDist never routes a harness path to skip or toMerge — the outcome set is exactly created/updated/repaired/overwrote/collision', () => {
+test('applyDist never routes a harness path to conflict or toMerge — the outcome set is exactly created/updated/repaired/overwrote/collision', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
     const harnessPaths = ['created.mjs', 'updated.mjs', 'repaired.mjs', 'overwrote.mjs'];
@@ -1100,7 +1213,7 @@ test('applyDist never routes a harness path to skip or toMerge — the outcome s
     assert.deepEqual(plan.toRepair, ['repaired.mjs']);
     assert.deepEqual(plan.toOverwrite, ['overwrote.mjs']);
     assert.deepEqual(plan.collision, ['collision.mjs']);
-    assert.deepEqual(plan.skip, []);
+    assert.deepEqual(plan.conflict, []);
     assert.deepEqual(plan.toMerge, []);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -1235,7 +1348,7 @@ test('applyDist never writes a present config file, whatever its content, and re
     assert.deepEqual(plan.kept, ['eslint.config.js']);
     assert.deepEqual(plan.toCreate, []);
     assert.deepEqual(plan.toUpdate, []);
-    assert.deepEqual(plan.skip, []);
+    assert.deepEqual(plan.conflict, []);
     assert.deepEqual(plan.collision, []);
     assert.deepEqual(plan.toMerge, []);
     assert.equal(
@@ -1356,7 +1469,7 @@ test('applyDist reports a marker-less legacy config file as kept, with no defaul
   }
 });
 
-test('applyDist never routes a config path to update/overwrite/merge/skip/collision — the outcome set is exactly created/kept', () => {
+test('applyDist never routes a config path to update/overwrite/merge/conflict/collision — the outcome set is exactly created/kept', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
     const configPaths = ['created.mjs', 'kept.mjs', 'changed-default.mjs'];
@@ -1386,7 +1499,7 @@ test('applyDist never routes a config path to update/overwrite/merge/skip/collis
     assert.deepEqual(plan.toUpdate, []);
     assert.deepEqual(plan.toOverwrite, []);
     assert.deepEqual(plan.toMerge, []);
-    assert.deepEqual(plan.skip, []);
+    assert.deepEqual(plan.conflict, []);
     assert.deepEqual(plan.collision, []);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -1444,7 +1557,7 @@ test('applyFromSource against the real repo tree reports only updated/repaired o
     assert.deepEqual(secondPlan.toCreate, []);
     assert.deepEqual(secondPlan.toOverwrite, []);
     assert.deepEqual(secondPlan.collision, []);
-    assert.deepEqual(secondPlan.skip, []);
+    assert.deepEqual(secondPlan.conflict, []);
     assert.deepEqual(secondPlan.toMerge, []);
     assert.deepEqual(secondPlan.defaultChanged, []);
     assert.ok(secondPlan.toUpdate.length + secondPlan.toRepair.length > 0);

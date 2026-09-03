@@ -1,6 +1,6 @@
 ---
 Title: Merge-class conflicts are written out to a side directory, not discarded
-Status: ready-for-agent
+Status: done
 Blocked by: 02, 03
 ---
 
@@ -18,10 +18,10 @@ After this ticket the `skipped` outcome no longer exists anywhere in apply's pla
 
 ## Acceptance criteria
 
-- [ ] A merge-class file whose local and incoming edits touch the same lines is left byte-for-byte untouched, reported as `conflict`, and the side directory holds a file at the mirrored path containing git's conflict markers
-- [ ] A merge-class file edited locally with no stored base is reported as `conflict`, and its side-directory file opens with a line saying only a two-way diff was possible
-- [ ] Running apply again with nothing conflicting leaves the side directory empty, and a stale side-directory file from a previous run is gone before the new report prints
-- [ ] A real build ships a `.gitignore` that ignores the side directory
-- [ ] The broken-import guard reports a written `.mjs` file whose relative import resolves to a `conflict` or `collision` path, and apply exits non-zero, exactly as it did for `skip`
-- [ ] No test, plan field, report line, or doc sentence still names a `skipped` outcome; the plan's outcome set is asserted to be exactly `created`/`updated`/`repaired`/`overwrote`/`merged`/`conflict`/`collision`/`kept`/`default-changed`
-- [ ] When the merge engine cannot be spawned, the file lands as `conflict` with the unavailability named in its line, and a warning still prints once at the end
+- [x] A merge-class file whose local and incoming edits touch the same lines is left byte-for-byte untouched, reported as `conflict`, and the side directory holds a file at the mirrored path containing git's conflict markers
+- [x] A merge-class file edited locally with no stored base is reported as `conflict`, and its side-directory file opens with a line saying only a two-way diff was possible
+- [x] Running apply again with nothing conflicting leaves the side directory empty, and a stale side-directory file from a previous run is gone before the new report prints
+- [x] A real build ships a `.gitignore` that ignores the side directory
+- [x] The broken-import guard reports a written `.mjs` file whose relative import resolves to a `conflict` or `collision` path, and apply exits non-zero, exactly as it did for `skip`
+- [x] No test, plan field, report line, or doc sentence still names a `skipped` outcome; the plan's outcome set is asserted to be exactly `created`/`updated`/`repaired`/`overwrote`/`merged`/`conflict`/`collision`/`kept`/`default-changed`
+- [x] When the merge engine cannot be spawned, the file lands as `conflict` with the unavailability named in its line, and a warning still prints once at the end

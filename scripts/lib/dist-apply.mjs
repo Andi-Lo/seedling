@@ -9,24 +9,27 @@ import { unifiedDiff } from './unified-diff.mjs';
 
 export const VERSION_MARKER_FILE = '.seedling-version';
 export const BASE_STORE_DIR = '.seedling/base';
+export const CONFLICT_DIR = '.seedling/conflicts';
 
 /**
  * Pure planning step: given the list of files `dist/` ships, the paths already present
  * in the target repo, and a `classify(path)` callback that reports one of seven statuses
  * for an existing target file, decides what to create, what's safe to update, what to
  * repair (resync the marker without changing content), what to overwrite, what to merge,
- * what's a collision, and what to leave as the consumer's own. `package.json` never goes
- * through this generic file plan — it's always merged by a dedicated step instead.
+ * what's a conflict, what's a collision, and what to leave as the consumer's own.
+ * `package.json` never goes through this generic file plan — it's always merged by a
+ * dedicated step instead.
  *
  * `classify`'s statuses: `matchesLastApplied` (unedited since apply last wrote it),
  * `matchesIncoming` (already equals the incoming content despite a stale marker entry),
  * `mergesCleanly` (a merge-class edit that merges cleanly against a stored base),
- * `locallyEdited` (a merge-class edit with no clean merge available), `overwrote` (a
- * harness-class file edited since apply last wrote it), `collision` (a harness-class
- * path present in the target with no marker entry — see CONTEXT.md's Collision entry),
- * and `kept` (a config-class path present in the target, left exactly as the consumer
- * has it regardless of content — `applyDist` tracks a separate `defaultChanged` list
- * alongside this plan for the subset whose shipped default has since moved).
+ * `conflict` (a merge-class edit that couldn't be resolved automatically — see
+ * CONTEXT.md's Conflict entry), `overwrote` (a harness-class file edited since apply
+ * last wrote it), `collision` (a harness-class path present in the target with no
+ * marker entry — see CONTEXT.md's Collision entry), and `kept` (a config-class path
+ * present in the target, left exactly as the consumer has it regardless of content —
+ * `applyDist` tracks a separate `defaultChanged` list alongside this plan for the subset
+ * whose shipped default has since moved).
  */
 export function planApply(distFiles, targetState, classify) {
   const plan = {
@@ -35,7 +38,7 @@ export function planApply(distFiles, targetState, classify) {
     toRepair: [],
     toOverwrite: [],
     toMerge: [],
-    skip: [],
+    conflict: [],
     collision: [],
     kept: [],
     mergePackageJson: false,
@@ -56,7 +59,7 @@ export function planApply(distFiles, targetState, classify) {
     if (status === 'matchesLastApplied') plan.toUpdate.push(filePath);
     else if (status === 'matchesIncoming') plan.toRepair.push(filePath);
     else if (status === 'mergesCleanly') plan.toMerge.push(filePath);
-    else if (status === 'locallyEdited') plan.skip.push(filePath);
+    else if (status === 'conflict') plan.conflict.push(filePath);
     else if (status === 'overwrote') plan.toOverwrite.push(filePath);
     else if (status === 'collision') plan.collision.push(filePath);
     else if (status === 'kept') plan.kept.push(filePath);
@@ -101,11 +104,21 @@ function contentHash(content) {
  * silently. `spawnMergeFile` defaults to the real `git` spawn; tests override it to
  * simulate git being absent from PATH without touching the environment.
  *
- * Returns `{ status: 'merged', content }` on a clean merge, `{ status: 'conflict' }`
- * when local and incoming changed the same lines, or `{ status: 'unavailable' }` when
- * `git` itself could not be spawned.
+ * Returns `{ status: 'merged', content }` on a clean merge, `{ status: 'conflict', content }`
+ * when local and incoming changed the same lines — `content` is `git merge-file`'s own
+ * marker-bearing output, for the caller to write to the conflict side directory rather than
+ * the consumer's real file — or `{ status: 'unavailable' }` when `git` itself could not be
+ * spawned. `label` names the conflict markers (`<<<<<<< <label> (yours)`, etc.) — without it,
+ * git falls back to the scratch temp file's own path, which means nothing once that directory
+ * is deleted (see the `finally` block below).
  */
-export function threeWayMerge({ base, local, incoming, spawnMergeFile = spawnSync }) {
+export function threeWayMerge({
+  base,
+  local,
+  incoming,
+  spawnMergeFile = spawnSync,
+  label = 'local',
+}) {
   const tempDir = mkdtempSync(path.join(os.tmpdir(), 'seedling-merge-'));
   try {
     const basePath = path.join(tempDir, 'base');
@@ -115,19 +128,69 @@ export function threeWayMerge({ base, local, incoming, spawnMergeFile = spawnSyn
     writeFileSync(localPath, local);
     writeFileSync(incomingPath, incoming);
 
-    // -p prints the merge result to stdout instead of overwriting `localPath` in place,
-    // so a conflicting merge never leaves conflict markers anywhere on disk — not even
-    // in this scratch dir, let alone the consumer's real file.
-    const result = spawnMergeFile('git', ['merge-file', '-p', localPath, basePath, incomingPath], {
-      maxBuffer: 64 * 1024 * 1024,
-    });
+    // -p prints the merge result to stdout instead of overwriting `localPath` in place, so
+    // neither a clean merge nor a conflict ever leaves anything on disk — not even in this
+    // scratch dir, let alone the consumer's real file. On a conflict, git still exits non-zero
+    // (the conflict count) but stdout carries the same content `-p` promises: local and
+    // incoming blended together with `<<<<<<<`/`=======`/`>>>>>>>` markers around the
+    // overlapping lines — exactly what the caller writes to the conflict side directory. The
+    // three `-L` labels replace git's default marker text (the scratch file paths above,
+    // meaningless once this temp dir is gone) with something the consumer can read.
+    const result = spawnMergeFile(
+      'git',
+      [
+        'merge-file',
+        '-p',
+        '-L',
+        `${label} (yours)`,
+        '-L',
+        `${label} (base)`,
+        '-L',
+        `${label} (incoming)`,
+        localPath,
+        basePath,
+        incomingPath,
+      ],
+      { maxBuffer: 64 * 1024 * 1024 },
+    );
 
     if (result.error) return { status: 'unavailable' };
     if (result.status === 0) return { status: 'merged', content: result.stdout };
-    return { status: 'conflict' };
+    return { status: 'conflict', content: result.stdout };
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }
+}
+
+// The four reasons a merge-class edit ends up a conflict, each with its own side-directory
+// content — see CONTEXT.md's Conflict entry. `markers` needs no header: git's own
+// `<<<<<<<`/`=======`/`>>>>>>>` output already says what it is.
+function twoWayConflictContent(filePath, local, incoming) {
+  const diff = unifiedDiff(local.toString('utf8'), incoming.toString('utf8'), {
+    oldLabel: `${filePath} (yours)`,
+    newLabel: `${filePath} (incoming)`,
+  });
+  return (
+    'Only a two-way diff was possible — no base was recorded for this file (it predates\n' +
+    "seedling's base store, or the store was pruned). Resolve by hand, or take the incoming\n" +
+    `version with: seedling apply --force ${filePath}\n\n${diff}`
+  );
+}
+
+function binaryConflictContent(filePath) {
+  return (
+    `Binary content couldn't be merged for ${filePath} — local and incoming differ and no\n` +
+    'merge was attempted. Resolve by hand, or take the incoming version with:\n' +
+    `seedling apply --force ${filePath}\n`
+  );
+}
+
+function mergeEngineUnavailableConflictContent(filePath) {
+  return (
+    `git merge-file could not be run (git not found on PATH) — ${filePath}'s local and\n` +
+    'incoming versions could not be merged automatically. Install git and re-run apply, or\n' +
+    `resolve by hand, or take the incoming version with: seedling apply --force ${filePath}\n`
+  );
 }
 
 function baseBlobPath(targetDir, hash) {
@@ -197,12 +260,12 @@ export function relativeImportSpecifiers(source) {
 
 /**
  * Pure guard: among the .mjs files apply wrote, finds relative static imports that
- * resolve to a file apply knowingly left stale (skipped as locally edited, or left
- * alone as a collision). A written file depending on a stale one is how two releases
- * in a row broke a consumer at import time with apply reporting success — leaving the
- * file stale is legitimate, but it must not stay silent when something apply just
- * wrote depends on it. Imports that resolve anywhere outside the stale list
- * (consumer-owned paths included) are none of apply's business.
+ * resolve to a file apply knowingly left stale (an unresolved conflict, or left alone
+ * as a collision). A written file depending on a stale one is how two releases in a
+ * row broke a consumer at import time with apply reporting success — leaving the file
+ * stale is legitimate, but it must not stay silent when something apply just wrote
+ * depends on it. Imports that resolve anywhere outside the stale list (consumer-owned
+ * paths included) are none of apply's business.
  */
 export function unsatisfiedImports({ writtenFiles, staleFiles, readWrittenContent }) {
   const stale = new Set(staleFiles);
@@ -277,6 +340,14 @@ export function applyDist({
   const mergeResults = new Map();
   let mergeEngineUnavailable = false;
 
+  // Populated by classify() for every `conflict` outcome: `conflictContents` holds the
+  // side-directory file's content (conflict markers, a two-way diff, or an explanatory
+  // message — see CONTEXT.md's Conflict entry), and `conflictReasons` names which of the
+  // four kinds produced it (`markers` / `two-way` / `binary` / `unavailable`) so the CLI
+  // report can say why, not just that.
+  const conflictContents = new Map();
+  const conflictReasons = new Map();
+
   // Populated by classify() for a `kept` config path whose marker hash (the hash recorded
   // when the consumer's copy was created) no longer matches the shipped content — read
   // alongside `plan.kept` rather than replacing it, since the two are independent facts
@@ -322,17 +393,27 @@ export function applyDist({
     // (it was applied at least once since this feature shipped) and none of the three
     // inputs are binary — diff3's line-based merge on arbitrary binary bytes could
     // "cleanly" recombine byte ranges into something that merely looks clean, which is
-    // worse than today's skip for exactly the files this guarantee protects.
+    // worse than a conflict for exactly the files this guarantee protects. Either way the
+    // edit is never silently dropped: it lands as `conflict`, with a side file explaining
+    // which of the two reasons applied.
     const baseHash = marker.files[filePath];
     const baseRaw = baseHash ? readBaseBlob(targetDir, baseHash) : null;
-    if (!baseRaw || isBinary(baseRaw) || isBinary(localRaw) || isBinary(incomingRaw)) {
-      return 'locallyEdited';
+    if (!baseRaw) {
+      conflictReasons.set(filePath, 'two-way');
+      conflictContents.set(filePath, twoWayConflictContent(filePath, localRaw, incomingRaw));
+      return 'conflict';
+    }
+    if (isBinary(baseRaw) || isBinary(localRaw) || isBinary(incomingRaw)) {
+      conflictReasons.set(filePath, 'binary');
+      conflictContents.set(filePath, binaryConflictContent(filePath));
+      return 'conflict';
     }
 
     const result = threeWayMerge({
       base: normalizeEol(baseRaw),
       local: normalizeEol(localRaw),
       incoming: normalizeEol(incomingRaw),
+      label: filePath,
       ...(spawnMergeFile ? { spawnMergeFile } : {}),
     });
 
@@ -340,13 +421,23 @@ export function applyDist({
       mergeResults.set(filePath, result.content);
       return 'mergesCleanly';
     }
-    if (result.status === 'unavailable') mergeEngineUnavailable = true;
-    return 'locallyEdited';
+    if (result.status === 'unavailable') {
+      mergeEngineUnavailable = true;
+      conflictReasons.set(filePath, 'unavailable');
+      conflictContents.set(filePath, mergeEngineUnavailableConflictContent(filePath));
+      return 'conflict';
+    }
+    conflictReasons.set(filePath, 'markers');
+    conflictContents.set(filePath, result.content);
+    return 'conflict';
   };
 
   const plan = planApply(distFiles, targetState, classify);
   plan.mergeEngineUnavailable = mergeEngineUnavailable;
   plan.defaultChanged = defaultChangedFiles;
+  // One reason per `plan.conflict` entry (`markers` / `two-way` / `binary` / `unavailable`),
+  // for a report line that says why, not just that — see CONTEXT.md's Conflict entry.
+  plan.conflictReason = Object.fromEntries(conflictReasons);
 
   // The broken-import guard only cares about files whose content actually changed this run,
   // not everything `toUpdate` is willing to overwrite: `toUpdate` also holds files that are
@@ -376,13 +467,13 @@ export function applyDist({
       ...plan.toMerge,
       ...plan.toOverwrite,
     ],
-    // A collision is left stale exactly like a skip: apply never wrote it, so a written
-    // file that imports it may not get what it expects. A `kept` config file is
+    // A collision is left stale exactly like a conflict: apply never wrote it, so a
+    // written file that imports it may not get what it expects. A `kept` config file is
     // deliberately not in this list — it's the consumer's outright, never a byproduct of
     // apply declining to resolve an edit, so a harness file depending on it (ticket 28's
     // `run-quality-gate.mjs` importing the consumer's own `quality-gate-steps.mjs`) is
     // depending on exactly what it's supposed to.
-    staleFiles: [...plan.skip, ...plan.collision],
+    staleFiles: [...plan.conflict, ...plan.collision],
     readWrittenContent: writtenContent,
   });
 
@@ -390,12 +481,23 @@ export function applyDist({
     return plan;
   }
 
+  // The conflict side directory is rebuilt from scratch on every real apply, never merely
+  // appended to: a path that conflicted last release but resolved (or stopped shipping) this
+  // one would otherwise leave its old side file behind, where it could be mistaken for a
+  // current conflict. Left alone under `dryRun` — a dry run's whole contract is computing the
+  // plan without writing anything, and deleting a stale side file is still a write.
+  const conflictDir = path.join(targetDir, CONFLICT_DIR);
+  rmSync(conflictDir, { recursive: true, force: true });
+  for (const filePath of plan.conflict) {
+    writeFile(path.join(conflictDir, filePath), conflictContents.get(filePath));
+  }
+
   // The marker is rewritten after every file write, not once at the end: an apply
   // interrupted mid-run (a throw in the package.json merge, a locked file, Ctrl+C)
-  // must not leave already-written files recorded under their previous hashes, or
-  // every later run misreads them as locally edited and skips them forever. `record`
-  // also stages `content` as this hash's base blob, so a future divergence of this same
-  // file always has something to diff against.
+  // must not leave already-written files recorded under their previous hashes, or every
+  // later run misreads them as a conflict and leaves them stuck that way forever.
+  // `record` also stages `content` as this hash's base blob, so a future divergence of
+  // this same file always has something to diff against.
   const files = { ...marker.files };
   let wrote = false;
   const record = (filePath, content) => {

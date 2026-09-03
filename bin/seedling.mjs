@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { applyFromSource, diffAgainstShipped } from '../scripts/lib/dist-apply.mjs';
+import { applyFromSource, diffAgainstShipped, CONFLICT_DIR } from '../scripts/lib/dist-apply.mjs';
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -62,7 +62,21 @@ const REPORT_SECTIONS = [
     note: (filePath) =>
       `exists in your tree, not tracked by seedling — run "seedling apply --force ${filePath}" if it's seedling's file, or rename yours if it isn't`,
   },
-  { field: 'skip', outcome: 'skipped', note: () => 'locally edited — review manually' },
+  {
+    field: 'conflict',
+    outcome: 'conflict',
+    note: (filePath, result) => {
+      const sidePath = `${CONFLICT_DIR}/${filePath}`;
+      const reason = result.conflictReason[filePath];
+      const nextStep = `see ${sidePath}, resolve there and re-apply, or run "seedling apply --force ${filePath}" to take the incoming version`;
+      if (reason === 'unavailable')
+        return `git merge-file could not be run (git not on PATH) — ${nextStep}`;
+      if (reason === 'two-way')
+        return `only a two-way diff was possible, no stored base — ${nextStep}`;
+      if (reason === 'binary') return `binary content couldn't be merged — ${nextStep}`;
+      return nextStep;
+    },
+  },
 ];
 const OUTCOME_WIDTH = Math.max(...REPORT_SECTIONS.map(({ outcome }) => outcome.length));
 
@@ -115,7 +129,7 @@ if (dryRun) {
 for (const { field, outcome, note, dryRunOnly } of REPORT_SECTIONS) {
   if (dryRunOnly && !dryRun) continue;
   for (const filePath of result[field]) {
-    const suffix = note ? `  (${note(filePath)})` : '';
+    const suffix = note ? `  (${note(filePath, result)})` : '';
     console.log(`${outcome.padEnd(OUTCOME_WIDTH)} ${filePath}${suffix}`);
   }
 }
@@ -133,27 +147,34 @@ if (result.collision.length > 0) {
   );
 }
 
-if (result.skip.length > 0) {
-  console.log(`\n${result.skip.length} file(s) skipped because they were edited locally.`);
+if (result.conflict.length > 0) {
+  console.log(
+    `\n${result.conflict.length} file(s) conflicted — see the note on each line above to resolve.`,
+  );
 }
 
 if (result.mergeEngineUnavailable) {
   console.error('');
   console.error('warning: git merge-file could not be run (git not found on PATH) — files that');
-  console.error('         could otherwise have been merged were skipped instead. Install git and');
-  console.error('         re-run to enable automatic three-way merges.');
+  console.error('         could otherwise have been merged landed as conflicts instead. Install');
+  console.error('         git and re-run to enable automatic three-way merges.');
 }
 
 if (result.brokenImports.length > 0) {
   console.error('');
   for (const { importer, dependency } of result.brokenImports) {
     console.error(`error: wrote ${importer}, which imports ${dependency} — but that file was left`);
-    console.error(`       unwritten (skipped or a collision) and may not satisfy the new imports.`);
+    console.error(
+      `       unwritten (a conflict or a collision) and may not satisfy the new imports.`,
+    );
   }
   console.error('');
-  console.error('To bring that file back under automatic updates, copy it verbatim out of');
   console.error(
-    'node_modules/seedling (see "Updating later" in the seedling README), then re-run: npx seedling apply',
+    'To bring that file back under automatic updates, resolve its conflict or collision',
   );
+  console.error(
+    '(see "Updating later" in the seedling README) — e.g. seedling apply --force <path> —',
+  );
+  console.error('then re-run: npx seedling apply');
   process.exit(1);
 }
