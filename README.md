@@ -37,7 +37,7 @@ npx seedling apply
 
 ### Updating later
 
-If your project predates the base store, run `npx seedling backfill-base <path...>` (or `--matching`) against the currently installed version, before running `npm install` for the new tag below — it records a base for marker-less legacy files so the next apply can merge them instead of reporting a conflict forever.
+If your project predates the base store, run `npx seedling backfill-base <path...>` (or `--matching`) against the currently installed version, before running `npm install` for the new tag below — it records a base for marker-less legacy files so the next apply can merge them instead of leaving them stuck.
 
 Bump the pinned tag in your `package.json` and re-run:
 
@@ -46,7 +46,21 @@ npm install
 npx seedling apply
 ```
 
-`apply` never silently overwrites a file you've customized. A shared file (`.gitignore`, the hook wiring) merges automatically when your edit and seedling's touch different lines; a genuine conflict is written out — never discarded — to a gitignored side directory for you to resolve.
+Every file in the report gets exactly one line, starting with one of a fixed set of outcomes:
+
+- `created` / `updated` — a new file, or a harness-owned one that matched what you already had. Nothing to review.
+- `overwrote` — a harness-owned file you'd edited locally. The incoming version won; move your change upstream instead of re-applying it here.
+- `merged` — a shared file (`.gitignore`, the hook wiring) where your edit and seedling's touched different lines. A normal three-way merge — review with `git diff`.
+- `conflict` — a shared file where your edit and seedling's touched the same lines, or a legacy file with no recorded base. The merge markers land in a gitignored side directory instead of your tree, ready for your editor's merge view.
+- `collision` — a file already in your tree that seedling has never recorded, so it can't tell whether it's yours or seedling's own. Left untouched.
+- `kept` — a config file you own (lint config, `.nvmrc`, `.env.example`, `CONTEXT.md`, and the like). Seedling creates it once and never touches it again; shown only under `--dry-run` or `--interactive`.
+- `default-changed` — a `kept` file whose shipped default has moved since you got it. `npx seedling diff <path>` shows the change so you can pull it in by hand.
+- `repaired` — already current; just a stale version marker resynced.
+- `merged package.json` — the dedicated `scripts`/`devDependencies` key-merge.
+
+`npx seedling diff <path>` shows what changed for a single shipped file — your copy against what seedling currently ships — without writing anything.
+
+A `conflict`, `collision`, or `kept` file stays that way until you say what to do with it: `npx seedling apply --force <path>` takes the incoming version of one named file, `--force` alone takes it for every remaining one, and `--interactive` stops at each and offers overwrite / keep / diff.
 
 If your `CLAUDE.md` predates the move to `.claude/rules/seedling.md`, `apply` hints at it every run; `npx seedling migrate claude-md` removes seedling's old sections and leaves the rest of the file byte-for-byte, so the cleanup is a reviewable `git diff` rather than hand surgery.
 

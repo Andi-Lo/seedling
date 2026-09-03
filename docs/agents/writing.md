@@ -44,6 +44,10 @@ Adding a file under `.claude/hooks/`, `.claude/rules/`, `docs/agents/`,
 `docs/explainers/`, `scripts/`, `.seed/scripts/`, `.seed/ui/`, or
 `.seed/memory/`? Register it in
 `scripts/lib/dist-manifest.mjs` as part of the same change — `copy` ships it to
-consumer projects, `exclude` records why it stays here. A file in neither list
-fails `manifest-coverage.test.mjs`, and that runs last in the `Stop` gate, after
-`seed:close` has already committed.
+consumer projects, `exclude` records why it stays here. A `copy` entry also
+needs an ownership class (`harness`, `config`, or `merge` — see
+`.seed/issues/apply-ownership/spec.md`); it defaults to `harness`, so only a
+consumer-owned or shared file needs an explicit override. A file in neither
+list fails `manifest-coverage.test.mjs`, and a `copy` entry with no resolvable
+class fails alongside it; both run last in the `Stop` gate, after `seed:close`
+has already committed.
