@@ -25,6 +25,7 @@ import {
   CONFLICT_DIR,
 } from './dist-apply.mjs';
 import { MANIFEST } from './dist-manifest.mjs';
+import { createForceResolver } from './force-resolver.mjs';
 import { fileURLToPath } from 'node:url';
 
 test('planApply queues files missing from the target as toCreate, without calling classify', () => {
@@ -1687,6 +1688,282 @@ test('diffAgainstShipped normalizes a backslash path before matching the dist tr
       manifest,
     });
     assert.deepEqual(result, { status: 'current' });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// --- Resolution pass: an injected `resolve` callback (see the Resolver typedef in
+// dist-apply.mjs) settling conflict/collision/kept entries. ---
+
+test('applyDist with a resolver overwrites a conflict resolved to overwrite, recording it exactly like an updated file', async () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'doc.md'), 'first version\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    writeFileSync(path.join(targetDir, 'doc.md'), 'the consumer customized this\n');
+    writeFileSync(path.join(distDir, 'doc.md'), 'second version\n');
+
+    const plan = await applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      resolve: () => 'overwrite',
+    });
+
+    assert.deepEqual(plan.conflict, []);
+    assert.deepEqual(plan.resolved, ['doc.md']);
+    assert.equal(readFileSync(path.join(targetDir, 'doc.md'), 'utf8'), 'second version\n');
+    assert.equal(existsSync(path.join(targetDir, CONFLICT_DIR, 'doc.md')), false);
+
+    const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+    assert.ok(marker.files['doc.md']);
+
+    // The next, resolver-free apply sees the recorded hash matching the target's content
+    // and reports it updated — back under automatic updates, the whole point of resolving.
+    writeFileSync(path.join(distDir, 'doc.md'), 'third version\n');
+    const nextPlan = applyDist({ distDir, targetDir, ref: 'v1.2.0' });
+    assert.deepEqual(nextPlan.toUpdate, ['doc.md']);
+    assert.deepEqual(nextPlan.conflict, []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist with a resolver overwrites a collision resolved to overwrite, then reports it updated next run', async () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    mkdirSync(path.join(distDir, 'scripts'), { recursive: true });
+    writeFileSync(path.join(distDir, 'scripts', 'setup.mjs'), 'incoming seedling script\n');
+    mkdirSync(path.join(targetDir, 'scripts'), { recursive: true });
+    writeFileSync(path.join(targetDir, 'scripts', 'setup.mjs'), "the consumer's own script\n");
+
+    const plan = await applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: harnessOnly('scripts/setup.mjs'),
+      resolve: () => 'overwrite',
+    });
+
+    assert.deepEqual(plan.collision, []);
+    assert.deepEqual(plan.resolved, ['scripts/setup.mjs']);
+    assert.equal(
+      readFileSync(path.join(targetDir, 'scripts', 'setup.mjs'), 'utf8'),
+      'incoming seedling script\n',
+    );
+
+    writeFileSync(path.join(distDir, 'scripts', 'setup.mjs'), 'newer seedling script\n');
+    const nextPlan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      ownershipClassOf: harnessOnly('scripts/setup.mjs'),
+    });
+    assert.deepEqual(nextPlan.toUpdate, ['scripts/setup.mjs']);
+    assert.deepEqual(nextPlan.collision, []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist with a resolver overwrites a kept config file resolved to overwrite, clearing default-changed', async () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, '.nvmrc'), '20\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0', ownershipClassOf: configOnly('.nvmrc') });
+
+    writeFileSync(path.join(distDir, '.nvmrc'), '22\n');
+    const plan = await applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      ownershipClassOf: configOnly('.nvmrc'),
+      resolve: () => 'overwrite',
+    });
+
+    assert.deepEqual(plan.kept, []);
+    assert.deepEqual(plan.defaultChanged, []);
+    assert.deepEqual(plan.resolved, ['.nvmrc']);
+    assert.equal(readFileSync(path.join(targetDir, '.nvmrc'), 'utf8'), '22\n');
+
+    // No more default-changed line: the recorded hash now matches the shipped content.
+    const nextPlan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.2.0',
+      ownershipClassOf: configOnly('.nvmrc'),
+    });
+    assert.deepEqual(nextPlan.kept, ['.nvmrc']);
+    assert.deepEqual(nextPlan.defaultChanged, []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist with a scripted resolver answering keep leaves the file byte-for-byte alone and its outcome line unchanged', async () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'doc.md'), 'first version\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    writeFileSync(path.join(targetDir, 'doc.md'), 'the consumer customized this\n');
+    writeFileSync(path.join(distDir, 'doc.md'), 'second version\n');
+
+    const before = readFileSync(path.join(targetDir, 'doc.md'));
+    const plan = await applyDist({ distDir, targetDir, ref: 'v1.1.0', resolve: () => 'keep' });
+
+    assert.deepEqual(plan.conflict, ['doc.md']);
+    assert.deepEqual(plan.resolved, []);
+    assert.ok(readFileSync(path.join(targetDir, 'doc.md')).equals(before));
+    assert.equal(existsSync(path.join(targetDir, CONFLICT_DIR, 'doc.md')), true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist resolver drives outcomes per path via a scripted decision map', async () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'overwrite-me.md'), 'first\n');
+    writeFileSync(path.join(distDir, 'keep-me.md'), 'first\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    writeFileSync(path.join(targetDir, 'overwrite-me.md'), 'consumer edit\n');
+    writeFileSync(path.join(targetDir, 'keep-me.md'), 'consumer edit\n');
+    writeFileSync(path.join(distDir, 'overwrite-me.md'), 'second\n');
+    writeFileSync(path.join(distDir, 'keep-me.md'), 'second\n');
+
+    const decisions = { 'overwrite-me.md': 'overwrite', 'keep-me.md': 'keep' };
+    const plan = await applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      resolve: ({ path: filePath }) => decisions[filePath],
+    });
+
+    assert.deepEqual(plan.resolved, ['overwrite-me.md']);
+    assert.deepEqual(plan.conflict, ['keep-me.md']);
+    assert.equal(readFileSync(path.join(targetDir, 'overwrite-me.md'), 'utf8'), 'second\n');
+    assert.equal(readFileSync(path.join(targetDir, 'keep-me.md'), 'utf8'), 'consumer edit\n');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist with dryRun and a resolver reports what would be overwritten without writing anything', async () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'doc.md'), 'first version\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    writeFileSync(path.join(targetDir, 'doc.md'), 'the consumer customized this\n');
+    writeFileSync(path.join(distDir, 'doc.md'), 'second version\n');
+
+    const before = readFileSync(path.join(targetDir, 'doc.md'));
+    const markerBefore = readFileSync(path.join(targetDir, VERSION_MARKER_FILE));
+
+    const plan = await applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      dryRun: true,
+      resolve: () => 'overwrite',
+    });
+
+    assert.deepEqual(plan.resolved, ['doc.md']);
+    assert.deepEqual(plan.conflict, []);
+    assert.ok(readFileSync(path.join(targetDir, 'doc.md')).equals(before));
+    assert.ok(readFileSync(path.join(targetDir, VERSION_MARKER_FILE)).equals(markerBefore));
+    // The first, real apply already recorded doc.md's base blob for its own content — this
+    // dry run must not add a second one for the incoming content it would have overwritten
+    // with.
+    assert.equal(
+      readdirSync(path.join(targetDir, BASE_STORE_DIR)).length,
+      1,
+      'dry run must not stage a new base blob',
+    );
+    assert.equal(existsSync(path.join(targetDir, CONFLICT_DIR)), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist throws when resolve() returns anything other than overwrite or keep, before writing', async () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'doc.md'), 'first version\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+    writeFileSync(path.join(targetDir, 'doc.md'), 'the consumer customized this\n');
+    writeFileSync(path.join(distDir, 'doc.md'), 'second version\n');
+
+    await assert.rejects(
+      applyDist({ distDir, targetDir, ref: 'v1.1.0', resolve: () => 'discard' }),
+      /overwrite.*keep/,
+    );
+    assert.equal(
+      readFileSync(path.join(targetDir, 'doc.md'), 'utf8'),
+      'the consumer customized this\n',
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist without a resolver returns the plan synchronously, unchanged from before this parameter existed', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'doc.md'), 'content\n');
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+    // Not a Promise — a caller that never passes `resolve` still gets the plan object back
+    // directly, exactly as every test above this section already assumes.
+    assert.equal(plan instanceof Promise, false);
+    assert.deepEqual(plan.toCreate, ['doc.md']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist with createForceResolver: bare --force overwrites every conflict and collision, leaves kept config untouched', async () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    mkdirSync(path.join(distDir, 'scripts'), { recursive: true });
+    writeFileSync(path.join(distDir, 'doc.md'), 'first\n');
+    writeFileSync(path.join(distDir, 'scripts', 'setup.mjs'), 'incoming script\n');
+    writeFileSync(path.join(distDir, '.nvmrc'), '20\n');
+    const ownershipClassOf = (filePath) =>
+      ({ 'doc.md': 'merge', 'scripts/setup.mjs': 'harness', '.nvmrc': 'config' })[filePath];
+
+    applyDist({ distDir, targetDir, ref: 'v1.0.0', ownershipClassOf });
+
+    // doc.md becomes a conflict, scripts/setup.mjs a collision (a namespace clash: its
+    // content differs from incoming, and its marker entry is dropped to simulate a path
+    // apply never recorded), .nvmrc stays kept.
+    writeFileSync(path.join(targetDir, 'doc.md'), 'consumer edit\n');
+    writeFileSync(path.join(distDir, 'doc.md'), 'second\n');
+    writeFileSync(path.join(targetDir, 'scripts', 'setup.mjs'), "the consumer's own script\n");
+    const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+    delete marker.files['scripts/setup.mjs'];
+    writeFileSync(path.join(targetDir, VERSION_MARKER_FILE), JSON.stringify(marker, null, 2));
+
+    const dryPlan = applyDist({ distDir, targetDir, dryRun: true, ownershipClassOf });
+    assert.deepEqual(dryPlan.conflict, ['doc.md']);
+    assert.deepEqual(dryPlan.collision, ['scripts/setup.mjs']);
+    assert.deepEqual(dryPlan.kept, ['.nvmrc']);
+
+    const resolve = createForceResolver([], [...dryPlan.conflict, ...dryPlan.collision]);
+    const plan = await applyDist({ distDir, targetDir, ref: 'v1.1.0', ownershipClassOf, resolve });
+
+    assert.deepEqual(plan.resolved.sort(), ['doc.md', 'scripts/setup.mjs']);
+    assert.deepEqual(plan.kept, ['.nvmrc']);
+    assert.equal(readFileSync(path.join(targetDir, 'doc.md'), 'utf8'), 'second\n');
+    assert.equal(
+      readFileSync(path.join(targetDir, 'scripts', 'setup.mjs'), 'utf8'),
+      'incoming script\n',
+    );
+    // Bare --force never touches kept config, whatever it contains.
+    assert.equal(readFileSync(path.join(targetDir, '.nvmrc'), 'utf8'), '20\n');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

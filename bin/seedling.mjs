@@ -2,7 +2,10 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createInterface } from 'node:readline/promises';
 import { applyFromSource, diffAgainstShipped, CONFLICT_DIR } from '../scripts/lib/dist-apply.mjs';
+import { createForceResolver } from '../scripts/lib/force-resolver.mjs';
+import { createInteractiveResolver } from '../scripts/lib/interactive-resolver.mjs';
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -60,7 +63,7 @@ const REPORT_SECTIONS = [
     field: 'collision',
     outcome: 'collision',
     note: (filePath) =>
-      `exists in your tree, not tracked by seedling — run "seedling apply --force ${filePath}" if it's seedling's file, or rename yours if it isn't`,
+      `exists in your tree, not tracked by seedling — run "seedling apply --force ${filePath}" if it's seedling's file, "seedling apply --interactive" to decide with the diff in front of you, or rename yours if it isn't`,
   },
   {
     field: 'conflict',
@@ -68,7 +71,7 @@ const REPORT_SECTIONS = [
     note: (filePath, result) => {
       const sidePath = `${CONFLICT_DIR}/${filePath}`;
       const reason = result.conflictReason[filePath];
-      const nextStep = `see ${sidePath}, resolve there and re-apply, or run "seedling apply --force ${filePath}" to take the incoming version`;
+      const nextStep = `see ${sidePath}, resolve there and re-apply, run "seedling apply --force ${filePath}" to take the incoming version, or "seedling apply --interactive" to decide with the diff in front of you`;
       if (reason === 'unavailable')
         return `git merge-file could not be run (git not on PATH) — ${nextStep}`;
       if (reason === 'two-way')
@@ -76,6 +79,11 @@ const REPORT_SECTIONS = [
       if (reason === 'binary') return `binary content couldn't be merged — ${nextStep}`;
       return nextStep;
     },
+  },
+  {
+    field: 'resolved',
+    outcome: 'overwrote',
+    note: (filePath, result) => `resolved: ${result.resolutionLabel}`,
   },
 ];
 const OUTCOME_WIDTH = Math.max(...REPORT_SECTIONS.map(({ outcome }) => outcome.length));
@@ -108,19 +116,79 @@ if (command === 'diff') {
 }
 
 if (command !== 'apply') {
-  console.error('Usage: seedling apply [--dry-run] | seedling diff <path>');
+  console.error(
+    'Usage: seedling apply [--dry-run] [--force [<path>...]] [--interactive] | seedling diff <path>',
+  );
   process.exit(1);
 }
 
+// `--force` takes every argument after it up to the next `--flag` as a path; `--interactive`
+// and `--dry-run` are bare switches, order-independent otherwise.
 const dryRun = rest.includes('--dry-run');
-const targetDir = process.cwd();
+const interactive = rest.includes('--interactive');
+const forceIndex = rest.indexOf('--force');
+const force = forceIndex !== -1;
+const forcePaths = force
+  ? rest
+      .slice(forceIndex + 1)
+      .filter((arg) => !arg.startsWith('--'))
+      // Windows lets a path arrive with backslashes; applyDist's plan always uses forward
+      // slashes (see dist-apply.mjs's toDistPath).
+      .map((arg) => arg.split('\\').join('/'))
+  : [];
 
-const result = applyFromSource({
+if (force && interactive) {
+  console.error('error: --force and --interactive cannot be combined');
+  process.exit(1);
+}
+if (interactive && dryRun) {
+  console.error('error: --interactive cannot be combined with --dry-run');
+  process.exit(1);
+}
+
+const targetDir = process.cwd();
+const ref = resolveRef(targetDir);
+
+let resolve;
+let resolutionLabel;
+let closeInteractive = () => {};
+
+if (force) {
+  // A plain, resolver-free classification first — the same plan a resolver-free apply
+  // would compute — so a `--force <path>` naming something that isn't a conflict,
+  // collision, or kept file is reported and nothing changes, before applyFromSource ever
+  // writes anything for real.
+  const dryPlan = applyFromSource({ packageRoot, targetDir, ref, dryRun: true });
+  try {
+    resolve = createForceResolver(forcePaths, [
+      ...dryPlan.conflict,
+      ...dryPlan.collision,
+      ...dryPlan.kept,
+    ]);
+  } catch (err) {
+    console.error(`error: ${err.message}`);
+    process.exit(1);
+  }
+  resolutionLabel = '--force';
+} else if (interactive) {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  closeInteractive = () => rl.close();
+  resolve = createInteractiveResolver({
+    ask: (prompt) => rl.question(prompt),
+    write: (text) => process.stdout.write(text),
+  });
+  resolutionLabel = 'interactive';
+}
+
+const result = await applyFromSource({
   packageRoot,
   targetDir,
-  ref: resolveRef(targetDir),
+  ref,
   dryRun,
+  ...(resolve ? { resolve } : {}),
 });
+closeInteractive();
+result.resolutionLabel = resolutionLabel;
 
 if (dryRun) {
   console.log('Dry run — nothing was written.\n');

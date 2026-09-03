@@ -307,6 +307,30 @@ export function mergePackageJson(targetPackageJson, distFragment, mergeKeys) {
   return merged;
 }
 
+/**
+ * The resolution-pass contract: called once per unresolved entry — every `conflict`,
+ * `collision`, and `kept` path the plan produced, in that order — with `{ path, class,
+ * outcome, localContent, incomingContent, baseContent? }` (`class` is the ownership class,
+ * `outcome` one of `'conflict'`/`'collision'`/`'kept'`, contents are raw `Buffer`s read from
+ * disk, `baseContent` present only when a base blob was found). Returns `'overwrite'` or
+ * `'keep'`, synchronously or via a Promise — `applyDist` always `await`s it, so a plain
+ * scripted resolver in a test and the CLI's `readline`-driven prompt both fit the same
+ * shape. `applyDist` calls `resolve` at all only when a caller supplies one: omit it and
+ * `applyDist` returns the plan synchronously, exactly as it always has. A path resolved to
+ * `'overwrite'` is written and recorded exactly like an `updated` file — marker hash and
+ * base blob against the incoming content — and moves from its original plan field into
+ * `plan.resolved`; `'keep'` leaves the path (and its plan field) untouched.
+ * @typedef {{
+ *   path: string,
+ *   class: string,
+ *   outcome: 'conflict' | 'collision' | 'kept',
+ *   localContent: Buffer,
+ *   incomingContent: Buffer,
+ *   baseContent?: Buffer,
+ * }} UnresolvedEntry
+ * @typedef {(entry: UnresolvedEntry) => ('overwrite' | 'keep') | Promise<'overwrite' | 'keep'>} Resolver
+ */
+
 export function applyDist({
   distDir,
   targetDir,
@@ -317,6 +341,10 @@ export function applyDist({
   // gets the real ownership policy for free; tests inject their own to say which class
   // a hand-made fixture path has, the same way spawnMergeFile is injected.
   ownershipClassOf = (filePath) => ownershipClass(MANIFEST, filePath),
+  // See the Resolver typedef above. Undefined for an ordinary apply — the resolution pass
+  // below is skipped entirely and applyDist returns synchronously, unchanged from before
+  // this parameter existed.
+  resolve,
 } = {}) {
   if (!distDir || !targetDir) {
     throw new Error('applyDist requires both distDir and targetDir');
@@ -354,6 +382,18 @@ export function applyDist({
   // about the same path.
   const defaultChangedFiles = [];
 
+  // Populated by classify() for every `conflict`/`collision`/`kept` outcome — the three
+  // outcomes a `resolve` callback (see below) gets to decide on. Keyed by filePath, so the
+  // resolution pass can hand each one back to the caller without re-reading the files.
+  const localContentByPath = new Map();
+  const incomingContentByPath = new Map();
+  const baseContentByPath = new Map();
+  const captureUnresolvedContent = (filePath, local, incoming, base) => {
+    localContentByPath.set(filePath, local);
+    incomingContentByPath.set(filePath, incoming);
+    if (base) baseContentByPath.set(filePath, base);
+  };
+
   const classify = (filePath) => {
     const localRaw = readFileSync(path.join(targetDir, filePath));
     const current = contentHash(localRaw);
@@ -365,7 +405,10 @@ export function applyDist({
     if (ownership === 'harness') {
       const incomingHarnessRaw = readFileSync(path.join(distDir, filePath));
       if (current === contentHash(incomingHarnessRaw)) return 'matchesIncoming';
-      if (marker.files[filePath] === undefined) return 'collision';
+      if (marker.files[filePath] === undefined) {
+        captureUnresolvedContent(filePath, localRaw, incomingHarnessRaw);
+        return 'collision';
+      }
       return marker.files[filePath] === current ? 'matchesLastApplied' : 'overwrote';
     }
 
@@ -377,10 +420,16 @@ export function applyDist({
     // against, so it's silently `kept` too.
     if (ownership === 'config') {
       const recordedHash = marker.files[filePath];
-      if (recordedHash !== undefined) {
-        const incomingConfigRaw = readFileSync(path.join(distDir, filePath));
-        if (contentHash(incomingConfigRaw) !== recordedHash) defaultChangedFiles.push(filePath);
+      const incomingConfigRaw = readFileSync(path.join(distDir, filePath));
+      if (recordedHash !== undefined && contentHash(incomingConfigRaw) !== recordedHash) {
+        defaultChangedFiles.push(filePath);
       }
+      captureUnresolvedContent(
+        filePath,
+        localRaw,
+        incomingConfigRaw,
+        recordedHash !== undefined ? readBaseBlob(targetDir, recordedHash) : null,
+      );
       return 'kept';
     }
 
@@ -401,11 +450,13 @@ export function applyDist({
     if (!baseRaw) {
       conflictReasons.set(filePath, 'two-way');
       conflictContents.set(filePath, twoWayConflictContent(filePath, localRaw, incomingRaw));
+      captureUnresolvedContent(filePath, localRaw, incomingRaw);
       return 'conflict';
     }
     if (isBinary(baseRaw) || isBinary(localRaw) || isBinary(incomingRaw)) {
       conflictReasons.set(filePath, 'binary');
       conflictContents.set(filePath, binaryConflictContent(filePath));
+      captureUnresolvedContent(filePath, localRaw, incomingRaw, baseRaw);
       return 'conflict';
     }
 
@@ -425,10 +476,12 @@ export function applyDist({
       mergeEngineUnavailable = true;
       conflictReasons.set(filePath, 'unavailable');
       conflictContents.set(filePath, mergeEngineUnavailableConflictContent(filePath));
+      captureUnresolvedContent(filePath, localRaw, incomingRaw, baseRaw);
       return 'conflict';
     }
     conflictReasons.set(filePath, 'markers');
     conflictContents.set(filePath, result.content);
+    captureUnresolvedContent(filePath, localRaw, incomingRaw, baseRaw);
     return 'conflict';
   };
 
@@ -438,127 +491,203 @@ export function applyDist({
   // One reason per `plan.conflict` entry (`markers` / `two-way` / `binary` / `unavailable`),
   // for a report line that says why, not just that — see CONTEXT.md's Conflict entry.
   plan.conflictReason = Object.fromEntries(conflictReasons);
+  // Paths a `resolve` callback sent to incoming — always present, empty when no resolver
+  // ran, so a caller never has to branch on whether one was supplied.
+  plan.resolved = [];
 
-  // The broken-import guard only cares about files whose content actually changed this run,
-  // not everything `toUpdate` is willing to overwrite: `toUpdate` also holds files that are
-  // safe to touch but happen to be byte-identical to what dist already shipped last time (a
-  // release where that particular file didn't change), and `toRepair` is unchanged by
-  // definition (`matchesIncoming`). A file sitting untouched next to a locally-edited
-  // dependency was already sitting there before this apply ran — re-stating the same content
-  // isn't new information, so it's not this apply's problem to flag.
-  const changedThisRun = (filePath) =>
-    contentHash(readFileSync(path.join(distDir, filePath))) !==
-    contentHash(readFileSync(path.join(targetDir, filePath)));
+  // Everything from here down reads `plan.conflict`/`plan.collision`/`plan.kept` — final
+  // once the resolution pass below (if any) has moved resolved paths out of them — so the
+  // broken-import guard and the writes it guards both see the same, settled plan.
+  const finish = () => {
+    // The broken-import guard only cares about files whose content actually changed this
+    // run, not everything `toUpdate` is willing to overwrite: `toUpdate` also holds files
+    // that are safe to touch but happen to be byte-identical to what dist already shipped
+    // last time (a release where that particular file didn't change), and `toRepair` is
+    // unchanged by definition (`matchesIncoming`). A file sitting untouched next to a
+    // locally-edited dependency was already sitting there before this apply ran —
+    // re-stating the same content isn't new information, so it's not this apply's problem
+    // to flag.
+    const changedThisRun = (filePath) =>
+      contentHash(readFileSync(path.join(distDir, filePath))) !==
+      contentHash(readFileSync(path.join(targetDir, filePath)));
 
-  // A cleanly merged file always counts as written even though its content came from
-  // threeWayMerge rather than dist verbatim — it changed relative to what was on disk,
-  // same as ticket 25/28 already established for toUpdate. Scan the merged blend itself,
-  // not dist's raw content, since that blend (consumer edits included) is what will
-  // actually execute.
-  const writtenContent = (filePath) =>
-    mergeResults.has(filePath)
-      ? mergeResults.get(filePath).toString('utf8')
-      : readFileSync(path.join(distDir, filePath), 'utf8');
+    // A cleanly merged file always counts as written even though its content came from
+    // threeWayMerge rather than dist verbatim — it changed relative to what was on disk,
+    // same as ticket 25/28 already established for toUpdate. Scan the merged blend itself,
+    // not dist's raw content, since that blend (consumer edits included) is what will
+    // actually execute.
+    const writtenContent = (filePath) =>
+      mergeResults.has(filePath)
+        ? mergeResults.get(filePath).toString('utf8')
+        : readFileSync(path.join(distDir, filePath), 'utf8');
 
-  plan.brokenImports = unsatisfiedImports({
-    writtenFiles: [
+    plan.brokenImports = unsatisfiedImports({
+      writtenFiles: [
+        ...plan.toCreate,
+        ...plan.toUpdate.filter(changedThisRun),
+        ...plan.toMerge,
+        ...plan.toOverwrite,
+        // A path a resolver sent to incoming is written this run exactly like toOverwrite —
+        // it's no longer stale, so it belongs on the written side of the guard, not the
+        // stale side below.
+        ...plan.resolved,
+      ],
+      // A collision is left stale exactly like a conflict: apply never wrote it, so a
+      // written file that imports it may not get what it expects. A `kept` config file is
+      // deliberately not in this list — it's the consumer's outright, never a byproduct of
+      // apply declining to resolve an edit, so a harness file depending on it (ticket 28's
+      // `run-quality-gate.mjs` importing the consumer's own `quality-gate-steps.mjs`) is
+      // depending on exactly what it's supposed to.
+      staleFiles: [...plan.conflict, ...plan.collision],
+      readWrittenContent: writtenContent,
+    });
+
+    if (dryRun) {
+      return plan;
+    }
+
+    // The conflict side directory is rebuilt from scratch on every real apply, never merely
+    // appended to: a path that conflicted last release but resolved (or stopped shipping)
+    // this one would otherwise leave its old side file behind, where it could be mistaken
+    // for a current conflict — a resolver sending a conflict to incoming resolves it the
+    // same way, so `plan.conflict` no longer names it and no side file gets written for it
+    // here. Left alone under `dryRun` — a dry run's whole contract is computing the plan
+    // without writing anything, and deleting a stale side file is still a write.
+    const conflictDir = path.join(targetDir, CONFLICT_DIR);
+    rmSync(conflictDir, { recursive: true, force: true });
+    for (const filePath of plan.conflict) {
+      writeFile(path.join(conflictDir, filePath), conflictContents.get(filePath));
+    }
+
+    // The marker is rewritten after every file write, not once at the end: an apply
+    // interrupted mid-run (a throw in the package.json merge, a locked file, Ctrl+C)
+    // must not leave already-written files recorded under their previous hashes, or every
+    // later run misreads them as a conflict and leaves them stuck that way forever.
+    // `record` also stages `content` as this hash's base blob, so a future divergence of
+    // this same file always has something to diff against.
+    const files = { ...marker.files };
+    let wrote = false;
+    const record = (filePath, content) => {
+      const checksum = contentHash(content);
+      files[filePath] = checksum;
+      writeBaseBlob(targetDir, checksum, content);
+      wrote = true;
+      writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files });
+    };
+
+    // toOverwrite writes and records exactly like toUpdate — a harness-class file is
+    // written unconditionally either way; only the report line and the reason differ.
+    for (const filePath of [
       ...plan.toCreate,
-      ...plan.toUpdate.filter(changedThisRun),
-      ...plan.toMerge,
+      ...plan.toUpdate,
+      ...plan.toRepair,
       ...plan.toOverwrite,
-    ],
-    // A collision is left stale exactly like a conflict: apply never wrote it, so a
-    // written file that imports it may not get what it expects. A `kept` config file is
-    // deliberately not in this list — it's the consumer's outright, never a byproduct of
-    // apply declining to resolve an edit, so a harness file depending on it (ticket 28's
-    // `run-quality-gate.mjs` importing the consumer's own `quality-gate-steps.mjs`) is
-    // depending on exactly what it's supposed to.
-    staleFiles: [...plan.conflict, ...plan.collision],
-    readWrittenContent: writtenContent,
-  });
+    ]) {
+      const content = readFileSync(path.join(distDir, filePath));
+      writeFile(path.join(targetDir, filePath), content);
+      record(filePath, content);
+    }
 
-  if (dryRun) {
+    // A merged file is written as the blend (base+local+incoming), but recorded — marker
+    // hash and base blob alike — against the plain incoming content, not the blend. If the
+    // blend were recorded, the very next apply would see current === marker and route this
+    // file through toUpdate's unconditional overwrite, silently discarding the consumer's
+    // edit. Recording the incoming side instead guarantees current can never again equal
+    // the marker while the edit survives, so every future apply keeps returning here for
+    // another three-way merge — and the stored base for that merge is exactly the upstream
+    // content this merge just diffed against, which is what the next merge needs as its
+    // base.
+    for (const filePath of plan.toMerge) {
+      const incomingContent = readFileSync(path.join(distDir, filePath));
+      writeFile(path.join(targetDir, filePath), mergeResults.get(filePath));
+      record(filePath, incomingContent);
+    }
+
+    // A resolved path (any of conflict/collision/kept, sent to incoming by `resolve`) is
+    // written and recorded exactly like toMerge's incoming side — plain incoming content on
+    // disk, marker hash and base blob against that same content, so the very next apply
+    // (resolver-free) sees current === marker and reports it `updated`, back under
+    // automatic updates.
+    for (const filePath of plan.resolved) {
+      const content = readFileSync(path.join(distDir, filePath));
+      writeFile(path.join(targetDir, filePath), content);
+      record(filePath, content);
+    }
+
+    if (plan.mergePackageJson) {
+      const distFragment = JSON.parse(readFileSync(path.join(distDir, 'package.json'), 'utf8'));
+      const targetPackageJsonPath = path.join(targetDir, 'package.json');
+      const targetPackageJson = existsSync(targetPackageJsonPath)
+        ? JSON.parse(readFileSync(targetPackageJsonPath, 'utf8'))
+        : {};
+      const merged = mergePackageJson(targetPackageJson, distFragment, [
+        'scripts',
+        'devDependencies',
+      ]);
+      const mergedContent = JSON.stringify(merged, null, 2) + '\n';
+      writeFile(targetPackageJsonPath, mergedContent);
+      record('package.json', Buffer.from(mergedContent));
+    }
+
+    // Every record() call above already wrote this exact `files` map (only `appliedAt`
+    // would differ), so a run that touched at least one file needs no trailing rewrite. The
+    // nothing-applied case still needs this write — it's the only one, and it's what lets
+    // `ref`/`appliedAt` refresh even when every file was already current.
+    if (!wrote) {
+      writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files });
+    }
+
     return plan;
-  }
-
-  // The conflict side directory is rebuilt from scratch on every real apply, never merely
-  // appended to: a path that conflicted last release but resolved (or stopped shipping) this
-  // one would otherwise leave its old side file behind, where it could be mistaken for a
-  // current conflict. Left alone under `dryRun` — a dry run's whole contract is computing the
-  // plan without writing anything, and deleting a stale side file is still a write.
-  const conflictDir = path.join(targetDir, CONFLICT_DIR);
-  rmSync(conflictDir, { recursive: true, force: true });
-  for (const filePath of plan.conflict) {
-    writeFile(path.join(conflictDir, filePath), conflictContents.get(filePath));
-  }
-
-  // The marker is rewritten after every file write, not once at the end: an apply
-  // interrupted mid-run (a throw in the package.json merge, a locked file, Ctrl+C)
-  // must not leave already-written files recorded under their previous hashes, or every
-  // later run misreads them as a conflict and leaves them stuck that way forever.
-  // `record` also stages `content` as this hash's base blob, so a future divergence of
-  // this same file always has something to diff against.
-  const files = { ...marker.files };
-  let wrote = false;
-  const record = (filePath, content) => {
-    const checksum = contentHash(content);
-    files[filePath] = checksum;
-    writeBaseBlob(targetDir, checksum, content);
-    wrote = true;
-    writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files });
   };
 
-  // toOverwrite writes and records exactly like toUpdate — a harness-class file is
-  // written unconditionally either way; only the report line and the reason differ.
-  for (const filePath of [
-    ...plan.toCreate,
-    ...plan.toUpdate,
-    ...plan.toRepair,
-    ...plan.toOverwrite,
-  ]) {
-    const content = readFileSync(path.join(distDir, filePath));
-    writeFile(path.join(targetDir, filePath), content);
-    record(filePath, content);
+  if (!resolve) {
+    return finish();
   }
 
-  // A merged file is written as the blend (base+local+incoming), but recorded — marker
-  // hash and base blob alike — against the plain incoming content, not the blend. If the
-  // blend were recorded, the very next apply would see current === marker and route this
-  // file through toUpdate's unconditional overwrite, silently discarding the consumer's
-  // edit. Recording the incoming side instead guarantees current can never again equal
-  // the marker while the edit survives, so every future apply keeps returning here for
-  // another three-way merge — and the stored base for that merge is exactly the upstream
-  // content this merge just diffed against, which is what the next merge needs as its base.
-  for (const filePath of plan.toMerge) {
-    const incomingContent = readFileSync(path.join(distDir, filePath));
-    writeFile(path.join(targetDir, filePath), mergeResults.get(filePath));
-    record(filePath, incomingContent);
-  }
+  // The resolution pass: one `resolve` call per unresolved entry, awaited so a synchronous
+  // scripted resolver and the CLI's async prompt both work unchanged (see the Resolver
+  // typedef above). Only entries resolved to `'overwrite'` move — into `plan.resolved`, out
+  // of whichever of conflict/collision/kept/defaultChanged named them — so `finish()` above
+  // sees a plan with every resolved path already settled, no different from one that never
+  // needed resolving.
+  return (async () => {
+    const unresolved = [
+      ...plan.conflict.map((filePath) => ({ filePath, outcome: 'conflict' })),
+      ...plan.collision.map((filePath) => ({ filePath, outcome: 'collision' })),
+      ...plan.kept.map((filePath) => ({ filePath, outcome: 'kept' })),
+    ];
 
-  if (plan.mergePackageJson) {
-    const distFragment = JSON.parse(readFileSync(path.join(distDir, 'package.json'), 'utf8'));
-    const targetPackageJsonPath = path.join(targetDir, 'package.json');
-    const targetPackageJson = existsSync(targetPackageJsonPath)
-      ? JSON.parse(readFileSync(targetPackageJsonPath, 'utf8'))
-      : {};
-    const merged = mergePackageJson(targetPackageJson, distFragment, [
-      'scripts',
-      'devDependencies',
-    ]);
-    const mergedContent = JSON.stringify(merged, null, 2) + '\n';
-    writeFile(targetPackageJsonPath, mergedContent);
-    record('package.json', Buffer.from(mergedContent));
-  }
+    for (const { filePath, outcome } of unresolved) {
+      const entry = {
+        path: filePath,
+        class: ownershipClassOf(filePath),
+        outcome,
+        localContent: localContentByPath.get(filePath),
+        incomingContent: incomingContentByPath.get(filePath),
+        ...(baseContentByPath.has(filePath)
+          ? { baseContent: baseContentByPath.get(filePath) }
+          : {}),
+      };
+      const decision = await resolve(entry);
+      if (decision !== 'overwrite' && decision !== 'keep') {
+        throw new Error(
+          `resolve() must return 'overwrite' or 'keep' for ${filePath}, got: ${JSON.stringify(decision)}`,
+        );
+      }
+      if (decision === 'overwrite') plan.resolved.push(filePath);
+    }
 
-  // Every record() call above already wrote this exact `files` map (only `appliedAt` would
-  // differ), so a run that touched at least one file needs no trailing rewrite. The
-  // nothing-applied case still needs this write — it's the only one, and it's what lets
-  // `ref`/`appliedAt` refresh even when every file was already current.
-  if (!wrote) {
-    writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files });
-  }
+    if (plan.resolved.length > 0) {
+      const resolvedSet = new Set(plan.resolved);
+      plan.conflict = plan.conflict.filter((filePath) => !resolvedSet.has(filePath));
+      plan.collision = plan.collision.filter((filePath) => !resolvedSet.has(filePath));
+      plan.kept = plan.kept.filter((filePath) => !resolvedSet.has(filePath));
+      plan.defaultChanged = plan.defaultChanged.filter((filePath) => !resolvedSet.has(filePath));
+      for (const filePath of plan.resolved) delete plan.conflictReason[filePath];
+    }
 
-  return plan;
+    return finish();
+  })();
 }
 
 /**
@@ -574,12 +703,25 @@ export function withBuiltDist({ packageRoot, manifest } = {}, callback) {
   }
 
   const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'seedling-dist-'));
+  const cleanup = () => rmSync(tempRoot, { recursive: true, force: true });
   try {
     const distDir = path.join(tempRoot, 'dist');
     buildDist({ sourceDir: packageRoot, outDir: distDir, manifest });
-    return callback(distDir);
-  } finally {
-    rmSync(tempRoot, { recursive: true, force: true });
+    const result = callback(distDir);
+    // `applyDist` returns a Promise only when it was given a `resolve` callback (see its
+    // Resolver typedef) — everything else, `diffAgainstShipped` included, returns a plain
+    // value here. Cleaning up synchronously in that ordinary case keeps every existing
+    // caller's synchronous return untouched; a Promise instead defers cleanup until it
+    // settles, so the temp dist dir survives for as long as the resolution pass still needs
+    // to read from it.
+    if (result instanceof Promise) {
+      return result.finally(cleanup);
+    }
+    cleanup();
+    return result;
+  } catch (err) {
+    cleanup();
+    throw err;
   }
 }
 
@@ -592,6 +734,7 @@ export function applyFromSource({
   ref = null,
   dryRun = false,
   manifest,
+  resolve,
 } = {}) {
   if (!packageRoot) {
     throw new Error('applyFromSource requires packageRoot');
@@ -607,6 +750,7 @@ export function applyFromSource({
       // MANIFEST) must also govern ownership classification, or a fixture manifest with
       // no `classes` at all would still classify against the real one.
       ...(manifest ? { ownershipClassOf: (filePath) => ownershipClass(manifest, filePath) } : {}),
+      ...(resolve ? { resolve } : {}),
     }),
   );
 }

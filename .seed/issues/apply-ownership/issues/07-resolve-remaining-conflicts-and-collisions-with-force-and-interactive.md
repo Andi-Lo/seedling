@@ -1,6 +1,6 @@
 ---
 Title: Resolve remaining conflicts and collisions with --force and --interactive
-Status: ready-for-agent
+Status: done
 Blocked by: 05, 06
 ---
 
@@ -16,11 +16,11 @@ Resolution is a plan step after classification, driven by an injected resolver: 
 
 ## Acceptance criteria
 
-- [ ] `--force <path>` on a `conflict` writes the incoming content, records marker hash and base blob against it, and the next apply reports the file as `updated`
-- [ ] `--force <path>` on a `collision` does the same, and on a `kept` config file with a changed default replaces the file and records the new default so `default-changed` stops printing
-- [ ] Bare `--force` resolves every `conflict` and `collision` in one run and leaves every `kept` config file untouched
-- [ ] `--force <path>` naming a path that is not unresolved (already `updated`, or not shipped) is a one-line error that changes nothing
-- [ ] A scripted resolver answering overwrite / keep per path drives the same outcomes through the apply seam, with the file left byte-for-byte alone on keep
-- [ ] `--interactive`'s `diff` choice prints the unified diff and re-asks; the resolver contract `{ path, class, outcome, localContent, incomingContent, baseContent? } -> overwrite | keep` is documented at the seam
-- [ ] `--dry-run --force` prints each file `--force` would overwrite and writes nothing
-- [ ] The `conflict` and `collision` report lines name these commands as their next action
+- [x] `--force <path>` on a `conflict` writes the incoming content, records marker hash and base blob against it, and the next apply reports the file as `updated`
+- [x] `--force <path>` on a `collision` does the same, and on a `kept` config file with a changed default replaces the file and records the new default so `default-changed` stops printing
+- [x] Bare `--force` resolves every `conflict` and `collision` in one run and leaves every `kept` config file untouched
+- [x] `--force <path>` naming a path that is not unresolved (already `updated`, or not shipped) is a one-line error that changes nothing
+- [x] A scripted resolver answering overwrite / keep per path drives the same outcomes through the apply seam, with the file left byte-for-byte alone on keep
+- [x] `--interactive`'s `diff` choice prints the unified diff and re-asks; the resolver contract `{ path, class, outcome, localContent, incomingContent, baseContent? } -> overwrite | keep` is documented at the seam
+- [x] `--dry-run --force` prints each file `--force` would overwrite and writes nothing
+- [x] The `conflict` and `collision` report lines name these commands as their next action
