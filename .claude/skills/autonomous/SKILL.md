@@ -1,6 +1,6 @@
 ---
 name: autonomous
-description: "Full-pipeline autonomous driver for Fable 5.1 — takes a feature idea and runs the entire seedling workflow (explore → spec → tickets → implement) without a planning interview, delegating every phase to sub-agents while you drive strategy. The first stop gate is after spec and tickets exist: it briefs you on the plan and waits for your go-ahead before touching any code. Use when the user says 'build this autonomously', 'just run it', 'take this from idea to done', 'drive the full pipeline', or wants to skip the grill-and-draft phase and hand the whole thing to Claude."
+description: "(beta) Full-pipeline autonomous driver for Fable 5.1 — takes a feature idea and runs the entire seedling workflow (explore → spec → tickets → implement) without a planning interview, delegating every phase to sub-agents while you drive strategy. The first stop gate is after spec and tickets exist: it briefs you on the plan and waits for your go-ahead before touching any code. Use when the user says 'build this autonomously', 'just run it', 'take this from idea to done', 'drive the full pipeline', or wants to skip the grill-and-draft phase and hand the whole thing to Claude."
 argument-hint: "<feature idea or brief description>"
 ---
 
