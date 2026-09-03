@@ -211,8 +211,29 @@ function readVersionMarker(targetDir) {
   return JSON.parse(readFileSync(markerPath, 'utf8'));
 }
 
+// Windows refuses a truncating open while another process holds a memory mapping on the
+// file (ERROR_USER_MAPPED_FILE, which libuv has no name for, so Node reports `UNKNOWN`) or a
+// share lock (`EBUSY`), and real-time scanners hold one on a freshly written file for a few
+// milliseconds. The marker is rewritten once per applied file, so a run of any size races
+// them; a bounded retry rides the window out, and anything that outlasts it still throws.
+// Writing to a temp file and renaming over the marker is not an alternative: the rename
+// fails with `EPERM` against the very same holders.
+const TRANSIENT_WRITE_CODES = new Set(['UNKNOWN', 'EBUSY', 'EPERM']);
+const MARKER_WRITE_ATTEMPTS = 50;
+const MARKER_WRITE_RETRY_MS = 40;
+
 function writeVersionMarker(targetDir, marker) {
-  writeFileSync(path.join(targetDir, VERSION_MARKER_FILE), JSON.stringify(marker, null, 2) + '\n');
+  const markerPath = path.join(targetDir, VERSION_MARKER_FILE);
+  const content = JSON.stringify(marker, null, 2) + '\n';
+  for (let attempt = 1; ; attempt++) {
+    try {
+      writeFileSync(markerPath, content);
+      return;
+    } catch (error) {
+      if (attempt === MARKER_WRITE_ATTEMPTS || !TRANSIENT_WRITE_CODES.has(error.code)) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, MARKER_WRITE_RETRY_MS);
+    }
+  }
 }
 
 /**

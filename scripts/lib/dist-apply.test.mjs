@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import {
   planApply,
   applyDist,
@@ -926,3 +927,55 @@ test('applyDist throws a clear error when the dist directory does not exist', ()
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// Windows refuses a truncating open of a file that another process has memory-mapped
+// (ERROR_USER_MAPPED_FILE, which libuv surfaces as `UNKNOWN`). Real-time scanners map a
+// freshly written file for a few milliseconds, and applyDist rewrites the marker once per
+// applied file, so a run of any size races them. The holder below maps the marker for a
+// short window, the way a scanner would, and applyDist must ride it out.
+test(
+  'applyDist survives a marker rewrite that transiently fails because another process has the marker mapped',
+  {
+    skip:
+      process.platform !== 'win32' &&
+      'memory-mapped file semantics under test are Windows-specific',
+  },
+  async () => {
+    const { root, distDir, targetDir } = makeTempDirs();
+    try {
+      writeFileSync(path.join(distDir, 'CLAUDE.md'), 'first version');
+      applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+      writeFileSync(path.join(distDir, 'CLAUDE.md'), 'second version');
+
+      const markerPath = path.join(targetDir, VERSION_MARKER_FILE);
+      const holder = spawn('powershell.exe', [
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-Command',
+        [
+          `$fs = [System.IO.File]::Open('${markerPath}', 'Open', 'ReadWrite', 'ReadWrite, Delete')`,
+          '$mmf = [System.IO.MemoryMappedFiles.MemoryMappedFile]::CreateFromFile($fs, [NullString]::Value, 0, [System.IO.MemoryMappedFiles.MemoryMappedFileAccess]::ReadWrite, [System.IO.HandleInheritability]::None, $true)',
+          '$view = $mmf.CreateViewAccessor(0, 0, [System.IO.MemoryMappedFiles.MemoryMappedFileAccess]::ReadWrite)',
+          '$null = $view.ReadByte(0)',
+          "'mapped'",
+          'Start-Sleep -Milliseconds 400',
+          '$view.Dispose(); $mmf.Dispose(); $fs.Dispose()',
+        ].join('; '),
+      ]);
+      await new Promise((resolve) =>
+        holder.stdout.on('data', (chunk) => String(chunk).includes('mapped') && resolve()),
+      );
+      try {
+        applyDist({ distDir, targetDir, ref: 'v2.0.0' });
+      } finally {
+        holder.kill();
+      }
+
+      assert.equal(readFileSync(path.join(targetDir, 'CLAUDE.md'), 'utf8'), 'second version');
+      assert.equal(JSON.parse(readFileSync(markerPath, 'utf8')).ref, 'v2.0.0');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+);
