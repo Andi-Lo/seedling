@@ -2,11 +2,12 @@
 // marker's shipped content as a literal, while `seed-memory-state.mjs` renders that same content
 // from `formatStateFile` at runtime. Two places, one format. This test is what makes that safe.
 //
-// The stakes are higher than a normal drift check. `dist-apply` decides whether a file is safe to
-// update by comparing the consumer's copy against the incoming one, and treats any difference as
-// `locallyEdited` — a permanent skip. So a stub that differs from what `seed:memory-state` writes,
-// by as little as a trailing newline, makes every untouched consumer's marker look hand-edited
-// forever, and apply stops updating it.
+// The stakes are higher than a normal drift check. `dist-apply` tells an untouched config-class
+// file from an edited one by comparing the consumer's copy against the hash it recorded, and
+// treats any difference as the consumer's own edit. So a stub that differs from what
+// `seed:memory-state` writes, by as little as a trailing newline, makes every untouched
+// consumer's marker look hand-edited, and a later change to the shipped default reports `kept`
+// instead of `default-changed`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -30,6 +31,6 @@ test('the shipped memory marker is the off state', () => {
   assert.equal(
     JSON.parse(MANIFEST.stub[MARKER_PATH]).state,
     'inactive',
-    'the feature ships off — see CLAUDE.md, docs/agents/memory.md, and the spec',
+    'the feature ships off — see .claude/rules/seedling.md, docs/agents/memory.md, and the spec',
   );
 });

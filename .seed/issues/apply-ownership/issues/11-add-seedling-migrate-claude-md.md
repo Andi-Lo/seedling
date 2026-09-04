@@ -1,6 +1,6 @@
 ---
 Title: Add seedling migrate claude-md
-Status: ready-for-agent
+Status: done
 Blocked by: 10
 ---
 
@@ -17,9 +17,9 @@ This follows the shape the spec sets for every migration — a named command, co
 
 ## Acceptance criteria
 
-- [ ] On a `CLAUDE.md` holding the seedling sections from the installed version plus the consumer's own sections before and after them, the command removes exactly the seedling sections and the consumer's sections are byte-identical, trailing newline included
-- [ ] On a `CLAUDE.md` whose seedling sections were lightly edited by the consumer, the command leaves the file alone and names the sections it could not match, rather than removing a near-match
-- [ ] On a `CLAUDE.md` with no seedling sections, the command reports nothing to do and does not write the file
-- [ ] The command reports each section it removed by heading
-- [ ] Apply still never invokes the migration, and the `migrate` hint from ticket 10 stops printing once the sections are gone
-- [ ] The README's update instructions name the command as the follow-up to the hint
+- [x] On a `CLAUDE.md` holding the seedling sections from the installed version plus the consumer's own sections before and after them, the command removes exactly the seedling sections and the consumer's sections are byte-identical, trailing newline included
+- [x] On a `CLAUDE.md` whose seedling sections were lightly edited by the consumer, the command leaves the file alone and names the sections it could not match, rather than removing a near-match
+- [x] On a `CLAUDE.md` with no seedling sections, the command reports nothing to do and does not write the file
+- [x] The command reports each section it removed by heading
+- [x] Apply still never invokes the migration, and the `migrate` hint from ticket 10 stops printing once the sections are gone
+- [x] The README's update instructions name the command as the follow-up to the hint

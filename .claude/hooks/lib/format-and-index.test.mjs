@@ -1,6 +1,58 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { planFormatAndIndex, runBestEffortStep } from './format-and-index.mjs';
+
+// Real CLI wrapper, real prettier -- the property acceptance criterion 3 of
+// .seed/issues/apply-ownership/issues/04-harness-paths-are-formatter-ignored-by-default.md
+// guards (a harness-class file's bytes survive an edit unformatted) lives in the wrapper's own
+// `formatFile`, not in the pure `planFormatAndIndex` above, so it can only be proven by actually
+// running it -- same reasoning as regen-index-after-merge.test.mjs's end-to-end spawn.
+const hookCliPath = path.resolve(import.meta.dirname, '..', 'format-and-index.mjs');
+
+function runHook(repo, filePath) {
+  return JSON.parse(
+    execFileSync('node', [hookCliPath], {
+      cwd: repo,
+      input: JSON.stringify({ tool_input: { file_path: filePath } }),
+      encoding: 'utf8',
+    }),
+  );
+}
+
+test('leaves a file the .prettierignore covers byte-for-byte unformatted', () => {
+  const repo = mkdtempSync(path.join(os.tmpdir(), 'format-hook-ignored-'));
+  try {
+    mkdirSync(path.join(repo, 'scripts', 'lib'), { recursive: true });
+    const target = path.join(repo, 'scripts', 'lib', 'harness-file.mjs');
+    const unformatted = 'const x=1;\n';
+    writeFileSync(target, unformatted);
+    writeFileSync(path.join(repo, '.prettierignore'), 'scripts/lib/harness-file.mjs\n');
+
+    assert.deepEqual(runHook(repo, target), {});
+    assert.equal(readFileSync(target, 'utf8'), unformatted);
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('still formats a file the .prettierignore does not cover', () => {
+  const repo = mkdtempSync(path.join(os.tmpdir(), 'format-hook-covered-'));
+  try {
+    mkdirSync(path.join(repo, 'scripts', 'lib'), { recursive: true });
+    const target = path.join(repo, 'scripts', 'lib', 'own-file.mjs');
+    writeFileSync(target, 'const x=1;\n');
+    writeFileSync(path.join(repo, '.prettierignore'), 'scripts/lib/some-other-file.mjs\n');
+
+    assert.deepEqual(runHook(repo, target), {});
+    assert.equal(readFileSync(target, 'utf8'), 'const x = 1;\n');
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
 
 test('formats any file but only lints .ts/.mjs/.js', () => {
   assert.deepEqual(planFormatAndIndex('README.md'), {

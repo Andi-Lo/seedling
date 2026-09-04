@@ -1,6 +1,7 @@
 /**
  * The manifest describing what `buildDist` ships into `dist/`.
- * See docs/adr/0001-distribution-via-git-url-dependency.md and .seed/issues/dist-distribution/spec.md.
+ * See docs/adr/0001-distribution-via-git-url-dependency.md and .seed/issues/dist-distribution/spec.md,
+ * and .seed/issues/apply-ownership/spec.md for the ownership classes below.
  *
  * `copy`/`stub`/`merge` are maintained by hand: a new generic tooling file must be added to
  * `copy` (or `stub`) here, or it silently won't ship. `exclude` closes that gap for files
@@ -12,6 +13,34 @@
  * scoped to `skills/` only (see docs/adr/0004-seedling-owns-skill-content.md), because the
  * likeliest failure there is "a Skill ships whose SKILL.md links to a file that didn't come
  * with it": present, invoked, quietly broken. Every other tier stays an explicit list.
+ *
+ * `classes` says who owns each shipped path (see CONTEXT.md's Ownership class entry):
+ * `harness` (seedling-owned), `config` (consumer-owned), `merge` (both, three-way merged),
+ * or `package` (`package.json`'s dedicated key-merge). It defaults every `copy` entry to
+ * `harness` and every `stub` entry to `config` -- a stub is a `config` file whose content
+ * happens to live here instead of a source file, the `.gitkeep` blanks included, decided
+ * deliberately rather than left to fall out of the shipping mechanism -- then applies
+ * `CONFIG_OVERRIDES`/`MERGE_OVERRIDES` for the paths that don't fit their tier's default.
+ * Both override sets exist because a path's shipping tier (how `buildDist` gets its bytes
+ * into `dist/`) and its ownership class (what `applyDist` may do to it once there) are
+ * independent questions -- `.gitignore` ships from `stub` but is `merge`-class, `CLAUDE.md`
+ * ships from `copy` but is `config`-class. `directories` entries carry their own `class`
+ * since they ship whole trees rather than individually-listed paths. `dist-build.mjs`'s
+ * `ownershipClass` looks a path's class up here; `manifest-coverage.test.mjs` fails the
+ * build if a shipped path resolves to none or to more than one.
+ *
+ * Two entries below -- `.prettierignore` (`merge`-class, via `MERGE_OVERRIDES`) and
+ * `eslint.config.js` (`config`-class, via `CONFIG_OVERRIDES`) -- need content that differs
+ * between what this repo applies to itself (it's the harness's own source, so it formats/lints
+ * every harness path) and what it ships (every harness path pre-ignored, so a consumer's
+ * formatter/linter can never turn one into a phantom local edit — see
+ * .seed/issues/apply-ownership/spec.md, "Harness paths are formatter-ignored by default"). Of
+ * the ways to hold two different contents for one shipped path, `dist-build.mjs`'s `buildDist`
+ * transforms the copied bytes at build time (`harnessIgnorePatterns`, `buildPrettierIgnoreContent`,
+ * `applyEslintHarnessIgnores`) rather than holding the shipped content here like the `stub` tier
+ * does: unlike `.gitignore`, neither file is npm-packlist-stripped, so there's no packaging gap
+ * to fill with manifest-held content, and a build-time transform keeps one real source file per
+ * path instead of two copies (one here, one on disk) that could drift against each other.
  */
 // The directories where a hand-listed flat tier is the shipping mechanism -- as opposed to
 // `skills/`, which ships wholesale through the `directories` tier and so has no omission
@@ -20,6 +49,7 @@
 // which fails when one of these directories goes unnamed in CLAUDE.md's statement of the rule.
 export const MONITORED_DIRECTORIES = [
   '.claude/hooks',
+  '.claude/rules',
   'docs/agents',
   'docs/explainers',
   'scripts',
@@ -27,6 +57,23 @@ export const MONITORED_DIRECTORIES = [
   '.seed/ui',
   '.seed/memory',
 ];
+
+// Copy-tier paths whose class is `config`, not the tier's `harness` default.
+const CONFIG_OVERRIDES = [
+  'eslint.config.js',
+  '.prettierrc.json',
+  '.nvmrc',
+  '.env.example',
+  '.gitattributes',
+  '.claude/launch.json',
+  '.claude/hooks/lib/quality-gate-steps.mjs',
+  'CLAUDE.md',
+];
+
+// Paths whose class is `merge` regardless of which tier ships them (two from `copy`, one --
+// `.gitignore` -- from `stub`, since npm strips real `.gitignore` files from a git-dependency
+// install; see the `stub` comment below).
+const MERGE_OVERRIDES = ['.claude/settings.json', '.gitignore', '.prettierignore'];
 
 export const MANIFEST = {
   copy: [
@@ -42,64 +89,41 @@ export const MANIFEST = {
     '.claude/hooks/regen-index-after-merge.mjs',
     '.claude/hooks/lib/read-stdin.mjs',
     '.claude/hooks/lib/paths.mjs',
-    '.claude/hooks/lib/paths.test.mjs',
     '.claude/hooks/lib/env-block.mjs',
-    '.claude/hooks/lib/env-block.test.mjs',
     '.claude/hooks/lib/ticket-creation-guard.mjs',
-    '.claude/hooks/lib/ticket-creation-guard.test.mjs',
     '.claude/hooks/lib/format-and-index.mjs',
-    '.claude/hooks/lib/format-and-index.test.mjs',
     '.claude/hooks/lib/bash-noise-trim.mjs',
-    '.claude/hooks/lib/bash-noise-trim.test.mjs',
     '.claude/hooks/lib/report-gate-failure.mjs',
-    '.claude/hooks/lib/report-gate-failure.test.mjs',
     '.claude/hooks/lib/session-start.mjs',
-    '.claude/hooks/lib/session-start.test.mjs',
     '.claude/hooks/lib/install-dependencies.mjs',
-    '.claude/hooks/lib/install-dependencies.test.mjs',
     '.claude/hooks/lib/regen-index-after-merge.mjs',
-    '.claude/hooks/lib/regen-index-after-merge.test.mjs',
     '.claude/hooks/lib/regen-index.mjs',
     '.claude/hooks/run-quality-gate.mjs',
     '.claude/hooks/lib/quality-gate-runner.mjs',
-    '.claude/hooks/lib/quality-gate-runner.test.mjs',
     '.claude/hooks/lib/quality-gate-steps.mjs',
     '.claude/hooks/lib/quality-gate-executor.mjs',
-    '.claude/hooks/lib/quality-gate-executor.test.mjs',
     '.claude/hooks/lib/foreign-claim.mjs',
-    '.claude/hooks/lib/foreign-claim.test.mjs',
     '.claude/hooks/lib/quality-gate-decision.mjs',
-    '.claude/hooks/lib/quality-gate-decision.test.mjs',
     '.claude/hooks/lib/session-store.mjs',
     'scripts/check-skills-contract.mjs',
     'scripts/lib/skills-contract.mjs',
-    'scripts/lib/skills-contract.test.mjs',
     // skills-contract.mjs imports listFilesRecursive from dist-build.mjs, which in turn
     // imports MANIFEST from dist-manifest.mjs at module scope -- both have to ship or the
-    // import chain dies at ERR_MODULE_NOT_FOUND on a consumer's first `npm run test:scripts`.
-    // dist-build.test.mjs stays excluded: the consumer-facing test:scripts glob only picks up
-    // scripts/lib/*.test.mjs files that actually ship, and only skills-contract.test.mjs does.
+    // import chain dies at ERR_MODULE_NOT_FOUND on a consumer's first `node scripts/check-skills-contract.mjs`.
     'scripts/lib/dist-build.mjs',
     'scripts/lib/dist-manifest.mjs',
-    // test:scripts (below, consumerScripts) passes this as --test-reporter=<path> -- it has
-    // to ship or a consumer's first run hits ERR_MODULE_NOT_FOUND on the reporter path,
-    // exactly the failure mode the comment above dist-build.mjs already warns about.
-    'scripts/lib/quiet-test-reporter.mjs',
-    'scripts/lib/quiet-test-reporter.test.mjs',
     'scripts/setup.mjs',
     'scripts/lib/setup.mjs',
-    'scripts/lib/setup.test.mjs',
     'scripts/reap.mjs',
     'scripts/lib/reap.mjs',
-    'scripts/lib/reap.test.mjs',
     'scripts/sync-default-branch.mjs',
     'scripts/lib/sync-default-branch.mjs',
-    'scripts/lib/sync-default-branch.test.mjs',
     // Ships only for isWorkingTreeClean, which sync-default-branch.mjs imports -- see the
     // exclude-tier comment on scripts/release.mjs for why the release-tagging CLI/test stay
     // maintainer-only while this lib module now ships.
     'scripts/lib/release.mjs',
     'CLAUDE.md',
+    '.claude/rules/seedling.md',
     'docs/WORKFLOW.md',
     'docs/agents/domain.md',
     'docs/agents/issue-tracker.md',
@@ -123,33 +147,20 @@ export const MANIFEST = {
     '.seed/scripts/seed-close.mjs',
     '.seed/scripts/seed-session-hook.mjs',
     '.seed/scripts/lib/seed-tracker.mjs',
-    '.seed/scripts/lib/seed-tracker.test.mjs',
     '.seed/scripts/lib/seed-index.mjs',
-    '.seed/scripts/lib/seed-index.test.mjs',
-    '.seed/scripts/lib/seed-new-issue.test.mjs',
-    '.seed/scripts/lib/seed-draft.test.mjs',
-    '.seed/scripts/lib/seed-check-ticket.test.mjs',
-    '.seed/scripts/lib/seed-check-ticket-hook.test.mjs',
     '.seed/scripts/lib/seed-session.mjs',
-    '.seed/scripts/lib/seed-session.test.mjs',
     '.seed/scripts/lib/seed-close.mjs',
     '.seed/scripts/lib/seed-git.mjs',
-    '.seed/scripts/lib/seed-git.test.mjs',
     '.seed/scripts/lib/seed-start.mjs',
     '.seed/scripts/lib/seed-ticket.mjs',
-    '.seed/scripts/lib/seed-ritual.test.mjs',
     '.seed/scripts/seed-memory-state.mjs',
     '.seed/scripts/lib/seed-memory-state.mjs',
-    '.seed/scripts/lib/seed-memory-state.test.mjs',
     '.seed/scripts/seed-validate-memory.mjs',
     '.seed/scripts/lib/seed-memory-validate.mjs',
-    '.seed/scripts/lib/seed-memory-validate.test.mjs',
     '.seed/scripts/lib/seed-memory-digest.mjs',
-    '.seed/scripts/lib/seed-memory-digest.test.mjs',
     '.seed/scripts/seed-remember.mjs',
     '.seed/ui/generator.mjs',
     '.seed/ui/server.mjs',
-    '.seed/ui/logic.test.mjs',
     '.seed/ui/public/app.js',
     '.seed/ui/public/logic.js',
     '.seed/ui/public/localStorage.js',
@@ -168,7 +179,7 @@ export const MANIFEST = {
   // source location; `to` is where it lands in a consumer's tree — a consumer's Skills must
   // land at `.claude/skills/` for Claude Code to discover them (see CONTEXT.md's Skill
   // definition), which this repo's own `skills/` source location is not.
-  directories: [{ from: 'skills', to: '.claude/skills' }],
+  directories: [{ from: 'skills', to: '.claude/skills', class: 'harness' }],
 
   // Files under the tool/script/doc directories that scripts/lib/manifest-coverage.test.mjs
   // checks and that deliberately don't ship: each one either drives the build/apply
@@ -176,6 +187,54 @@ export const MANIFEST = {
   // never copied into a consumer's own tree — see ADR 0003) or tests something that only
   // makes sense against seedling's own repo tree.
   exclude: [
+    // No `*.test.mjs` ships from the copy tier -- each would be a merge surface with no
+    // consumer-side value once the file it tests is seedling-owned. The consumer still runs
+    // seedling's harness suite (see MANIFEST.consumerScripts' `test:scripts` rename below), but
+    // from the installed package's own tree in node_modules/seedling, which already holds every
+    // one of these files as part of the git-dependency's full source checkout -- see ADR 0003.
+    // scripts/run-consumer-tests.mjs (also excluded, below the dist-machinery block) is what
+    // resolves and runs that suite from wherever it's invoked.
+    '.claude/hooks/lib/paths.test.mjs',
+    '.claude/hooks/lib/env-block.test.mjs',
+    '.claude/hooks/lib/ticket-creation-guard.test.mjs',
+    '.claude/hooks/lib/format-and-index.test.mjs',
+    '.claude/hooks/lib/bash-noise-trim.test.mjs',
+    '.claude/hooks/lib/report-gate-failure.test.mjs',
+    '.claude/hooks/lib/session-start.test.mjs',
+    '.claude/hooks/lib/install-dependencies.test.mjs',
+    '.claude/hooks/lib/regen-index-after-merge.test.mjs',
+    '.claude/hooks/lib/quality-gate-runner.test.mjs',
+    '.claude/hooks/lib/quality-gate-executor.test.mjs',
+    '.claude/hooks/lib/foreign-claim.test.mjs',
+    '.claude/hooks/lib/quality-gate-decision.test.mjs',
+    'scripts/lib/skills-contract.test.mjs',
+    'scripts/lib/setup.test.mjs',
+    'scripts/lib/reap.test.mjs',
+    'scripts/lib/sync-default-branch.test.mjs',
+    '.seed/scripts/lib/seed-tracker.test.mjs',
+    '.seed/scripts/lib/seed-index.test.mjs',
+    '.seed/scripts/lib/seed-new-issue.test.mjs',
+    '.seed/scripts/lib/seed-draft.test.mjs',
+    '.seed/scripts/lib/seed-check-ticket.test.mjs',
+    '.seed/scripts/lib/seed-check-ticket-hook.test.mjs',
+    '.seed/scripts/lib/seed-session.test.mjs',
+    '.seed/scripts/lib/seed-git.test.mjs',
+    '.seed/scripts/lib/seed-ritual.test.mjs',
+    '.seed/scripts/lib/seed-memory-state.test.mjs',
+    '.seed/scripts/lib/seed-memory-validate.test.mjs',
+    '.seed/scripts/lib/seed-memory-digest.test.mjs',
+    '.seed/ui/logic.test.mjs',
+    // The reporter test:scripts passes as `--test-reporter=<path>` is only ever resolved from
+    // node_modules/seedling, where its caller (scripts/run-consumer-tests.mjs) lives, so a
+    // copy in the consumer's tree would be one more merge surface with nothing reading it.
+    'scripts/lib/quiet-test-reporter.mjs',
+    'scripts/lib/quiet-test-reporter.test.mjs',
+    // The consumer-suite runner and the module that computes its file list (ticket 09). Both
+    // are invoked directly from node_modules/seedling by the shipped `test:scripts` command
+    // (below), never copied into the consumer's own tree.
+    'scripts/run-consumer-tests.mjs',
+    'scripts/lib/consumer-test-suite.mjs',
+    'scripts/lib/consumer-test-suite.test.mjs',
     'scripts/archive/sync-skills/sync-skills.mjs',
     'scripts/archive/sync-skills/lib/skills-sync.mjs',
     'scripts/archive/sync-skills/lib/skills-sync.test.mjs',
@@ -197,6 +256,18 @@ export const MANIFEST = {
     'scripts/lib/dist-build.test.mjs',
     'scripts/lib/dist-apply.mjs',
     'scripts/lib/dist-apply.test.mjs',
+    'scripts/lib/backfill-base.mjs',
+    'scripts/lib/backfill-base.test.mjs',
+    'scripts/lib/migrate-claude-md.mjs',
+    'scripts/lib/migrate-claude-md.test.mjs',
+    // Apply machinery, not a consumer-facing tool — bin/seedling.mjs pulls it in through
+    // node_modules/seedling instead, the same as dist-apply.mjs above.
+    'scripts/lib/unified-diff.mjs',
+    'scripts/lib/unified-diff.test.mjs',
+    'scripts/lib/force-resolver.mjs',
+    'scripts/lib/force-resolver.test.mjs',
+    'scripts/lib/interactive-resolver.mjs',
+    'scripts/lib/interactive-resolver.test.mjs',
     'scripts/lib/ticket-path-parity.test.mjs',
     'scripts/lib/node-version-parity.test.mjs',
     'scripts/lib/session-store-parity.test.mjs',
@@ -233,6 +304,8 @@ export const MANIFEST = {
     // and references seedling's own tickets. Only the shelf's README above ships; a
     // consumer's explainers are their own.
     'docs/explainers/agent-memory.md',
+    // Same reasoning: snapshots seedling's own apply-ownership branch and ticket history.
+    'docs/explainers/apply-ownership.md',
     // The memory log is per-project by definition: these are seedling's own lessons, written
     // against seedling's own features, and a consumer's digest would surface them under slugs
     // that mean nothing in their repo. A consumer starts with no log at all -- seed-remember.mjs
@@ -265,9 +338,13 @@ _No terms defined yet — see \`docs/agents/domain.md\` and the \`/domain-modeli
     // seedling's own tree is in -- `active`, while this repo dogfoods it -- making the opt-in
     // on their behalf. Byte-identical to `formatStateFile('inactive')`, which
     // memory-state-stub-parity.test.mjs enforces: any difference and `dist-apply` reads an
-    // untouched consumer marker as `locallyEdited` and skips it from then on.
+    // untouched consumer marker as the consumer's own edit of this config-class file, so a
+    // later change to the shipped default reports `kept` instead of `default-changed`.
     '.seed/memory/state.json': '{\n  "state": "inactive"\n}\n',
     '.gitignore': `
+# Merge conflicts apply couldn't resolve automatically -- see CONTEXT.md's Conflict entry
+/.seedling/conflicts/
+
 # Generated by .seed/ui/generator.mjs (see npm run seed:ui)
 /.seed/ui/public/data.json
 
@@ -307,11 +384,19 @@ yarn-error.log*
   // that are maintainer-only and never appear in the `copy` tier above. Merging them into a
   // consumer's package.json would give them an unrunnable `prepare` script that crashes
   // their next `npm install`.
+  //
+  // Every entry is a plain script name copied verbatim (source key === consumer key), except
+  // `test:scripts`: seedling's own `test:scripts` (unchanged, full suite) runs against files in
+  // *this* repo's own tree, which is exactly what a consumer's applied tree does not have once
+  // ticket 09 stops shipping `*.test.mjs` files. `{ from, as }` renames the source script
+  // `test:scripts:consumer` -- a template command hard-coded to run against
+  // node_modules/seedling, not against `../../scripts` relative to itself, so it only makes
+  // sense once installed as a dependency -- to the consumer-facing `test:scripts` key.
   consumerScripts: [
     'setup',
     'reap',
     'sync-default-branch',
-    'test:scripts',
+    { from: 'test:scripts:consumer', as: 'test:scripts' },
     'format',
     'format:check',
     'lint',
@@ -326,4 +411,19 @@ yarn-error.log*
     'seed:validate-memory',
     'seed:remember',
   ],
+};
+
+// Computed after the object literal above so it can derive from `copy`/`stub` instead of
+// hand-listing the ~130 harness paths a second time -- see the module header comment for
+// why the overrides exist and dist-build.mjs's `ownershipClass` for how this is read.
+MANIFEST.classes = {
+  harness: MANIFEST.copy.filter(
+    (filePath) => !CONFIG_OVERRIDES.includes(filePath) && !MERGE_OVERRIDES.includes(filePath),
+  ),
+  config: [
+    ...Object.keys(MANIFEST.stub).filter((filePath) => !MERGE_OVERRIDES.includes(filePath)),
+    ...CONFIG_OVERRIDES,
+  ],
+  merge: [...MERGE_OVERRIDES],
+  package: [MANIFEST.merge],
 };

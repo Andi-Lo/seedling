@@ -1,6 +1,6 @@
 ---
 Title: Harness paths are formatter-ignored by default
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 ---
 
@@ -18,8 +18,8 @@ A build-level check derives the harness-class path set from the manifest (ticket
 
 ## Acceptance criteria
 
-- [ ] A real build ships a `.prettierignore` under which Prettier reports every harness-class path as ignored, asserted with Prettier's own file-info API over the manifest's harness set
-- [ ] A real build ships a lint config under which ESLint reports every harness-class `.mjs`/`.js` path as ignored
-- [ ] The formatting hook, handed a harness-class path, leaves the file's bytes unchanged even when its content is unformatted
-- [ ] Adding a harness-class path to the manifest that the shipped `.prettierignore` does not cover fails the build with a message naming the path
-- [ ] Seedling's own checkout still formats and lints its harness files (the ignore rules are what ships, not what this repo applies to itself), and `npm run format:check` passes
+- [x] A real build ships a `.prettierignore` under which Prettier reports every harness-class path as ignored, asserted with Prettier's own file-info API over the manifest's harness set
+- [x] A real build ships a lint config under which ESLint reports every harness-class `.mjs`/`.js` path as ignored
+- [x] The formatting hook, handed a harness-class path, leaves the file's bytes unchanged even when its content is unformatted
+- [x] Adding a harness-class path to the manifest that the shipped `.prettierignore` does not cover fails the build with a message naming the path
+- [x] Seedling's own checkout still formats and lints its harness files (the ignore rules are what ships, not what this repo applies to itself), and `npm run format:check` passes
