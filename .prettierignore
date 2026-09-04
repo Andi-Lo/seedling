@@ -1,3 +1,9 @@
+# This repo's own checkout is the source of truth for its harness files, so it formats every
+# one of them -- only skills/ and its generated mirror are ignored below, and for a different
+# reason (vendored/generated content, not ownership). `buildDist` (scripts/lib/dist-build.mjs)
+# appends the manifest's harness-class paths to the copy of this file it ships, so a consumer's
+# Prettier config never turns one into a phantom local edit — see
+# .seed/issues/apply-ownership/spec.md, "Harness paths are formatter-ignored by default".
 dist/
 node_modules/
 

@@ -9,8 +9,12 @@ import {
   buildDist,
   buildPackageJsonFragment,
   unaccountedManifestFiles,
+  shippedManifestPaths,
+  ownershipClass,
+  ownershipClassificationProblems,
 } from './dist-build.mjs';
 import { MANIFEST } from './dist-manifest.mjs';
+import { CONFLICT_DIR } from './dist-apply.mjs';
 
 test('planBuild queues a copy op for every manifest.copy entry', () => {
   const manifest = { copy: ['a.txt', 'b.txt'], stub: {}, merge: null, mergeKeys: [] };
@@ -102,6 +106,44 @@ test('buildPackageJsonFragment ships the whole scripts object when no allowlist 
     'scripts',
   ]);
   assert.deepEqual(fragment, { scripts: { build: 'node scripts/build.mjs' } });
+});
+
+test('buildPackageJsonFragment renames a { from, as } allowlist entry to its consumer-facing key', () => {
+  const fragment = buildPackageJsonFragment(
+    {
+      scripts: {
+        'test:scripts': 'node --test scripts/lib/*.test.mjs',
+        'test:scripts:consumer': 'node node_modules/seedling/scripts/run-consumer-tests.mjs',
+      },
+    },
+    ['scripts'],
+    ['setup', { from: 'test:scripts:consumer', as: 'test:scripts' }],
+  );
+  assert.deepEqual(fragment, {
+    scripts: {
+      'test:scripts': 'node node_modules/seedling/scripts/run-consumer-tests.mjs',
+    },
+  });
+});
+
+test('buildPackageJsonFragment drops a { from, as } entry entirely when the source script is absent', () => {
+  const fragment = buildPackageJsonFragment(
+    { scripts: { setup: 'node scripts/setup.mjs' } },
+    ['scripts'],
+    ['setup', { from: 'test:scripts:consumer', as: 'test:scripts' }],
+  );
+  assert.deepEqual(fragment, { scripts: { setup: 'node scripts/setup.mjs' } });
+});
+
+test("the real manifest ships a test:scripts command that resolves against node_modules/seedling, not the consumer's own tree", () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const packageJson = JSON.parse(readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+  const fragment = buildPackageJsonFragment(
+    packageJson,
+    MANIFEST.mergeKeys,
+    MANIFEST.consumerScripts,
+  );
+  assert.match(fragment.scripts['test:scripts'], /^node node_modules\/seedling\//);
 });
 
 function makeTempDirs() {
@@ -288,6 +330,24 @@ test('a real build ships a .gitignore that ignores the generated .seed/issues/IN
   }
 });
 
+test('a real build ships a .gitignore that ignores the conflict side directory', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const root = mkdtempSync(path.join(os.tmpdir(), 'dist-build-gitignore-conflict-test-'));
+  const outDir = path.join(root, 'dist');
+  try {
+    buildDist({ sourceDir: repoRoot, outDir, manifest: MANIFEST });
+
+    // applyDist writes a merge-class conflict's side file under CONFLICT_DIR in the
+    // consumer's own tree (see .seed/issues/apply-ownership/spec.md, "Conflicts are
+    // written out, not discarded") — it must never show up as untracked drift.
+    const shipped = readFileSync(path.join(outDir, '.gitignore'), 'utf8');
+    const escapedConflictDir = CONFLICT_DIR.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.match(shipped, new RegExp(`^/${escapedConflictDir}/$`, 'm'));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('a real build ships the whole skills/ tree into .claude/skills, including nested resources', () => {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const root = mkdtempSync(path.join(os.tmpdir(), 'dist-build-skills-test-'));
@@ -320,6 +380,10 @@ test('a real build never ships a script whose target file is missing from dist/'
         // A glob token (e.g. scripts/lib/*.test.mjs) matching zero files is a harmless
         // no-op for `node --test` — only a concrete path is a hard failure if missing.
         if (token.includes('*')) continue;
+        // The consumer-facing test:scripts command (see dist-manifest.mjs's { from, as } rename
+        // comment) deliberately resolves against node_modules/seedling, not dist/ -- that's the
+        // whole point of ticket 09, so it's not a candidate for this check.
+        if (token.startsWith('node_modules/seedling/')) continue;
         assert.ok(
           existsSync(path.join(outDir, token)),
           `script command "${command}" references "${token}", which isn't in dist/`,
@@ -359,6 +423,71 @@ test('unaccountedManifestFiles counts a file inside a directories tree as covere
 
 test('unaccountedManifestFiles ignores files outside the monitored directories', () => {
   assert.deepEqual(unaccountedManifestFiles(COVERAGE_MANIFEST, ['README.md'], ['scripts']), []);
+});
+
+test('shippedManifestPaths lists copy, stub, the merge singleton, and each directory root', () => {
+  const manifest = {
+    copy: ['a.mjs'],
+    stub: { 'b.json': '{}' },
+    merge: 'package.json',
+    directories: [{ from: 'skills', to: '.claude/skills', class: 'harness' }],
+  };
+  assert.deepEqual(shippedManifestPaths(manifest), ['a.mjs', 'b.json', 'package.json', 'skills']);
+});
+
+test("ownershipClass reads a directories entry's own class field", () => {
+  const manifest = {
+    copy: [],
+    stub: {},
+    directories: [{ from: 'skills', to: '.claude/skills', class: 'harness' }],
+    classes: { harness: [], config: [], merge: [], package: [] },
+  };
+  assert.equal(ownershipClass(manifest, 'skills'), 'harness');
+});
+
+test('ownershipClass reports a shipped path claimed by no class as unclassified', () => {
+  const manifest = {
+    copy: ['a.mjs'],
+    stub: {},
+    classes: { harness: [], config: [], merge: [], package: [] },
+  };
+  assert.equal(ownershipClass(manifest, 'a.mjs'), 'unclassified');
+});
+
+test('ownershipClass reports a shipped path claimed by two classes as ambiguous', () => {
+  const manifest = {
+    copy: ['a.mjs'],
+    stub: {},
+    classes: { harness: ['a.mjs'], config: ['a.mjs'], merge: [], package: [] },
+  };
+  assert.equal(ownershipClass(manifest, 'a.mjs'), 'ambiguous');
+});
+
+test('ownershipClassificationProblems names an unclassified and an ambiguous path, and nothing else', () => {
+  const manifest = {
+    copy: ['unclassified.mjs', 'ambiguous.mjs', 'fine.mjs'],
+    stub: {},
+    classes: {
+      harness: ['fine.mjs', 'ambiguous.mjs'],
+      config: ['ambiguous.mjs'],
+      merge: [],
+      package: [],
+    },
+  };
+  assert.deepEqual(ownershipClassificationProblems(manifest), [
+    'unclassified.mjs: unclassified',
+    'ambiguous.mjs: ambiguous',
+  ]);
+});
+
+test('the real manifest classifies package.json as the package class', () => {
+  assert.equal(ownershipClass(MANIFEST, 'package.json'), 'package');
+});
+
+test('the real manifest classifies a harness path, a config path, and a merge path correctly', () => {
+  assert.equal(ownershipClass(MANIFEST, 'docs/agents/domain.md'), 'harness');
+  assert.equal(ownershipClass(MANIFEST, 'CLAUDE.md'), 'config');
+  assert.equal(ownershipClass(MANIFEST, '.gitignore'), 'merge');
 });
 
 // The regression this guards is not a manifest typo but a build-output fact, so it asserts against

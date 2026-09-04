@@ -1,6 +1,6 @@
 ---
 Title: Config-class files are created once and then left alone
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 ---
 
@@ -14,9 +14,9 @@ When seedling's shipped default for a config file changes — its content hash d
 
 ## Acceptance criteria
 
-- [ ] A config-class path absent from the target is written and reported as `created`, with its marker entry recording the shipped content's hash
-- [ ] A config-class path present in the target is never written, whatever its content, and does not appear in the default report
-- [ ] Under `--dry-run` the same present config path is listed as `kept`
-- [ ] When the shipped content's hash differs from the hash recorded at creation, the report carries one `default-changed` line for that path naming `seedling diff <path>`, and applying again with the same shipped content prints it again until the recorded hash is updated (the record moves only when the consumer takes the new default via ticket 07's `--force`)
-- [ ] The memory state marker and the tracker UI's `data.json`, once present, produce no report line at all on a default run
-- [ ] The manifest-held (former stub) config content still lands byte-identically on first apply, and the memory-marker parity test still passes
+- [x] A config-class path absent from the target is written and reported as `created`, with its marker entry recording the shipped content's hash
+- [x] A config-class path present in the target is never written, whatever its content, and does not appear in the default report
+- [x] Under `--dry-run` the same present config path is listed as `kept`
+- [x] When the shipped content's hash differs from the hash recorded at creation, the report carries one `default-changed` line for that path naming `seedling diff <path>`, and applying again with the same shipped content prints it again until the recorded hash is updated (the record moves only when the consumer takes the new default via ticket 07's `--force`)
+- [x] The memory state marker and the tracker UI's `data.json`, once present, produce no report line at all on a default run
+- [x] The manifest-held (former stub) config content still lands byte-identically on first apply, and the memory-marker parity test still passes

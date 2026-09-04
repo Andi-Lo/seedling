@@ -1,6 +1,6 @@
 ---
 Title: Tests leave the copy tier and test:scripts runs the suite from the installed package
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 ---
 
@@ -17,8 +17,8 @@ Existing consumers keep their already-shipped test files until they delete them;
 
 ## Acceptance criteria
 
-- [ ] A real build ships no file matching `*.test.mjs`, and a test over the real manifest fails with the path named if one is added to the copy tier
-- [ ] The `test:scripts` command in the shipped `package.json` fragment runs the suite from the installed package, and a test asserts the command it ships resolves against the package's own tree rather than the consumer's
-- [ ] The consumer suite is an explicit list or glob-minus-exclusions with a comment stating the inclusion rule, and a test asserts every hook and tracker test file is in it
-- [ ] Running the consumer suite from a directory that is not seedling's checkout (a temp dir with the package copied in, no `.git`) passes
-- [ ] Seedling's own `npm run test:scripts` still runs the full suite, and the README's script table row for it is still accurate
+- [x] A real build ships no file matching `*.test.mjs`, and a test over the real manifest fails with the path named if one is added to the copy tier
+- [x] The `test:scripts` command in the shipped `package.json` fragment runs the suite from the installed package, and a test asserts the command it ships resolves against the package's own tree rather than the consumer's
+- [x] The consumer suite is an explicit list or glob-minus-exclusions with a comment stating the inclusion rule, and a test asserts every hook and tracker test file is in it
+- [x] Running the consumer suite from a directory that is not seedling's checkout (a temp dir with the package copied in, no `.git`) passes
+- [x] Seedling's own `npm run test:scripts` still runs the full suite, and the README's script table row for it is still accurate

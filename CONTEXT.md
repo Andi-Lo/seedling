@@ -77,3 +77,31 @@ _Avoid_: Global memory, shared lesson — "repo-global" says what the scope actu
 - A **Write-seam nudge** points at exactly one write path (`/remember`); no seam appends to the memory log directly.
 - A **Stop-point nudge** asks a narrower question than a **Close-out nudge**, because a stop has already established that the work was costly.
 - Every lesson in the memory log names exactly one feature, or is a **Repo-global lesson**; there is no third, untagged state on write.
+
+**Ownership class**:
+The per-path policy — `harness`, `config`, `merge`, or `package` — that decides what `apply` may do to a shipped file. `harness` is seedling-owned and written unconditionally; `config` is consumer-owned and written once; `merge` is shared and three-way merged; `package` is `package.json`'s dedicated key-merge. Assigned in `scripts/lib/dist-manifest.mjs`'s `classes` and enforced by `manifest-coverage.test.mjs`: every shipped path must resolve to exactly one.
+_Avoid_: Copy policy, tier — `copy`/`stub`/`merge`/`exclude`/`directories` are shipping tiers (how a path's bytes reach `dist/`), a separate axis from the class (what apply may then do with them); the two used to be conflated under a single copy-or-skip rule this term replaces.
+
+**Collision**:
+A `harness`-class path present in a consumer's tree that `apply` has never recorded — apply cannot tell it from the consumer's own file of the same name, so it never writes it, and reports the path for the consumer to resolve.
+_Avoid_: Locally edited — the classifier's only outcome for this case before ownership classes existed; a harness path with no marker entry was never edited by the consumer at all, so folding it into the same label hid a namespace clash behind a term meant for real drift. A `merge`-class path's genuine edit that can't be resolved automatically is a **Conflict**, not "locally edited".
+
+**Base**:
+The stored copy of the content `apply` last wrote for a path — the base blob under `.seedling/base/`, keyed by the marker hash recorded for that path — the third input to a three-way merge alongside the consumer's local edit and seedling's incoming content.
+
+**Kept**:
+The outcome for a `config`-class path already present in the target: apply leaves it untouched regardless of content, and never writes it. Silent on a default run; named only under `--dry-run`/`--interactive`, since the whole point of the class is to stop reporting a file the consumer owns as drift.
+
+**Default-changed**:
+The report line for a `kept` path whose marker hash (recorded when the consumer's copy was created) no longer matches seedling's current shipped content for that path — the default the consumer started from has since moved. Repeats on every apply until the marker entry moves, which only `--force` or `--interactive` does; an ordinary apply never updates a `config`-class marker entry. A path with no marker entry at all (a legacy config file that predates the marker) is `kept` with no `default-changed` line, since there's no recorded hash to compare against.
+
+**Conflict**:
+The outcome for a `merge`-class path whose local edit can't be resolved against the incoming content automatically — a three-way merge found overlapping edits, no base was ever recorded for the path, its content is binary, or the merge engine itself couldn't be spawned. The attempted merge's output (conflict markers, a two-way diff, or a message naming why neither was possible) is written to a mirrored path under the gitignored `.seedling/conflicts/` side directory; the real file is never touched. That directory is emptied at the start of every apply, so a stale conflict from an earlier release never masquerades as a current one.
+_Avoid_: Skipped, locally edited — names for discarding the merge attempt's output instead of writing it out somewhere the consumer can resolve it.
+
+## Relationships (ownership)
+
+- A **Collision** can only occur for a `harness`-class path; a marker-less `config`-class path present in the target is `kept` instead, since a config path is the consumer's outright and can never be mistaken for someone else's file the way a `harness` path can; a marker-less `merge`-class path is a **Conflict** too, carrying a two-way diff since it has no **Base** to merge against.
+- A **Base** is read only for a `merge`-class path's three-way merge; `harness` and `config`-class paths are written or kept outright and never consult one.
+- A **Kept** path and a **Default-changed** line for that same path are not mutually exclusive — the file stays kept either way, and default-changed is an additional note on top, not a different outcome.
+- A **Conflict** exists only for a `merge`-class path; the same "apply can't tell what to do" situation is a **Collision** for a `harness`-class path and never arises at all for a `config`-class path, which is always **Kept**.

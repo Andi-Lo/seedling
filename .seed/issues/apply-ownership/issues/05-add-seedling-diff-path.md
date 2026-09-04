@@ -1,6 +1,6 @@
 ---
 Title: Add seedling diff <path>
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -12,8 +12,8 @@ The unified-diff printer this introduces is also what ticket 07's `--interactive
 
 ## Acceptance criteria
 
-- [ ] `seedling diff <path>` for a shipped path that differs locally prints a unified diff with the consumer's file as the old side and the shipped content as the new side, exits 0, and writes nothing to disk
-- [ ] For a shipped path whose local copy equals incoming, it prints that the file is current and exits 0
-- [ ] For a path seedling does not ship, or one missing from the consumer's tree, it prints a one-line error naming the path and exits non-zero
-- [ ] The diff rendering is a pure function with its own tests (an added line, a removed line, a changed line, identical input), and the CLI wrapper is thin
-- [ ] The README's script/command documentation mentions the command alongside `npx seedling apply`
+- [x] `seedling diff <path>` for a shipped path that differs locally prints a unified diff with the consumer's file as the old side and the shipped content as the new side, exits 0, and writes nothing to disk
+- [x] For a shipped path whose local copy equals incoming, it prints that the file is current and exits 0
+- [x] For a path seedling does not ship, or one missing from the consumer's tree, it prints a one-line error naming the path and exits non-zero
+- [x] The diff rendering is a pure function with its own tests (an added line, a removed line, a changed line, identical input), and the CLI wrapper is thin
+- [x] The README's script/command documentation mentions the command alongside `npx seedling apply`
