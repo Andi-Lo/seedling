@@ -304,6 +304,8 @@ export const MANIFEST = {
     // and references seedling's own tickets. Only the shelf's README above ships; a
     // consumer's explainers are their own.
     'docs/explainers/agent-memory.md',
+    // Same reasoning: snapshots seedling's own apply-ownership branch and ticket history.
+    'docs/explainers/apply-ownership.md',
     // The memory log is per-project by definition: these are seedling's own lessons, written
     // against seedling's own features, and a consumer's digest would surface them under slugs
     // that mean nothing in their repo. A consumer starts with no log at all -- seed-remember.mjs
