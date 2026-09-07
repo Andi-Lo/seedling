@@ -22,8 +22,10 @@ import {
   relativeImportSpecifiers,
   threeWayMerge,
   VERSION_MARKER_FILE,
+  LEGACY_VERSION_MARKER_FILE,
   BASE_STORE_DIR,
   CONFLICT_DIR,
+  contentHash,
 } from './dist-apply.mjs';
 import { MANIFEST } from './dist-manifest.mjs';
 import { createForceResolver } from './force-resolver.mjs';
@@ -221,6 +223,104 @@ test('applyDist with dryRun computes the plan without writing anything', () => {
     assert.deepEqual(plan.toCreate, ['doc.md']);
     assert.equal(existsSync(path.join(targetDir, 'doc.md')), false);
     assert.equal(existsSync(path.join(targetDir, VERSION_MARKER_FILE)), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist migrates a target with only the legacy .seedling-version marker to .seedling/version on the first live run', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'kept-same.md'), 'unchanged content\n');
+    writeFileSync(path.join(distDir, 'new-file.md'), 'brand new\n');
+    writeFileSync(path.join(targetDir, 'kept-same.md'), 'unchanged content\n');
+
+    const legacyMarker = {
+      ref: 'v0.9.0',
+      appliedAt: '2020-01-01T00:00:00.000Z',
+      files: { 'kept-same.md': contentHash(Buffer.from('unchanged content\n')) },
+    };
+    writeFileSync(
+      path.join(targetDir, LEGACY_VERSION_MARKER_FILE),
+      JSON.stringify(legacyMarker, null, 2) + '\n',
+    );
+
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    assert.deepEqual(plan.toCreate, ['new-file.md']);
+    assert.deepEqual(plan.toUpdate, ['kept-same.md']);
+    assert.equal(existsSync(path.join(targetDir, LEGACY_VERSION_MARKER_FILE)), false);
+
+    const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+    assert.equal(marker.files['kept-same.md'], legacyMarker.files['kept-same.md']);
+    assert.ok(marker.files['new-file.md']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist under dryRun leaves a legacy-only marker completely untouched', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'doc.md'), 'shipped content\n');
+    writeFileSync(path.join(targetDir, 'doc.md'), 'shipped content\n');
+
+    const legacyMarker = {
+      ref: 'v0.9.0',
+      appliedAt: '2020-01-01T00:00:00.000Z',
+      files: { 'doc.md': contentHash(Buffer.from('shipped content\n')) },
+    };
+    const legacyContent = JSON.stringify(legacyMarker, null, 2) + '\n';
+    writeFileSync(path.join(targetDir, LEGACY_VERSION_MARKER_FILE), legacyContent);
+
+    const plan = applyDist({ distDir, targetDir, dryRun: true });
+
+    assert.deepEqual(plan.toUpdate, ['doc.md']);
+    assert.equal(existsSync(path.join(targetDir, VERSION_MARKER_FILE)), false);
+    assert.equal(
+      readFileSync(path.join(targetDir, LEGACY_VERSION_MARKER_FILE), 'utf8'),
+      legacyContent,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist with neither marker file present reads empty and leaves only .seedling/version after a live run', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'doc.md'), 'shipped content\n');
+
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+
+    assert.deepEqual(plan.toCreate, ['doc.md']);
+    assert.equal(existsSync(path.join(targetDir, VERSION_MARKER_FILE)), true);
+    assert.equal(existsSync(path.join(targetDir, LEGACY_VERSION_MARKER_FILE)), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist reads .seedling/version and ignores a leftover legacy marker when both exist, then removes the legacy file', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'doc.md'), 'shipped content\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+    assert.equal(existsSync(path.join(targetDir, LEGACY_VERSION_MARKER_FILE)), false);
+
+    // A leftover legacy file next to the already-migrated marker (e.g. hand-restored) whose
+    // content would misclassify doc.md as a fresh install if it were consulted instead of
+    // .seedling/version.
+    writeFileSync(
+      path.join(targetDir, LEGACY_VERSION_MARKER_FILE),
+      JSON.stringify({ ref: null, appliedAt: null, files: {} }, null, 2) + '\n',
+    );
+
+    writeFileSync(path.join(distDir, 'doc.md'), 'second version\n');
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0' });
+
+    assert.deepEqual(plan.toUpdate, ['doc.md']);
+    assert.equal(existsSync(path.join(targetDir, LEGACY_VERSION_MARKER_FILE)), false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

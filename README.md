@@ -39,6 +39,8 @@ npx seedling apply
 
 If your project predates the base store, run `npx seedling backfill-base <path...>` (or `--matching`) against the currently installed version, before running `npm install` for the new tag below — it records a base for marker-less legacy files so the next apply can merge them instead of leaving them stuck.
 
+The version marker lives at `.seedling/version`. A project whose marker still sits at the pre-migration root `.seedling-version` needs no action — the next apply moves it automatically.
+
 Bump the pinned tag in your `package.json` and re-run:
 
 ```bash

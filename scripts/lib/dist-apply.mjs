@@ -7,7 +7,10 @@ import { listFilesRecursive, writeFile, buildDist, ownershipClass } from './dist
 import { MANIFEST } from './dist-manifest.mjs';
 import { unifiedDiff } from './unified-diff.mjs';
 
-export const VERSION_MARKER_FILE = '.seedling-version';
+export const VERSION_MARKER_FILE = '.seedling/version';
+// Pre-migration location (root dotfile), still read as a fallback so an existing consumer's
+// already-committed marker survives the upgrade — see readVersionMarker/writeVersionMarker.
+export const LEGACY_VERSION_MARKER_FILE = '.seedling-version';
 export const BASE_STORE_DIR = '.seedling/base';
 export const CONFLICT_DIR = '.seedling/conflicts';
 
@@ -309,14 +312,22 @@ export function unsatisfiedImports({ writtenFiles, staleFiles, readWrittenConten
 
 /**
  * Reads `targetDir`'s version marker as `{ ref, appliedAt, files }`, where `files` maps
- * each recorded path to its content hash; a target without a marker reads as empty.
+ * each recorded path to its content hash; a target without a marker reads as empty. Falls
+ * back to the legacy root `.seedling-version` when `.seedling/version` doesn't exist yet, so
+ * an existing consumer's already-committed marker is read as-is on the first apply after
+ * upgrading rather than misread as a fresh install — `writeVersionMarker` migrates it to the
+ * new location on that same run.
  */
 export function readVersionMarker(targetDir) {
   const markerPath = path.join(targetDir, VERSION_MARKER_FILE);
-  if (!existsSync(markerPath)) {
-    return { ref: null, appliedAt: null, files: {} };
+  if (existsSync(markerPath)) {
+    return JSON.parse(readFileSync(markerPath, 'utf8'));
   }
-  return JSON.parse(readFileSync(markerPath, 'utf8'));
+  const legacyPath = path.join(targetDir, LEGACY_VERSION_MARKER_FILE);
+  if (existsSync(legacyPath)) {
+    return JSON.parse(readFileSync(legacyPath, 'utf8'));
+  }
+  return { ref: null, appliedAt: null, files: {} };
 }
 
 // Windows refuses a truncating open while another process holds a memory mapping on the
@@ -330,19 +341,29 @@ const TRANSIENT_WRITE_CODES = new Set(['UNKNOWN', 'EBUSY', 'EPERM']);
 const MARKER_WRITE_ATTEMPTS = 50;
 const MARKER_WRITE_RETRY_MS = 40;
 
-/** Writes `marker` as `targetDir`'s version marker, pretty-printed with a trailing newline. */
+/**
+ * Writes `marker` as `targetDir`'s version marker, pretty-printed with a trailing newline, to
+ * `.seedling/version`, creating that directory if needed. Once the new file is written,
+ * removes the legacy root `.seedling-version` if it's still there: the new file lands before
+ * the old one is removed, so a crash between the two writes never leaves a run with neither
+ * file readable.
+ */
 export function writeVersionMarker(targetDir, marker) {
   const markerPath = path.join(targetDir, VERSION_MARKER_FILE);
+  // The "nothing to write" trailing write in applyDist can reach here with no prior
+  // writeBaseBlob call having created .seedling/ yet in the same run.
+  mkdirSync(path.dirname(markerPath), { recursive: true });
   const content = JSON.stringify(marker, null, 2) + '\n';
   for (let attempt = 1; ; attempt++) {
     try {
       writeFileSync(markerPath, content);
-      return;
+      break;
     } catch (error) {
       if (attempt === MARKER_WRITE_ATTEMPTS || !TRANSIENT_WRITE_CODES.has(error.code)) throw error;
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, MARKER_WRITE_RETRY_MS);
     }
   }
+  rmSync(path.join(targetDir, LEGACY_VERSION_MARKER_FILE), { force: true });
 }
 
 /**
