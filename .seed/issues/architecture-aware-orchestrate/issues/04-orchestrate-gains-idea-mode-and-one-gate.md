@@ -1,6 +1,6 @@
 ---
 Title: Orchestrate gains idea mode and one gate
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 ---
 
@@ -16,9 +16,9 @@ Spec: "One skill, two entry modes", "Idea mode is interview-free", "One gate", "
 
 ## Acceptance criteria
 
-- [ ] `/orchestrate <idea>` runs explore, spec draft, and ticket split via sub-agents, commits them to the default branch, and stops at one gate; `/orchestrate <spec-path>` behaves as before
-- [ ] The planning phases live in a reference file under the skill, not in the always-loaded body
-- [ ] Either mode creates a worktree when run outside one
-- [ ] The gate shows plan, sizes, Seams, Placement, open questions with defaults, and states that silence takes the default; the completion report lists defaults taken
-- [ ] `skills/autonomous/` and its mirror are removed; the skill-set contract check passes
-- [ ] `docs/WORKFLOW.md` mentions the idea entry point; format, lint, contract check, and `test:scripts` pass
+- [x] `/orchestrate <idea>` runs explore, spec draft, and ticket split via sub-agents, commits them to the default branch, and stops at one gate; `/orchestrate <spec-path>` behaves as before
+- [x] The planning phases live in a reference file under the skill, not in the always-loaded body
+- [x] Either mode creates a worktree when run outside one
+- [x] The gate shows plan, sizes, Seams, Placement, open questions with defaults, and states that silence takes the default; the completion report lists defaults taken
+- [x] `skills/autonomous/` and its mirror are removed; the skill-set contract check passes
+- [x] `docs/WORKFLOW.md` mentions the idea entry point; format, lint, contract check, and `test:scripts` pass
