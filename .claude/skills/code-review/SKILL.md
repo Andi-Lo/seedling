@@ -1,14 +1,15 @@
 ---
 name: code-review
-description: Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes — Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to "review since X".
+description: Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes — Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?) — plus an opt-in third axis, Architecture (does the change land where the spec's Placement and Seams sections said it would?). Runs the requested axes in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to "review since X".
 ---
 
-Two-axis review of the diff between `HEAD` and a fixed point the user supplies:
+Review of the diff between `HEAD` and a fixed point the user supplies, along two axes always and a third opt-in:
 
 - **Standards** — does the code conform to this repo's documented coding standards?
 - **Spec** — does the code faithfully implement the originating issue / spec?
+- **Architecture** — opt-in via the `architecture` argument. Does the change respect the spec's `## Placement` and `## Seams`, judged against `/codebase-design`?
 
-Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings.
+Every axis in play runs as a **parallel sub-agent** so they don't pollute each other's context, then this skill aggregates their findings.
 
 The issue tracker is documented in `docs/agents/issue-tracker.md`.
 
@@ -16,13 +17,17 @@ The issue tracker is documented in `docs/agents/issue-tracker.md`.
 
 ### 1. Pin the fixed point
 
-Whatever the user said is the fixed point — a commit SHA, branch name, tag, `main`, `HEAD~5`, etc. If they didn't specify one, ask for it.
+Whatever the user said is the fixed point — a commit SHA, branch name, tag, `main`, `HEAD~5`, etc. — after setting aside the literal argument `architecture` if present (see step 2). If nothing else was specified, ask for it.
 
 Capture the diff command once: `git diff <fixed-point>...HEAD` (three-dot, so the comparison is against the merge-base). Also note the list of commits via `git log <fixed-point>..HEAD --oneline`.
 
-Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here — not inside two parallel sub-agents.
+Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here — not inside parallel sub-agents.
 
-### 2. Identify the spec source
+### 2. Opt into Architecture, or not
+
+`architecture` among the invocation's arguments opts this run into the third axis, on top of Standards and Spec — per-ticket reviews stay Standards plus Spec, and stay exactly as fast, unless a caller asks for it. Its absence means exactly two axes run, unchanged from before this axis existed.
+
+### 3. Identify the spec source
 
 Look for the originating spec, in this order:
 
@@ -31,7 +36,9 @@ Look for the originating spec, in this order:
 3. A spec file where `docs/agents/issue-tracker.md` says specs live (e.g. `.seed/issues/<feature-slug>/spec.md`) matching the branch name or feature.
 4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
 
-### 3. Identify the standards sources
+Architecture, if opted in, reads this same spec's `## Placement` and `## Seams` sections — no separate lookup. If the spec has none of these, or no spec was found at all, skip the **Architecture** sub-agent and report "no Placement section — skipped" instead of spawning it; migrating an old spec to carry one is out of scope here.
+
+### 4. Identify the standards sources
 
 Anything in the repo that documents how code should be written, such as `CODING_STANDARDS.md` or `CONTRIBUTING.md`.
 
@@ -60,12 +67,12 @@ On top of the smell baseline, the Standards axis always carries the **comment ba
 - **Not a judgement call.** A code-comments violation is its own report category, not a labelled heuristic — the sub-agent cites the specific rule broken (surface comment missing/wrong, a why-comment that fails its own bar, a restatement, a stale comment) rather than hedging it as "possible."
 - **The caller treats it as a hard gate.** Every code-comments finding this review surfaces must be resolved — fixed, or the flagged comment rewritten until it independently clears code-comments' own bar — before the ticket closes. Ordinary Standards findings (documented-standard breaches, smells) keep the "apply where applicable" latitude; this category doesn't. `/code-review` itself only reports the finding; enforcing the gate is the calling skill's job (see `/implement`).
 
-### 4. Spawn both sub-agents in parallel
+### 5. Spawn every axis in play, in parallel
 
 **Standards sub-agent prompt** — include:
 
 - The full diff command and commit list.
-- The list of standards-source files you found in step 3, **plus the smell baseline from step 3, plus the full content of `skills/code-comments/SKILL.md`** pasted in — the sub-agent has no other access to any of it.
+- The list of standards-source files you found in step 4, **plus the smell baseline from step 4, plus the full content of `skills/code-comments/SKILL.md`** pasted in — the sub-agent has no other access to any of it.
 - The brief: "Report — per file/hunk where relevant — (a) every place the diff violates a documented standard: cite the standard (file + the rule); (b) any baseline smell you spot: name it and quote the hunk; and (c) any code-comments violation: cite the specific rule broken and quote the hunk, labelled **must-resolve**. Distinguish hard violations from judgement calls within (a) and (b) — documented-standard breaches can be hard, baseline smells are always judgement calls, and a documented repo standard overrides the baseline — but (c) is never a judgement call and never optional. Skip anything tooling enforces. Keep it scan-able: one line per finding, no preamble."
 
 **Spec sub-agent prompt** — include:
@@ -76,17 +83,25 @@ On top of the smell baseline, the Standards axis always carries the **comment ba
 
 If the spec is missing, skip the Spec sub-agent and note this in the final report.
 
-### 5. Aggregate
+**Architecture sub-agent prompt** — only when step 2 opted in and step 3 found a Placement section to ground it. Include:
 
-Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings — the two axes are deliberately separate (see _Why two axes_).
+- The full diff command and commit list.
+- The spec's `## Placement` and `## Seams` sections, verbatim.
+- The full content of `skills/codebase-design/SKILL.md` pasted in — the sub-agent has no other access to it.
+- The brief from `skills/code-review/references/architecture-axis.md`, pasted in full.
+
+### 6. Aggregate
+
+Present each axis's report under its own heading (`## Standards`, `## Spec`, `## Architecture` when run), verbatim or lightly cleaned. Do **not** merge or rerank findings across axes — they're deliberately separate (see _Why separate axes_).
 
 End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes — that's the reranking the separation exists to prevent.
 
-## Why two axes
+## Why separate axes
 
-A change can pass one axis and fail the other:
+A change can pass one axis and fail another:
 
 - Code that follows every standard but implements the wrong thing → **Standards pass, Spec fail.**
 - Code that does exactly what the issue asked but breaks the project's conventions → **Spec pass, Standards fail.**
+- Code that's standards-clean and spec-faithful but landed outside the spec's declared home, or grew a seam the spec never listed → **Standards pass, Spec pass, Architecture fail.**
 
-Reporting them separately stops one axis from masking the other.
+Reporting them separately stops one axis from masking another.

@@ -129,7 +129,7 @@ That baseline only covers dirt predating the claim, not a peer who starts writin
 
 Before closing, `/implement` asks one more question: did this ticket teach something the next session shouldn't re-pay for? If agent memory is active, `/remember` records it ([docs/agents/memory.md](agents/memory.md)). The same question is asked earlier too, wherever a Skill stops rather than finishes — `/fix`'s guardrails ask it at the stop, while the cost is still legible.
 
-After the close commit, one decision: **PR now, or keep going?** The work is safe on the branch either way — a branch can hold several closed tickets, each with its own trailer. The PR is the review round, and its merge carries the `done` statuses to master. A PR tracks its branch head: commits added after opening join the review.
+After the close commit, one decision: **PR now, or keep going?** The work is safe on the branch either way — a branch can hold several closed tickets, each with its own trailer. The PR is the review round, and its merge carries the `done` statuses to master. A PR tracks its branch head: commits added after opening join the review. Opening the PR is also when `/code-review architecture` runs once against the whole branch — the feature can finally be seen as a whole, not one ticket at a time.
 
 **The next ticket starts the same either way:** `/clear`, then claim the next frontier ticket in the same worktree. Bindings are per-session, so a fresh session claims cleanly. A new worktree is only for work that belongs in a _different_ PR.
 

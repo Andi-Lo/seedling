@@ -1,6 +1,6 @@
 ---
 Title: Architecture axis in code-review, opt-in
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 ---
 
@@ -14,8 +14,8 @@ Spec: "Architecture is a third `/code-review` axis, opt-in, feature-scoped".
 
 ## Acceptance criteria
 
-- [ ] `/code-review` accepts `architecture` as an opt-in axis and runs it as a parallel sub-agent grounded in Placement, Seams, and `/codebase-design`
-- [ ] Invoking `/code-review` without the axis name behaves exactly as before
-- [ ] A spec without Placement makes the axis skip with a note
-- [ ] `docs/WORKFLOW.md`'s "PR now, or keep going?" names the architecture review as the last step before a PR
-- [ ] `.claude/skills/` mirrors the change; format, lint, contract check, and `test:scripts` pass
+- [x] `/code-review` accepts `architecture` as an opt-in axis and runs it as a parallel sub-agent grounded in Placement, Seams, and `/codebase-design`
+- [x] Invoking `/code-review` without the axis name behaves exactly as before
+- [x] A spec without Placement makes the axis skip with a note
+- [x] `docs/WORKFLOW.md`'s "PR now, or keep going?" names the architecture review as the last step before a PR
+- [x] `.claude/skills/` mirrors the change; format, lint, contract check, and `test:scripts` pass
