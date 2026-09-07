@@ -24,6 +24,16 @@ The solution to the problem, from the user's perspective.
 
 A long, numbered list, each: `As an <actor>, I want a <feature>, so that <benefit>`. Extensive — cover all aspects of the feature you can already see from exploration; thin coverage here is fine wherever an Open Question below still gates it.
 
+## Seams
+
+The seams to test the feature at. Prefer existing seams over new ones, and the highest seam possible; the fewer across the codebase, the better.
+
+## Placement
+
+- **Home.** The directory or package the feature owns, new or extended.
+- **Import and export surface.** The one or two things callers import; everything else internal.
+- **Convention it follows.** Whether the repo groups code by feature or by kind, per what exploration found.
+
 ## Implementation Decisions
 
 Decisions the exploration already settled — modules to build/modify, interfaces, schema, API contracts. No file paths or code snippets (they go stale) unless a decision genuinely needs one to be unambiguous.

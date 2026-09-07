@@ -85,7 +85,7 @@ _Both lifetimes: one worktree for the batch, a fresh session per ticket, one PR 
 
 ### `/orchestrate` automates this loop
 
-The two lifetimes above still describe manual work: a human notices a ticket closed, `/clear`s, and hands off the next one. `/orchestrate <spec-path> [#N #M ...]` runs that same claim → build → close loop unattended across a whole batch — a Fable-class orchestrator briefs itself on the spec and its tickets, sizes and orders them, then hands each one to a fresh Sonnet subagent in turn, in the same worktree, with no `/clear` between them. It reviews Standards once at the end of the run rather than per ticket (see [findings](#when-something-turns-up-mid-ticket)) and halts at a defined stop-gate — an architectural choice the spec doesn't settle, a ticket that won't close, an irreversible action — rather than guessing past one. `seed:start` and `seed:close` below still do the same job either way; `/orchestrate` is who's driving them.
+The two lifetimes above still describe manual work: a human notices a ticket closed, `/clear`s, and hands off the next one. `/orchestrate <spec-path | idea> [#N #M ...]` runs that same claim → build → close loop unattended across a whole batch — a Fable-class orchestrator briefs itself on the spec and its tickets, sizes and orders them, then hands each one to a fresh Sonnet subagent in turn, in the same worktree, with no `/clear` between them. Given a feature idea instead of a spec path, it plans first — explore, spec draft, ticket split, each its own sub-agent — landing a spec and tickets on the default branch before flowing into that same batch run, so a feature with nothing ticketed yet and a feature already broken into tickets reach the same one confirmation gate. It reviews Standards once at the end of the run rather than per ticket (see [findings](#when-something-turns-up-mid-ticket)) and halts at a defined stop-gate — an architectural choice the spec doesn't settle, a ticket that won't close, an irreversible action — rather than guessing past one. `seed:start` and `seed:close` below still do the same job either way; `/orchestrate` is who's driving them.
 
 ### `seed:start`
 
@@ -129,7 +129,7 @@ That baseline only covers dirt predating the claim, not a peer who starts writin
 
 Before closing, `/implement` asks one more question: did this ticket teach something the next session shouldn't re-pay for? If agent memory is active, `/remember` records it ([docs/agents/memory.md](agents/memory.md)). The same question is asked earlier too, wherever a Skill stops rather than finishes — `/fix`'s guardrails ask it at the stop, while the cost is still legible.
 
-After the close commit, one decision: **PR now, or keep going?** The work is safe on the branch either way — a branch can hold several closed tickets, each with its own trailer. The PR is the review round, and its merge carries the `done` statuses to master. A PR tracks its branch head: commits added after opening join the review.
+After the close commit, one decision: **PR now, or keep going?** The work is safe on the branch either way — a branch can hold several closed tickets, each with its own trailer. The PR is the review round, and its merge carries the `done` statuses to master. A PR tracks its branch head: commits added after opening join the review. Opening the PR is also when `/code-review architecture` runs once against the whole branch — the feature can finally be seen as a whole, not one ticket at a time.
 
 **The next ticket starts the same either way:** `/clear`, then claim the next frontier ticket in the same worktree. Bindings are per-session, so a fresh session claims cleanly. A new worktree is only for work that belongs in a _different_ PR.
 
@@ -189,25 +189,26 @@ The fork above is a rule; `/fix "<bug description>"` is its executable form — 
 
 ## When to reach for what
 
-| You want to…                                        | Reach for                                                                       |
-| --------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Sharpen a vague idea, in this repo                  | `/grill-with-docs`                                                              |
-| Draft a first-cut spec before you know the domain   | `/explore-spec`                                                                 |
-| Answer a design question that needs runnable code   | `/prototype`, bridged by `/handoff`                                             |
-| Turn a settled conversation into a spec             | `/to-spec`                                                                      |
-| Turn a spec into tickets                            | `/to-tickets`, publishing via `seed:new-issue`                                  |
-| See everything outstanding                          | `.seed/issues/INDEX.md`, or the `seed:ui` viewer                                |
-| Start a batch of implementation work                | a worktree off master                                                           |
-| Start work on a ticket                              | start a new session or `/clear`, then `/implement` — it claims via `seed:start` |
-| Finish work on a ticket                             | `seed:close`                                                                    |
-| Automate a whole batch of already-ticketed work     | `/orchestrate <spec-path> [#N #M ...]`                                          |
-| Record something you found but aren't fixing now    | a `seed:new-issue` receipt — then move on                                       |
-| Fix something that doesn't work as intended         | `/fix "<bug description>"`, on the branch, pre- or post-close                   |
-| Keep a lesson the next session shouldn't re-pay for | `/remember` — needs memory active, see `docs/agents/memory.md`                  |
-| Abandon a ticket                                    | `seed:close` with `--status wontfix`                                            |
-| Handle incoming bugs and requests you didn't write  | `/triage` — never on tickets `/to-tickets` made                                 |
-| Decide what to do at a phase boundary               | `skills/ask-matt/PHASE-BOUNDARIES.md`                                           |
-| Find the right skill for anything else              | `/ask-matt`                                                                     |
+| You want to…                                                 | Reach for                                                                       |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| Sharpen a vague idea, in this repo                           | `/grill-with-docs`                                                              |
+| Draft a first-cut spec before you know the domain            | `/explore-spec`                                                                 |
+| Answer a design question that needs runnable code            | `/prototype`, bridged by `/handoff`                                             |
+| Turn a settled conversation into a spec                      | `/to-spec`                                                                      |
+| Turn a spec into tickets                                     | `/to-tickets`, publishing via `seed:new-issue`                                  |
+| See everything outstanding                                   | `.seed/issues/INDEX.md`, or the `seed:ui` viewer                                |
+| Start a batch of implementation work                         | a worktree off master                                                           |
+| Start work on a ticket                                       | start a new session or `/clear`, then `/implement` — it claims via `seed:start` |
+| Finish work on a ticket                                      | `seed:close`                                                                    |
+| Automate a whole batch of already-ticketed work              | `/orchestrate <spec-path> [#N #M ...]`                                          |
+| Take a feature idea straight to a briefed plan, no interview | `/orchestrate <idea>`                                                           |
+| Record something you found but aren't fixing now             | a `seed:new-issue` receipt — then move on                                       |
+| Fix something that doesn't work as intended                  | `/fix "<bug description>"`, on the branch, pre- or post-close                   |
+| Keep a lesson the next session shouldn't re-pay for          | `/remember` — needs memory active, see `docs/agents/memory.md`                  |
+| Abandon a ticket                                             | `seed:close` with `--status wontfix`                                            |
+| Handle incoming bugs and requests you didn't write           | `/triage` — never on tickets `/to-tickets` made                                 |
+| Decide what to do at a phase boundary                        | `skills/ask-matt/PHASE-BOUNDARIES.md`                                           |
+| Find the right skill for anything else                       | `/ask-matt`                                                                     |
 
 Two things deliberately have no path here. **Reopening a closed ticket** — file a new one that references it. **Editing `INDEX.md`** — it's generated; `seed:index` rebuilds it.
 

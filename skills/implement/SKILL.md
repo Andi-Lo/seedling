@@ -6,6 +6,10 @@ disable-model-invocation: true
 
 Claim the ticket you were invoked with: `npm run seed:start -- <ticket path>`.
 
+Before any edit, read the parent spec's `## Seams` and `## Placement` sections. The spec path is derived from the ticket's own location: drop the ticket's `issues/<NN>-<slug>.md` tail and add `spec.md` — `.seed/issues/<feature-slug>/issues/<NN>-<slug>.md` becomes `.seed/issues/<feature-slug>/spec.md`. If the spec has no Placement section, note that and continue; migrating old specs is out of scope.
+
+Three things are a stop, not a choice to make silently: creating a file outside Placement's declared Home, adding or moving a seam Seams doesn't list, and introducing a module the spec didn't name. Ask the user before doing any of them.
+
 Implement the work described by the user in the spec or tickets.
 
 Use /tdd where possible, at pre-agreed seams.
