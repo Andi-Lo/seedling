@@ -56,8 +56,10 @@ test('backfillBase writes the missing base blob for a marker entry with no blob 
     writeFileSync(path.join(targetDir, 'a.txt'), 'consumer content\n');
 
     const hash = contentHash(Buffer.from('installed content\n'));
+    const markerPath = path.join(targetDir, VERSION_MARKER_FILE);
+    mkdirSync(path.dirname(markerPath), { recursive: true });
     writeFileSync(
-      path.join(targetDir, VERSION_MARKER_FILE),
+      markerPath,
       JSON.stringify({ ref: 'v1.0.0', appliedAt: null, files: { 'a.txt': hash } }, null, 2) + '\n',
     );
     // The memory-marker-only state: hash recorded, no blob under .seedling/base.
