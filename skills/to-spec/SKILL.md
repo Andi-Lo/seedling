@@ -49,7 +49,7 @@ The seams sketched in step 2, and why each was chosen over the alternatives.
 ## Placement
 
 - **Home.** The directory or package the feature owns, new or extended.
-- **Interface.** The one or two things callers import; everything else internal.
+- **Import and export surface.** The one or two things callers import; everything else internal.
 - **Convention it follows.** Whether the repo groups code by feature or by kind.
 
 ## Implementation Decisions

@@ -49,7 +49,7 @@ Skills are prose an agent reads; no suite executes their semantics. The seams th
 ## Placement
 
 - **Home.** `skills/orchestrate/` owns the merged skill. Its planning phases live in `skills/orchestrate/references/planning.md` so batch-mode readers don't wade through them. The Architecture axis lives in `skills/code-review/references/architecture-axis.md`. The spec-template additions live where each template already lives: `skills/to-spec/SKILL.md` and `skills/explore-spec/references/spec-template.md`.
-- **Interface.** `/orchestrate <spec-path | idea> [#N #M ...] [free text]`. `/code-review` gains one opt-in axis name, `architecture`, alongside `standards` and `spec`.
+- **Import and export surface.** `/orchestrate <spec-path | idea> [#N #M ...] [free text]`. `/code-review` gains one opt-in axis name, `architecture`, alongside `standards` and `spec`.
 - **Convention it follows.** Skills group by feature under `skills/<name>/` with `references/` for disclosed material, mirrored to `.claude/skills/` by `npm run skills:sync`. This spec follows that.
 
 ## Implementation Decisions
@@ -62,7 +62,7 @@ Skills are prose an agent reads; no suite executes their semantics. The seams th
 
 **Worktree.** Either mode, when not already in a worktree, creates one under the repo's existing `claude/<slug>` convention before claiming anything.
 
-**Placement in the spec, before the split.** Both `/to-spec`'s template and `/explore-spec`'s spec template gain a Placement section beside Seams with three parts: Home (directory or package the feature owns, new or extended), Interface (the one or two things callers import), Convention it follows (whether the repo groups by feature or by kind, found during exploration). The drafting agent reads `/codebase-design` before writing it. The exploring agent reports the repo's grouping convention.
+**Placement in the spec, before the split.** Both `/to-spec`'s template and `/explore-spec`'s spec template gain a Placement section beside Seams with three parts: Home (directory or package the feature owns, new or extended), Import and export surface (the one or two things callers import), Convention it follows (whether the repo groups by feature or by kind, found during exploration). The drafting agent reads `/codebase-design` before writing it. The exploring agent reports the repo's grouping convention.
 
 **Implement reads the spec by rule.** After `seed:start`, `/implement` reads the parent spec's Seams and Placement sections before writing anything. The spec path is derivable from the ticket's own location. Orchestrate's handoff packet no longer carries either; it carries the gate's decisions, cross-ticket context, and ordering reasoning, the things no file holds. Tickets carry no copy.
 

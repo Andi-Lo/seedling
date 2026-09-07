@@ -31,7 +31,7 @@ The seams to test the feature at. Prefer existing seams over new ones, and the h
 ## Placement
 
 - **Home.** The directory or package the feature owns, new or extended.
-- **Interface.** The one or two things callers import; everything else internal.
+- **Import and export surface.** The one or two things callers import; everything else internal.
 - **Convention it follows.** Whether the repo groups code by feature or by kind, per what exploration found.
 
 ## Implementation Decisions
