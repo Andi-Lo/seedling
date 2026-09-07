@@ -1,6 +1,6 @@
 ---
 Title: Orchestrated runs guard and review architecture
-Status: ready-for-agent
+Status: done
 Blocked by: 02, 03, 04
 ---
 
@@ -16,9 +16,9 @@ Spec: "The architectural stop-gate has three named triggers", "Architecture is a
 
 ## Acceptance criteria
 
-- [ ] The gate offers the autonomy dial with halt as default, and the run honours it on each of the three triggers
-- [ ] A halt on an architectural trigger briefs the user with what's built, what remains, and the proposed amendment; a self-amend edits the spec and lists it in the report
-- [ ] The handoff packet no longer carries Seams or Placement
-- [ ] The final review runs the Architecture axis only when the run completes the feature, shown at the gate and overridable there or by free text in the invocation
-- [ ] The completion report lists defaults taken and spec amendments made
-- [ ] `.claude/skills/` mirrors the change; format, lint, contract check, and `test:scripts` pass
+- [x] The gate offers the autonomy dial with halt as default, and the run honours it on each of the three triggers
+- [x] A halt on an architectural trigger briefs the user with what's built, what remains, and the proposed amendment; a self-amend edits the spec and lists it in the report
+- [x] The handoff packet no longer carries Seams or Placement
+- [x] The final review runs the Architecture axis only when the run completes the feature, shown at the gate and overridable there or by free text in the invocation
+- [x] The completion report lists defaults taken and spec amendments made
+- [x] `.claude/skills/` mirrors the change; format, lint, contract check, and `test:scripts` pass
