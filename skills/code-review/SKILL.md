@@ -7,7 +7,7 @@ Review of the diff between `HEAD` and a fixed point the user supplies, along two
 
 - **Standards** — does the code conform to this repo's documented coding standards?
 - **Spec** — does the code faithfully implement the originating issue / spec?
-- **Architecture** — opt-in via the `architecture` argument. Does the change respect the spec's `## Placement` and `## Seams`, judged against `/codebase-design`?
+- **Architecture** — opt-in (§2). Does the change respect the spec's `## Placement` and `## Seams`, judged against `/codebase-design`?
 
 Every axis in play runs as a **parallel sub-agent** so they don't pollute each other's context, then this skill aggregates their findings.
 
@@ -25,7 +25,7 @@ Before going further, confirm the fixed point resolves (`git rev-parse <fixed-po
 
 ### 2. Opt into Architecture, or not
 
-`architecture` among the invocation's arguments opts this run into the third axis, on top of Standards and Spec — per-ticket reviews stay Standards plus Spec, and stay exactly as fast, unless a caller asks for it. Its absence means exactly two axes run, unchanged from before this axis existed.
+`architecture` among the invocation's arguments opts this run into the third axis; its absence means exactly two axes run, unchanged from before this axis existed — an ordinary per-ticket review stays exactly as fast unless a caller asks for it.
 
 ### 3. Identify the spec source
 
@@ -36,7 +36,7 @@ Look for the originating spec, in this order:
 3. A spec file where `docs/agents/issue-tracker.md` says specs live (e.g. `.seed/issues/<feature-slug>/spec.md`) matching the branch name or feature.
 4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
 
-Architecture, if opted in, reads this same spec's `## Placement` and `## Seams` sections — no separate lookup. If the spec has none of these, or no spec was found at all, skip the **Architecture** sub-agent and report "no Placement section — skipped" instead of spawning it; migrating an old spec to carry one is out of scope here.
+Architecture, if opted in, grounds itself in this same spec — no separate lookup. If it has no `## Placement`, or none was found at all, skip the **Architecture** sub-agent and report "no Placement section — skipped" instead of spawning it; migrating an old spec to carry one is out of scope here.
 
 ### 4. Identify the standards sources
 
