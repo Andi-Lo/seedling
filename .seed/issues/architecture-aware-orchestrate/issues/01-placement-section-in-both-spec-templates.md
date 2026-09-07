@@ -1,6 +1,6 @@
 ---
 Title: Placement section in both spec templates
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -16,7 +16,7 @@ Spec: `.seed/issues/architecture-aware-orchestrate/spec.md`, "Placement in the s
 
 ## Acceptance criteria
 
-- [ ] `/to-spec`'s template and `/explore-spec`'s spec template both carry a Placement section with Home, Interface, and Convention, placed beside Seams
-- [ ] `/explore-spec`'s exploring agent is told to report the repo's grouping convention, and its drafting agent is told to read `/codebase-design` before writing Placement
-- [ ] `/to-spec` step 2 asks the placement question alongside the seam question and checks both with the user
-- [ ] `.claude/skills/` mirrors the change via `npm run skills:sync`; `npm run format`, `npm run lint`, the skills contract check, and `npm run test:scripts` pass
+- [x] `/to-spec`'s template and `/explore-spec`'s spec template both carry a Placement section with Home, Interface, and Convention, placed beside Seams
+- [x] `/explore-spec`'s exploring agent is told to report the repo's grouping convention, and its drafting agent is told to read `/codebase-design` before writing Placement
+- [x] `/to-spec` step 2 asks the placement question alongside the seam question and checks both with the user
+- [x] `.claude/skills/` mirrors the change via `npm run skills:sync`; `npm run format`, `npm run lint`, the skills contract check, and `npm run test:scripts` pass
