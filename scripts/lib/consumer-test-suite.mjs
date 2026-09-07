@@ -20,6 +20,7 @@ export const SCRIPTS_LIB_EXCLUDES = new Set([
   'memory-nudge-presence.test.mjs',
   'memory-state-stub-parity.test.mjs',
   'node-version-parity.test.mjs',
+  'quality-gate-docs-parity.test.mjs',
   'readme-heading-parity.test.mjs',
   'readme-scripts.test.mjs',
   'release.test.mjs',

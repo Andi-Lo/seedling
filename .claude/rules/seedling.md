@@ -41,6 +41,6 @@ Before considering any code change done, run from the repo root:
 Hooks are enforced via Claude Code hooks in `.claude/settings.json`:
 
 - `PostToolUse` on `Write|Edit` runs `prettier --write` on the touched file, plus `eslint --fix` for `.ts`/`.mjs`/`.js` files.
-- `Stop` runs `npm run lint`, `seed-validate-issues.mjs`, the Skill-set contract check, and `npm run test:scripts` before a turn can end, and blocks completion (feeding the error back) if any fail.
+- `Stop` runs `npm run lint`, `seed-validate-issues.mjs`, `seed-validate-memory.mjs`, the Skill-set contract check, and `npm run test:scripts` before a turn can end, and blocks completion (feeding the error back) if any fail.
 
 To change what's enforced (e.g. add tests to the `Stop` gate, drop the per-edit auto-fix, adjust the timeout), edit `.claude/settings.json` directly — see `docs/agents/quality-gate-hooks.md` for the exact commands and how they were verified. Run these gates yourself when working outside Claude Code (no hook coverage there).
