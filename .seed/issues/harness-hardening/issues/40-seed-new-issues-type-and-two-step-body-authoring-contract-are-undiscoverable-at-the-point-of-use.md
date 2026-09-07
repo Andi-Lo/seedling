@@ -1,6 +1,6 @@
 ---
 Title: seed-new-issue's --type and two-step body-authoring contract are undiscoverable at the point of use
-Status: needs-triage
+Status: ready-for-agent
 Blocked by: none
 ---
 
@@ -75,15 +75,3 @@ after `/to-tickets` had already been read in full.
 - [ ] `.claude/settings.json`'s hook wiring documentation (`docs/agents/quality-gate-hooks.md` or
       wherever the hook list is enumerated) names the new hook, matching how every other shipped
       hook is already documented there.
-
-## Open Questions
-
-- **Whether this hook's context should quote the doc's exact sentence verbatim, or summarize
-  it.** Recommended default: quote verbatim (or reference the exact line) — a paraphrase is
-  itself a second copy of the fact that could drift from the doc's own wording over time, the
-  same duplication risk this ticket's rejected alternative was turned down for.
-- **Whether one hook should cover both facts, or split into two smaller hooks** (one for the
-  `--type` distinction, one for the two-step body-authoring shape) given they trigger on the same
-  event but are logically separate lessons. Recommended default: one hook — both fire on the
-  identical trigger (about to run `seed-new-issue.mjs`) and both are short enough that splitting
-  would add a second file with no independent value.
