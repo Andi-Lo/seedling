@@ -91,7 +91,7 @@ Route each finding — Standards or Architecture — to `/fix "<finding>"`, run 
 Halt the run the moment any of these fire, rather than pushing past it:
 
 - **A real design choice outside the three named triggers below.** A ticket's implementation needs a decision the spec and ticket don't settle between valid alternatives — a technical choice, not a placement one.
-- **One of the three architectural triggers `/implement` names** (`skills/implement/SKILL.md`): a file outside Placement's declared Home, a seam Seams doesn't list, or a module the spec didn't name. Manually this is a question to the user; here, the autonomy dial set at the gate (§4) decides instead:
+- **One of the three architectural triggers `/implement` names** (`skills/implement/SKILL.md`). Manually this is a question to the user; here, the autonomy dial set at the gate (§4) decides instead:
   - **Halt (default).** Treat it as a stop-gate, reported with the fuller shape below rather than the terse one every other trigger gets.
   - **Self-amend.** Edit the spec's `## Placement` or `## Seams` section to match, commit that amendment as part of the ticket's own work, and continue — no halt. Name the amendment (ticket, section, what changed) for the completion report (§8); nothing here is silent just because it didn't stop the run.
 - **A ticket won't close.** Its own close-out (§5 step 3) can't confirm the acceptance criteria — a requirement turned out ambiguous or unsatisfiable as written — so it never reaches a terminal status.
