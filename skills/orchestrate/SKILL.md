@@ -58,7 +58,7 @@ One checkpoint, whichever mode got here, showing the whole picture before anythi
 - **The spec's `## Seams` and `## Placement` sections**, shown as written.
 - **Open questions**, if any remain in the spec: the question, its recommended default, and that silence on it means that default — "go" alone is a complete answer.
 - **The autonomy dial** for the three architectural triggers (§7): halt and brief, or self-amend the spec and continue. Default is halt; silence takes it.
-- **Whether the final review will run the Architecture axis** (§6): `runs: feature completes` when this run would leave the spec with no open tickets, `skipped: N tickets remain` otherwise. Overridable here, or by free text in the invocation (§1) such as "no architecture review".
+- **Whether the final review will run the Architecture axis** (§6): `runs: feature completes` when this run would leave the spec with no open tickets, `skipped: N tickets remain` otherwise. The user can override either way in reply to this gate; the invocation's free text (§1) only ever overrides it off, never on — "no architecture review" is the one phrase it recognizes.
 - **Anticipated stop-gates** — tickets that look like they'll hit a real architectural decision or irreversible action, called out by number.
 
 Then ask: "🚦 Should I start the orchestration?" No ticket gets claimed before a yes.
@@ -92,7 +92,7 @@ Halt the run the moment any of these fire, rather than pushing past it:
 
 - **A real design choice outside the three named triggers below.** A ticket's implementation needs a decision the spec and ticket don't settle between valid alternatives — a technical choice, not a placement one.
 - **One of the three architectural triggers `/implement` names** (`skills/implement/SKILL.md`): a file outside Placement's declared Home, a seam Seams doesn't list, or a module the spec didn't name. Manually this is a question to the user; here, the autonomy dial set at the gate (§4) decides instead:
-  - **Halt (default).** Treat it as a stop-gate: the halt report below carries what's already built, what's still ahead, the proposed amendment to Home/Seams/the module list, and its effect on the tickets not yet run.
+  - **Halt (default).** Treat it as a stop-gate, reported with the fuller shape below rather than the terse one every other trigger gets.
   - **Self-amend.** Edit the spec's `## Placement` or `## Seams` section to match, commit that amendment as part of the ticket's own work, and continue — no halt. Name the amendment (ticket, section, what changed) for the completion report (§8); nothing here is silent just because it didn't stop the run.
 - **A ticket won't close.** Its own close-out (§5 step 3) can't confirm the acceptance criteria — a requirement turned out ambiguous or unsatisfiable as written — so it never reaches a terminal status.
 - **A `/fix` guardrail fires.** A fix against a final-review finding (§6) hits its own stop condition — root cause won't pin after two attempts, or the fix demands a design decision (see `/fix`'s own guardrails).
