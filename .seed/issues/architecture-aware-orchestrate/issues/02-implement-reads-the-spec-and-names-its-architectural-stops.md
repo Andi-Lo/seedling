@@ -1,6 +1,6 @@
 ---
 Title: Implement reads the spec and names its architectural stops
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 ---
 
@@ -14,7 +14,7 @@ Spec: "Implement reads the spec by rule" and "The architectural stop-gate has th
 
 ## Acceptance criteria
 
-- [ ] `/implement` reads the parent spec's Seams and Placement after claiming, before any edit, and says how it derives the spec path from the ticket
-- [ ] The three triggers are named in `/implement` and each is treated as a question to the user
-- [ ] A spec without Placement produces a note, not a failure
-- [ ] `.claude/skills/` mirrors the change; format, lint, contract check, and `test:scripts` pass
+- [x] `/implement` reads the parent spec's Seams and Placement after claiming, before any edit, and says how it derives the spec path from the ticket
+- [x] The three triggers are named in `/implement` and each is treated as a question to the user
+- [x] A spec without Placement produces a note, not a failure
+- [x] `.claude/skills/` mirrors the change; format, lint, contract check, and `test:scripts` pass
