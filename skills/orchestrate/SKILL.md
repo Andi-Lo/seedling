@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: "Run a whole feature end to end without manual hand-off between steps. Given a spec path, runs its already-ticketed batch of implementation work one ticket after another; given an idea instead, plans it first — explore, spec draft, ticket split, each a sub-agent — then flows into the same batch run. Briefs itself, sizes and orders the batch, then — once confirmed at one gate — hands each ticket to a fresh Sonnet subagent that claims it, builds it, and closes it, before moving straight to the next. Reviews the whole batch once at the end instead of ticket by ticket, and halts at a stop-gate rather than guessing past a real architectural decision, a ticket that can't close, or an irreversible action. Use when the user invokes /orchestrate with a spec path, or with a feature idea as a sentence."
+description: "Run a whole feature end to end, from a spec path or a bare idea, without manual hand-off between tickets."
 argument-hint: "<spec-path | idea> [#N #M ...] [free text]"
 disable-model-invocation: true
 ---

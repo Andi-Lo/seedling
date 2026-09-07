@@ -10,22 +10,18 @@ Pick a short kebab-case feature slug from the idea, then check `.seed/issues/<sl
 - **`spec.md` exists, no tickets** — skip to Phase 3, using the existing spec.
 - **Both exist** — skip straight to §3 ("Brief yourself, then build a handoff packet per ticket") with that spec-path, the same resume point a directly-passed spec path would use.
 
+Phases 1 and 2 split `/explore-spec`'s own agent-brief (spec tier, `skills/explore-spec/SKILL.md`) across two sub-agents instead of one, because here explore and draft run as separate steps rather than one continuous brief. Build each phase's sub-agent prompt by pasting the named steps from that agent-brief **in full, verbatim** — never reworded — plus the phase-specific framing below, so the drafting discipline itself (what counts as grounded, the self-check questions) stays owned by `/explore-spec` alone and can't quietly drift between the two. Explore-spec's own step numbers won't match these phase numbers where a pasted step cross-references another step of its own brief — retarget those references to the phase they land in here (e.g. its "step 5" becomes "Phase 2" below).
+
 ## Phase 1 — explore
 
-Spin up one background sub-agent (`subagent_type: "Explore"`, `run_in_background: true`):
+Spin up one background sub-agent (`subagent_type: "Explore"`, `run_in_background: true`). Build its brief by pasting, in full: `/explore-spec`'s step 1 (the `CONTEXT.md`/`docs/adr/` reading — spec-tier portion only) and step 2, "Explore before assuming." Append:
 
-> Pure discovery — no writing, no decisions. Read `CONTEXT.md` and any `docs/adr/` records that touch the relevant area, then explore the parts of the codebase the feature idea touches: entry points, similar existing features, modules this idea would extend or introduce, and patterns the repo already uses for analogous problems. Also report how the repo already groups code — by feature or by kind — so the placement question in Phase 2 has ground to stand on. Report back what you found (grounded in real files and symbols, not guesses), what's greenfield, and which existing patterns the implementation should follow. Do not write any files. Idea: `<the user's idea verbatim>`
+> Report back what you found (grounded in real files and symbols, not guesses), what's greenfield, and which existing patterns the implementation should follow. Do not write any files. Idea: `<the user's idea verbatim>`
 
 ## Phase 2 — spec draft
 
-Spin up a spec-drafting sub-agent (`subagent_type: "general-purpose"`, `run_in_background: true`). Give it the Phase 1 findings and this brief:
+Spin up a spec-drafting sub-agent (`subagent_type: "general-purpose"`, `run_in_background: true`). Build its brief by pasting, in full: `/explore-spec`'s agent-brief opening line (interview-free framing), step 3 ("Weigh 2-3 real approaches"), step 4 ("Separate what you resolved from what you didn't"), step 5's spec-tier branch ("Write the draft"), and step 6 ("Self-check before finishing"). One deviation from step 5's text: write to `.seed/issues/<slug>/spec.md` (create the directory if needed) and **commit it** once the self-check passes — step 5's "do not commit" is for `/explore-spec`'s own co-authoring round, which idea mode skips entirely. Prepend:
 
-> Read `skills/explore-spec/references/spec-template.md` for the exact spec shape, then write a first-cut spec at `.seed/issues/<slug>/spec.md` (create the directory if needed).
->
-> Ask no questions. Decisions the code settles go in `## Implementation Decisions`. Genuine judgment calls the user should see go in `## Open Questions` with a recommended default and one sentence on why a human should weigh in. Before writing `## Placement`, read `/codebase-design` and answer whether this feature deserves its own module and where, grounded in the grouping convention Phase 1 reported.
->
-> Self-check before finishing: any TBD? Any claim not grounded in something found in the codebase? Any Open Question the code actually answers? Fix inline. Do not commit.
->
 > Codebase findings: `<Phase 1 report>`
 
 ## Phase 3 — ticket breakdown
