@@ -1,6 +1,6 @@
 ---
 Title: Merge autonomous into orchestrate and give it architectural oversight
-Status: needs-triage
+Status: resolved
 Blocked by: none
 ---
 
@@ -56,3 +56,9 @@ The `/explore-spec` template, which an idea-entry mode would use, has only "modu
 ## Outcome
 
 A decision on the merge and on where placement reasoning sits and who carries it. If yes: a spec under a new feature slug covering the merged skill, the spec-template sections, and orchestrate's stop-gate definition. Otherwise a wontfix.
+
+## Answer
+
+Grilled on 2026-09-07. Outcome: yes to the merge, and placement is decided in the spec before the ticket split. Every decision and its reasoning is recorded in `.seed/issues/architecture-aware-orchestrate/spec.md`; the work is split into five tickets under that feature.
+
+In one line each: one skill with two entry modes picked by argument shape; idea mode is interview-free with one gate where silence takes the default; both modes create the worktree; Placement (Home, Interface, Convention) joins Seams in both spec templates; `/implement` reads both by rule; three named architectural triggers with a per-run autonomy dial; Architecture is an opt-in `/code-review` axis that orchestrate runs once when a run completes the feature; findings route through `/fix`; `autonomous` is deleted.
