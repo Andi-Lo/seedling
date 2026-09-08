@@ -30,3 +30,9 @@ yarn-error.log*
 .DS_Store
 
 .tmp
+
+# Temp copy scripts/lib/consumer-test-suite.test.mjs makes at the repo root (deliberately, so
+# module resolution walks up into an already-installed node_modules) -- if a test-runner timeout
+# ever kills that test before its own cleanup runs, this keeps the leftover copy from being
+# swept into a commit by an unrelated `git add -A`/`git commit -a`.
+/consumer-suite-test-*/

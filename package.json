@@ -16,7 +16,7 @@
     "release": "node scripts/release.mjs",
     "release:template-branch": "node scripts/release-template-branch.mjs",
     "skills:sync": "node scripts/generate-claude-skills.mjs",
-    "test:scripts": "node --test --test-timeout=30000 --test-reporter=./scripts/lib/quiet-test-reporter.mjs scripts/lib/*.test.mjs .seed/scripts/lib/*.test.mjs .seed/ui/*.test.mjs .claude/hooks/lib/*.test.mjs",
+    "test:scripts": "node --test --test-concurrency=2 --test-timeout=30000 --test-reporter=./scripts/lib/quiet-test-reporter.mjs scripts/lib/*.test.mjs .seed/scripts/lib/*.test.mjs .seed/ui/*.test.mjs .claude/hooks/lib/*.test.mjs",
     "test:scripts:consumer": "node node_modules/seedling/scripts/run-consumer-tests.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
