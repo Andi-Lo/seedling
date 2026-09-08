@@ -1,6 +1,6 @@
 ---
 Title: seed-new-issue's --type and two-step body-authoring contract are undiscoverable at the point of use
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -55,23 +55,23 @@ after `/to-tickets` had already been read in full.
 
 ## Acceptance criteria
 
-- [ ] `docs/agents/issue-tracker.md`'s existing `--type` sentence is extended (or a new sentence
+- [x] `docs/agents/issue-tracker.md`'s existing `--type` sentence is extended (or a new sentence
       added beside it) stating explicitly that `seed-new-issue.mjs` only ever takes frontmatter
       fields on the command line — the body is always written afterward with `Write`/`Edit`,
       never passed through argv or a shell heredoc.
-- [ ] A new (or extended) `PreToolUse` `Bash` hook detects an about-to-run
+- [x] A new (or extended) `PreToolUse` `Bash` hook detects an about-to-run
       `seed-new-issue.mjs`/`npm run seed:new-issue` invocation and returns additional context
       quoting both facts from the doc above — tested the way `ticket-creation-guard.mjs`'s
       `planTicketCreationGuard` is already tested, as a pure decision function taking the command
       string and returning a plan, with the stdin/stdout wrapper kept separate.
-  - [ ] The hook does not block or alter the command — it only adds context. Its concern is
+  - [x] The hook does not block or alter the command — it only adds context. Its concern is
         discoverability, not enforcement (enforcement of the file-shape itself is
         `ticket-creation-guard.mjs`'s job, unaffected by this ticket).
-- [ ] Deliberately reproducing this session's mistake — running
+- [x] Deliberately reproducing this session's mistake — running
       `seed-new-issue.mjs <feature> <title> --type task` intending a normal implementation
       ticket — surfaces the hook's context before or alongside the command's own output, so the
       distinction is visible without having to already know to look at
       `docs/agents/issue-tracker.md`.
-- [ ] `.claude/settings.json`'s hook wiring documentation (`docs/agents/quality-gate-hooks.md` or
+- [x] `.claude/settings.json`'s hook wiring documentation (`docs/agents/quality-gate-hooks.md` or
       wherever the hook list is enumerated) names the new hook, matching how every other shipped
       hook is already documented there.
