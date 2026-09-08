@@ -20,6 +20,8 @@ Each hook splits into a pure decision function in `.claude/hooks/lib/<name>.mjs`
 
 **`bash-noise-trim.mjs`** (`PreToolUse`, matcher `Bash`) — for a noisy, unpiped `npm (run) test|build`/`vitest`/`jest`/`tsc` command, rewrites it to append `2>&1 | tail -n 150` so its output doesn't flood the transcript.
 
+**`seed-new-issue-context.mjs`** (`PreToolUse`, matcher `Bash`) — for an about-to-run `seed-new-issue.mjs`/`npm run seed:new-issue` invocation, returns `docs/agents/issue-tracker.md`'s own bullet about it as `additionalContext` — never blocking or rewriting the command, since discoverability at the point of use (not enforcement) is its whole job. Reads the bullet from the doc file itself rather than duplicating its text, so the two can't drift apart.
+
 **`regen-index-after-merge.mjs`** (`PostToolUse`, matcher `Bash`) — after a Bash command matching `git merge`/`pull`/`rebase` runs, regenerates `.seed/issues/INDEX.md` (see "Keeping `INDEX.md` current" below) so it doesn't sit stale until the next ticket claim or issue-file edit. Best-effort, silent either way — nothing about a regen failure here is actionable mid-turn.
 
 **`report-gate-failure.mjs`** — not wired to an event directly; `run-quality-gate.mjs` calls its pure `buildGateFailureDecision(stepName, output)` function directly (see "`Stop`" below) rather than shelling out to this CLI wrapper. The wrapper itself stays useful for a project whose `Stop` gate is still a shell command chain rather than `run-quality-gate.mjs`'s step runner: pipe the chain's captured failure text into it (only on failure) to build the same blocking decision JSON, reported generically as step `"checks"` since a shell chain doesn't know which of its steps failed by name.
