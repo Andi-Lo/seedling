@@ -1,6 +1,6 @@
 ---
 Title: Guard against unbounded filesystem-scan commands before they run
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -74,23 +74,24 @@ alone is broad — it denies a lot of otherwise-fine scoped searches that happen
 
 ## Acceptance criteria
 
-- [ ] A new `.claude/hooks/lib/<name>.mjs` pure decision function implements the detection
-      heuristic above and a thin CLI wrapper `.claude/hooks/<name>.mjs` reads
-      `tool_input.command` from stdin and returns a `deny` decision with a reason pointing at the
-      Glob tool, matching `env-block.mjs`'s shape
-- [ ] A scoped, bounded `find` (e.g. `find ./src -maxdepth 2 -name '*.ts'`) is not denied
-- [ ] Both commands from the report — pinned verbatim as regression-test fixtures in
-      `.claude/hooks/lib/<name>.test.mjs` — are denied by the new hook:
+- [x] A new `.claude/hooks/lib/unbounded-find-guard.mjs` pure decision function implements the
+      detection heuristic above and a thin CLI wrapper `.claude/hooks/unbounded-find-guard.mjs`
+      reads `tool_input.command` from stdin and returns a `deny` decision with a reason pointing
+      at the Glob tool, matching `env-block.mjs`'s shape
+- [x] A scoped, bounded `find` (e.g. `find ./src -maxdepth 2 -name '*.ts'`) is not denied
+- [x] Both commands from the report — pinned verbatim as regression-test fixtures in
+      `.claude/hooks/lib/unbounded-find-guard.test.mjs` — are denied by the new hook:
       `find / -ipath "*tauri-plugin-dialog*permissions*" 2>/dev/null | head -30` and
       `find "<worktree>\src-tauri" -iname "*dialog*permission*" -o -iname "*dialog*" -path "*gen*" 2>/dev/null | head -30`
-- [ ] The hook is wired into `.claude/settings.json`'s `PreToolUse` `Bash` matcher entries,
+- [x] The hook is wired into `.claude/settings.json`'s `PreToolUse` `Bash` matcher entries,
       alongside the existing `bash-noise-trim.mjs` entry
-- [ ] `.claude/hooks/lib/<name>.test.mjs` unit-tests the decision function directly (`node:test`,
-      the `bash-noise-trim.test.mjs` pattern), not just live-fired
-- [ ] The new `.claude/hooks/<name>.mjs`, `.claude/hooks/lib/<name>.mjs`, and
-      `.claude/hooks/lib/<name>.test.mjs` are added to `scripts/lib/dist-manifest.mjs`'s `copy`
-      tier (`.claude/hooks` is a `MONITORED_DIRECTORIES` entry — `manifest-coverage.test.mjs` fails
-      the build if a new file there isn't added to `copy` or `exclude` by hand)
-- [ ] `docs/agents/quality-gate-hooks.md`'s `.claude/hooks/` scripts list gains an entry for the
+- [x] `.claude/hooks/lib/unbounded-find-guard.test.mjs` unit-tests the decision function directly
+      (`node:test`, the `bash-noise-trim.test.mjs` pattern), not just live-fired
+- [x] The new `.claude/hooks/unbounded-find-guard.mjs`, `.claude/hooks/lib/unbounded-find-guard.mjs`,
+      and `.claude/hooks/lib/unbounded-find-guard.test.mjs` are added to
+      `scripts/lib/dist-manifest.mjs`'s `copy`/`exclude` tiers (`.claude/hooks` is a
+      `MONITORED_DIRECTORIES` entry — `manifest-coverage.test.mjs` fails the build if a new file
+      there isn't added to `copy` or `exclude` by hand)
+- [x] `docs/agents/quality-gate-hooks.md`'s `.claude/hooks/` scripts list gains an entry for the
       new hook, matching the existing one-line-per-hook format
-- [ ] `npm run format`, `npm run lint`, and `npm run test:scripts` stay green
+- [x] `npm run format`, `npm run lint`, and `npm run test:scripts` stay green
