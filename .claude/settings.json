@@ -36,6 +36,21 @@
             "type": "command",
             "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/bash-noise-trim.mjs",
             "statusMessage": "Trimming noisy test/build output..."
+          },
+          {
+            "type": "command",
+            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/unbounded-find-guard.mjs",
+            "statusMessage": "Checking for unbounded find commands..."
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/seed-new-issue-context.mjs",
+            "statusMessage": "Checking for a seed-new-issue.mjs invocation..."
           }
         ]
       },
