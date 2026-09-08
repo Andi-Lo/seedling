@@ -1,0 +1,210 @@
+#!/usr/bin/env node
+// Closes work on a ticket in one command. See CONTEXT.md and docs/agents/issue-tracker.md.
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { appendClosureNote, setFrontmatterStatus } from './lib/seed-tracker.mjs';
+import { resolveTicket } from './lib/seed-ticket.mjs';
+import {
+  CLOSE_USAGE,
+  closureCommitSubject,
+  cruftPaths,
+  cruftRefusal,
+  foreignClaimRefusal,
+  parseCloseArgs,
+  planCloseGuard,
+  planStagedPaths,
+  terminalStatusRefusal,
+} from './lib/seed-close.mjs';
+import {
+  SESSION_STORE_PATH,
+  baselineForTicket,
+  closeBinding,
+  findLiveForeignClaim,
+  readSessionStore,
+  resolveSessionId,
+  writeSessionStore,
+} from './lib/seed-session.mjs';
+import {
+  buildCommitMessage,
+  commit,
+  dirtyPaths,
+  hasStagedChanges,
+  repoRoot,
+  stagedPaths,
+  stagePaths,
+  untrackedPaths,
+} from './lib/seed-git.mjs';
+
+function fail(message) {
+  console.error(message);
+  process.exitCode = 1;
+}
+
+function runScript(name, args, cwd) {
+  return execFileSync('node', [path.join(import.meta.dirname, name), ...args], {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
+function main() {
+  const { ticketPath, status, message, noteFile, errors } = parseCloseArgs(process.argv.slice(2));
+  if (errors.length > 0) {
+    for (const error of errors) console.error(error);
+    return fail(CLOSE_USAGE);
+  }
+
+  const root = repoRoot(process.cwd());
+  if (!root) return fail('not a git repository — seed-close commits, so it needs one');
+
+  const resolved = resolveTicket(root, ticketPath);
+  if (resolved.error) return fail(resolved.error);
+  const { absolute, ticket, parts, content: original, title } = resolved;
+
+  const refusal = terminalStatusRefusal({ ticket, status: resolved.status });
+  if (refusal) return fail(refusal);
+
+  let note;
+  if (noteFile !== undefined) {
+    if (!existsSync(noteFile)) return fail(`${noteFile}: no such file (--note-file)`);
+    note = readFileSync(noteFile, 'utf8').trim();
+    if (!note) return fail(`${noteFile}: is empty (--note-file)`);
+  }
+
+  // The session store is machine-local and never committed. A note file inside the working tree
+  // would otherwise be swept up by `git add -A`; one outside the repo needs no exclusion, and
+  // naming it to `git add` is a fatal error — on Windows a different drive makes `path.relative`
+  // return an absolute path rather than one starting with `..`, so both checks below are needed.
+  const neverStage = [SESSION_STORE_PATH.split(path.sep).join('/')];
+  if (noteFile !== undefined) {
+    const relativeNote = path.relative(root, path.resolve(noteFile));
+    const insideRepo =
+      relativeNote !== '' && !relativeNote.startsWith('..') && !path.isAbsolute(relativeNote);
+    if (insideRepo) neverStage.push(relativeNote.split(path.sep).join('/'));
+  }
+
+  // Both guards run before any write, so a refusal never leaves a half-finished closure. The cruft
+  // guard fires on known machine droppings sitting untracked regardless of who else is around
+  // — no claim attributes them, so no claim can clear them; a path someone already chose to
+  // track past this guard (ticket 29). The foreign-claim guard reuses ticket 22's live-claim
+  // detector rather than growing a second one, so the gate and the close ritual share one
+  // source of truth for "is someone else mid-edit." The session store is read fresh again just
+  // before the final write below rather than reused, so a concurrent write to the store during
+  // the close (from another session's own seed-start/seed-close) isn't silently clobbered by a
+  // stale in-memory copy held open across every git operation in between.
+  const cruft = cruftPaths(untrackedPaths(root));
+  if (cruft.length > 0) return fail(cruftRefusal({ ticket, cruft }));
+
+  const sessionId = resolveSessionId(process.env);
+  const storePath = path.join(root, SESSION_STORE_PATH);
+  const store = readSessionStore(storePath);
+  const foreignTicket = findLiveForeignClaim(store, sessionId);
+  if (foreignTicket) {
+    const guard = planCloseGuard({
+      foreignTicket,
+      dirtyPaths: dirtyPaths(root),
+      excludedPaths: [...neverStage, ticket],
+    });
+    if (guard.refuse) {
+      return fail(foreignClaimRefusal({ ticket, foreignTicket, unrelated: guard.unrelated }));
+    }
+  }
+
+  // What was already dirty when this ticket was claimed — recorded by seed:start, read back here
+  // to scope what gets staged below. A ticket with no recorded baseline (claimed before this
+  // field existed) reads as empty, matching today's unscoped behaviour.
+  const baseline = baselineForTicket(store, ticket);
+
+  const withStatus = setFrontmatterStatus(original, status);
+  writeFileSync(absolute, note ? appendClosureNote(withStatus, note) : withStatus);
+
+  // seed-check-ticket.mjs checks the file on disk, so the new status must be written before it
+  // runs; restore it on refusal so a ticket never keeps a terminal status it hasn't earned.
+  try {
+    process.stdout.write(runScript('seed-check-ticket.mjs', [absolute], root));
+  } catch (error) {
+    writeFileSync(absolute, original);
+    console.error(`${error.stdout ?? ''}${error.stderr ?? ''}`.trim());
+    return fail(`${ticket}: not closed — acceptance criteria are unmet.`);
+  }
+
+  runScript('seed-index.mjs', [], root);
+
+  const subject = message ?? title;
+  const trailerTicket = ticket;
+  const committed = [];
+  let withheld;
+
+  // Report what git said and what was already committed, rather than a stack trace over a
+  // half-finished closure. Each commit's paths are captured from the index right before that
+  // commit runs — this is the only point where "staged" and "about to be committed" are still
+  // the same set. Staging is scoped by planStagedPaths: only what changed since this ticket's
+  // baseline, plus its own bookkeeping, ever reaches `git add` — see ticket-closure/05.
+  try {
+    if (note) {
+      const plan = planStagedPaths({
+        baseline,
+        dirty: dirtyPaths(root),
+        bookkeeping: [],
+        exclude: [...neverStage, ticket],
+      });
+      withheld = plan.withheld;
+      if (plan.staged.length > 0) stagePaths(root, plan.staged);
+      if (hasStagedChanges(root)) {
+        const paths = stagedPaths(root);
+        commit(root, buildCommitMessage({ subject, ticket: trailerTicket }));
+        committed.push({ subject, paths });
+      }
+      const closureSubject = closureCommitSubject({ number: parts.number, title });
+      stagePaths(root, [ticket]);
+      const closurePaths = stagedPaths(root);
+      commit(
+        root,
+        buildCommitMessage({ subject: closureSubject, body: note, ticket: trailerTicket }),
+      );
+      committed.push({ subject: closureSubject, paths: closurePaths });
+    } else {
+      const plan = planStagedPaths({
+        baseline,
+        dirty: dirtyPaths(root),
+        bookkeeping: [ticket],
+        exclude: neverStage,
+      });
+      withheld = plan.withheld;
+      if (plan.staged.length > 0) stagePaths(root, plan.staged);
+      if (!hasStagedChanges(root)) {
+        return fail(`${ticket}: nothing staged to commit — is the work already committed?`);
+      }
+      const paths = stagedPaths(root);
+      commit(root, buildCommitMessage({ subject, ticket: trailerTicket }));
+      committed.push({ subject, paths });
+    }
+  } catch (error) {
+    console.error(`${error.stdout ?? ''}${error.stderr ?? ''}`.trim());
+    for (const entry of committed) console.error(`  already committed: ${entry.subject}`);
+    return fail(
+      `${ticket}: git failed during close — the ticket is set to "${status}" on disk, but the ` +
+        'commit above is incomplete. Fix the git problem, then commit by hand — re-running is ' +
+        'refused now that the status is terminal, so set Status back first if you want that.',
+    );
+  }
+
+  writeSessionStore(
+    storePath,
+    closeBinding(readSessionStore(storePath), { ticket, now: new Date().toISOString() }),
+  );
+
+  console.log(`Closed ${parts.feature} #${parts.number} - ${title} (Status: ${status})`);
+  for (const { subject: committedSubject, paths } of committed) {
+    console.log(`  commit: ${committedSubject}`);
+    for (const filePath of paths) console.log(`    ${filePath}`);
+  }
+  if (withheld.length > 0) {
+    console.log('  withheld (dirty before this ticket was claimed):');
+    for (const filePath of withheld) console.log(`    ${filePath}`);
+  }
+}
+
+main();

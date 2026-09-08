@@ -11,7 +11,7 @@
 // `npx prettier`/`npx eslint`: on Windows, npx resolves to a .cmd shim, and Node's
 // child_process can't spawn a .cmd directly without `shell: true` — which would mean passing
 // an attacker-influenceable file path through unescaped shell string concatenation.
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, realpath, writeFile } from 'node:fs/promises';
 import { readStdin } from './lib/read-stdin.mjs';
 import { planFormatAndIndex, runBestEffortStep } from './lib/format-and-index.mjs';
 import { regenIndex } from './lib/regen-index.mjs';
@@ -22,12 +22,17 @@ function formatFile(filePath) {
   return runBestEffortStep(
     () => import('prettier'),
     async (prettier) => {
-      const info = await prettier.getFileInfo(filePath, { ignorePath: '.prettierignore' });
+      // Resolve symlinks (e.g. macOS's /tmp -> /private/tmp, /var -> /private/var) so filePath
+      // agrees with the already-resolved process.cwd() prettier uses internally to compute the
+      // file's path relative to .prettierignore -- otherwise the mismatched forms never share a
+      // prefix and every ignore pattern silently fails to match.
+      const realFilePath = await realpath(filePath);
+      const info = await prettier.getFileInfo(realFilePath, { ignorePath: '.prettierignore' });
       if (info.ignored || !info.inferredParser) return;
-      const options = await prettier.resolveConfig(filePath);
-      const source = await readFile(filePath, 'utf8');
-      const formatted = await prettier.format(source, { ...options, filepath: filePath });
-      if (formatted !== source) await writeFile(filePath, formatted);
+      const options = await prettier.resolveConfig(realFilePath);
+      const source = await readFile(realFilePath, 'utf8');
+      const formatted = await prettier.format(source, { ...options, filepath: realFilePath });
+      if (formatted !== source) await writeFile(realFilePath, formatted);
     },
   );
 }

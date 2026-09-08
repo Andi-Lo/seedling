@@ -1,0 +1,98 @@
+---
+name: fix
+description: "Fix one thing that doesn't work as intended on an implementation branch — found mid-ticket or after the ticket closed — without restarting the pipeline. Root cause first, failing test, fix, prove the symptom gone; the recording routes through the findings fork. Use whenever the user invokes /fix with a bug description."
+argument-hint: "<bug description>"
+disable-model-invocation: true
+---
+
+# /fix — the gap between implement and done
+
+Something that was just built doesn't behave as intended, or the work uncovered a problem nearby. `/fix` resolves **one defect per invocation** at its root cause and lands the recording where the findings fork (`.claude/rules/seedling.md`, `docs/WORKFLOW.md`) says it belongs — without a fresh grill → spec → tickets round and without inventing tracker machinery.
+
+```
+/fix "annotation persistence drops fields between save and reload"
+/fix "off-by-one in pagination at boundary"
+```
+
+The argument is a verbose bug description, nothing else. More defects means more invocations.
+
+## 0 — Situate
+
+Establish where on the branch this fix lives, because it decides where the commit lands later (step 6):
+
+- **Mid-ticket** — this session is bound to an open ticket (`seed:start` recorded it in `.seed/.sessions.json`).
+- **Post-close** — the ticket already closed; the fix rides the branch before the PR merges. `.seed/.sessions.json` missing entirely reads the same as no binding.
+- **No ticket at all** — the bug isn't tied to any ticket, open or closed; it was just noticed. Route it as pre-existing in step 2 — there's nothing to run the counterfactual against but the ticket that isn't there.
+
+## 1 — Investigate the root cause
+
+- **Run the reproduction before theorizing.** If the description names a failing command, test, or interaction, execute it first and read the **complete** output — warnings, stderr, and log lines above the failure often name the root cause outright, which is faster than tracing.
+- Trace to `file:line`. For bugs that resist a targeted read — async, timing, cross-cutting — follow `/diagnosing-bugs` instead of improvising.
+- State the result in one sentence before touching anything: "Root cause: `<file>:<line>` — `<function>()` does X, should do Y. This causes the symptom because Z. Confidence: High|Medium."
+
+Low confidence is a stop, not a license to guess — see Guardrails.
+
+## 2 — Route with the counterfactual
+
+> **Would this problem still exist if this ticket had never been written?**
+
+The test is counterfactual, never size-based — a two-line fix and a two-day fix sort the same way. Decide, then **announce the routing in one line** ("Root cause: … Counterfactual: pre-existing. Worth a receipt: yes → new ticket, fixing now.") and proceed. Ask the user only when genuinely torn.
+
+| Verdict                        | Position    | Recording                                                                                                                 |
+| ------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Caused by this ticket          | mid-ticket  | Fold into the ticket's work; `seed:close` commits it. Open nothing.                                                       |
+| Caused by this ticket          | post-close  | Own commit, stamped with the **originating ticket's** `Ticket:` trailer (below). Ticket file untouched — close stays one-way. |
+| Pre-existing, worth a PR line  | either      | `seed:new-issue` receipt **first** (step 3), then fix and `seed:close` it — or leave it `ready-for-agent` and stop here.  |
+| Pre-existing, not worth a line | either      | Just fix it. No ticket — a typo in a comment is not a finding.                                                            |
+
+**Resolving the originating ticket post-close:** default to the newest `Ticket:` trailer in `git log` on this branch, and announce it before committing ("stamping this with `03-slug`"). On a multi-ticket branch the newest trailer can be the wrong ticket — the announcement is the user's veto point.
+
+## 3 — Record first, when a receipt is due
+
+The workflow's hard-won lesson: what fails in practice is the recording, not the fixing. So the ticket precedes the fix:
+
+```
+npm run seed:new-issue -- <feature-slug> "<title>"
+```
+
+`seed:new-issue` refuses a `<feature-slug>` with no `spec.md` — and a `/fix` receipt rarely has a natural feature to belong to. Use the existing feature whose area the bug lives in when there is one; otherwise use the standing catch-all `fixes` (create `.seed/issues/fixes/spec.md` with a one-line description the first time it's needed). Don't invent a fresh single-ticket feature per bug — that scatters receipts instead of collecting them.
+
+Fill `## What to build` from the investigation and write **observable acceptance criteria from the reproduced symptom** — scoped to what the fix actually touches, e.g. "the regression test for X passes." Don't reach for the full `npm run test:scripts` as a criterion unless the fix is expected to leave the whole suite green — an unrelated pre-existing failure elsewhere shouldn't block this box. Criteria written after the fix merely describe it; written before, they check it. `seed:close` will refuse an unchecked box, so make every box checkable.
+
+Deferring instead of fixing? Set the receipt `Status: ready-for-agent`, summarize the root-cause findings in the body so the investigation isn't wasted, and stop.
+
+## 4 — Failing test (RED)
+
+No fix without a failing test that reproduces the symptom — a bugfix without one is a rubber-stamp. Write it against an **existing public entry point** (a test that only passes because the fix created its callee can't fail before the fix). Add to an existing test file covering that entry point rather than opening a new one. Run it; it must fail **with the reported symptom**. If it passes, the root cause is wrong — back to step 1, not forward to code.
+
+## 5 — Fix at the source
+
+Minimal change at the root cause — not where the error surfaces. Every changed line traces to this defect: no while-I'm-here cleanups, no bundled refactoring. Red flags that mean you're patching a symptom: a broad new try/catch around the failing call, a default swallowed in at the caller when the value is wrong upstream, an early return hiding bad state.
+
+Run the reproducing test — it must pass. Formatting, lint, and the suite are hook-enforced; don't restate them here.
+
+## 6 — Verify and commit
+
+Prove the **original symptom is gone at the level it was observed** — re-run the command, interaction, or scenario from the bug description, not just the new unit test. Say what you ran and what it showed.
+
+A root-cause trace is exactly the kind of dead-end or gotcha memory exists for — weigh the same #03 test before committing, and `/remember` it if it clears the bar.
+
+Then commit per the step-2 route: mid-ticket folds (no separate commit); a post-close own-work fix gets its own commit with the originating ticket's trailer; a receipt closes through `npm run seed:close -- <ticket path>`; an escape-valve fix is a plain small commit.
+
+## Guardrails — stop instead of grinding
+
+`/fix` never fixes blind and never loops. Stop when any of these holds:
+
+1. **Root cause won't pin to `file:line`** with at least Medium confidence after tracing.
+2. **Two fix attempts have failed.** Revert; the third try is never the charm.
+3. **The fix demands design decisions** — a new abstraction or public API, or changing the pattern itself rather than repairing along it.
+4. **The symptom won't reproduce** after two attempts because inputs or steps are missing — ask the user for the trigger rather than fixing what you can't see.
+
+Where a stop lands:
+
+- **Pre-existing bug** → the investigation becomes a `seed:new-issue` ticket, `Status: ready-for-agent` — or `needs-triage` with the open design question named in the body when trigger 3 fired. Nothing is wasted; the tracker holds it.
+- **Shortcoming of the just-built work** → revert any half-fix, report what the investigation found, and recommend the escalation — usually a `/grill-with-docs` round on the affected design. The user decides.
+
+Either way, the trace may be worth more than the routing: weigh whether it is non-derivable and could recur, and `/remember` it as a `dead-end` or `gotcha` if so — a `recipe` or a corrective `mistake` needs a confirmed correction, which a stop does not have.
+
+These triggers guard tractability, not size. There is no line ceiling and no lane to bail to: the counterfactual already routed the recording, and a big-but-understood fix is still this skill's job.

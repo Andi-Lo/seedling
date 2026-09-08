@@ -1,0 +1,5 @@
+interface:
+  display_name: "Explore to Spec"
+  short_description: "Explore the domain, draft a spec to co-author"
+policy:
+  allow_implicit_invocation: false
