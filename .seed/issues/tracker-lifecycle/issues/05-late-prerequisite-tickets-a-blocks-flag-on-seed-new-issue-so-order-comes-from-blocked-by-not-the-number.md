@@ -1,6 +1,6 @@
 ---
 Title: Late prerequisite tickets - a --blocks flag on seed:new-issue so order comes from Blocked by, not the number
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -40,17 +40,17 @@ drift), renumbering tooling, and cross-feature blocking edges.
 
 ## Acceptance criteria
 
-- [ ] `npm run seed:new-issue -- <feature> "<title>" --blocks 1,3` creates the ticket and
+- [x] `npm run seed:new-issue -- <feature> "<title>" --blocks 1,3` creates the ticket and
       updates `Blocked by:` on tickets 01 and 03 in one run; `none` is replaced, an existing
       list is appended to, and the frontmatter still validates.
-- [ ] `--blocks` naming a missing or terminal ticket exits non-zero and writes nothing.
-- [ ] `seed-validate-issues.mjs` fails on a `Blocked by:` reference to a ticket that does
+- [x] `--blocks` naming a missing or terminal ticket exits non-zero and writes nothing.
+- [x] `seed-validate-issues.mjs` fails on a `Blocked by:` reference to a ticket that does
       not exist in the feature, and on a cycle; free-text values still pass. Runs in the
       existing `Stop` gate with no extra wiring.
-- [ ] `INDEX.md` lists open tickets per feature in dependency order; the ordering function
+- [x] `INDEX.md` lists open tickets per feature in dependency order; the ordering function
       lives in `lib/seed-tracker.mjs` and is the one `/orchestrate` documentation points at.
-- [ ] `/to-tickets`, `/explore-spec`, and `/orchestrate` planning docs describe the
+- [x] `/to-tickets`, `/explore-spec`, and `/orchestrate` planning docs describe the
       late-prerequisite move as append + `--blocks`, and `docs/agents/issue-tracker.md`
       records that numbers are identity, `Blocked by` is order.
-- [ ] Ordering, `--blocks` rewriting, and validator edge checks are covered by tests in the
+- [x] Ordering, `--blocks` rewriting, and validator edge checks are covered by tests in the
       repo's existing style (`npm run test:scripts` stays green).
