@@ -29,6 +29,19 @@ test('does not inject for an unrelated command', () => {
   assert.equal(planSeedNewIssueContext('npm run lint', DOC_TEXT).inject, false);
 });
 
+test('does not inject for a command that only mentions the name, e.g. a commit message', () => {
+  const plan = planSeedNewIssueContext(
+    'git commit -m "docs: explain seed-new-issue.mjs and seed:new-issue"',
+    DOC_TEXT,
+  );
+  assert.equal(plan.inject, false);
+});
+
+test('does not inject for a grep that merely searches for the name', () => {
+  const plan = planSeedNewIssueContext('grep -n "seed:new-issue" package.json', DOC_TEXT);
+  assert.equal(plan.inject, false);
+});
+
 test('does not inject when no command given', () => {
   assert.equal(planSeedNewIssueContext(undefined, DOC_TEXT).inject, false);
 });
