@@ -69,8 +69,12 @@ export function stagePaths(cwd, paths) {
 // Repo-relative paths (forward slashes) for everything dirty — staged, unstaged, or untracked.
 // `--no-renames` reports a rename as a plain delete+add pair rather than one `R  old -> new`
 // line, since callers here only need "which paths changed," never which path became which.
+// `--untracked-files=all` lists every file inside a wholly-untracked directory individually
+// instead of collapsing it to one `?? dir/` line — without it, a brand-new directory's files
+// are indistinguishable from each other to every exact-path check downstream (harness-hardening/
+// 42: a ticket's own bookkeeping path can never match a collapsed directory string).
 export function dirtyPaths(cwd) {
-  return git(['status', '--porcelain', '--no-renames'], cwd)
+  return git(['status', '--porcelain', '--no-renames', '--untracked-files=all'], cwd)
     .split('\n')
     .filter(Boolean)
     .map((line) => line.slice(3));
@@ -81,7 +85,7 @@ export function dirtyPaths(cwd) {
 // because the cruft guard (see cruftPaths in seed-close.mjs) means to catch machine droppings
 // `git add -A` would sweep in unasked, not a deliberate edit to a path someone chose to track.
 export function untrackedPaths(cwd) {
-  return git(['status', '--porcelain', '--no-renames'], cwd)
+  return git(['status', '--porcelain', '--no-renames', '--untracked-files=all'], cwd)
     .split('\n')
     .filter((line) => line.startsWith('??'))
     .map((line) => line.slice(3));

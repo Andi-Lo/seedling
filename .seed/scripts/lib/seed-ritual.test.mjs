@@ -550,6 +550,34 @@ test('seed-close stages a file deleted during the ticket as a deletion, not as w
   }
 });
 
+test('seed-close commits both the ticket file and spec.md when the feature directory is brand new at claim time (harness-hardening/42)', () => {
+  const repo = makeRepo();
+  try {
+    // Mirrors `seed:new-issue` scaffolding a feature's first ticket: spec.md and the ticket file
+    // land together, untracked, before seed:start ever runs — so git already reports the whole
+    // directory as dirty (collapsed to one `?? dir/` line without --untracked-files=all) at
+    // claim time.
+    const feature = 'brand-new-feature';
+    const ticket = `.seed/issues/${feature}/issues/01-do-it.md`;
+    const specPath = `.seed/issues/${feature}/spec.md`;
+    mkdirSync(path.join(repo, '.seed', 'issues', feature, 'issues'), { recursive: true });
+    writeFileSync(path.join(repo, specPath), '# Brand new feature\n');
+    writeFileSync(path.join(repo, ticket), ticketFile());
+
+    run('seed-start.mjs', [ticket], repo);
+    writeFileSync(path.join(repo, 'README.md'), 'seed\nedited\n');
+    const output = run('seed-close.mjs', [ticket, '-m', 'Do it'], repo);
+
+    assert.doesNotMatch(output, /withheld/);
+    const files = git(['show', '--name-only', '--format=', 'HEAD'], repo).trim().split('\n');
+    assert.ok(files.includes(ticket));
+    assert.ok(files.includes(specPath));
+    assert.equal(git(['status', '--porcelain'], repo).trim(), '');
+  } finally {
+    cleanup(repo);
+  }
+});
+
 test('two tickets in one tree can each claim, work, and close in either order, without absorbing each other or a pre-claim peer', () => {
   for (const order of [
     ['a', 'b'],

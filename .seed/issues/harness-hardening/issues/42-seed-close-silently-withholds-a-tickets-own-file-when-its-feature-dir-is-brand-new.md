@@ -1,6 +1,6 @@
 ---
 Title: seed-close silently withholds a ticket's own file when its feature dir is brand new
-Status: needs-triage
+Status: done
 Blocked by: none
 ---
 
@@ -61,12 +61,12 @@ probably the smaller, more general fix, since it also make the `withheld` report
 
 ## Acceptance criteria
 
-- [ ] A ticket is the first one created under a brand-new feature directory (`spec.md` and the
+- [x] A ticket is the first one created under a brand-new feature directory (`spec.md` and the
       ticket file both untracked at `seed:start` time); after `seed:start` → (edit an unrelated
       tracked file) → `seed:close`, both the ticket file and `spec.md` are committed — `git status`
       shows a clean tree, not `.seed/issues/<feature>/` still untracked
-- [ ] `seed:close`'s stdout no longer reports a whole feature directory under `withheld` for this
+- [x] `seed:close`'s stdout no longer reports a whole feature directory under `withheld` for this
       case; anything it does report under `withheld` names actual file paths, not a
       directory-collapsed line
-- [ ] Existing `seed-close.test.mjs` / `planStagedPaths` unit tests still pass, plus a new case
+- [x] Existing `seed-close.test.mjs` / `planStagedPaths` unit tests still pass, plus a new case
       covering a bookkeeping path inside a wholly-untracked new directory
