@@ -46,6 +46,10 @@ test('detects find after a shell operator, not just at the start', () => {
   assert.equal(planUnboundedFindGuard('cd /tmp && find / -maxdepth 3').deny, true);
 });
 
+test('a -maxdepth in a later chained command does not exempt an unbounded find', () => {
+  assert.equal(planUnboundedFindGuard('find ./src -name x; echo -maxdepth 1').deny, true);
+});
+
 test('is case-sensitive: Windows Find/FIND is not the same risk surface', () => {
   assert.equal(planUnboundedFindGuard('Find / -iname "*.ts"').deny, false);
   assert.equal(planUnboundedFindGuard('FIND / -iname "*.ts"').deny, false);

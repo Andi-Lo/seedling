@@ -35,7 +35,7 @@ export function planUnboundedFindGuard(command) {
   const segment = boundary ? afterFind.slice(0, boundary.index) : afterFind;
 
   const unscoped = isUnscopedPath(firstArgument(segment));
-  const depthBound = DEPTH_BOUND.test(command);
+  const depthBound = DEPTH_BOUND.test(segment);
   if (!unscoped && depthBound) return { deny: false };
 
   return {
