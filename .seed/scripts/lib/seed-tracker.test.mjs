@@ -21,6 +21,7 @@ import {
   parseBlockedByReferences,
   topologicalOrder,
   validateBlockedByEdges,
+  issueNumberFromFilename,
   checkTicketAcStatus,
   setFrontmatterStatus,
   setFrontmatterBlockedBy,
@@ -252,6 +253,15 @@ test('isResolvedStatus is true for done/wontfix/resolved/superseded, false other
   assert.equal(isResolvedStatus('superseded'), true);
   assert.equal(isResolvedStatus('ready-for-agent'), false);
   assert.equal(isResolvedStatus('needs-triage'), false);
+});
+
+test('issueNumberFromFilename reads the leading NN- prefix', () => {
+  assert.equal(issueNumberFromFilename('05-late-prerequisite.md'), '05');
+  assert.equal(issueNumberFromFilename('100-past-two-digits.md'), '100');
+});
+
+test('issueNumberFromFilename returns undefined for a filename with no numeric prefix', () => {
+  assert.equal(issueNumberFromFilename('INDEX.md'), undefined);
 });
 
 test('nextIssueNumber starts at 01 for an empty directory', () => {

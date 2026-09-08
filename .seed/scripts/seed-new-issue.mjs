@@ -10,6 +10,7 @@ import {
   formatWayfinderBody,
   isResolvedStatus,
   issueFilename,
+  issueNumberFromFilename,
   nextIssueNumber,
   parseFrontmatter,
   setFrontmatterBlockedBy,
@@ -45,16 +46,11 @@ function parseArgs(argv) {
 }
 
 function findIssueFilename(filenames, targetNumber) {
-  return filenames.find((f) => {
-    const match = /^(\d+)-/.exec(f);
-    return match && Number(match[1]) === Number(targetNumber);
-  });
+  return filenames.find((f) => Number(issueNumberFromFilename(f)) === Number(targetNumber));
 }
 
-// Resolves every number in a `--blocks` list against the feature's existing tickets, refusing
-// (returning `errors`, not `targets`) if any is missing or already terminal — the new ticket
-// can't gate work that's already settled. Nothing is written by this function; it only reads,
-// so `main` can validate the whole `--blocks` list before touching disk.
+// Read-only on purpose — `main` validates the whole `--blocks` list via this before writing
+// anything, so a bad entry refuses the run instead of partially rewriting tickets.
 function resolveBlocksTargets(issuesDir, filenames, blocks) {
   const errors = [];
   const targets = [];

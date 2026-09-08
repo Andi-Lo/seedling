@@ -51,11 +51,8 @@ export function parseBlockedByReferences(blockedBy) {
     .filter((ref) => ref !== undefined);
 }
 
-// Builds the blocker -> blocked adjacency for one Feature's Issues, resolving each
-// `parseBlockedByReferences` hit against `numbers` (the Feature's actual Issue numbers) and
-// silently dropping anything that doesn't resolve — a missing reference is a validation
-// concern (see `validateBlockedByEdges`), not this function's to enforce, and both
-// `topologicalOrder` and cycle detection need the same tolerant graph.
+// An unresolvable reference (self, or missing from `numbers`) is dropped rather than flagged —
+// that's `validateBlockedByEdges`'s job, not this graph's.
 function buildBlockedByGraph(issues) {
   const numbers = new Set(issues.map((issue) => Number(issue.number)));
   const blockedBySet = new Map([...numbers].map((n) => [n, []])); // blocker -> [blocked...]
@@ -114,10 +111,6 @@ export function topologicalOrder(issues) {
   return ordered;
 }
 
-// Depth-first search for a cycle in one Feature's Blocked-by graph, returning the cycle as an
-// array of Issue numbers (e.g. `[1, 2, 3, 1]`) or null when the graph is acyclic. Walks
-// blocker -> blocked edges (the same direction `buildBlockedByGraph` builds), so the reported
-// cycle reads in execution order.
 function findBlockedByCycle(issues) {
   const { numbers, blockedBySet } = buildBlockedByGraph(issues);
   const state = new Map([...numbers].map((n) => [n, 'unvisited']));
@@ -347,11 +340,17 @@ export function computeBucket(statuses, state = 'effort') {
   return doneCount > 0 ? 'wip' : 'open';
 }
 
+// The leading `NN-` numeric prefix shared by every ticket filename, as a string (unpadded as
+// written) or undefined for a filename with none. Lighter than `parseTicketPath`, which also
+// needs the Feature and slug — this is for the callers that only want the number.
+export function issueNumberFromFilename(filename) {
+  return /^(\d+)-/.exec(filename)?.[1];
+}
+
 export function nextIssueNumber(existingFilenames) {
   const max = existingFilenames.reduce((highest, name) => {
-    const match = /^(\d+)-/.exec(name);
-    if (!match) return highest;
-    return Math.max(highest, Number(match[1]));
+    const number = issueNumberFromFilename(name);
+    return number === undefined ? highest : Math.max(highest, Number(number));
   }, 0);
   return String(max + 1).padStart(2, '0');
 }
@@ -422,10 +421,6 @@ export function formatIndexMarkdown(entries) {
   return lines.join('\n');
 }
 
-// Rewrites one field's line inside the frontmatter fence only — the same field further down in
-// the body (tickets about the tracker itself routinely quote one) is left alone. Returns null
-// when the file has no parseable frontmatter, matching `checkTicketAcStatus`. Output is always
-// LF, per `.gitattributes`. Shared by `setFrontmatterStatus` and `setFrontmatterBlockedBy`.
 function setFrontmatterField(content, key, value) {
   const parsed = parseFrontmatter(content);
   if (!parsed) return null;
@@ -436,12 +431,17 @@ function setFrontmatterField(content, key, value) {
   return `---\n${block}\n---\n${parsed.body}`;
 }
 
+// Rewrites the `Status:` line inside the frontmatter fence only — a `Status: done` line further
+// down in the body (tickets about the tracker itself routinely quote one) is left alone. Returns
+// null when the file has no parseable frontmatter, matching `checkTicketAcStatus`. Output is
+// always LF, per `.gitattributes`.
 export function setFrontmatterStatus(content, status) {
   return setFrontmatterField(content, 'Status', status);
 }
 
-// Rewrites a ticket's `Blocked by:` line — the late-prerequisite move behind `--blocks` on
-// `seed-new-issue.mjs`: the new ticket needs to be named on every ticket it now blocks.
+// Rewrites the `Blocked by:` line inside the frontmatter fence only, same scope and null/LF
+// behavior as `setFrontmatterStatus`. The late-prerequisite move behind `--blocks` on
+// `seed-new-issue.mjs` uses this to name the new ticket on every ticket it now blocks.
 export function setFrontmatterBlockedBy(content, blockedBy) {
   return setFrontmatterField(content, 'Blocked by', blockedBy);
 }

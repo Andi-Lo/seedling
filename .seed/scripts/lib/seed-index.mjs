@@ -9,6 +9,7 @@ import {
   formatIndexMarkdown,
   isBlockedValue,
   isResolvedStatus,
+  issueNumberFromFilename,
   parseFrontmatter,
   readFeatureState,
 } from './seed-tracker.mjs';
@@ -39,7 +40,7 @@ function buildEntry(seedDir, name, root, relSeedDir) {
     ? readdirSync(issuesDir).filter((f) => f.endsWith('.md'))
     : [];
   const parsedIssues = issueFiles.map((f) => ({
-    number: /^(\d+)-/.exec(f)?.[1] ?? '0',
+    number: issueNumberFromFilename(f) ?? '0',
     ...readIssue(path.join(issuesDir, f)),
   }));
   const statuses = parsedIssues.map((i) => i.status);
