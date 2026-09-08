@@ -20,6 +20,8 @@ Each hook splits into a pure decision function in `.claude/hooks/lib/<name>.mjs`
 
 **`bash-noise-trim.mjs`** (`PreToolUse`, matcher `Bash`) — for a noisy, unpiped `npm (run) test|build`/`vitest`/`jest`/`tsc` command, rewrites it to append `2>&1 | tail -n 150` so its output doesn't flood the transcript.
 
+**`unbounded-find-guard.mjs`** (`PreToolUse`, matcher `Bash`) — denies a `find` invocation with no scoped path (absent, `/`, `.`, or a bare drive letter) or no `-maxdepth`/`-prune`, pointing at the Glob tool instead. Bash's own timeout doesn't reliably kill such a command's process tree on Windows/Git Bash, so an unscoped or unbounded `find` can outlive the timeout as an orphaned process; see `.seed/issues/harness-hardening/issues/41-guard-against-unbounded-filesystem-scan-commands-before-they-run.md`.
+
 **`regen-index-after-merge.mjs`** (`PostToolUse`, matcher `Bash`) — after a Bash command matching `git merge`/`pull`/`rebase` runs, regenerates `.seed/issues/INDEX.md` (see "Keeping `INDEX.md` current" below) so it doesn't sit stale until the next ticket claim or issue-file edit. Best-effort, silent either way — nothing about a regen failure here is actionable mid-turn.
 
 **`report-gate-failure.mjs`** — not wired to an event directly; `run-quality-gate.mjs` calls its pure `buildGateFailureDecision(stepName, output)` function directly (see "`Stop`" below) rather than shelling out to this CLI wrapper. The wrapper itself stays useful for a project whose `Stop` gate is still a shell command chain rather than `run-quality-gate.mjs`'s step runner: pipe the chain's captured failure text into it (only on failure) to build the same blocking decision JSON, reported generically as step `"checks"` since a shell chain doesn't know which of its steps failed by name.
@@ -80,6 +82,7 @@ There's no automated harness for hook wiring itself (only the pure decision func
 ```bash
 node -e "process.stdout.write(JSON.stringify({tool_input:{file_path:'.env'}}))" | node .claude/hooks/env-block.mjs
 node -e "process.stdout.write(JSON.stringify({tool_input:{command:'npm test'}}))" | node .claude/hooks/bash-noise-trim.mjs
+node -e "process.stdout.write(JSON.stringify({tool_input:{command:'find / -name x'}}))" | node .claude/hooks/unbounded-find-guard.mjs
 printf 'lint failed: 2 errors' | node .claude/hooks/report-gate-failure.mjs
 node .claude/hooks/run-quality-gate.mjs   # no stdin needed — runs GATE_STEPS directly against the repo on disk
 ```
