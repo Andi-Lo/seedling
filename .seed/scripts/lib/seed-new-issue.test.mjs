@@ -1,7 +1,15 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, readFileSync, readdirSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -113,4 +121,75 @@ test('a --blocked-by containing ": " is refused rather than scaffolded', () => {
     undefined,
     'no file should be written when the frontmatter is invalid',
   );
+});
+
+// --blocks: the late-prerequisite move — the new ticket gets the next number as usual, and every
+// ticket named in --blocks gets it added to its own Blocked by, in the same run. By this point
+// in the file, tickets 01 ("Research the thing", ready-for-agent) and 03 ("AFK task thing",
+// ready-for-agent) both exist with Blocked by: none from earlier tests above.
+
+test('--blocks appends the new ticket to Blocked by on each named ticket, replacing "none"', () => {
+  run([featureSlug, 'Late prerequisite', '--blocks', '1,3']);
+  const newFilename = readdirSync(issuesDir).find((f) => f.includes('late-prerequisite'));
+  const newNumber = /^(\d+)-/.exec(newFilename)[1];
+
+  const ticket01 = readFileSync(
+    path.join(
+      issuesDir,
+      readdirSync(issuesDir).find((f) => f.startsWith('01-')),
+    ),
+    'utf8',
+  );
+  const ticket03 = readFileSync(
+    path.join(
+      issuesDir,
+      readdirSync(issuesDir).find((f) => f.startsWith('03-')),
+    ),
+    'utf8',
+  );
+
+  assert.match(ticket01, new RegExp(`\\nBlocked by: ${newNumber}\\n`));
+  assert.match(ticket03, new RegExp(`\\nBlocked by: ${newNumber}\\n`));
+});
+
+test('--blocks appends to an existing Blocked by list rather than replacing it', () => {
+  run([featureSlug, 'Ticket with existing blocker', '--blocked-by', '01']);
+  const targetFilename = readdirSync(issuesDir).find((f) =>
+    f.includes('ticket-with-existing-blocker'),
+  );
+  const targetNumber = /^(\d+)-/.exec(targetFilename)[1];
+
+  run([featureSlug, 'Even later prerequisite', '--blocks', targetNumber]);
+  const newFilename = readdirSync(issuesDir).find((f) => f.includes('even-later-prerequisite'));
+  const newNumber = /^(\d+)-/.exec(newFilename)[1];
+
+  const content = readFileSync(path.join(issuesDir, targetFilename), 'utf8');
+  assert.match(content, new RegExp(`\\nBlocked by: 01, ${newNumber}\\n`));
+});
+
+test('--blocks naming a ticket number that does not exist in the feature refuses and writes nothing', () => {
+  const before = readdirSync(issuesDir).sort();
+  const error = runExpectingFailure([featureSlug, 'Should not exist', '--blocks', '99']);
+  assert.match(error.stderr.toString(), /--blocks "99" does not name an existing ticket/);
+  assert.deepEqual(readdirSync(issuesDir).sort(), before, 'no file should be created or modified');
+});
+
+test('--blocks naming an already-terminal ticket refuses and writes nothing', () => {
+  const doneFilename = readdirSync(issuesDir).find((f) => f.startsWith('02-'));
+  const doneFilePath = path.join(issuesDir, doneFilename);
+  const original = readFileSync(doneFilePath, 'utf8');
+  writeFileSync(doneFilePath, original.replace('Status: needs-triage', 'Status: done'));
+
+  try {
+    const before = readdirSync(issuesDir).sort();
+    const error = runExpectingFailure([featureSlug, 'Should not exist either', '--blocks', '2']);
+    assert.match(error.stderr.toString(), /--blocks "2" \(.*\) is already done/);
+    assert.deepEqual(
+      readdirSync(issuesDir).sort(),
+      before,
+      'no file should be created or modified',
+    );
+  } finally {
+    writeFileSync(doneFilePath, original);
+  }
 });

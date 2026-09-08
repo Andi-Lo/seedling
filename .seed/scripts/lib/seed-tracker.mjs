@@ -37,6 +37,137 @@ export function isBlockedValue(blockedBy) {
   return Boolean(blockedBy) && blockedBy.trim().toLowerCase() !== 'none';
 }
 
+// `Blocked by` is documented as free text (see CONTEXT.md) — only the ticket-number references
+// inside it are structured. A comma-separated segment counts as a reference when it *starts*
+// with a number (`01`, `#01`, or `22 - Cap the length of a memory entry's content` all count);
+// anything else ("design review pending") is prose the caller leaves alone. Numbers come back
+// unpadded-as-written — callers compare via `Number(...)`, matching `nextIssueNumber`'s own
+// padding-agnostic comparison, so "1" and "01" refer to the same Issue.
+export function parseBlockedByReferences(blockedBy) {
+  if (!blockedBy) return [];
+  return blockedBy
+    .split(',')
+    .map((segment) => /^\s*#?(\d+)/.exec(segment)?.[1])
+    .filter((ref) => ref !== undefined);
+}
+
+// An unresolvable reference (self, or missing from `numbers`) is dropped rather than flagged —
+// that's `validateBlockedByEdges`'s job, not this graph's.
+function buildBlockedByGraph(issues) {
+  const numbers = new Set(issues.map((issue) => Number(issue.number)));
+  const blockedBySet = new Map([...numbers].map((n) => [n, []])); // blocker -> [blocked...]
+
+  for (const issue of issues) {
+    const blocked = Number(issue.number);
+    for (const ref of parseBlockedByReferences(issue.blockedBy)) {
+      const blocker = Number(ref);
+      if (blocker === blocked || !numbers.has(blocker)) continue;
+      blockedBySet.get(blocker).push(blocked);
+    }
+  }
+
+  return { numbers, blockedBySet };
+}
+
+// Orders one Feature's Issues blockers-first (Kahn's algorithm), numeric as the tie-break among
+// Issues whose blockers are equally satisfied — the same ordering `/orchestrate` describes in
+// prose as "the tracker's own dependency order" (`skills/orchestrate/SKILL.md`) and
+// `seed-index.mjs` renders a Feature's Issues in. `issues` is every Issue in one Feature:
+// `[{ number, blockedBy, ... }]` — any extra fields (title, status, ...) ride along on the
+// returned objects unchanged. A cycle (see `findBlockedByCycle`) leaves some Issues
+// permanently blocked in the graph; rather than drop them, this appends whatever's left over in
+// numeric order, so the function always returns every Issue it was given — validating that no
+// cycle exists is `validateBlockedByEdges`'s job, not this one's.
+export function topologicalOrder(issues) {
+  const byNumber = new Map(issues.map((issue) => [Number(issue.number), issue]));
+  const { numbers, blockedBySet } = buildBlockedByGraph(issues);
+  const indegree = new Map([...numbers].map((n) => [n, 0]));
+  for (const blocked of blockedBySet.values()) {
+    for (const n of blocked) indegree.set(n, indegree.get(n) + 1);
+  }
+
+  const ready = [...numbers].filter((n) => indegree.get(n) === 0).sort((a, b) => a - b);
+  const ordered = [];
+
+  while (ready.length > 0) {
+    const n = ready.shift();
+    ordered.push(byNumber.get(n));
+    for (const next of blockedBySet.get(n)) {
+      indegree.set(next, indegree.get(next) - 1);
+      if (indegree.get(next) === 0) {
+        const insertAt = ready.findIndex((candidate) => candidate > next);
+        if (insertAt === -1) ready.push(next);
+        else ready.splice(insertAt, 0, next);
+      }
+    }
+  }
+
+  if (ordered.length < issues.length) {
+    const orderedNumbers = new Set(ordered.map((issue) => Number(issue.number)));
+    const remaining = [...numbers].filter((n) => !orderedNumbers.has(n)).sort((a, b) => a - b);
+    for (const n of remaining) ordered.push(byNumber.get(n));
+  }
+
+  return ordered;
+}
+
+function findBlockedByCycle(issues) {
+  const { numbers, blockedBySet } = buildBlockedByGraph(issues);
+  const state = new Map([...numbers].map((n) => [n, 'unvisited']));
+  const stack = [];
+
+  function visit(n) {
+    state.set(n, 'visiting');
+    stack.push(n);
+    for (const next of blockedBySet.get(n)) {
+      if (state.get(next) === 'visiting') {
+        return [...stack.slice(stack.indexOf(next)), next];
+      }
+      if (state.get(next) === 'unvisited') {
+        const found = visit(next);
+        if (found) return found;
+      }
+    }
+    stack.pop();
+    state.set(n, 'visited');
+    return null;
+  }
+
+  for (const n of numbers) {
+    if (state.get(n) === 'unvisited') {
+      const found = visit(n);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+// Validates the Blocked-by edges across one Feature's Issues: a `#NN`/`NN` reference to an Issue
+// number that doesn't exist in this Feature, and a dependency cycle. Free-text Blocked-by values
+// are left alone — see `parseBlockedByReferences`. `issues` is every Issue in one Feature:
+// `[{ number, blockedBy }]`.
+export function validateBlockedByEdges(issues) {
+  const numbers = new Set(issues.map((issue) => Number(issue.number)));
+  const errors = [];
+
+  for (const issue of issues) {
+    for (const ref of parseBlockedByReferences(issue.blockedBy)) {
+      if (!numbers.has(Number(ref))) {
+        errors.push(
+          `ticket ${issue.number}: Blocked by references "${ref}", which doesn't exist in this feature`,
+        );
+      }
+    }
+  }
+
+  const cycle = findBlockedByCycle(issues);
+  if (cycle) {
+    errors.push(`dependency cycle: ${cycle.join(' -> ')}`);
+  }
+
+  return errors;
+}
+
 const REQUIRED_FIELD_ORDER = ['Title', 'Status', 'Blocked by'];
 
 export function parseFrontmatter(content) {
@@ -209,11 +340,17 @@ export function computeBucket(statuses, state = 'effort') {
   return doneCount > 0 ? 'wip' : 'open';
 }
 
+// The leading `NN-` numeric prefix shared by every ticket filename, as a string (unpadded as
+// written) or undefined for a filename with none. Lighter than `parseTicketPath`, which also
+// needs the Feature and slug — this is for the callers that only want the number.
+export function issueNumberFromFilename(filename) {
+  return /^(\d+)-/.exec(filename)?.[1];
+}
+
 export function nextIssueNumber(existingFilenames) {
   const max = existingFilenames.reduce((highest, name) => {
-    const match = /^(\d+)-/.exec(name);
-    if (!match) return highest;
-    return Math.max(highest, Number(match[1]));
+    const number = issueNumberFromFilename(name);
+    return number === undefined ? highest : Math.max(highest, Number(number));
   }, 0);
   return String(max + 1).padStart(2, '0');
 }
@@ -254,8 +391,7 @@ export function formatIndexMarkdown(entries) {
       entry.totalCount === 0 ? 'no tickets yet' : `${entry.doneCount}/${entry.totalCount} done`;
     const lines = [`- **${entry.name}** — ${progress}`];
     if (entry.bucket !== 'done' && entry.issues?.length > 0) {
-      const sorted = [...entry.issues].sort((a, b) => Number(a.number) - Number(b.number));
-      for (const issue of sorted) lines.push(renderIssueLine(issue));
+      for (const issue of topologicalOrder(entry.issues)) lines.push(renderIssueLine(issue));
     }
     return lines.join('\n');
   };
@@ -285,18 +421,36 @@ export function formatIndexMarkdown(entries) {
   return lines.join('\n');
 }
 
+function setFrontmatterField(content, key, value) {
+  const parsed = parseFrontmatter(content);
+  if (!parsed) return null;
+
+  const block = parsed.fields
+    .map((field) => (field.key === key ? `${key}: ${value}` : `${field.key}: ${field.value}`))
+    .join('\n');
+  return `---\n${block}\n---\n${parsed.body}`;
+}
+
 // Rewrites the `Status:` line inside the frontmatter fence only — a `Status: done` line further
 // down in the body (tickets about the tracker itself routinely quote one) is left alone. Returns
 // null when the file has no parseable frontmatter, matching `checkTicketAcStatus`. Output is
 // always LF, per `.gitattributes`.
 export function setFrontmatterStatus(content, status) {
-  const parsed = parseFrontmatter(content);
-  if (!parsed) return null;
+  return setFrontmatterField(content, 'Status', status);
+}
 
-  const block = parsed.fields
-    .map((field) => (field.key === 'Status' ? `Status: ${status}` : `${field.key}: ${field.value}`))
-    .join('\n');
-  return `---\n${block}\n---\n${parsed.body}`;
+// Rewrites the `Blocked by:` line inside the frontmatter fence only, same scope and null/LF
+// behavior as `setFrontmatterStatus`. The late-prerequisite move behind `--blocks` on
+// `seed-new-issue.mjs` uses this to name the new ticket on every ticket it now blocks.
+export function setFrontmatterBlockedBy(content, blockedBy) {
+  return setFrontmatterField(content, 'Blocked by', blockedBy);
+}
+
+// Appends a newly-created ticket number onto an existing `Blocked by:` value, replacing "none"
+// rather than accumulating it as a phantom blocker. Used by `--blocks` to compute each named
+// ticket's new value before rewriting it with `setFrontmatterBlockedBy`.
+export function appendBlockedBy(blockedBy, newNumber) {
+  return isBlockedValue(blockedBy) ? `${blockedBy}, ${newNumber}` : newNumber;
 }
 
 const COMMENTS_HEADING = '## Comments';
