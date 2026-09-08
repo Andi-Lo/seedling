@@ -66,6 +66,13 @@ function main() {
   const refusal = terminalStatusRefusal({ ticket, status: resolved.status });
   if (refusal) return fail(refusal);
 
+  // The feature's spec.md is this ticket's own bookkeeping exactly like the ticket file itself
+  // when the feature directory is brand new: `seed:new-issue` creates both together, untracked,
+  // before `seed:start` ever runs, so both are already "dirty since before the claim" from git's
+  // point of view (harness-hardening/42). An established feature's spec.md is untouched by this —
+  // it simply never shows up as dirty, so treating it as bookkeeping here is a no-op.
+  const specPath = path.join('.seed', 'issues', parts.feature, 'spec.md').split(path.sep).join('/');
+
   let note;
   if (noteFile !== undefined) {
     if (!existsSync(noteFile)) return fail(`${noteFile}: no such file (--note-file)`);
@@ -105,7 +112,7 @@ function main() {
     const guard = planCloseGuard({
       foreignTicket,
       dirtyPaths: dirtyPaths(root),
-      excludedPaths: [...neverStage, ticket],
+      excludedPaths: [...neverStage, ticket, specPath],
     });
     if (guard.refuse) {
       return fail(foreignClaimRefusal({ ticket, foreignTicket, unrelated: guard.unrelated }));
@@ -147,7 +154,7 @@ function main() {
       const plan = planStagedPaths({
         baseline,
         dirty: dirtyPaths(root),
-        bookkeeping: [],
+        bookkeeping: [specPath],
         exclude: [...neverStage, ticket],
       });
       withheld = plan.withheld;
@@ -169,7 +176,7 @@ function main() {
       const plan = planStagedPaths({
         baseline,
         dirty: dirtyPaths(root),
-        bookkeeping: [ticket],
+        bookkeeping: [ticket, specPath],
         exclude: neverStage,
       });
       withheld = plan.withheld;
