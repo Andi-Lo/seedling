@@ -18,8 +18,13 @@ import {
   formatIndexMarkdown,
   isResolvedStatus,
   isBlockedValue,
+  parseBlockedByReferences,
+  topologicalOrder,
+  validateBlockedByEdges,
   checkTicketAcStatus,
   setFrontmatterStatus,
+  setFrontmatterBlockedBy,
+  appendBlockedBy,
   appendClosureNote,
   parseTicketPath,
   isTicketFilePath,
@@ -349,6 +354,40 @@ test('formatIndexMarkdown nests per-issue lines under an open/wip entry, ascendi
   assert.ok(firstIndex < secondIndex);
 });
 
+test('formatIndexMarkdown orders per-issue lines by dependency, not just number, when a late prerequisite blocks an earlier ticket', () => {
+  const md = formatIndexMarkdown([
+    {
+      name: 'my-feature',
+      bucket: 'open',
+      doneCount: 0,
+      totalCount: 2,
+      issues: [
+        {
+          number: '01',
+          title: 'Earlier ticket',
+          status: 'needs-info',
+          blocked: true,
+          blockedBy: '05',
+        },
+        {
+          number: '05',
+          title: 'Late prerequisite',
+          status: 'ready-for-agent',
+          blocked: false,
+          blockedBy: 'none',
+        },
+      ],
+    },
+  ]);
+  const blockerIndex = md.indexOf('05 — Late prerequisite');
+  const blockedIndex = md.indexOf('01 — Earlier ticket');
+  assert.ok(blockerIndex > -1 && blockedIndex > -1);
+  assert.ok(
+    blockerIndex < blockedIndex,
+    'the prerequisite (05) should render before the ticket it blocks (01)',
+  );
+});
+
 test('formatIndexMarkdown appends a (blocked) marker for blocked issues', () => {
   const md = formatIndexMarkdown([
     {
@@ -381,6 +420,97 @@ test('isBlockedValue is false for "none" (any casing/whitespace), true otherwise
   assert.equal(isBlockedValue(' None '), false);
   assert.equal(isBlockedValue('03'), true);
   assert.equal(isBlockedValue(''), false);
+});
+
+test('parseBlockedByReferences extracts numbered references, comma-separated', () => {
+  assert.deepEqual(parseBlockedByReferences('01, 03'), ['01', '03']);
+  assert.deepEqual(parseBlockedByReferences('05,06'), ['05', '06']);
+});
+
+test('parseBlockedByReferences reads a leading number even with trailing free text', () => {
+  assert.deepEqual(parseBlockedByReferences('22 - Cap the length of a memory entry'), ['22']);
+});
+
+test('parseBlockedByReferences accepts an optional leading #', () => {
+  assert.deepEqual(parseBlockedByReferences('#01, #03'), ['01', '03']);
+});
+
+test('parseBlockedByReferences leaves pure free text alone', () => {
+  assert.deepEqual(parseBlockedByReferences('design review pending'), []);
+  assert.deepEqual(parseBlockedByReferences('none'), []);
+});
+
+test('parseBlockedByReferences returns an empty array for a falsy value', () => {
+  assert.deepEqual(parseBlockedByReferences(''), []);
+  assert.deepEqual(parseBlockedByReferences(undefined), []);
+});
+
+test('topologicalOrder puts a blocker before the ticket it blocks, even out of numeric order', () => {
+  const issues = [
+    { number: '01', blockedBy: '05' },
+    { number: '05', blockedBy: 'none' },
+  ];
+  const order = topologicalOrder(issues).map((i) => i.number);
+  assert.deepEqual(order, ['05', '01']);
+});
+
+test('topologicalOrder falls back to numeric order among tickets with no unmet blockers', () => {
+  const issues = [
+    { number: '03', blockedBy: 'none' },
+    { number: '01', blockedBy: 'none' },
+    { number: '02', blockedBy: 'none' },
+  ];
+  const order = topologicalOrder(issues).map((i) => i.number);
+  assert.deepEqual(order, ['01', '02', '03']);
+});
+
+test('topologicalOrder ignores a reference to a ticket outside the given set', () => {
+  const issues = [{ number: '01', blockedBy: '99' }];
+  const order = topologicalOrder(issues).map((i) => i.number);
+  assert.deepEqual(order, ['01']);
+});
+
+test('topologicalOrder still returns every ticket when the graph has a cycle', () => {
+  const issues = [
+    { number: '01', blockedBy: '02' },
+    { number: '02', blockedBy: '01' },
+  ];
+  const order = topologicalOrder(issues).map((i) => i.number);
+  assert.deepEqual(order.sort(), ['01', '02']);
+});
+
+test('topologicalOrder carries every field on the original issue objects through unchanged', () => {
+  const issues = [{ number: '01', blockedBy: 'none', title: 'First thing', status: 'open' }];
+  assert.deepEqual(topologicalOrder(issues), issues);
+});
+
+test('validateBlockedByEdges passes a feature with only resolvable references', () => {
+  const issues = [
+    { number: '01', blockedBy: 'none' },
+    { number: '02', blockedBy: '01' },
+  ];
+  assert.deepEqual(validateBlockedByEdges(issues), []);
+});
+
+test('validateBlockedByEdges leaves free-text Blocked by values alone', () => {
+  const issues = [{ number: '01', blockedBy: 'design review pending' }];
+  assert.deepEqual(validateBlockedByEdges(issues), []);
+});
+
+test('validateBlockedByEdges flags a reference to a ticket number that does not exist in the feature', () => {
+  const issues = [{ number: '01', blockedBy: '07' }];
+  const errors = validateBlockedByEdges(issues);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /ticket 01: Blocked by references "07", which doesn't exist/);
+});
+
+test('validateBlockedByEdges flags a dependency cycle', () => {
+  const issues = [
+    { number: '01', blockedBy: '02' },
+    { number: '02', blockedBy: '01' },
+  ];
+  const errors = validateBlockedByEdges(issues);
+  assert.ok(errors.some((e) => /dependency cycle/.test(e)));
 });
 
 test('defaultStatusForType returns ready-for-agent for research', () => {
@@ -512,6 +642,28 @@ test('setFrontmatterStatus normalizes CRLF input to LF', () => {
 
 test('setFrontmatterStatus returns null when there is no parseable frontmatter', () => {
   assert.equal(setFrontmatterStatus('no frontmatter\n', 'done'), null);
+});
+
+test('setFrontmatterBlockedBy rewrites the Blocked by line inside the frontmatter block', () => {
+  const content =
+    '---\nTitle: Do the thing\nStatus: ready-for-agent\nBlocked by: none\n---\n\nbody\n';
+  assert.equal(
+    setFrontmatterBlockedBy(content, '01, 05'),
+    '---\nTitle: Do the thing\nStatus: ready-for-agent\nBlocked by: 01, 05\n---\n\nbody\n',
+  );
+});
+
+test('setFrontmatterBlockedBy returns null when there is no parseable frontmatter', () => {
+  assert.equal(setFrontmatterBlockedBy('no frontmatter\n', '01'), null);
+});
+
+test('appendBlockedBy replaces "none" outright', () => {
+  assert.equal(appendBlockedBy('none', '05'), '05');
+});
+
+test('appendBlockedBy appends to an existing value', () => {
+  assert.equal(appendBlockedBy('01', '05'), '01, 05');
+  assert.equal(appendBlockedBy('01, 03', '05'), '01, 03, 05');
 });
 
 test('appendClosureNote adds a Comments section when the ticket has none', () => {

@@ -58,6 +58,7 @@ function buildEntry(seedDir, name, root, relSeedDir) {
       title: i.title,
       status: i.status,
       blocked: isBlockedValue(i.blockedBy),
+      blockedBy: i.blockedBy,
     })),
   };
 }
