@@ -48,7 +48,7 @@ capability argument; this is an availability one. Either is sufficient on its ow
 - A proposal to enforce something new should say where the rule is written before it says how
   it is checked. "Add a gate step" is not a complete answer.
 - Existing hook-only rules are latent gaps. The manifest registration rule was closed on
-  2026-08-31 (`CLAUDE.md`, moving to `.seed/agents/docs/writing.md` under ticket 33); the rest of
+  2026-08-31 (`CLAUDE.md`, moving to `docs/agents/writing.md` under ticket 33); the rest of
   `.claude/settings.json`'s hook chain has not been audited against this ADR.
 - This does not argue for fewer hooks. Where the harness runs them they stay the cheapest way
   to make a written rule mechanical.
