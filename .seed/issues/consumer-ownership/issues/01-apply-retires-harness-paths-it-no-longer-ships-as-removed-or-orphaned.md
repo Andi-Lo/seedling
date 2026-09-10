@@ -1,6 +1,6 @@
 ---
 Title: Apply retires harness paths it no longer ships as removed or orphaned
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -37,16 +37,16 @@ decision: `docs/adr/0009`.
 
 ## Acceptance criteria
 
-- [ ] A retired `harness` path matching its marker hash is deleted and the plan lists it as
+- [x] A retired `harness` path matching its marker hash is deleted and the plan lists it as
       `removed`; its marker entry is gone after apply.
-- [ ] A retired `harness` path whose content differs is left byte-identical, listed as `orphaned`,
+- [x] A retired `harness` path whose content differs is left byte-identical, listed as `orphaned`,
       and the message names the mirrored Project doc path (for a `.md`) or the config seam.
-- [ ] A retired `harness` path absent from the tree drops its marker entry with no report line.
-- [ ] A retired `config`-class and a retired `merge`-class path are untouched and unreported.
-- [ ] `--force <path>` on an `orphaned` path deletes it and drops the marker entry.
-- [ ] `--dry-run` lists `removed` and `orphaned` lines without touching the tree.
-- [ ] The broken-import guard exits non-zero when a freshly written file imports from an
+- [x] A retired `harness` path absent from the tree drops its marker entry with no report line.
+- [x] A retired `config`-class and a retired `merge`-class path are untouched and unreported.
+- [x] `--force <path>` on an `orphaned` path deletes it and drops the marker entry.
+- [x] `--dry-run` lists `removed` and `orphaned` lines without touching the tree.
+- [x] The broken-import guard exits non-zero when a freshly written file imports from an
       `orphaned` path.
-- [ ] `CONTEXT.md`'s **Removed**/**Orphaned** entries still describe the shipped behaviour;
+- [x] `CONTEXT.md`'s **Removed**/**Orphaned** entries still describe the shipped behaviour;
       amend them if implementation forced a change.
-- [ ] `node --test scripts/lib/dist-apply.test.mjs` passes.
+- [x] `node --test scripts/lib/dist-apply.test.mjs` passes.
