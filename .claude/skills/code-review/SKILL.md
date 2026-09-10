@@ -11,7 +11,7 @@ Review of the diff between `HEAD` and a fixed point the user supplies, along two
 
 Every axis in play runs as a **parallel sub-agent** so they don't pollute each other's context, then this skill aggregates their findings.
 
-The issue tracker is documented in `docs/agents/issue-tracker.md`.
+The issue tracker is documented in `.seed/agents/docs/issue-tracker.md`.
 
 ## Process
 
@@ -31,9 +31,9 @@ Before going further, confirm the fixed point resolves (`git rev-parse <fixed-po
 
 Look for the originating spec, in this order:
 
-1. Issue references in the commit messages (`#123`, `Closes #45`, GitLab `!67`, etc.) — fetch via the workflow in `docs/agents/issue-tracker.md`.
+1. Issue references in the commit messages (`#123`, `Closes #45`, GitLab `!67`, etc.) — fetch via the workflow in `.seed/agents/docs/issue-tracker.md`.
 2. A path the user passed as an argument.
-3. A spec file where `docs/agents/issue-tracker.md` says specs live (e.g. `.seed/issues/<feature-slug>/spec.md`) matching the branch name or feature.
+3. A spec file where `.seed/agents/docs/issue-tracker.md` says specs live (e.g. `.seed/issues/<feature-slug>/spec.md`) matching the branch name or feature.
 4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent will skip and report "no spec available".
 
 Architecture, if opted in, grounds itself in this same spec — no separate lookup. If it has no `## Placement`, or none was found at all, skip the **Architecture** sub-agent and report "no Placement section — skipped" instead of spawning it; migrating an old spec to carry one is out of scope here.

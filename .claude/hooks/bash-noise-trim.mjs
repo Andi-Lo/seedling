@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // PreToolUse glue for the Bash hook in .claude/settings.json: reads the hook event JSON from
 // stdin and appends `2>&1 | tail -n 150` to noisy, unpiped test/build commands so their output
-// doesn't flood the transcript. See docs/agents/quality-gate-hooks.md.
+// doesn't flood the transcript. See .seed/agents/docs/quality-gate-hooks.md.
 import { readStdin } from './lib/read-stdin.mjs';
 import { planBashNoiseTrim } from './lib/bash-noise-trim.mjs';
 

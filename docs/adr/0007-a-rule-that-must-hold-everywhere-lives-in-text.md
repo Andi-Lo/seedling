@@ -43,12 +43,12 @@ capability argument; this is an availability one. Either is sufficient on its ow
 
 ## Consequences
 
-- Ticket 33 delivers its write-time rules as `docs/agents/writing.md` plus one `CLAUDE.md`
+- Ticket 33 delivers its write-time rules as `.seed/agents/docs/writing.md` plus one `CLAUDE.md`
   pointer, not as a `PreToolUse` hook, despite the hook being the better trigger where it runs.
 - A proposal to enforce something new should say where the rule is written before it says how
   it is checked. "Add a gate step" is not a complete answer.
 - Existing hook-only rules are latent gaps. The manifest registration rule was closed on
-  2026-08-31 (`CLAUDE.md`, moving to `docs/agents/writing.md` under ticket 33); the rest of
+  2026-08-31 (`CLAUDE.md`, moving to `.seed/agents/docs/writing.md` under ticket 33); the rest of
   `.claude/settings.json`'s hook chain has not been audited against this ADR.
 - This does not argue for fewer hooks. Where the harness runs them they stay the cheapest way
   to make a written rule mechanical.

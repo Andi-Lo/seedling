@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Closes work on a ticket in one command. See CONTEXT.md and docs/agents/issue-tracker.md.
+// Closes work on a ticket in one command. See CONTEXT.md and .seed/agents/docs/issue-tracker.md.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';

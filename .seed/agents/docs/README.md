@@ -2,9 +2,9 @@
 
 Human-facing explanation documents — one per shipped feature or explained subsystem, produced by
 the `/explain` skill: why the thing exists, a mental model of how the pieces fit, and a hands-on
-walkthrough. This is a different genre from the repo's other doc surfaces: `docs/agents/*.md` is
+walkthrough. This is a different genre from the repo's other doc surfaces: `.seed/agents/docs/*.md` is
 operational reference for agents, `docs/adr/` records decisions, `CONTEXT.md` is a glossary, and
-`docs/WORKFLOW.md` is the one human tutorial. An explainer teaches; it doesn't operate, decide, or
+`.seed/agents/docs/WORKFLOW.md` is the one human tutorial. An explainer teaches; it doesn't operate, decide, or
 define.
 
 Files are named `docs/explainers/<feature-or-subsystem-slug>.md`.
@@ -16,7 +16,7 @@ Two rules keep the shelf healthy:
 
    > Snapshot — written at `<commit>`, `<date>`. Living reference: `<path>`.
 
-   and links to the living reference for its subject (the relevant `docs/agents/*.md` page, the
+   and links to the living reference for its subject (the relevant `.seed/agents/docs/*.md` page, the
    spec). When an explainer and the reference disagree, the reference wins. Nobody owes an
    explainer updates — the quality gates don't police prose, and the why and the mental model age
    slowly; only command details rot, and the header tells the reader how stale those might be.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // PreToolUse glue for the Write|Edit hook in .claude/settings.json: reads the hook event JSON
-// from stdin and denies edits to .env-shaped files. See docs/agents/quality-gate-hooks.md.
+// from stdin and denies edits to .env-shaped files. See .seed/agents/docs/quality-gate-hooks.md.
 import { readStdin } from './lib/read-stdin.mjs';
 import { planEnvBlock } from './lib/env-block.mjs';
 

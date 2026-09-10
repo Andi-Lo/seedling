@@ -18,7 +18,7 @@ export function repoRoot(cwd) {
 // `git worktree list --porcelain` prints one blank-line-separated stanza per worktree, each a
 // `key value` line per field; the first stanza is always the main worktree. Duplicated from
 // scripts/lib/reap.mjs rather than imported — `.seed/` ships as an independently copyable bundle
-// (see docs/agents/issue-tracker.md's opening line), and scripts/ does not, so the two can't share
+// (see .seed/agents/docs/issue-tracker.md's opening line), and scripts/ does not, so the two can't share
 // an import across that boundary any more than seed-session.mjs and foreign-claim.mjs can.
 export function listWorktrees(cwd) {
   const output = git(['worktree', 'list', '--porcelain'], cwd);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Opens work on a ticket: claims it, binds it to this session, and prints where in the pipeline
-// the session now is. Half of the ritual described in docs/agents/issue-tracker.md — the closing
+// the session now is. Half of the ritual described in .seed/agents/docs/issue-tracker.md — the closing
 // half is seed-close.mjs.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

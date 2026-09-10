@@ -136,9 +136,9 @@ These are seedling's own maintainer-facing scripts — for the consumer-facing a
 
 ## Documentation
 
-- [docs/WORKFLOW.md](docs/WORKFLOW.md) — the tutorial: the four phases, the commands, and the findings rule. Start here.
+- [.seed/agents/docs/WORKFLOW.md](.seed/agents/docs/WORKFLOW.md) — the tutorial: the four phases, the commands, and the findings rule. Start here.
 - [.claude/rules/seedling.md](.claude/rules/seedling.md) — seedling's own instructions, loaded at launch alongside `CLAUDE.md`
-- [docs/agents/](docs/agents/) — how the issue tracker, domain docs, and quality gates are meant to be used
+- [.seed/agents/docs/](.seed/agents/docs/) — how the issue tracker, domain docs, and quality gates are meant to be used
 - [docs/explainers/](docs/explainers/) — human-facing explainer snapshots of shipped features, produced by `/explain`; the reference docs above stay authoritative
 - [docs/adr/](docs/adr/) — architecture decision records, added as decisions get made
 - [ADR 0001](docs/adr/0001-distribution-via-git-url-dependency.md) — why seedling ships as a git-URL dependency with a curated `dist/` and a manual apply script, instead of an npm registry package or a git submodule/subtree

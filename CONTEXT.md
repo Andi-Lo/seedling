@@ -18,7 +18,7 @@ A State value: a bounded batch of Issues, grilled together from one spec. Seals 
 A State value: a perennial Feature that keeps absorbing new Issues indefinitely and stays out of `## Done`, however caught-up its Issue list looks at any moment. Exists to remove the pressure to fork a near-duplicate sibling Feature (`harness-improvements`, `harness-optimization`, …) just because the existing one currently reads 100% done.
 
 **Spec**:
-The `spec.md` file written at a Feature's founding — problem, solution, decisions made, and what was rejected, with reasons. Immutable once written, like a closed Issue; see `docs/agents/tracker-internals.md`'s "Records are immutable" for how a later Issue may diverge from it.
+The `spec.md` file written at a Feature's founding — problem, solution, decisions made, and what was rejected, with reasons. Immutable once written, like a closed Issue; see `.seed/agents/docs/tracker-internals.md`'s "Records are immutable" for how a later Issue may diverge from it.
 _Avoid_: PRD — same concept; "spec" is what `/to-spec`/`/grill-with-docs` and the code already call it.
 
 **Issue**:
@@ -34,7 +34,7 @@ _Avoid_: Seedbed — ADR 0006 keeps metaphor out of mechanism names. Intake and 
 - An **Issue** may be **Blocked by** one or more other Issues, tracked as free text in its `Blocked by` frontmatter field.
 - A **Draft** belongs to no **Feature**. When it seeds a grill, the resulting **Feature**/**Issue** carries no reference back to it.
 - A **Feature** carries exactly one **State** — **Effort** or **Area** — or none, if its `spec.md` predates this field or it has no `spec.md` at all (e.g. a wayfinder-shaped Feature with only `map.md`).
-- A **Feature** has at most one **Spec**, written once at founding — the full immutability rule lives in `docs/agents/tracker-internals.md`.
+- A **Feature** has at most one **Spec**, written once at founding — the full immutability rule lives in `.seed/agents/docs/tracker-internals.md`.
 
 ## Flagged ambiguities
 
@@ -49,7 +49,7 @@ A directory under `skills/<skill-name>/` containing a `SKILL.md` and any bundled
 _Avoid_: Prompt, command, agent — a Skill is none of these; `.claude/agents/` holds subagent definitions and is a separate concern.
 
 **Harness-coupled Skill**:
-A Skill that reads or writes something seedling defines — `.seed/` paths, the `Status:` vocabulary, `docs/agents/`, or the quality gates. Distinguished from a Skill that merely ships alongside them (`tdd`, `clean-code`), which has no opinion about this repo's conventions. Only harness-coupled Skills can go stale when seedling changes; both kinds ship.
+A Skill that reads or writes something seedling defines — `.seed/` paths, the `Status:` vocabulary, `.seed/agents/docs/`, or the quality gates. Distinguished from a Skill that merely ships alongside them (`tdd`, `clean-code`), which has no opinion about this repo's conventions. Only harness-coupled Skills can go stale when seedling changes; both kinds ship.
 _Avoid_: Core skill, workflow skill — both were used loosely for the same idea; the coupling test ("does it reference something seedling creates?") is the one that decides what the contract test must check.
 
 ## Relationships (skills)
@@ -100,11 +100,11 @@ The outcome for a `merge`-class path whose local edit can't be resolved against 
 _Avoid_: Skipped, locally edited — names for discarding the merge attempt's output instead of writing it out somewhere the consumer can resolve it.
 
 **Harness doc**:
-A seedling-owned reference document shipped into a consumer at `.seed/agents/docs/<name>.md` — `harness`-class, overwritten on every apply, never pointing at any consumer file. The whole of what seedling used to ship under `docs/` (`docs/agents/*.md`, `docs/WORKFLOW.md`, `docs/explainers/README.md`) is a Harness doc; `docs/` itself is the consumer's, and seedling writes nothing there beyond `.gitkeep` stubs.
+A seedling-owned reference document shipped into a consumer at `.seed/agents/docs/<name>.md` — `harness`-class, overwritten on every apply, never pointing at any consumer file. The whole of what seedling used to ship under `docs/` (`.seed/agents/docs/*.md`, `.seed/agents/docs/WORKFLOW.md`, `.seed/agents/docs/README.md`) is a Harness doc; `docs/` itself is the consumer's, and seedling writes nothing there beyond `.gitkeep` stubs.
 _Avoid_: Agent doc, template doc — neither says who owns it, which is the only thing the term exists to say.
 
 **Project doc**:
-The consumer's own additions to a Harness doc's topic, at the mirrored path `docs/agents/<name>.md` — same filename, consumer-owned, never shipped, optional. `.claude/rules/seedling.md` names the pairing once, generically; a Harness doc never names its Project doc.
+The consumer's own additions to a Harness doc's topic, at the mirrored path `.seed/agents/docs/<name>.md` — same filename, consumer-owned, never shipped, optional. `.claude/rules/seedling.md` names the pairing once, generically; a Harness doc never names its Project doc.
 _Avoid_: Local doc, override — a Project doc extends, it does not replace; the Harness doc still applies in full.
 
 **Ownership header**:

@@ -2,7 +2,7 @@
 // (see CONTEXT.md) can drift from the harness it describes without anyone noticing until a
 // session hits the dangling reference — a path a Skill points at that no longer exists, a
 // `Status:` value outside the tracker's vocabulary, and a `/skill` invocation that doesn't
-// resolve to a Skill this repo actually ships. See docs/agents/issue-tracker.md for the
+// resolve to a Skill this repo actually ships. See .seed/agents/docs/issue-tracker.md for the
 // tracker conventions these Skills defer to, and .seed/issues/harness-hardening/issues/03-*
 // for why this exists.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -31,10 +31,11 @@ function listShippedSkillNames(skillsDir) {
 }
 
 // A Skill is "harness-coupled" (see CONTEXT.md) when it reads or writes something seedling
-// defines — .seed/ paths, docs/agents/, or the Status: vocabulary. Only those can drift out of
-// agreement with the harness; a Skill that merely ships alongside it (tdd, clean-code) has no
-// contract with seedling to violate, so its own example paths and placeholders are exempt.
-const HARNESS_COUPLING_PATTERN = /\.seed\/|docs\/agents\/|Status:/;
+// defines — .seed/ paths (Harness docs at .seed/agents/docs/ included, per ADR 0009), or the
+// Status: vocabulary. Only those can drift out of agreement with the harness; a Skill that
+// merely ships alongside it (tdd, clean-code) has no contract with seedling to violate, so its
+// own example paths and placeholders are exempt.
+const HARNESS_COUPLING_PATTERN = /\.seed\/|Status:/;
 
 function isHarnessCoupled(skillDir) {
   return listFilesRecursive(skillDir)

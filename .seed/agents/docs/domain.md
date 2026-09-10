@@ -47,9 +47,9 @@ If the concept you need isn't in the glossary yet, that's a signal — either yo
 ## Explainers are snapshots, not reference
 
 `docs/explainers/` (where present) holds human-facing explanation docs produced by `/explain` —
-see `docs/explainers/README.md` for the convention. Read them for a mental model if it helps, but
+see `.seed/agents/docs/README.md` for the convention. Read them for a mental model if it helps, but
 never cite one as an authority or update one to track a code change: each is a dated snapshot, and
-the living reference it links to (a `docs/agents/*.md` page, a spec, an ADR) wins on any conflict.
+the living reference it links to (a `.seed/agents/docs/*.md` page, a spec, an ADR) wins on any conflict.
 
 ## Flag ADR conflicts
 

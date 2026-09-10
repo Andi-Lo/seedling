@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // PreToolUse glue for the Bash hook in .claude/settings.json: reads the hook event JSON from
 // stdin and, for an about-to-run seed-new-issue.mjs invocation, returns
-// docs/agents/issue-tracker.md's own bullet about it as additionalContext. Never blocks or
+// .seed/agents/docs/issue-tracker.md's own bullet about it as additionalContext. Never blocks or
 // rewrites the command — this hook's concern is discoverability, not enforcement (that's
-// ticket-creation-guard.mjs's job). See docs/agents/quality-gate-hooks.md.
+// ticket-creation-guard.mjs's job). See .seed/agents/docs/quality-gate-hooks.md.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';

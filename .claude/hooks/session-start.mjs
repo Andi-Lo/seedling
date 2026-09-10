@@ -5,7 +5,7 @@
 // skipping its work and the Stop gate hard-blocking later with a raw npm error. A nested
 // worktree that resolves against its parent checkout's node_modules when its own branch needs a
 // different tree gets `npm install` run in place, which is why this hook's timeout in
-// settings.json is minutes rather than seconds. See docs/agents/quality-gate-hooks.md.
+// settings.json is minutes rather than seconds. See .seed/agents/docs/quality-gate-hooks.md.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';

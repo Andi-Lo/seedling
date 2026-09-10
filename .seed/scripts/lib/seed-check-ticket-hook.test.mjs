@@ -1,5 +1,5 @@
 // Covers the PostToolUse glue's stdin/stdout contract, which was previously only verifiable by
-// hand (see "Manually verifying a hook's stdin/stdout wiring" in docs/agents/quality-gate-hooks.md).
+// hand (see "Manually verifying a hook's stdin/stdout wiring" in .seed/agents/docs/quality-gate-hooks.md).
 // Fixtures live in a temp directory rather than under this repo's own .seed/issues/, so the
 // deliberately unnumbered ticket below can't be picked up by anything scanning real tickets.
 import { test, before, after } from 'node:test';

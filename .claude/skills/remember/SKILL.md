@@ -5,7 +5,7 @@ description: "Write one lesson (mistake, dead-end, gotcha, recipe) or one correc
 
 # /remember — the agent-memory write path
 
-`.seed/memory/log.jsonl` is a per-project, append-only log of lessons a past session paid for, read back automatically (filtered to a ticket's `feature`) at `seed:start`. This skill is the log's **single write path** — see `docs/agents/memory.md` for the schema and guardrail this wraps, and `.seed/issues/agent-memory/spec.md` for the full design. Ad hoc, by your own judgment; never unattended, and never in a loop that writes on every ticket regardless of whether anything worth keeping actually happened.
+`.seed/memory/log.jsonl` is a per-project, append-only log of lessons a past session paid for, read back automatically (filtered to a ticket's `feature`) at `seed:start`. This skill is the log's **single write path** — see `.seed/agents/docs/memory.md` for the schema and guardrail this wraps, and `.seed/issues/agent-memory/spec.md` for the full design. Ad hoc, by your own judgment; never unattended, and never in a loop that writes on every ticket regardless of whether anything worth keeping actually happened.
 
 ## 0 — Confirm the log is on
 
@@ -73,7 +73,7 @@ Fields you set (the backing script fills in `id`/`ts` itself — don't include t
 
 ## 4 — Write it through the backing script — never hand-edit the log
 
-`npm run <script> -- <args>` mangles a multi-word or multi-line value (a real `content` field routinely has both) at the shell layer, and truncates silently at the first newline on Windows — the same trap `docs/agents/issue-tracker.md` documents for `seed:close`'s `--note-file`. So the entry never goes on the command line: write it as a JSON file, then pass the path.
+`npm run <script> -- <args>` mangles a multi-word or multi-line value (a real `content` field routinely has both) at the shell layer, and truncates silently at the first newline on Windows — the same trap `.seed/agents/docs/issue-tracker.md` documents for `seed:close`'s `--note-file`. So the entry never goes on the command line: write it as a JSON file, then pass the path.
 
 ```bash
 node .seed/scripts/seed-remember.mjs --file <path-to-entry.json>
@@ -97,12 +97,12 @@ The script itself, in order: re-checks state (refuses on `paused`/`inactive` the
 
 ## 5 — On a guardrail block
 
-The script refuses **before touching disk** if your content looks credential-shaped (a provider-prefixed key, a PEM block, a JWT, a long high-entropy token) — the earliest, cheapest place to catch that, per `docs/agents/memory.md`. When it does:
+The script refuses **before touching disk** if your content looks credential-shaped (a provider-prefixed key, a PEM block, a JWT, a long high-entropy token) — the earliest, cheapest place to catch that, per `.seed/agents/docs/memory.md`. When it does:
 
 - **Explain the block to whoever you're working with** — name the detector it reported (never repeat the flagged text itself).
 - **Offer a redaction suggestion** — e.g. rewrite the entry with the literal secret replaced by `<REDACTED>` or a description of what it was ("an AWS access key" rather than the key itself).
 - **Never apply that redaction silently and retry on your own** — a human should see and approve the rewritten content before it's written, the same way any guardrail hit deserves a look rather than an automatic workaround.
-- **Never bypass the scan** to force the write through. If it's a genuine false positive (not a real secret), the two sanctioned escape hatches are documented in `docs/agents/memory.md`: add the literal string `memory-allow-secret` into the entry's content and retry, or — for a line already in the log that a stricter rule flags later — list its `id` in `.seed/memory/allowlist.json`.
+- **Never bypass the scan** to force the write through. If it's a genuine false positive (not a real secret), the two sanctioned escape hatches are documented in `.seed/agents/docs/memory.md`: add the literal string `memory-allow-secret` into the entry's content and retry, or — for a line already in the log that a stricter rule flags later — list its `id` in `.seed/memory/allowlist.json`.
 
 ## 6 — Confirm
 

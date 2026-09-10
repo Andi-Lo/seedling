@@ -62,6 +62,18 @@ test('flags a dead relative link in a harness-coupled Skill', () => {
   assert.equal(violations[0].detail, './nowhere.md');
 });
 
+test('a Skill linking only to a Harness doc under .seed/agents/docs/ still classifies as harness-coupled', () => {
+  const violations = withTempSkillsDir((dir) => {
+    makeSkill(dir, 'coupled', {
+      'SKILL.md':
+        '---\nname: coupled\n---\n\nSee `.seed/agents/docs/issue-tracker.md` and [gone](./nowhere.md).',
+    });
+  });
+  assert.equal(violations.length, 1);
+  assert.equal(violations[0].type, 'dead-path');
+  assert.equal(violations[0].detail, './nowhere.md');
+});
+
 test('does not flag a relative link that resolves', () => {
   const violations = withTempSkillsDir((dir) => {
     makeSkill(dir, 'coupled', {

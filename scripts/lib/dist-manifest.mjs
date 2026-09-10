@@ -3,6 +3,18 @@
  * See docs/adr/0001-distribution-via-git-url-dependency.md and .seed/issues/dist-distribution/spec.md,
  * and .seed/issues/apply-ownership/spec.md for the ownership classes below.
  *
+ * Manifest registration: adding a file under `.claude/hooks/`, `.claude/rules/`,
+ * `.seed/agents/docs/`, `scripts/`, `.seed/scripts/`, `.seed/ui/`, or `.seed/memory/`? Register
+ * it here as part of the same change -- `copy` ships it to consumer projects, `exclude` records
+ * why it stays here. A `copy` entry also needs an ownership class (`harness`, `config`, or
+ * `merge` -- see `.seed/issues/apply-ownership/spec.md`); it defaults to `harness`, so only a
+ * consumer-owned or shared file needs an explicit override via `CONFIG_OVERRIDES`/
+ * `MERGE_OVERRIDES` below. A file in neither list fails `manifest-coverage.test.mjs`, and a
+ * `copy` entry with no resolvable class fails alongside it; both run last in the `Stop` gate,
+ * after `seed:close` has already committed. This statement lives here, not in a doc a consumer
+ * owns, because the rule is about this file's own shape -- `manifest-doc-parity.test.mjs`
+ * asserts against it directly.
+ *
  * `copy`/`stub`/`merge` are maintained by hand: a new generic tooling file must be added to
  * `copy` (or `stub`) here, or it silently won't ship. `exclude` closes that gap for files
  * under the tool/script/doc directories specifically -- scripts/lib/manifest-coverage.test.mjs
@@ -50,8 +62,7 @@
 export const MONITORED_DIRECTORIES = [
   '.claude/hooks',
   '.claude/rules',
-  'docs/agents',
-  'docs/explainers',
+  '.seed/agents/docs',
   'scripts',
   '.seed/scripts',
   '.seed/ui',
@@ -128,19 +139,20 @@ export const MANIFEST = {
     'scripts/lib/release.mjs',
     'CLAUDE.md',
     '.claude/rules/seedling.md',
-    'docs/WORKFLOW.md',
-    'docs/agents/domain.md',
-    'docs/agents/issue-tracker.md',
-    'docs/agents/tracker-internals.md',
-    'docs/agents/wayfinding.md',
-    'docs/agents/memory.md',
-    'docs/agents/quality-gate-hooks.md',
-    'docs/agents/triage-labels.md',
-    'docs/agents/writing.md',
-    // Ships the explainer shelf's convention doc, which also creates the folder itself in a
-    // consumer's tree — the shipped `/explain` skill offers the shelf only where it exists,
-    // and points at this README for the convention.
-    'docs/explainers/README.md',
+    '.seed/agents/docs/WORKFLOW.md',
+    '.seed/agents/docs/domain.md',
+    '.seed/agents/docs/issue-tracker.md',
+    '.seed/agents/docs/tracker-internals.md',
+    '.seed/agents/docs/wayfinding.md',
+    '.seed/agents/docs/memory.md',
+    '.seed/agents/docs/quality-gate-hooks.md',
+    '.seed/agents/docs/triage-labels.md',
+    '.seed/agents/docs/writing.md',
+    // Ships the explainer shelf's convention doc (see the `docs/explainers/.gitkeep` stub
+    // below for how the shelf itself gets created in a consumer's tree) -- the shipped
+    // `/explain` skill offers the shelf only where it exists, and points at this doc for the
+    // convention.
+    '.seed/agents/docs/README.md',
     '.seed/scripts/seed-index.mjs',
     '.seed/scripts/seed-new-issue.mjs',
     '.seed/scripts/seed-draft.mjs',
@@ -301,7 +313,6 @@ export const MANIFEST = {
     'scripts/lib/readme-heading-parity.test.mjs',
     // A one-off investigation note tied to this repo's own tickets 22/23, not template
     // documentation a consumer project would want.
-    'docs/agents/harness-hardening-22-23-verification.md',
     // Asserts a fixed shape (e.g. "lint runs first") against quality-gate-steps.mjs, which ships
     // as the consumer's own reconfiguration surface (see that file's header comment) and gets
     // edited per-project. A consumer who customizes it — reorders steps, drops one, adds a
@@ -326,8 +337,9 @@ export const MANIFEST = {
   ],
 
   // Content embedded directly in the manifest rather than read from a source file at
-  // build time. `CONTEXT.md`/`docs/adr/.gitkeep`/`.seed/issues/.gitkeep`/`data.json` are
-  // genuinely blank templates. `.gitignore` is different: it ships real, non-empty
+  // build time. `CONTEXT.md`/`docs/adr/.gitkeep`/`docs/explainers/.gitkeep`/
+  // `.seed/issues/.gitkeep`/`data.json` are genuinely blank templates. `.gitignore` is
+  // different: it ships real, non-empty
   // content, but can't go through the `copy` tier above — npm's git-dependency install
   // strips `.gitignore`/`.npmignore` from the installed package tree (a long-standing
   // npm-packlist behavior that treats them as packaging meta-files, not payload), so
@@ -340,9 +352,12 @@ export const MANIFEST = {
 
 ## Language
 
-_No terms defined yet — see \`docs/agents/domain.md\` and the \`/domain-modeling\` skill._
+_No terms defined yet — see \`.seed/agents/docs/domain.md\` and the \`/domain-modeling\` skill._
 `,
     'docs/adr/.gitkeep': '',
+    // Creates the explainer shelf in a consumer's tree from the first apply -- see
+    // `.seed/agents/docs/README.md`, shipped above, for the shelf's convention.
+    'docs/explainers/.gitkeep': '',
     '.seed/issues/.gitkeep': '',
     '.seed/ui/public/data.json': '[]\n',
     // The feature ships off. Copying this verbatim would hand a consumer whatever state

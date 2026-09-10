@@ -2,7 +2,7 @@
 // Stop glue for the session-to-ticket binding recorded by seed-start.mjs: reads the hook event
 // JSON from stdin and prints a `systemMessage` warning — never a blocking decision. Nothing forces
 // seed-start to be run, so a missing binding is a nudge, not a wall. See
-// docs/agents/quality-gate-hooks.md.
+// .seed/agents/docs/quality-gate-hooks.md.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseFrontmatter } from './lib/seed-tracker.mjs';

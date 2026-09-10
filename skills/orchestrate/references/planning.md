@@ -28,9 +28,9 @@ Spin up a spec-drafting sub-agent (`subagent_type: "general-purpose"`, `run_in_b
 
 Spin up a ticket-drafting sub-agent (`subagent_type: "general-purpose"`, `run_in_background: true`):
 
-> Read the spec at `.seed/issues/<slug>/spec.md` in full, then read `skills/to-tickets/SKILL.md` and `docs/agents/issue-tracker.md` for the ticket-breakdown rules and `seed:new-issue` conventions.
+> Read the spec at `.seed/issues/<slug>/spec.md` in full, then read `skills/to-tickets/SKILL.md` and `.seed/agents/docs/issue-tracker.md` for the ticket-breakdown rules and `seed:new-issue` conventions.
 >
-> Apply the tracer-bullet rules from those docs to break the spec into tickets. For each ticket, run: `npm run seed:new-issue -- <slug> "<title>" --status ready-for-agent --blocked-by "<blockers or none>"`. If a prerequisite surfaces after earlier tickets are already drafted, use `--blocks <NN,NN>` on this new ticket's own `seed:new-issue` call to name every ticket it now gates (`docs/agents/issue-tracker.md`).
+> Apply the tracer-bullet rules from those docs to break the spec into tickets. For each ticket, run: `npm run seed:new-issue -- <slug> "<title>" --status ready-for-agent --blocked-by "<blockers or none>"`. If a prerequisite surfaces after earlier tickets are already drafted, use `--blocks <NN,NN>` on this new ticket's own `seed:new-issue` call to name every ticket it now gates (`.seed/agents/docs/issue-tracker.md`).
 >
 > Commit the spec and ticket files to the default branch before finishing — planning artifacts must be on master before implementation starts.
 >

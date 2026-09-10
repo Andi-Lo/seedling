@@ -5,7 +5,7 @@
 // into this only when it actually failed; on success the chain should print `{}` directly
 // without calling this. A shell chain doesn't know which of its steps failed by name (that's
 // exactly what run-quality-gate.mjs's per-step isolation buys you instead), so this reports the
-// whole chain generically rather than a specific step. See docs/agents/quality-gate-hooks.md.
+// whole chain generically rather than a specific step. See .seed/agents/docs/quality-gate-hooks.md.
 import { readStdin } from './lib/read-stdin.mjs';
 import { buildGateFailureDecision } from './lib/report-gate-failure.mjs';
 
