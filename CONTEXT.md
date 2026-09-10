@@ -99,7 +99,27 @@ The report line for a `kept` path whose marker hash (recorded when the consumer'
 The outcome for a `merge`-class path whose local edit can't be resolved against the incoming content automatically — a three-way merge found overlapping edits, no base was ever recorded for the path, its content is binary, or the merge engine itself couldn't be spawned. The attempted merge's output (conflict markers, a two-way diff, or a message naming why neither was possible) is written to a mirrored path under the gitignored `.seedling/conflicts/` side directory; the real file is never touched. That directory is emptied at the start of every apply, so a stale conflict from an earlier release never masquerades as a current one.
 _Avoid_: Skipped, locally edited — names for discarding the merge attempt's output instead of writing it out somewhere the consumer can resolve it.
 
+**Harness doc**:
+A seedling-owned reference document shipped into a consumer at `.seed/agents/docs/<name>.md` — `harness`-class, overwritten on every apply, never pointing at any consumer file. The whole of what seedling used to ship under `docs/` (`docs/agents/*.md`, `docs/WORKFLOW.md`, `docs/explainers/README.md`) is a Harness doc; `docs/` itself is the consumer's, and seedling writes nothing there beyond `.gitkeep` stubs.
+_Avoid_: Agent doc, template doc — neither says who owns it, which is the only thing the term exists to say.
+
+**Project doc**:
+The consumer's own additions to a Harness doc's topic, at the mirrored path `docs/agents/<name>.md` — same filename, consumer-owned, never shipped, optional. `.claude/rules/seedling.md` names the pairing once, generically; a Harness doc never names its Project doc.
+_Avoid_: Local doc, override — a Project doc extends, it does not replace; the Harness doc still applies in full.
+
+**Ownership header**:
+The fixed first-line comment every shipped code file carries, stating its own **Ownership class** in the consumer's terms — "Yours", "Seedling's, overwritten on apply", "Shared, merged" — and, for a `harness` file, where a project change belongs instead. The class is decided in the manifest, which a consumer never opens; the header is where the decision reaches the reader. Docs need none: a **Harness doc**'s path is its header.
+
+**Removed**:
+The outcome for a marker-recorded `harness`-class path that seedling no longer ships and whose content still matches its marker hash: apply deletes it. The mirror of `harness` being written unconditionally — the only bytes apply ever deletes are bytes it provably wrote itself.
+
+**Orphaned**:
+The outcome for a marker-recorded `harness`-class path that seedling no longer ships and whose content differs from its marker hash: apply never deletes it, and the report line names where the consumer's edits belong (the mirrored **Project doc**, or the config-class seam). A `config`/`merge`-class path leaving the manifest is neither — it is the consumer's and apply says nothing.
+_Avoid_: Stale, leftover — both suggest the file is junk; an orphaned file holds a consumer edit that has not been moved yet.
+
 ## Relationships (ownership)
+
+- Every **Harness doc** has at most one **Project doc**, found by filename mirror alone; the rules file routes to both and the Harness doc knows nothing of it.
 
 - A **Collision** can only occur for a `harness`-class path; a marker-less `config`-class path present in the target is `kept` instead, since a config path is the consumer's outright and can never be mistaken for someone else's file the way a `harness` path can; a marker-less `merge`-class path is a **Conflict** too, carrying a two-way diff since it has no **Base** to merge against.
 - A **Base** is read only for a `merge`-class path's three-way merge; `harness` and `config`-class paths are written or kept outright and never consult one.
