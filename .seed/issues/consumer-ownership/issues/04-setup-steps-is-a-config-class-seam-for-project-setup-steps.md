@@ -1,6 +1,6 @@
 ---
 Title: SETUP_STEPS is a config-class seam for project setup steps
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -26,13 +26,13 @@ is reverted on every apply.
 
 ## Acceptance criteria
 
-- [ ] The module ships `config`-class: created on first apply, `kept` on every later one, and
+- [x] The module ships `config`-class: created on first apply, `kept` on every later one, and
       listed under `default-changed` if seedling's shipped default changes.
-- [ ] With an empty list, `npm run setup` behaves exactly as before.
-- [ ] With two consumer steps, they run after seedling's install steps, in order, and a failing
+- [x] With an empty list, `npm run setup` behaves exactly as before.
+- [x] With two consumer steps, they run after seedling's install steps, in order, and a failing
       consumer step stops the run non-zero (existing runner semantics).
-- [ ] With the module missing, `setup` prints one stderr line naming the path, runs seedling's
+- [x] With the module missing, `setup` prints one stderr line naming the path, runs seedling's
       steps, exits non-zero.
-- [ ] Run from a subdirectory of the consumer, `setup` still resolves the consumer-root module.
-- [ ] The manifest coverage and class tests pass with the new entry.
-- [ ] `node --test scripts/lib/setup.test.mjs` passes.
+- [x] Run from a subdirectory of the consumer, `setup` still resolves the consumer-root module.
+- [x] The manifest coverage and class tests pass with the new entry.
+- [x] `node --test scripts/lib/setup.test.mjs` passes.
