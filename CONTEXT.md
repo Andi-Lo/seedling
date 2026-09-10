@@ -100,11 +100,11 @@ The outcome for a `merge`-class path whose local edit can't be resolved against 
 _Avoid_: Skipped, locally edited — names for discarding the merge attempt's output instead of writing it out somewhere the consumer can resolve it.
 
 **Harness doc**:
-A seedling-owned reference document shipped into a consumer at `.seed/agents/docs/<name>.md` — `harness`-class, overwritten on every apply, never pointing at any consumer file. The whole of what seedling used to ship under `docs/` (`.seed/agents/docs/*.md`, `.seed/agents/docs/WORKFLOW.md`, `.seed/agents/docs/README.md`) is a Harness doc; `docs/` itself is the consumer's, and seedling writes nothing there beyond `.gitkeep` stubs.
+A seedling-owned reference document shipped into a consumer at `.seed/agents/docs/<name>.md` — `harness`-class, overwritten on every apply, never pointing at any consumer file. The whole of what seedling used to ship under `docs/` (`docs/agents/*.md`, `docs/WORKFLOW.md`, `docs/explainers/README.md`) is a Harness doc; `docs/` itself is the consumer's, and seedling writes nothing there beyond `.gitkeep` stubs.
 _Avoid_: Agent doc, template doc — neither says who owns it, which is the only thing the term exists to say.
 
 **Project doc**:
-The consumer's own additions to a Harness doc's topic, at the mirrored path `.seed/agents/docs/<name>.md` — same filename, consumer-owned, never shipped, optional. `.claude/rules/seedling.md` names the pairing once, generically; a Harness doc never names its Project doc.
+The consumer's own additions to a Harness doc's topic, at the mirrored path `docs/agents/<name>.md` — same filename, consumer-owned, never shipped, optional. `.claude/rules/seedling.md` names the pairing once, generically; a Harness doc never names its Project doc.
 _Avoid_: Local doc, override — a Project doc extends, it does not replace; the Harness doc still applies in full.
 
 **Ownership header**:

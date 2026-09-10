@@ -1,6 +1,6 @@
 ---
 Title: docs/agents/writing.md and quality-gate-hooks.md tell consumer agents to maintain seedling's own dist-manifest.mjs
-Status: needs-triage
+Status: resolved
 Blocked by: none
 ---
 

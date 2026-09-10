@@ -1,6 +1,6 @@
 ---
 Title: Harness docs move to .seed/agents/docs and docs becomes the consumer's
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 ---
 
@@ -35,19 +35,19 @@ consumer trees is harness-node-modules' to decide).
 
 ## Acceptance criteria
 
-- [ ] `npm run build` ships no file under `docs/` except `docs/adr/.gitkeep` and
+- [x] `npm run build` ships no file under `docs/` except `docs/adr/.gitkeep` and
       `docs/explainers/.gitkeep`, both `config`-class.
-- [ ] Every former `docs/agents/*.md`, `docs/WORKFLOW.md`, and the explainer README ship at
+- [x] Every former `docs/agents/*.md`, `docs/WORKFLOW.md`, and the explainer README ship at
       `.seed/agents/docs/<same name>` as `harness`-class.
-- [ ] `MONITORED_DIRECTORIES` names `.seed/agents/docs` and not `docs/agents` or `docs/explainers`;
+- [x] `MONITORED_DIRECTORIES` names `.seed/agents/docs` and not `docs/agents` or `docs/explainers`;
       `manifest-coverage` passes.
-- [ ] `node scripts/check-skills-contract.mjs` passes with every Skill link resolving to the new
+- [x] `node scripts/check-skills-contract.mjs` passes with every Skill link resolving to the new
       paths, and a Skill linking only to `.seed/agents/docs/` still classifies as harness-coupled.
-- [ ] `grep -r "docs/agents/" skills .claude/rules docs/WORKFLOW.md .seed/scripts .claude/hooks README.md`
+- [x] `grep -r "docs/agents/" skills .claude/rules docs/WORKFLOW.md .seed/scripts .claude/hooks README.md`
       returns only references to a consumer's Project doc, never to a shipped file.
-- [ ] `writing.md` contains no "Manifest registration" section; `manifest-doc-parity` passes
+- [x] `writing.md` contains no "Manifest registration" section; `manifest-doc-parity` passes
       against the rule's new seedling-side home; `quality-gate-hooks.md` no longer restates it.
-- [ ] Applying the built dist to a scratch consumer that has the old `docs/agents/*.md` at their
+- [x] Applying the built dist to a scratch consumer that has the old `docs/agents/*.md` at their
       marker hash reports each as `removed` and leaves `docs/` holding only the stubs.
-- [ ] The real-tree apply test asserts the new layout.
-- [ ] `npm run test:scripts` passes.
+- [x] The real-tree apply test asserts the new layout.
+- [x] `npm run test:scripts` passes.
