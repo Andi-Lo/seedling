@@ -66,6 +66,44 @@ shape. This wants a `/grill-with-docs` round to settle:
    dependency be cut instead, removing the file (and the whole class of "an agent finds and edits
    seedling's own build manifest") from consumer trees entirely?
 
+## Wider shape (2026-09-10)
+
+The same incident in the consumer `drafty` showed this is one instance of a general gap:
+`apply-ownership` settled who owns each shipped file, `harness-node-modules` settles where harness
+_code_ lives, but neither settled **where a consumer puts its own additions to a harness-owned
+surface**. Three shapes recur, all confirmed in drafty's tree: a harness doc that invites the edit
+apply reverts (`writing.md:32` says "a consumer project extends this table", and the next apply
+returns `overwrote`, per `dist-apply.mjs:493-500`); a harness script with no extension seam
+(`scripts/lib/setup.mjs` — drafty's Chromium install step has no legitimate home, and
+harness-node-modules will remove the file outright); and a rule that only makes sense upstream
+(the manifest leak above). Underneath all three: ownership class is invisible at the point of
+editing — the only in-tree signal is the shipped `.prettierignore`, by accident.
+
+Direction agreed in discussion, for the grill to stress-test rather than rediscover:
+
+- **Namespace split for discovery docs.** Harness-owned `docs/agents/*.md` move under a seedling
+  namespace (working name `.seed/agents/`); `docs/agents/` becomes the consumer's, config-class or
+  simply unshipped. Path is the ownership signal — the same code-vs-data line
+  harness-node-modules draws, applied to docs.
+- **The rules file routes, leaf docs don't.** `.claude/rules/seedling.md` names both the harness doc
+  and the optional project doc per topic. A harness doc never points at a consumer file — a
+  conditional "also read X if it exists" at the bottom of a leaf doc is the kind of pointer that
+  isn't followed (this repo's own evidence: dist-distribution ticket 10).
+- **Scripts get the `quality-gate-steps.mjs` pattern.** Anywhere a consumer extends a harness
+  script (`setup.mjs` first), there is a config-class file the harness reads. Decide this before
+  harness-node-modules removes `setup.mjs`, or the extension is stranded twice.
+
+Two deliverables the resulting spec must ticket explicitly, both agreed as required:
+
+1. **A consumer-run migration** for existing consumers (velato, drafty): their `docs/agents/*.md`
+   are marker-recorded harness files at paths that stop shipping. Same shape as `backfill-base` /
+   `migrate claude-md` — named command, idempotent, reviewable in `git diff`, never run by apply.
+   Check first whether apply already has a "removed upstream" outcome; if not, that's part of it.
+2. **A pointer pass over the shipped Skill set** — every `docs/agents/...` reference in
+   `skills/*/SKILL.md` (and `.claude/rules/seedling.md`, `docs/WORKFLOW.md`) moves to the new
+   path, in the same change the docs move, so no shipped surface points at a path that no longer
+   exists.
+
 ## Acceptance criteria
 
 - [ ] TODO — filled in once the design questions above are settled and the ticket is re-triaged
