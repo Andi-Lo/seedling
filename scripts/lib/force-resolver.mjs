@@ -6,10 +6,15 @@
  * overwrite set to exactly those (a named `kept` file included, since naming it is the
  * only way `--force` ever touches one) and keeps everything else, `kept` or not.
  *
- * Throws before returning a resolver if any named path isn't in `unresolvedPaths` (the
- * plan's own `conflict`/`collision`/`kept` lists) — the caller runs this against an
- * already-computed plan and reports the error without ever invoking `applyDist`, so a typo
- * in a `--force <path>` argument changes nothing.
+ * `unresolvedPaths` should include the plan's `orphaned` list alongside `conflict`/
+ * `collision`/`kept`, purely so a named orphaned path passes this validation — an orphaned
+ * path is never fed through the resolver returned here (retirement has no incoming content
+ * to write, so `applyDist`'s `forcePaths` deletes it directly instead); this function only
+ * needs to not reject the name.
+ *
+ * Throws before returning a resolver if any named path isn't in `unresolvedPaths` — the
+ * caller runs this against an already-computed plan and reports the error without ever
+ * invoking `applyDist`, so a typo in a `--force <path>` argument changes nothing.
  */
 export function createForceResolver(paths, unresolvedPaths) {
   if (paths.length > 0) {
@@ -17,7 +22,7 @@ export function createForceResolver(paths, unresolvedPaths) {
     const unknown = paths.filter((filePath) => !unresolved.has(filePath));
     if (unknown.length > 0) {
       throw new Error(
-        `--force ${unknown.join(', ')}: not a conflict, collision, or kept file — nothing changed`,
+        `--force ${unknown.join(', ')}: not a conflict, collision, kept, or orphaned file — nothing changed`,
       );
     }
   }

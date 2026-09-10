@@ -25,6 +25,20 @@ const LEGACY_CLAUDE_MD_HEADINGS = [
   '## Code quality gates',
 ];
 
+// Retirement (removed/orphaned, ticket consumer-ownership/01) needs a retired path's
+// ownership class, but `ownershipClassOf` reads the *current* manifest, which by definition
+// no longer names a path that just left it — every retired path reads back 'unclassified'
+// there, whatever it used to be. The marker's `files` map only ever recorded a content hash
+// per path, so that alone can't answer the question either. Rather than a new module or a
+// migration command, the marker gains a second map next to `files` — `classes[path]`, the
+// ownership class `record()` looked up at the moment it last wrote that path — written by the
+// same call that writes `files[path]`, read back only by the retirement check below. A path
+// recorded before this map existed simply has no entry: retirement treats that as "unknown"
+// and leaves the path alone, the same as it always has, until the next apply that still ships
+// it records a class going forward. `config`/`merge` paths never need an entry for retirement's
+// sake — retirement only ever acts on a recorded `harness` class — so this costs one map key
+// per `harness`-class write, not one per shipped path.
+
 function claudeMdCarriesLegacySeedlingHeadings(content) {
   const text = content.toString('utf8');
   return LEGACY_CLAUDE_MD_HEADINGS.every((heading) => text.includes(heading));
@@ -311,23 +325,27 @@ export function unsatisfiedImports({ writtenFiles, staleFiles, readWrittenConten
 }
 
 /**
- * Reads `targetDir`'s version marker as `{ ref, appliedAt, files }`, where `files` maps
- * each recorded path to its content hash; a target without a marker reads as empty. Falls
- * back to the legacy root `.seedling-version` when `.seedling/version` doesn't exist yet, so
- * an existing consumer's already-committed marker is read as-is on the first apply after
- * upgrading rather than misread as a fresh install — `writeVersionMarker` migrates it to the
- * new location on that same run.
+ * Reads `targetDir`'s version marker as `{ ref, appliedAt, files, classes }`, where `files`
+ * maps each recorded path to its content hash and `classes` maps a subset of those same paths
+ * (see the retirement comment near the top of this module) to the ownership class `record()`
+ * last wrote them under; a target without a marker reads as empty, and a marker written before
+ * `classes` existed reads it back as `{}`. Falls back to the legacy root `.seedling-version`
+ * when `.seedling/version` doesn't exist yet, so an existing consumer's already-committed
+ * marker is read as-is on the first apply after upgrading rather than misread as a fresh
+ * install — `writeVersionMarker` migrates it to the new location on that same run.
  */
 export function readVersionMarker(targetDir) {
   const markerPath = path.join(targetDir, VERSION_MARKER_FILE);
   if (existsSync(markerPath)) {
-    return JSON.parse(readFileSync(markerPath, 'utf8'));
+    const marker = JSON.parse(readFileSync(markerPath, 'utf8'));
+    return { classes: {}, ...marker };
   }
   const legacyPath = path.join(targetDir, LEGACY_VERSION_MARKER_FILE);
   if (existsSync(legacyPath)) {
-    return JSON.parse(readFileSync(legacyPath, 'utf8'));
+    const marker = JSON.parse(readFileSync(legacyPath, 'utf8'));
+    return { classes: {}, ...marker };
   }
-  return { ref: null, appliedAt: null, files: {} };
+  return { ref: null, appliedAt: null, files: {}, classes: {} };
 }
 
 // Windows refuses a truncating open while another process holds a memory mapping on the
@@ -407,11 +425,19 @@ export function mergePackageJson(targetPackageJson, distFragment, mergeKeys) {
 /**
  * Applies a built `distDir` onto `targetDir`: classifies every shipped path by ownership
  * class against the version marker and base store, writes what may be written (unless
- * `dryRun`), records marker hashes and base blobs, and returns the plan — one path list per
- * report outcome (`toCreate`, `toUpdate`, `toRepair`, `toOverwrite`, `toMerge`, `conflict`,
- * `collision`, `kept`, `resolved`, `defaultChanged`) plus `hints`, `brokenImports`,
- * `mergePackageJson`, and `mergeEngineUnavailable`. Synchronous without `resolve`; with one,
- * returns a Promise of the plan after the resolution pass.
+ * `dryRun`), records marker hashes, ownership classes, and base blobs, and returns the plan —
+ * one path list per report outcome (`toCreate`, `toUpdate`, `toRepair`, `toOverwrite`,
+ * `toMerge`, `conflict`, `collision`, `kept`, `resolved`, `defaultChanged`, `removed`,
+ * `orphaned`) plus `orphanedMessage`, `hints`, `brokenImports`, `mergePackageJson`, and
+ * `mergeEngineUnavailable`. Synchronous without `resolve`; with one, returns a Promise of the
+ * plan after the resolution pass.
+ *
+ * `removed`/`orphaned` cover a path recorded in the marker as `harness`-class (see the
+ * retirement comment near the top of this module) that the incoming manifest no longer ships
+ * at all — never a path this run is merely updating. `forcePaths` names the `orphaned` paths
+ * (from a prior, resolver-free plan) to delete anyway, the retirement equivalent of `resolve`
+ * sending a conflict/collision/kept path to incoming; empty by default, so an ordinary apply
+ * never force-deletes anything.
  */
 export function applyDist({
   distDir,
@@ -426,6 +452,8 @@ export function applyDist({
   // See the Resolver typedef above. Undefined for an ordinary apply — the resolution pass
   // below is skipped entirely and applyDist returns synchronously.
   resolve,
+  // Named `orphaned` paths to force-delete this run — see the doc comment above.
+  forcePaths = [],
 } = {}) {
   if (!distDir || !targetDir) {
     throw new Error('applyDist requires both distDir and targetDir');
@@ -583,6 +611,43 @@ export function applyDist({
   plan.mergeEngineUnavailable = mergeEngineUnavailable;
   plan.defaultChanged = defaultChangedFiles;
   plan.hints = hints;
+
+  // Retirement: every path the marker still remembers that the incoming manifest no longer
+  // ships at all — distinct from everything planApply just classified, which only ever looks
+  // at paths dist still ships. Only a path recorded `harness` is retirement's business; a
+  // `config`/`merge` path (or one with no recorded class — see the module header comment)
+  // leaving the manifest is left exactly as the marker has it, forever, same as before this
+  // outcome pair existed.
+  plan.removed = [];
+  plan.orphaned = [];
+  plan.orphanedMessage = {};
+  // Paths whose marker entry is dropped without any write to the target tree: harness paths
+  // missing from the tree already (silent, per CONTEXT.md's Removed/Orphaned entries) plus
+  // every `removed` path once it's actually deleted below. Computed here, alongside the report
+  // lists, so `finish()` never has to re-derive which retired paths need which marker action.
+  const retiredToDrop = [];
+  const retiredToDelete = [];
+  for (const filePath of Object.keys(marker.files)) {
+    if (filePath === 'package.json' || distFiles.includes(filePath)) continue;
+    if (marker.classes[filePath] !== 'harness') continue;
+
+    const retiredPath = path.join(targetDir, filePath);
+    if (!existsSync(retiredPath)) {
+      retiredToDrop.push(filePath);
+      continue;
+    }
+
+    const current = contentHash(readFileSync(retiredPath));
+    if (marker.files[filePath] === current || forcePaths.includes(filePath)) {
+      plan.removed.push(filePath);
+      retiredToDelete.push(filePath);
+    } else {
+      plan.orphaned.push(filePath);
+      plan.orphanedMessage[filePath] = filePath.endsWith('.md')
+        ? `move your edit to the mirrored Project doc: docs/agents/${path.posix.basename(filePath)}`
+        : 'move your edit to a config-class seam instead';
+    }
+  }
   // One reason per `plan.conflict` entry (`markers` / `two-way` / `binary` / `unavailable`),
   // for a report line that says why, not just that — see CONTEXT.md's Conflict entry.
   plan.conflictReason = Object.fromEntries(conflictReasons);
@@ -628,12 +693,13 @@ export function applyDist({
         ...plan.resolved,
       ],
       // A collision is left stale exactly like a conflict: apply never wrote it, so a
-      // written file that imports it may not get what it expects. A `kept` config file is
-      // deliberately not in this list — it's the consumer's outright, never a byproduct of
-      // apply declining to resolve an edit, so a harness file depending on it (the shipped
-      // `run-quality-gate.mjs` importing the consumer's own `quality-gate-steps.mjs`) is
-      // depending on exactly what it's supposed to.
-      staleFiles: [...plan.conflict, ...plan.collision],
+      // written file that imports it may not get what it expects. An orphaned retired path
+      // is stale the same way — it's left byte-identical, never written this run. A `kept`
+      // config file is deliberately not in this list — it's the consumer's outright, never a
+      // byproduct of apply declining to resolve an edit, so a harness file depending on it
+      // (the shipped `run-quality-gate.mjs` importing the consumer's own
+      // `quality-gate-steps.mjs`) is depending on exactly what it's supposed to.
+      staleFiles: [...plan.conflict, ...plan.collision, ...plan.orphaned],
       readWrittenContent: writtenContent,
     });
 
@@ -661,14 +727,32 @@ export function applyDist({
     // `record` also stages `content` as this hash's base blob, so a future divergence of
     // this same file always has something to diff against.
     const files = { ...marker.files };
+    const classes = { ...marker.classes };
     let wrote = false;
     const record = (filePath, content) => {
       const checksum = contentHash(content);
       files[filePath] = checksum;
+      classes[filePath] = ownershipClassOf(filePath);
       writeBaseBlob(targetDir, checksum, content);
       wrote = true;
-      writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files });
+      writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files, classes });
     };
+
+    // Retirement's marker-only half: a path already missing from the tree, and a `removed`
+    // path once its bytes are gone, both drop out of the marker the same way — no base blob
+    // to prune, since a `harness` path's base blob (if any) is keyed by content hash and may
+    // still be shared by another recorded path.
+    const dropRetiredEntry = (filePath) => {
+      delete files[filePath];
+      delete classes[filePath];
+      wrote = true;
+      writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files, classes });
+    };
+    for (const filePath of retiredToDrop) dropRetiredEntry(filePath);
+    for (const filePath of retiredToDelete) {
+      rmSync(path.join(targetDir, filePath), { force: true });
+      dropRetiredEntry(filePath);
+    }
 
     // toOverwrite writes and records exactly like toUpdate — a harness-class file is
     // written unconditionally either way; only the report line and the reason differ.
@@ -729,7 +813,7 @@ export function applyDist({
     // nothing-applied case still needs this write — it's the only one, and it's what lets
     // `ref`/`appliedAt` refresh even when every file was already current.
     if (!wrote) {
-      writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files });
+      writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files, classes });
     }
 
     return plan;
@@ -833,6 +917,7 @@ export function applyFromSource({
   dryRun = false,
   manifest,
   resolve,
+  forcePaths,
 } = {}) {
   if (!packageRoot) {
     throw new Error('applyFromSource requires packageRoot');
@@ -849,6 +934,7 @@ export function applyFromSource({
       // no `classes` at all would still classify against the real one.
       ...(manifest ? { ownershipClassOf: (filePath) => ownershipClass(manifest, filePath) } : {}),
       ...(resolve ? { resolve } : {}),
+      ...(forcePaths ? { forcePaths } : {}),
     }),
   );
 }

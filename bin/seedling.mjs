@@ -92,6 +92,12 @@ const REPORT_SECTIONS = [
     outcome: 'overwrote',
     note: (filePath, result) => `resolved: ${result.resolutionLabel}`,
   },
+  { field: 'removed', outcome: 'removed' },
+  {
+    field: 'orphaned',
+    outcome: 'orphaned',
+    note: (filePath, result) => result.orphanedMessage[filePath],
+  },
 ];
 const OUTCOME_WIDTH = Math.max(...REPORT_SECTIONS.map(({ outcome }) => outcome.length));
 
@@ -215,14 +221,17 @@ let closeInteractive = () => {};
 if (force) {
   // A plain, resolver-free classification first — the same plan a resolver-free apply
   // would compute — so a `--force <path>` naming something that isn't a conflict,
-  // collision, or kept file is reported and nothing changes, before applyFromSource ever
-  // writes anything for real.
+  // collision, kept, or orphaned file is reported and nothing changes, before
+  // applyFromSource ever writes anything for real. An orphaned name only needs to pass this
+  // validation — it never goes through the resolver itself (see createForceResolver's doc
+  // comment); `forcePaths` below is what actually deletes it.
   const dryPlan = applyFromSource({ packageRoot, targetDir, ref, dryRun: true });
   try {
     resolve = createForceResolver(forcePaths, [
       ...dryPlan.conflict,
       ...dryPlan.collision,
       ...dryPlan.kept,
+      ...dryPlan.orphaned,
     ]);
   } catch (err) {
     console.error(`error: ${err.message}`);
@@ -245,6 +254,10 @@ const result = await applyFromSource({
   ref,
   dryRun,
   ...(resolve ? { resolve } : {}),
+  // Only ever non-empty under `--force <path…>`; an orphaned name in it resolves straight to
+  // deletion (see scripts/lib/dist-apply.mjs's applyDist doc comment) rather than going
+  // through `resolve`, which has no incoming content for a retired path to offer.
+  forcePaths,
 });
 closeInteractive();
 result.resolutionLabel = resolutionLabel;
