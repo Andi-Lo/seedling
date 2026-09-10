@@ -1,6 +1,6 @@
 ---
 Title: The rules file routes to Harness doc and Project doc and writing.md stops inviting in-place edits
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 ---
 
@@ -24,12 +24,12 @@ explainer convention are checked to read correctly against the new pairing rule.
 
 ## Acceptance criteria
 
-- [ ] `.claude/rules/seedling.md` contains one sentence stating the Harness doc / Project doc
+- [x] `.claude/rules/seedling.md` contains one sentence stating the Harness doc / Project doc
       pairing generically, naming both directories and the filename-mirror rule.
-- [ ] No file under `.seed/agents/docs/` references `docs/agents/` (grep returns nothing).
-- [ ] `writing.md`'s ownership map has a class column and every row's path is current.
-- [ ] `writing.md` no longer says "a consumer project extends this table"; it says where a
+- [x] No file under `.seed/agents/docs/` references `docs/agents/` (grep returns nothing).
+- [x] `writing.md`'s ownership map has a class column and every row's path is current.
+- [x] `writing.md` no longer says "a consumer project extends this table"; it says where a
       project's additions go.
-- [ ] Seedling's own checkout loads the rules file without a broken pointer (open a session, or
+- [x] Seedling's own checkout loads the rules file without a broken pointer (open a session, or
       run the Skills contract, which resolves the same links).
-- [ ] `npm run test:scripts` passes.
+- [x] `npm run test:scripts` passes.
