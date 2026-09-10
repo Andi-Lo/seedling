@@ -352,6 +352,27 @@ _No terms defined yet — see \`docs/agents/domain.md\` and the \`/domain-modeli
     // untouched consumer marker as the consumer's own edit of this config-class file, so a
     // later change to the shipped default reports `kept` instead of `default-changed`.
     '.seed/memory/state.json': '{\n  "state": "inactive"\n}\n',
+    // The config-class seam for project setup steps (see docs/adr/0009's Consequences and
+    // .seed/issues/consumer-ownership/spec.md's "SETUP_STEPS is the GATE_STEPS pattern"),
+    // shipped empty here the same as this repo's own copy at scripts/setup-steps.mjs -- unlike
+    // state.json above there is no default this repo dogfoods differently, so the two stay
+    // byte-identical by hand rather than needing their own parity test.
+    'scripts/setup-steps.mjs': `// This file is yours. \`npm run setup\` runs seedling's own install steps first, unchanged, then
+// every step listed here, in order — the same shape as \`.claude/hooks/lib/quality-gate-steps.mjs\`
+// for the quality gate. Add a project-specific setup step (a browser install, a database seed)
+// here instead of editing \`scripts/setup.mjs\` or \`scripts/lib/setup.mjs\`: those are seedling's
+// and get overwritten on every \`npx seedling apply\`, but this file survives every apply untouched.
+//
+// A step is \`{ label, command, args, cwd }\` — \`label\` is the line printed before it runs,
+// \`command\`/\`args\` are passed straight to Node's \`spawnSync\`, and \`cwd\` is the directory it runs
+// in (usually your repo root). A failing step (non-zero exit) stops the run right there.
+//
+// Example:
+// export const SETUP_STEPS = [
+//   { label: 'Installing browsers', command: 'npx', args: ['playwright', 'install'], cwd: '.' },
+// ];
+export const SETUP_STEPS = [];
+`,
     '.gitignore': `
 # Merge conflicts apply couldn't resolve automatically -- see CONTEXT.md's Conflict entry
 /.seedling/conflicts/

@@ -1,10 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import {
   meetsRequiredNodeVersion,
   nodeUpgradeGuidance,
   detectPlatform,
   runSteps,
+  resolveConsumerRoot,
+  loadConsumerSteps,
 } from './setup.mjs';
 
 test('meetsRequiredNodeVersion compares major versions only', () => {
@@ -51,4 +54,71 @@ test('runSteps runs each step in order and stops at the first failure', () => {
     calls.map((c) => c.command),
     ['ok', 'fails'],
   );
+});
+
+test('resolveConsumerRoot trims the toplevel git reports for the given cwd', () => {
+  const execFileSync = (command, args, opts) => {
+    assert.equal(command, 'git');
+    assert.deepEqual(args, ['rev-parse', '--show-toplevel']);
+    assert.equal(opts.cwd, '/consumer/nested');
+    return '/consumer\n';
+  };
+
+  assert.equal(resolveConsumerRoot('/consumer/nested', { execFileSync }), '/consumer');
+});
+
+test('resolveConsumerRoot falls back to cwd when git fails (e.g. outside a repo)', () => {
+  const execFileSync = () => {
+    throw new Error('not a git repository');
+  };
+
+  assert.equal(resolveConsumerRoot('/somewhere', { execFileSync }), '/somewhere');
+});
+
+test('loadConsumerSteps returns the exported SETUP_STEPS array on success', async () => {
+  const expectedPath = path.join('/consumer', 'scripts', 'setup-steps.mjs');
+  const importModule = async (specifier) => {
+    assert.match(specifier, /setup-steps\.mjs$/);
+    return { SETUP_STEPS: [{ label: 'a' }, { label: 'b' }] };
+  };
+
+  const result = await loadConsumerSteps('/consumer', { importModule });
+  assert.deepEqual(result, { ok: true, steps: [{ label: 'a' }, { label: 'b' }] });
+  void expectedPath;
+});
+
+test('loadConsumerSteps reports failure and names the expected path when the module is missing', async () => {
+  const errors = [];
+  const originalError = console.error;
+  console.error = (message) => errors.push(message);
+  try {
+    const importModule = async () => {
+      throw new Error('Cannot find module');
+    };
+    const result = await loadConsumerSteps('/consumer', { importModule });
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.steps, []);
+  } finally {
+    console.error = originalError;
+  }
+  assert.equal(errors.length, 1);
+  assert.match(
+    errors[0],
+    new RegExp(path.join('consumer', 'scripts', 'setup-steps.mjs').replace(/\\/g, '\\\\')),
+  );
+});
+
+test('loadConsumerSteps reports failure when the module is malformed (no SETUP_STEPS array)', async () => {
+  const errors = [];
+  const originalError = console.error;
+  console.error = (message) => errors.push(message);
+  try {
+    const importModule = async () => ({ notTheRightExport: true });
+    const result = await loadConsumerSteps('/consumer', { importModule });
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.steps, []);
+  } finally {
+    console.error = originalError;
+  }
+  assert.equal(errors.length, 1);
 });

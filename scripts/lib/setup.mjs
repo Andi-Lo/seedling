@@ -1,7 +1,15 @@
-// Pure logic for `scripts/setup.mjs` (`npm run setup`): the Node-version gate and the install
-// steps it runs. Split out so both can be unit tested without actually spawning `npm install` or
-// depending on the real `process.version`/`.nvmrc` of the machine running the tests.
-import { spawnSync as defaultSpawnSync } from 'node:child_process';
+// Pure logic for `scripts/setup.mjs` (`npm run setup`): the Node-version gate, the install steps
+// it runs, and the seam that appends the consumer's own `SETUP_STEPS` (scripts/setup-steps.mjs,
+// the `GATE_STEPS` pattern — see that file's header and dist-manifest.mjs) after them. Split out
+// so all of it can be unit tested without actually spawning `npm install`, importing a real
+// consumer module, or depending on the real `process.version`/`.nvmrc` of the machine running
+// the tests.
+import {
+  spawnSync as defaultSpawnSync,
+  execFileSync as defaultExecFileSync,
+} from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import path from 'node:path';
 
 function parseMajorVersion(version) {
   const match = /^v?(\d+)/.exec(version);
@@ -53,5 +61,43 @@ export function runSteps(steps, { spawnSync = defaultSpawnSync } = {}) {
     if (result.status !== 0) {
       throw new Error(`${step.label} failed (exit code ${result.status})`);
     }
+  }
+}
+
+// Where the consumer's own `SETUP_STEPS` module lives, relative to their repo root — resolved
+// from the *working directory*, the way the tracker scripts under .seed/scripts already resolve
+// theirs (see .seed/scripts/lib/seed-git.mjs's `repoRoot`), not from `import.meta.url`. Resolving
+// from the script's own file location breaks the moment harness-node-modules relocates
+// `setup.mjs` into `node_modules/seedling`; the working directory is still the consumer's tree
+// either way. Falls back to `cwd` itself if git can't answer (e.g. outside a repo), so a caller
+// always gets a path rather than a thrown error here.
+export function resolveConsumerRoot(cwd, { execFileSync = defaultExecFileSync } = {}) {
+  try {
+    return execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8' }).trim();
+  } catch {
+    return cwd;
+  }
+}
+
+// Dynamically imports the consumer's `scripts/setup-steps.mjs` and returns its `SETUP_STEPS`
+// list. A missing file, an import error, or a module that doesn't export an array are all the
+// same failure from setup's point of view: `{ ok: false, steps: [] }`, with one line to stderr
+// naming the path setup looked for. The caller decides what a failure means for the exit code;
+// this function's only job is to degrade loudly and hand back an empty list either way, so
+// seedling's own steps are never blocked by a broken consumer seam.
+export async function loadConsumerSteps(
+  consumerRoot,
+  { importModule = (specifier) => import(specifier) } = {},
+) {
+  const modulePath = path.join(consumerRoot, 'scripts', 'setup-steps.mjs');
+  try {
+    const loaded = await importModule(pathToFileURL(modulePath).href);
+    if (!Array.isArray(loaded.SETUP_STEPS)) {
+      throw new Error('does not export a SETUP_STEPS array');
+    }
+    return { ok: true, steps: loaded.SETUP_STEPS };
+  } catch (error) {
+    console.error(`Could not load consumer setup steps from ${modulePath}: ${error.message}`);
+    return { ok: false, steps: [] };
   }
 }
