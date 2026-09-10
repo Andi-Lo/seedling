@@ -1,5 +1,8 @@
 ## Agent skills
 
+Harness docs live under `.seed/agents/docs/`; a project's own additions to any of them live at
+the same filename under `docs/agents/`, read when present.
+
 ### Issue tracker
 
 Issues and specs live as markdown files under `.seed/<feature-slug>/` — the files are the tracker, not GitHub Issues, so don't reach for `gh issue` to find or close work. See `.seed/agents/docs/issue-tracker.md`.
