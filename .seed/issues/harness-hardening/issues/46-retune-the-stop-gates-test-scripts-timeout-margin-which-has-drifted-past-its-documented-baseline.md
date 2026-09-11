@@ -1,6 +1,6 @@
 ---
 Title: Retune the Stop gate's test:scripts timeout margin, which has drifted past its documented baseline
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -38,10 +38,10 @@ evidence points at the timeout margin itself, not a regression.
 
 ## Acceptance criteria
 
-- [ ] `test:scripts`'s actual healthy runtime is measured and the `DEFAULT_STEP_TIMEOUT_MS`
+- [x] `test:scripts`'s actual healthy runtime is measured and the `DEFAULT_STEP_TIMEOUT_MS`
       comment reflects current reality, not the stale ~41s baseline
-- [ ] The 90s outer `.claude/settings.json` hook timeout and the inner per-step cap keep a real,
+- [x] The 90s outer `.claude/settings.json` hook timeout and the inner per-step cap keep a real,
       documented margin between them
-- [ ] A step killed by its own timeout is distinguishable, in what the `Stop` hook reports, from
+- [x] A step killed by its own timeout is distinguishable, in what the `Stop` hook reports, from
       a step that genuinely failed
-- [ ] `npm run format`, `npm run lint`, and `npm run test:scripts` all pass
+- [x] `npm run format`, `npm run lint`, and `npm run test:scripts` all pass
