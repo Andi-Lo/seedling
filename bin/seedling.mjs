@@ -222,9 +222,8 @@ if (force) {
   // A plain, resolver-free classification first — the same plan a resolver-free apply
   // would compute — so a `--force <path>` naming something that isn't a conflict,
   // collision, kept, or orphaned file is reported and nothing changes, before
-  // applyFromSource ever writes anything for real. An orphaned name only needs to pass this
-  // validation — it never goes through the resolver itself (see createForceResolver's doc
-  // comment); `forcePaths` below is what actually deletes it.
+  // applyFromSource ever writes anything for real (see createForceResolver's doc comment
+  // for why an orphaned name only needs to pass validation here).
   const dryPlan = applyFromSource({ packageRoot, targetDir, ref, dryRun: true });
   try {
     resolve = createForceResolver(forcePaths, [
@@ -254,9 +253,7 @@ const result = await applyFromSource({
   ref,
   dryRun,
   ...(resolve ? { resolve } : {}),
-  // Only ever non-empty under `--force <path…>`; an orphaned name in it resolves straight to
-  // deletion (see scripts/lib/dist-apply.mjs's applyDist doc comment) rather than going
-  // through `resolve`, which has no incoming content for a retired path to offer.
+  // Only ever non-empty under `--force <path…>` (see createForceResolver's doc comment).
   forcePaths,
 });
 closeInteractive();

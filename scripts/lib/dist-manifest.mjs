@@ -96,10 +96,11 @@ const MERGE_OVERRIDES = ['.claude/settings.json', '.gitignore', '.prettierignore
 // added here in the same change that removes it; an entry may be dropped once no supported
 // consumer's marker can still predate the class it names. `manifest-coverage.test.mjs` asserts a
 // `retired` path is never also in `copy`/`stub`/`merge`.
-export const RETIRED = {
+const RETIRED = {
   // consumer-ownership/02: moved from docs/agents/ and docs/ to .seed/agents/docs/ (see ADR
-  // 0009 and CLAUDE.md's registration rule) -- every consumer's marker at the time predates
-  // `classes`, so these ten paths would otherwise never be retired.
+  // 0009 and this file's own header comment on manifest registration) -- every consumer's
+  // marker at the time predates `classes`, so these ten paths would otherwise never be
+  // retired.
   'docs/agents/domain.md': 'harness',
   'docs/agents/issue-tracker.md': 'harness',
   'docs/agents/tracker-internals.md': 'harness',
@@ -325,9 +326,10 @@ export const MANIFEST = {
     // against a consumer's harness files the moment they diverge from seedling's own tree.
     'scripts/lib/ownership-header-parity.test.mjs',
     'scripts/lib/manifest-coverage.test.mjs',
-    // Asserts that CLAUDE.md still states this manifest's registration rule. A consumer owns
-    // their CLAUDE.md and may rewrite that paragraph, so shipping this would fail a test they
-    // never wrote -- the same reason the *-parity.test.mjs family above stays home.
+    // Asserts that this file's own header comment states its registration rule for every
+    // monitored directory -- a maintainer-authoring check, not a consumer one: dist-manifest.mjs
+    // ships `harness`-class and is never hand-edited once applied, so nothing in a consumer's
+    // tree could ever fail this differently than seedling's own copy already does.
     'scripts/lib/manifest-doc-parity.test.mjs',
     // Asserts that seedling's own Skill text still carries the stop-point memory nudge. A consumer
     // is free to edit or delete that nudge from their copy of /fix, so shipping this would fail a

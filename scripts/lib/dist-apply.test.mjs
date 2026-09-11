@@ -1714,7 +1714,6 @@ test('applyDist flags a written file that imports an orphaned retired path as a 
       ownershipClassOf: harnessOnly('lib/dep.mjs', 'lib/entry.mjs'),
     });
 
-    // dep.mjs is orphaned: retired from dist, edited locally since apply last wrote it.
     writeFileSync(path.join(targetDir, 'lib', 'dep.mjs'), 'export const x = 2; // consumer edit\n');
     rmSync(path.join(distDir, 'lib', 'dep.mjs'));
     // entry.mjs is still shipped, unchanged, so it's rewritten (a no-op write) this run —

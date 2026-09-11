@@ -44,7 +44,10 @@ const LEGACY_CLAUDE_MD_HEADINGS = [
 // The next action an `orphaned` report line carries. A doc's edit belongs in the mirrored
 // Project doc; a doc that already sits at that path (the old `docs/agents/<name>.md` location)
 // *is* the Project doc now, so the move is to trim it to the consumer's own additions rather
-// than to copy it somewhere. A script's edit belongs in a config-class seam.
+// than to copy it somewhere. A script's edit belongs in a config-class seam. The Harness
+// doc/Project doc pairing this hard-codes is `.claude/rules/seedling.md`'s to define — this
+// message only ever needs the one path a consumer's next action names (see user story 7),
+// not a second router for the rule itself.
 function orphanedNextAction(filePath) {
   if (!filePath.endsWith('.md')) return 'move your edit to a config-class seam instead';
   const name = path.posix.basename(filePath);
@@ -350,16 +353,19 @@ export function unsatisfiedImports({ writtenFiles, staleFiles, readWrittenConten
  * marker is read as-is on the first apply after upgrading rather than misread as a fresh
  * install — `writeVersionMarker` migrates it to the new location on that same run.
  */
+function readMarkerFile(markerPath) {
+  const marker = JSON.parse(readFileSync(markerPath, 'utf8'));
+  return { classes: {}, ...marker };
+}
+
 export function readVersionMarker(targetDir) {
   const markerPath = path.join(targetDir, VERSION_MARKER_FILE);
   if (existsSync(markerPath)) {
-    const marker = JSON.parse(readFileSync(markerPath, 'utf8'));
-    return { classes: {}, ...marker };
+    return readMarkerFile(markerPath);
   }
   const legacyPath = path.join(targetDir, LEGACY_VERSION_MARKER_FILE);
   if (existsSync(legacyPath)) {
-    const marker = JSON.parse(readFileSync(legacyPath, 'utf8'));
-    return { classes: {}, ...marker };
+    return readMarkerFile(legacyPath);
   }
   return { ref: null, appliedAt: null, files: {}, classes: {} };
 }
@@ -474,7 +480,6 @@ export function applyDist({
   // See the Resolver typedef above. Undefined for an ordinary apply — the resolution pass
   // below is skipped entirely and applyDist returns synchronously.
   resolve,
-  // Named `orphaned` paths to force-delete this run — see the doc comment above.
   forcePaths = [],
 } = {}) {
   if (!distDir || !targetDir) {
@@ -753,13 +758,19 @@ export function applyDist({
     const files = { ...marker.files };
     const classes = { ...marker.classes };
     let wrote = false;
+    // Every marker write shares this shape — `files`/`classes` are mutated in place by the
+    // callers below, so reading them at call time (rather than passing them in) always
+    // reflects the latest write, no matter which of the three call sites (here, in
+    // `dropRetiredEntry`, or the trailing nothing-applied write) fires last.
+    const persistMarker = () =>
+      writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files, classes });
     const record = (filePath, content) => {
       const checksum = contentHash(content);
       files[filePath] = checksum;
       classes[filePath] = ownershipClassOf(filePath);
       writeBaseBlob(targetDir, checksum, content);
       wrote = true;
-      writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files, classes });
+      persistMarker();
     };
 
     // Retirement's marker-only half: a path already missing from the tree, and a `removed`
@@ -770,7 +781,7 @@ export function applyDist({
       delete files[filePath];
       delete classes[filePath];
       wrote = true;
-      writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files, classes });
+      persistMarker();
     };
     for (const filePath of retiredToDrop) dropRetiredEntry(filePath);
     for (const filePath of retiredToDelete) {
@@ -837,7 +848,7 @@ export function applyDist({
     // nothing-applied case still needs this write — it's the only one, and it's what lets
     // `ref`/`appliedAt` refresh even when every file was already current.
     if (!wrote) {
-      writeVersionMarker(targetDir, { ref, appliedAt: new Date().toISOString(), files, classes });
+      persistMarker();
     }
 
     return plan;
