@@ -5,6 +5,8 @@ import {
   meetsRequiredNodeVersion,
   nodeUpgradeGuidance,
   detectPlatform,
+  installSteps,
+  setupSteps,
   runSteps,
   resolveConsumerRoot,
   loadConsumerSteps,
@@ -56,27 +58,34 @@ test('runSteps runs each step in order and stops at the first failure', () => {
   );
 });
 
-test('resolveConsumerRoot trims the toplevel git reports for the given cwd', () => {
-  const execFileSync = (command, args, opts) => {
-    assert.equal(command, 'git');
-    assert.deepEqual(args, ['rev-parse', '--show-toplevel']);
-    assert.equal(opts.cwd, '/consumer/nested');
-    return '/consumer\n';
+test('resolveConsumerRoot returns what repoRoot reports for the given cwd', () => {
+  const repoRoot = (cwd) => {
+    assert.equal(cwd, '/consumer/nested');
+    return '/consumer';
   };
 
-  assert.equal(resolveConsumerRoot('/consumer/nested', { execFileSync }), '/consumer');
+  assert.equal(resolveConsumerRoot('/consumer/nested', { repoRoot }), '/consumer');
 });
 
-test('resolveConsumerRoot falls back to cwd when git fails (e.g. outside a repo)', () => {
-  const execFileSync = () => {
-    throw new Error('not a git repository');
-  };
+test('resolveConsumerRoot falls back to cwd when repoRoot reports null (e.g. outside a repo)', () => {
+  const repoRoot = () => null;
 
-  assert.equal(resolveConsumerRoot('/somewhere', { execFileSync }), '/somewhere');
+  assert.equal(resolveConsumerRoot('/somewhere', { repoRoot }), '/somewhere');
+});
+
+test('setupSteps runs seedling steps first, then the consumer steps, in order', () => {
+  const consumerSteps = [{ label: 'consumer a' }, { label: 'consumer b' }];
+  assert.deepEqual(setupSteps('/repo', { consumerSteps }), [
+    ...installSteps('/repo'),
+    ...consumerSteps,
+  ]);
+});
+
+test('setupSteps defaults to seedling steps alone when no consumer steps are given', () => {
+  assert.deepEqual(setupSteps('/repo'), installSteps('/repo'));
 });
 
 test('loadConsumerSteps returns the exported SETUP_STEPS array on success', async () => {
-  const expectedPath = path.join('/consumer', 'scripts', 'setup-steps.mjs');
   const importModule = async (specifier) => {
     assert.match(specifier, /setup-steps\.mjs$/);
     return { SETUP_STEPS: [{ label: 'a' }, { label: 'b' }] };
@@ -84,23 +93,19 @@ test('loadConsumerSteps returns the exported SETUP_STEPS array on success', asyn
 
   const result = await loadConsumerSteps('/consumer', { importModule });
   assert.deepEqual(result, { ok: true, steps: [{ label: 'a' }, { label: 'b' }] });
-  void expectedPath;
 });
 
 test('loadConsumerSteps reports failure and names the expected path when the module is missing', async () => {
   const errors = [];
-  const originalError = console.error;
-  console.error = (message) => errors.push(message);
-  try {
-    const importModule = async () => {
-      throw new Error('Cannot find module');
-    };
-    const result = await loadConsumerSteps('/consumer', { importModule });
-    assert.equal(result.ok, false);
-    assert.deepEqual(result.steps, []);
-  } finally {
-    console.error = originalError;
-  }
+  const importModule = async () => {
+    throw new Error('Cannot find module');
+  };
+  const result = await loadConsumerSteps('/consumer', {
+    importModule,
+    reportError: (message) => errors.push(message),
+  });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.steps, []);
   assert.equal(errors.length, 1);
   assert.match(
     errors[0],
@@ -110,15 +115,12 @@ test('loadConsumerSteps reports failure and names the expected path when the mod
 
 test('loadConsumerSteps reports failure when the module is malformed (no SETUP_STEPS array)', async () => {
   const errors = [];
-  const originalError = console.error;
-  console.error = (message) => errors.push(message);
-  try {
-    const importModule = async () => ({ notTheRightExport: true });
-    const result = await loadConsumerSteps('/consumer', { importModule });
-    assert.equal(result.ok, false);
-    assert.deepEqual(result.steps, []);
-  } finally {
-    console.error = originalError;
-  }
+  const importModule = async () => ({ notTheRightExport: true });
+  const result = await loadConsumerSteps('/consumer', {
+    importModule,
+    reportError: (message) => errors.push(message),
+  });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.steps, []);
   assert.equal(errors.length, 1);
 });

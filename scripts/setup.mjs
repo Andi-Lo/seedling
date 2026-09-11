@@ -11,7 +11,7 @@ import {
   detectPlatform,
   meetsRequiredNodeVersion,
   nodeUpgradeGuidance,
-  installSteps,
+  setupSteps,
   runSteps,
   resolveConsumerRoot,
   loadConsumerSteps,
@@ -28,19 +28,12 @@ async function main() {
     return;
   }
 
-  runSteps(installSteps(repoRoot));
-
-  // Resolved from the working directory, not from repoRoot above: the two coincide today, but
-  // repoRoot is derived from this file's own location, which harness-node-modules is expected to
-  // relocate into node_modules/seedling — the consumer's root never moves.
   const consumerRoot = resolveConsumerRoot(process.cwd());
   const consumerSteps = await loadConsumerSteps(consumerRoot);
+  runSteps(setupSteps(repoRoot, { consumerSteps: consumerSteps.ok ? consumerSteps.steps : [] }));
   if (!consumerSteps.ok) {
     process.exitCode = 1;
     return;
-  }
-  if (consumerSteps.steps.length > 0) {
-    runSteps(consumerSteps.steps);
   }
 
   console.log('\nSetup complete.\n');

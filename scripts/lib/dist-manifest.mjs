@@ -79,6 +79,7 @@ const CONFIG_OVERRIDES = [
   '.gitattributes',
   '.claude/launch.json',
   '.claude/hooks/lib/quality-gate-steps.mjs',
+  'scripts/setup-steps.mjs',
   'CLAUDE.md',
 ];
 
@@ -164,6 +165,12 @@ export const MANIFEST = {
     // exclude-tier comment on scripts/release.mjs for why the release-tagging CLI/test stay
     // maintainer-only while this lib module now ships.
     'scripts/lib/release.mjs',
+    // The config-class seam for project setup steps (see docs/adr/0009's Consequences and
+    // .seed/issues/consumer-ownership/spec.md's "SETUP_STEPS is the GATE_STEPS pattern") --
+    // ships from this one source file the way `.claude/hooks/lib/quality-gate-steps.mjs` does,
+    // write-once via `CONFIG_OVERRIDES` (below), rather than as a second copy held in the
+    // `stub` tier that has to be kept byte-identical by hand.
+    'scripts/setup-steps.mjs',
     'CLAUDE.md',
     '.claude/rules/seedling.md',
     '.seed/agents/docs/WORKFLOW.md',
@@ -402,29 +409,6 @@ _No terms defined yet — see \`.seed/agents/docs/domain.md\` and the \`/domain-
     // untouched consumer marker as the consumer's own edit of this config-class file, so a
     // later change to the shipped default reports `kept` instead of `default-changed`.
     '.seed/memory/state.json': '{\n  "state": "inactive"\n}\n',
-    // The config-class seam for project setup steps (see docs/adr/0009's Consequences and
-    // .seed/issues/consumer-ownership/spec.md's "SETUP_STEPS is the GATE_STEPS pattern"),
-    // shipped empty here the same as this repo's own copy at scripts/setup-steps.mjs -- unlike
-    // state.json above there is no default this repo dogfoods differently, so the two stay
-    // byte-identical by hand rather than needing their own parity test.
-    'scripts/setup-steps.mjs': `// Yours. Seedling created this file once and never rewrites it -- edit freely.
-//
-// \`npm run setup\` runs seedling's own install steps first, unchanged, then
-// every step listed here, in order — the same shape as \`.claude/hooks/lib/quality-gate-steps.mjs\`
-// for the quality gate. Add a project-specific setup step (a browser install, a database seed)
-// here instead of editing \`scripts/setup.mjs\` or \`scripts/lib/setup.mjs\`: those are seedling's
-// and get overwritten on every \`npx seedling apply\`, but this file survives every apply untouched.
-//
-// A step is \`{ label, command, args, cwd }\` — \`label\` is the line printed before it runs,
-// \`command\`/\`args\` are passed straight to Node's \`spawnSync\`, and \`cwd\` is the directory it runs
-// in (usually your repo root). A failing step (non-zero exit) stops the run right there.
-//
-// Example:
-// export const SETUP_STEPS = [
-//   { label: 'Installing browsers', command: 'npx', args: ['playwright', 'install'], cwd: '.' },
-// ];
-export const SETUP_STEPS = [];
-`,
     '.gitignore': `
 # Merge conflicts apply couldn't resolve automatically -- see CONTEXT.md's Conflict entry
 /.seedling/conflicts/
