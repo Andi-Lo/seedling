@@ -26,6 +26,20 @@ This fork has an executable form: the user invokes `/fix "<bug description>"` (`
 
 `.seed/agents/docs/WORKFLOW.md` walks the whole pipeline end to end, for a human who needs the shape of it rather than the rule.
 
+### Code Comments
+
+Do NOT add explanatory comments, docstrings, or narrative text unless code intent is completely non-obvious or addresses a tricky edge case.
+USE clean code principles like explaining function and variable names, so that comments become redundant.
+
+DO NOT write comments that explain the transition of code state A to code state B.
+Use only comments that explain the current state if NECESSARY, reason about if this is a complex part of code or can be understood well. 
+QUESTION yourself if this piece of code could be written more clear and in a way that makes the comment obsolete,
+e.g. by using precise variable naming, call hirarchy and software design principles.
+
+Write comments for a senior engineer who already knows the language.
+
+Avoid extensive abbrivations just to cut comments in length or to reach a character gate limit.
+
 ### Domain docs
 
 Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `.seed/agents/docs/domain.md`. Writing or editing a `.md` file? `.seed/agents/docs/writing.md` says which document owns what.
