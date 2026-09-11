@@ -59,6 +59,11 @@ Every file in the report gets exactly one line, starting with one of a fixed set
 - `default-changed` — a `kept` file whose shipped default has moved since you got it. `npx seedling diff <path>` shows the change so you can pull it in by hand.
 - `repaired` — already current; just a stale version marker resynced.
 - `merged package.json` — the dedicated `scripts`/`devDependencies` key-merge.
+- `removed` — a harness-owned file seedling no longer ships, and you never edited it. Deleted.
+  Nothing to review.
+- `orphaned` — the same, but you had edited it. Left in place; the line names where the edit
+  belongs (the mirrored Project doc, or the config-class seam). `npx seedling apply --force <path>`
+  deletes it once you've moved the edit.
 
 `npx seedling diff <path>` shows what changed for a single shipped file — your copy against what seedling currently ships — without writing anything.
 

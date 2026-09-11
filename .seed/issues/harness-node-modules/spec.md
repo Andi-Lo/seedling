@@ -274,6 +274,11 @@ path: hash }` for every path `apply` writes, including every `harness`-class pat
   than the current one — but this is a sequencing call for whoever is driving both, not something
   this exploration can settle unilaterally.
 
+  _2026-09-11: consumer-ownership shipped the retirement mechanism this question was reaching for —
+  a marker-recorded path leaving the manifest comes out **Removed** or **Orphaned** (CONTEXT.md),
+  keyed off `MANIFEST.retired`. A grill of this relocation should start from that mechanism for its
+  own code paths rather than re-deriving one._
+
 ## Further Notes
 
 Firmest parts of this draft: the `scripts/`/`.seed/scripts/` relocation via generalizing the
