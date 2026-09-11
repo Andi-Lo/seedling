@@ -50,5 +50,7 @@ capability argument; this is an availability one. Either is sufficient on its ow
 - Existing hook-only rules are latent gaps. The manifest registration rule was closed on
   2026-08-31 (`CLAUDE.md`, moving to `docs/agents/writing.md` under ticket 33); the rest of
   `.claude/settings.json`'s hook chain has not been audited against this ADR.
+- 2026-09-11: the manifest registration rule moved again, from `docs/agents/writing.md` into
+  `scripts/lib/dist-manifest.mjs`'s own header comment — seedling-maintainer-only, per ADR 0009.
 - This does not argue for fewer hooks. Where the harness runs them they stay the cheapest way
   to make a written rule mechanical.

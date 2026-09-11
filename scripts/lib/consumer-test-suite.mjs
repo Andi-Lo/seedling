@@ -14,6 +14,7 @@ export const SCRIPTS_LIB_EXCLUDES = new Set([
   'dist-build.test.mjs',
   'force-resolver.test.mjs',
   'foreign-claim-parity.test.mjs',
+  'harness-doc-links.test.mjs',
   'interactive-resolver.test.mjs',
   'manifest-coverage.test.mjs',
   'manifest-doc-parity.test.mjs',

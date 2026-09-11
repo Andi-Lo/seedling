@@ -253,6 +253,10 @@ export const MANIFEST = {
     '.claude/hooks/lib/foreign-claim.test.mjs',
     '.claude/hooks/lib/quality-gate-decision.test.mjs',
     'scripts/lib/skills-contract.test.mjs',
+    // Guards .seed/agents/docs/'s own relative links against seedling's own repo tree -- a
+    // consumer's copy of these docs isn't laid out the same way, so the check has no meaning
+    // there.
+    'scripts/lib/harness-doc-links.test.mjs',
     'scripts/lib/setup.test.mjs',
     'scripts/lib/reap.test.mjs',
     'scripts/lib/sync-default-branch.test.mjs',

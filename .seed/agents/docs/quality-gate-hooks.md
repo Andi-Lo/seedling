@@ -1,6 +1,6 @@
 # Quality gate hooks
 
-Prettier/ESLint/typecheck ([see `.claude/rules/seedling.md`](../../.claude/rules/seedling.md#code-quality-gates)) are enforced inside Claude Code via hooks in `.claude/settings.json`, rather than a git pre-commit hook or CI (neither exists yet for this repo).
+Prettier/ESLint/typecheck ([see `.claude/rules/seedling.md`](../../../.claude/rules/seedling.md#code-quality-gates)) are enforced inside Claude Code via hooks in `.claude/settings.json`, rather than a git pre-commit hook or CI (neither exists yet for this repo).
 
 ## The `.claude/hooks/` scripts
 
