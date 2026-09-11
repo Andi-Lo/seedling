@@ -22,6 +22,8 @@ document owning this whole class, so a new obligation costs
 | `.seed/agents/docs/memory.md`             | `harness` | The agent-memory log's schema, guardrail, and lifecycle.                                                                                   |
 | `.seed/agents/docs/quality-gate-hooks.md` | `harness` | Hook wiring and the `Stop` gate.                                                                                                           |
 | `.seed/agents/docs/triage-labels.md`      | `harness` | The triage-label vocabulary mapping.                                                                                                       |
+| `.seed/agents/docs/writing.md`            | `harness` | This document — the vantage rule and the ownership map itself.                                                                             |
+| `.seed/agents/docs/README.md`             | `harness` | The explainer-shelf convention for this directory.                                                                                         |
 | `docs/explainers/`                        | yours     | Dated, human-facing explainer snapshots — never the reference.                                                                             |
 | `README.md`                               | yours     | The human-facing project overview. Seedling-only — this file doesn't ship to a consumer, so it never owns a rule an agent needs elsewhere. |
 
