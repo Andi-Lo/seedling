@@ -33,11 +33,13 @@ const LEGACY_CLAUDE_MD_HEADINGS = [
 // migration command, the marker gains a second map next to `files` — `classes[path]`, the
 // ownership class `record()` looked up at the moment it last wrote that path — written by the
 // same call that writes `files[path]`, read back only by the retirement check below. A path
-// recorded before this map existed simply has no entry: retirement treats that as "unknown"
-// and leaves the path alone, the same as it always has, until the next apply that still ships
-// it records a class going forward. `config`/`merge` paths never need an entry for retirement's
-// sake — retirement only ever acts on a recorded `harness` class — so this costs one map key
-// per `harness`-class write, not one per shipped path.
+// recorded before this map existed simply has no entry, so retirement falls back to the
+// incoming manifest's own `retired[path]` map (see dist-manifest.mjs's `RETIRED`) — the
+// dist that just stopped shipping a path is the one place that still knows what class it
+// carried. Only when *neither* source names a class does retirement treat the path as
+// "unknown" and leave it alone, the same as it always has. `config`/`merge` paths never need
+// an entry for retirement's sake — retirement only ever acts on a `harness` class — so this
+// costs one map key per `harness`-class write, not one per shipped path.
 
 function claudeMdCarriesLegacySeedlingHeadings(content) {
   const text = content.toString('utf8');
@@ -449,6 +451,12 @@ export function applyDist({
   // gets the real ownership policy for free; tests inject their own to say which class
   // a hand-made fixture path has, the same way spawnMergeFile is injected.
   ownershipClassOf = (filePath) => ownershipClass(MANIFEST, filePath),
+  // The class a retired path (one the incoming manifest no longer ships at all) carried
+  // while it did — see dist-manifest.mjs's `RETIRED` and the retirement comment above.
+  // Defaults to the real manifest's map so a caller shipping from the actual dist build gets
+  // the real retirement policy for free; tests inject their own the same way ownershipClassOf
+  // is injected.
+  retired = MANIFEST.retired ?? {},
   // See the Resolver typedef above. Undefined for an ordinary apply — the resolution pass
   // below is skipped entirely and applyDist returns synchronously.
   resolve,
@@ -629,7 +637,11 @@ export function applyDist({
   const retiredToDelete = [];
   for (const filePath of Object.keys(marker.files)) {
     if (filePath === 'package.json' || distFiles.includes(filePath)) continue;
-    if (marker.classes[filePath] !== 'harness') continue;
+    // The marker's own recorded class wins when present (it reflects what this exact
+    // consumer tree was last written under); a marker written before `classes` existed
+    // falls back to what the incoming manifest says this path used to be.
+    const retiredClass = marker.classes[filePath] ?? retired[filePath];
+    if (retiredClass !== 'harness') continue;
 
     const retiredPath = path.join(targetDir, filePath);
     if (!existsSync(retiredPath)) {
@@ -932,7 +944,12 @@ export function applyFromSource({
       // A caller-supplied manifest (tests only — production always builds from the real
       // MANIFEST) must also govern ownership classification, or a fixture manifest with
       // no `classes` at all would still classify against the real one.
-      ...(manifest ? { ownershipClassOf: (filePath) => ownershipClass(manifest, filePath) } : {}),
+      ...(manifest
+        ? {
+            ownershipClassOf: (filePath) => ownershipClass(manifest, filePath),
+            retired: manifest.retired ?? {},
+          }
+        : {}),
       ...(resolve ? { resolve } : {}),
       ...(forcePaths ? { forcePaths } : {}),
     }),

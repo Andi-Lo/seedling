@@ -87,6 +87,31 @@ const CONFIG_OVERRIDES = [
 // install; see the `stub` comment below).
 const MERGE_OVERRIDES = ['.claude/settings.json', '.gitignore', '.prettierignore'];
 
+// Paths seedling used to ship (as `copy`, `stub`, or a `directories` entry) and no longer does,
+// mapped to the ownership class they carried while they did -- read only by dist-apply.mjs's
+// retirement check (`removed`/`orphaned`), never by the build. A consumer's marker only records
+// a path's class going forward (see the retirement comment near the top of dist-apply.mjs), so a
+// path that stopped shipping before that map existed would otherwise read back "unknown" and be
+// left alone forever, stranding it. A harness path leaving `copy` (or `stub`/`directories`) is
+// added here in the same change that removes it; an entry may be dropped once no supported
+// consumer's marker can still predate the class it names. `manifest-coverage.test.mjs` asserts a
+// `retired` path is never also in `copy`/`stub`/`merge`.
+export const RETIRED = {
+  // consumer-ownership/02: moved from docs/agents/ and docs/ to .seed/agents/docs/ (see ADR
+  // 0009 and CLAUDE.md's registration rule) -- every consumer's marker at the time predates
+  // `classes`, so these ten paths would otherwise never be retired.
+  'docs/agents/domain.md': 'harness',
+  'docs/agents/issue-tracker.md': 'harness',
+  'docs/agents/tracker-internals.md': 'harness',
+  'docs/agents/wayfinding.md': 'harness',
+  'docs/agents/memory.md': 'harness',
+  'docs/agents/quality-gate-hooks.md': 'harness',
+  'docs/agents/triage-labels.md': 'harness',
+  'docs/agents/writing.md': 'harness',
+  'docs/WORKFLOW.md': 'harness',
+  'docs/explainers/README.md': 'harness',
+};
+
 export const MANIFEST = {
   copy: [
     '.claude/settings.json',
@@ -469,6 +494,8 @@ yarn-error.log*
 // Computed after the object literal above so it can derive from `copy`/`stub` instead of
 // hand-listing the ~130 harness paths a second time -- see the module header comment for
 // why the overrides exist and dist-build.mjs's `ownershipClass` for how this is read.
+MANIFEST.retired = RETIRED;
+
 MANIFEST.classes = {
   harness: MANIFEST.copy.filter(
     (filePath) => !CONFIG_OVERRIDES.includes(filePath) && !MERGE_OVERRIDES.includes(filePath),

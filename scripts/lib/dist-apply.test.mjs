@@ -1511,6 +1511,103 @@ test('applyDist leaves a retired config-class path and a retired merge-class pat
   }
 });
 
+// A marker written before `classes` existed (every real consumer's, pre consumer-ownership/01)
+// has `files` but no entry for a retired path in `classes` at all -- retirement then has to
+// fall back to the incoming manifest's own `retired` map (dist-manifest.mjs's `RETIRED`) to
+// learn what class the path used to be, or these paths silently strand forever.
+test('applyDist resolves a legacy-marker retired path (no classes entry) via the manifest retired map, reporting removed on a hash match', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'old-doc.md'), 'unedited content\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0', ownershipClassOf: harnessOnly('old-doc.md') });
+
+    // Simulate a pre-classes marker: drop the classes entry the prior apply just recorded,
+    // the same shape every real consumer's marker has today.
+    const markerPath = path.join(targetDir, '.seedling', 'version');
+    const preClasses = JSON.parse(readFileSync(markerPath, 'utf8'));
+    delete preClasses.classes;
+    writeFileSync(markerPath, JSON.stringify(preClasses, null, 2) + '\n');
+
+    rmSync(path.join(distDir, 'old-doc.md'));
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      ownershipClassOf: harnessOnly(),
+      retired: { 'old-doc.md': 'harness' },
+    });
+
+    assert.deepEqual(plan.removed, ['old-doc.md']);
+    assert.deepEqual(plan.orphaned, []);
+    assert.equal(existsSync(path.join(targetDir, 'old-doc.md')), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist resolves a legacy-marker retired path via the manifest retired map, reporting orphaned when edited', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'old-doc.md'), 'first version\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0', ownershipClassOf: harnessOnly('old-doc.md') });
+
+    const markerPath = path.join(targetDir, '.seedling', 'version');
+    const preClasses = JSON.parse(readFileSync(markerPath, 'utf8'));
+    delete preClasses.classes;
+    writeFileSync(markerPath, JSON.stringify(preClasses, null, 2) + '\n');
+
+    writeFileSync(path.join(targetDir, 'old-doc.md'), "the consumer's own addition\n");
+    rmSync(path.join(distDir, 'old-doc.md'));
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      ownershipClassOf: harnessOnly(),
+      retired: { 'old-doc.md': 'harness' },
+    });
+
+    assert.deepEqual(plan.orphaned, ['old-doc.md']);
+    assert.deepEqual(plan.removed, []);
+    assert.equal(
+      readFileSync(path.join(targetDir, 'old-doc.md'), 'utf8'),
+      "the consumer's own addition\n",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist leaves a legacy-marker retired path alone when it is not in the manifest retired map either', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'old-doc.md'), 'unedited content\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0', ownershipClassOf: harnessOnly('old-doc.md') });
+
+    const markerPath = path.join(targetDir, '.seedling', 'version');
+    const preClasses = JSON.parse(readFileSync(markerPath, 'utf8'));
+    delete preClasses.classes;
+    writeFileSync(markerPath, JSON.stringify(preClasses, null, 2) + '\n');
+
+    rmSync(path.join(distDir, 'old-doc.md'));
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      ownershipClassOf: harnessOnly(),
+      retired: {},
+    });
+
+    assert.deepEqual(plan.removed, []);
+    assert.deepEqual(plan.orphaned, []);
+    assert.equal(existsSync(path.join(targetDir, 'old-doc.md')), true);
+    const marker = JSON.parse(readFileSync(markerPath, 'utf8'));
+    assert.ok(marker.files['old-doc.md']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('applyDist with forcePaths naming an orphaned path deletes it and drops its marker entry', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
