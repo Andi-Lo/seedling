@@ -106,6 +106,21 @@ test('MANIFEST.stub never lists a path that MANIFEST.copy also ships', () => {
   );
 });
 
+test('MANIFEST.retired never lists a path that MANIFEST.copy, MANIFEST.stub, or MANIFEST.merge also ships', () => {
+  const shipped = new Set([
+    ...MANIFEST.copy,
+    ...Object.keys(MANIFEST.stub ?? {}),
+    ...(Array.isArray(MANIFEST.merge) ? MANIFEST.merge : [MANIFEST.merge]),
+  ]);
+  const overlap = Object.keys(MANIFEST.retired ?? {}).filter((filePath) => shipped.has(filePath));
+  assert.deepEqual(
+    overlap,
+    [],
+    'a path still shipped is not retired -- drop it from MANIFEST.retired in dist-manifest.mjs ' +
+      'once it stops shipping again, not while it still does',
+  );
+});
+
 // A file can ship in MANIFEST.copy while a local module it imports sits in MANIFEST.exclude --
 // buildDist then ships a live import whose target never arrives, and Node dies at
 // ERR_MODULE_NOT_FOUND on a consumer's fresh checkout instead of in seedling's own CI. Static

@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // PostToolUse Write|Edit: decide which best-effort commands to run for a touched file
 // (prettier always, eslint for .ts/.mjs/.js, INDEX.md regen for ticket files). Pure planning
 // function — see .claude/hooks/format-and-index.mjs for the CLI wrapper that actually runs

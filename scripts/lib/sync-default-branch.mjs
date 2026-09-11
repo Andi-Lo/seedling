@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // `npm run sync-default-branch` -- brings the current worktree's branch up to date with
 // origin/<default-branch>. Refuses before touching anything on a dirty tree, from the main
 // worktree, or when already on the default branch; otherwise fetches and picks a strategy

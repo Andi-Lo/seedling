@@ -1368,6 +1368,377 @@ test('applyDist with dryRun reports overwrote and collision without writing, rec
   }
 });
 
+// Retirement (removed/orphaned): a `harness`-class path recorded in the marker that a later
+// dist no longer ships at all — distinct from every outcome above, which only ever concerns
+// a path dist still ships. Each fixture applies once to record the path's class in the
+// marker, then applies again against a dist that no longer includes it.
+test('applyDist deletes a retired harness path matching its marker hash, reporting it removed and dropping its marker entry', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'old-hook.mjs'), 'unedited content\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0', ownershipClassOf: harnessOnly('old-hook.mjs') });
+
+    rmSync(path.join(distDir, 'old-hook.mjs'));
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0', ownershipClassOf: harnessOnly() });
+
+    assert.deepEqual(plan.removed, ['old-hook.mjs']);
+    assert.deepEqual(plan.orphaned, []);
+    assert.equal(existsSync(path.join(targetDir, 'old-hook.mjs')), false);
+    const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+    assert.equal(marker.files['old-hook.mjs'], undefined);
+    assert.equal(marker.classes['old-hook.mjs'], undefined);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist leaves an edited retired harness doc byte-identical, reporting it orphaned with the mirrored Project doc path', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    mkdirSync(path.join(distDir, '.seed', 'agents', 'docs'), { recursive: true });
+    writeFileSync(path.join(distDir, '.seed', 'agents', 'docs', 'writing.md'), 'first version\n');
+    applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: harnessOnly('.seed/agents/docs/writing.md'),
+    });
+
+    writeFileSync(
+      path.join(targetDir, '.seed', 'agents', 'docs', 'writing.md'),
+      "the consumer's own addition\n",
+    );
+    rmSync(path.join(distDir, '.seed'), { recursive: true, force: true });
+
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0', ownershipClassOf: harnessOnly() });
+
+    assert.deepEqual(plan.orphaned, ['.seed/agents/docs/writing.md']);
+    assert.deepEqual(plan.removed, []);
+    assert.equal(
+      plan.orphanedMessage['.seed/agents/docs/writing.md'],
+      'move your edit to the mirrored Project doc: docs/agents/writing.md',
+    );
+    assert.equal(
+      readFileSync(path.join(targetDir, '.seed', 'agents', 'docs', 'writing.md'), 'utf8'),
+      "the consumer's own addition\n",
+    );
+    const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+    assert.ok(marker.files['.seed/agents/docs/writing.md']);
+    assert.equal(marker.classes['.seed/agents/docs/writing.md'], 'harness');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist tells an orphaned doc already sitting at the Project doc path to keep only its own additions', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    mkdirSync(path.join(distDir, 'docs', 'agents'), { recursive: true });
+    writeFileSync(path.join(distDir, 'docs', 'agents', 'writing.md'), 'first version\n');
+    applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: harnessOnly('docs/agents/writing.md'),
+    });
+
+    writeFileSync(
+      path.join(targetDir, 'docs', 'agents', 'writing.md'),
+      "first version\nthe consumer's own addition\n",
+    );
+    rmSync(path.join(distDir, 'docs'), { recursive: true, force: true });
+
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0', ownershipClassOf: harnessOnly() });
+
+    assert.deepEqual(plan.orphaned, ['docs/agents/writing.md']);
+    assert.equal(
+      plan.orphanedMessage['docs/agents/writing.md'],
+      "this path is now your Project doc: keep only your own additions here; seedling's text lives at .seed/agents/docs/writing.md",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist names the config-class seam for a retired, edited harness script (not a doc)', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    mkdirSync(path.join(distDir, 'scripts'), { recursive: true });
+    writeFileSync(path.join(distDir, 'scripts', 'old-setup.mjs'), 'first version\n');
+    applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: harnessOnly('scripts/old-setup.mjs'),
+    });
+
+    writeFileSync(path.join(targetDir, 'scripts', 'old-setup.mjs'), 'the consumer patched this\n');
+    rmSync(path.join(distDir, 'scripts', 'old-setup.mjs'));
+
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0', ownershipClassOf: harnessOnly() });
+
+    assert.deepEqual(plan.orphaned, ['scripts/old-setup.mjs']);
+    assert.match(plan.orphanedMessage['scripts/old-setup.mjs'], /config-class seam/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist drops a retired harness path missing from the tree silently, with no report line', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'gone.mjs'), 'content\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0', ownershipClassOf: harnessOnly('gone.mjs') });
+
+    rmSync(path.join(targetDir, 'gone.mjs'));
+    rmSync(path.join(distDir, 'gone.mjs'));
+
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0', ownershipClassOf: harnessOnly() });
+
+    assert.deepEqual(plan.removed, []);
+    assert.deepEqual(plan.orphaned, []);
+    const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+    assert.equal(marker.files['gone.mjs'], undefined);
+    assert.equal(marker.classes['gone.mjs'], undefined);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist leaves a retired config-class path and a retired merge-class path untouched and unreported', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'eslint.config.js'), 'config content\n');
+    writeFileSync(path.join(distDir, 'doc.md'), 'merge content\n');
+    const ownershipClassOf = (filePath) =>
+      ({ 'eslint.config.js': 'config', 'doc.md': 'merge' })[filePath];
+    applyDist({ distDir, targetDir, ref: 'v1.0.0', ownershipClassOf });
+
+    writeFileSync(path.join(targetDir, 'eslint.config.js'), "the consumer's own config\n");
+    writeFileSync(path.join(targetDir, 'doc.md'), 'consumer edit\n');
+    rmSync(path.join(distDir, 'eslint.config.js'));
+    rmSync(path.join(distDir, 'doc.md'));
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      ownershipClassOf: () => 'unclassified',
+    });
+
+    assert.deepEqual(plan.removed, []);
+    assert.deepEqual(plan.orphaned, []);
+    assert.equal(
+      readFileSync(path.join(targetDir, 'eslint.config.js'), 'utf8'),
+      "the consumer's own config\n",
+    );
+    assert.equal(readFileSync(path.join(targetDir, 'doc.md'), 'utf8'), 'consumer edit\n');
+    const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+    assert.ok(marker.files['eslint.config.js']);
+    assert.ok(marker.files['doc.md']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// A marker written before `classes` existed (every real consumer's, pre consumer-ownership/01)
+// has `files` but no entry for a retired path in `classes` at all -- retirement then has to
+// fall back to the incoming manifest's own `retired` map (dist-manifest.mjs's `RETIRED`) to
+// learn what class the path used to be, or these paths silently strand forever.
+test('applyDist resolves a legacy-marker retired path (no classes entry) via the manifest retired map, reporting removed on a hash match', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'old-doc.md'), 'unedited content\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0', ownershipClassOf: harnessOnly('old-doc.md') });
+
+    // Simulate a pre-classes marker: drop the classes entry the prior apply just recorded,
+    // the same shape every real consumer's marker has today.
+    const markerPath = path.join(targetDir, '.seedling', 'version');
+    const preClasses = JSON.parse(readFileSync(markerPath, 'utf8'));
+    delete preClasses.classes;
+    writeFileSync(markerPath, JSON.stringify(preClasses, null, 2) + '\n');
+
+    rmSync(path.join(distDir, 'old-doc.md'));
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      ownershipClassOf: harnessOnly(),
+      retired: { 'old-doc.md': 'harness' },
+    });
+
+    assert.deepEqual(plan.removed, ['old-doc.md']);
+    assert.deepEqual(plan.orphaned, []);
+    assert.equal(existsSync(path.join(targetDir, 'old-doc.md')), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist resolves a legacy-marker retired path via the manifest retired map, reporting orphaned when edited', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'old-doc.md'), 'first version\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0', ownershipClassOf: harnessOnly('old-doc.md') });
+
+    const markerPath = path.join(targetDir, '.seedling', 'version');
+    const preClasses = JSON.parse(readFileSync(markerPath, 'utf8'));
+    delete preClasses.classes;
+    writeFileSync(markerPath, JSON.stringify(preClasses, null, 2) + '\n');
+
+    writeFileSync(path.join(targetDir, 'old-doc.md'), "the consumer's own addition\n");
+    rmSync(path.join(distDir, 'old-doc.md'));
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      ownershipClassOf: harnessOnly(),
+      retired: { 'old-doc.md': 'harness' },
+    });
+
+    assert.deepEqual(plan.orphaned, ['old-doc.md']);
+    assert.deepEqual(plan.removed, []);
+    assert.equal(
+      readFileSync(path.join(targetDir, 'old-doc.md'), 'utf8'),
+      "the consumer's own addition\n",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist leaves a legacy-marker retired path alone when it is not in the manifest retired map either', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'old-doc.md'), 'unedited content\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0', ownershipClassOf: harnessOnly('old-doc.md') });
+
+    const markerPath = path.join(targetDir, '.seedling', 'version');
+    const preClasses = JSON.parse(readFileSync(markerPath, 'utf8'));
+    delete preClasses.classes;
+    writeFileSync(markerPath, JSON.stringify(preClasses, null, 2) + '\n');
+
+    rmSync(path.join(distDir, 'old-doc.md'));
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      ownershipClassOf: harnessOnly(),
+      retired: {},
+    });
+
+    assert.deepEqual(plan.removed, []);
+    assert.deepEqual(plan.orphaned, []);
+    assert.equal(existsSync(path.join(targetDir, 'old-doc.md')), true);
+    const marker = JSON.parse(readFileSync(markerPath, 'utf8'));
+    assert.ok(marker.files['old-doc.md']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist with forcePaths naming an orphaned path deletes it and drops its marker entry', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'old-hook.mjs'), 'first version\n');
+    applyDist({ distDir, targetDir, ref: 'v1.0.0', ownershipClassOf: harnessOnly('old-hook.mjs') });
+
+    writeFileSync(path.join(targetDir, 'old-hook.mjs'), 'the consumer patched this\n');
+    rmSync(path.join(distDir, 'old-hook.mjs'));
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      ownershipClassOf: harnessOnly(),
+      forcePaths: ['old-hook.mjs'],
+    });
+
+    assert.deepEqual(plan.removed, ['old-hook.mjs']);
+    assert.deepEqual(plan.orphaned, []);
+    assert.equal(existsSync(path.join(targetDir, 'old-hook.mjs')), false);
+    const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+    assert.equal(marker.files['old-hook.mjs'], undefined);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist with dryRun lists removed and orphaned retirement outcomes without touching the tree or the marker', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(distDir, 'clean.mjs'), 'unedited\n');
+    writeFileSync(path.join(distDir, 'edited.mjs'), 'first version\n');
+    applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: harnessOnly('clean.mjs', 'edited.mjs'),
+    });
+
+    writeFileSync(path.join(targetDir, 'edited.mjs'), 'the consumer patched this\n');
+    rmSync(path.join(distDir, 'clean.mjs'));
+    rmSync(path.join(distDir, 'edited.mjs'));
+
+    const beforeMarker = readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8');
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      dryRun: true,
+      ownershipClassOf: harnessOnly(),
+    });
+
+    assert.deepEqual(plan.removed, ['clean.mjs']);
+    assert.deepEqual(plan.orphaned, ['edited.mjs']);
+    assert.equal(existsSync(path.join(targetDir, 'clean.mjs')), true);
+    assert.equal(existsSync(path.join(targetDir, 'edited.mjs')), true);
+    assert.equal(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'), beforeMarker);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist flags a written file that imports an orphaned retired path as a broken import', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    mkdirSync(path.join(distDir, 'lib'), { recursive: true });
+    writeFileSync(path.join(distDir, 'lib', 'dep.mjs'), 'export const x = 1;\n');
+    writeFileSync(path.join(distDir, 'lib', 'entry.mjs'), "import { x } from './dep.mjs';\nx;\n");
+    applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: harnessOnly('lib/dep.mjs', 'lib/entry.mjs'),
+    });
+
+    writeFileSync(path.join(targetDir, 'lib', 'dep.mjs'), 'export const x = 2; // consumer edit\n');
+    rmSync(path.join(distDir, 'lib', 'dep.mjs'));
+    // entry.mjs is still shipped, unchanged, so it's rewritten (a no-op write) this run —
+    // still counted as written for the guard, exactly like the collision counterpart above.
+    writeFileSync(
+      path.join(distDir, 'lib', 'entry.mjs'),
+      "import { x } from './dep.mjs';\nx; // v2\n",
+    );
+
+    const plan = applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.1.0',
+      ownershipClassOf: harnessOnly('lib/entry.mjs'),
+    });
+
+    assert.deepEqual(plan.orphaned, ['lib/dep.mjs']);
+    assert.deepEqual(plan.brokenImports, [
+      { importer: 'lib/entry.mjs', dependency: 'lib/dep.mjs' },
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('applyDist flags a written file that imports a collision path as a broken import', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {

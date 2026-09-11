@@ -1,7 +1,20 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 /**
  * The manifest describing what `buildDist` ships into `dist/`.
  * See docs/adr/0001-distribution-via-git-url-dependency.md and .seed/issues/dist-distribution/spec.md,
  * and .seed/issues/apply-ownership/spec.md for the ownership classes below.
+ *
+ * Manifest registration: adding a file under `.claude/hooks/`, `.claude/rules/`,
+ * `.seed/agents/docs/`, `scripts/`, `.seed/scripts/`, `.seed/ui/`, or `.seed/memory/`? Register
+ * it here as part of the same change -- `copy` ships it to consumer projects, `exclude` records
+ * why it stays here. A `copy` entry also needs an ownership class (`harness`, `config`, or
+ * `merge` -- see `.seed/issues/apply-ownership/spec.md`); it defaults to `harness`, so only a
+ * consumer-owned or shared file needs an explicit override via `CONFIG_OVERRIDES`/
+ * `MERGE_OVERRIDES` below. A file in neither list fails `manifest-coverage.test.mjs`, and a
+ * `copy` entry with no resolvable class fails alongside it; both run last in the `Stop` gate,
+ * after `seed:close` has already committed. This statement lives here, not in a doc a consumer
+ * owns, because the rule is about this file's own shape -- `manifest-doc-parity.test.mjs`
+ * asserts against it directly.
  *
  * `copy`/`stub`/`merge` are maintained by hand: a new generic tooling file must be added to
  * `copy` (or `stub`) here, or it silently won't ship. `exclude` closes that gap for files
@@ -50,8 +63,7 @@
 export const MONITORED_DIRECTORIES = [
   '.claude/hooks',
   '.claude/rules',
-  'docs/agents',
-  'docs/explainers',
+  '.seed/agents/docs',
   'scripts',
   '.seed/scripts',
   '.seed/ui',
@@ -67,6 +79,7 @@ const CONFIG_OVERRIDES = [
   '.gitattributes',
   '.claude/launch.json',
   '.claude/hooks/lib/quality-gate-steps.mjs',
+  'scripts/setup-steps.mjs',
   'CLAUDE.md',
 ];
 
@@ -74,6 +87,32 @@ const CONFIG_OVERRIDES = [
 // `.gitignore` -- from `stub`, since npm strips real `.gitignore` files from a git-dependency
 // install; see the `stub` comment below).
 const MERGE_OVERRIDES = ['.claude/settings.json', '.gitignore', '.prettierignore'];
+
+// Paths seedling used to ship (as `copy`, `stub`, or a `directories` entry) and no longer does,
+// mapped to the ownership class they carried while they did -- read only by dist-apply.mjs's
+// retirement check (`removed`/`orphaned`), never by the build. A consumer's marker only records
+// a path's class going forward (see the retirement comment near the top of dist-apply.mjs), so a
+// path that stopped shipping before that map existed would otherwise read back "unknown" and be
+// left alone forever, stranding it. A harness path leaving `copy` (or `stub`/`directories`) is
+// added here in the same change that removes it; an entry may be dropped once no supported
+// consumer's marker can still predate the class it names. `manifest-coverage.test.mjs` asserts a
+// `retired` path is never also in `copy`/`stub`/`merge`.
+const RETIRED = {
+  // consumer-ownership/02: moved from docs/agents/ and docs/ to .seed/agents/docs/ (see ADR
+  // 0009 and this file's own header comment on manifest registration) -- every consumer's
+  // marker at the time predates `classes`, so these ten paths would otherwise never be
+  // retired.
+  'docs/agents/domain.md': 'harness',
+  'docs/agents/issue-tracker.md': 'harness',
+  'docs/agents/tracker-internals.md': 'harness',
+  'docs/agents/wayfinding.md': 'harness',
+  'docs/agents/memory.md': 'harness',
+  'docs/agents/quality-gate-hooks.md': 'harness',
+  'docs/agents/triage-labels.md': 'harness',
+  'docs/agents/writing.md': 'harness',
+  'docs/WORKFLOW.md': 'harness',
+  'docs/explainers/README.md': 'harness',
+};
 
 export const MANIFEST = {
   copy: [
@@ -126,21 +165,28 @@ export const MANIFEST = {
     // exclude-tier comment on scripts/release.mjs for why the release-tagging CLI/test stay
     // maintainer-only while this lib module now ships.
     'scripts/lib/release.mjs',
+    // The config-class seam for project setup steps (see docs/adr/0009's Consequences and
+    // .seed/issues/consumer-ownership/spec.md's "SETUP_STEPS is the GATE_STEPS pattern") --
+    // ships from this one source file the way `.claude/hooks/lib/quality-gate-steps.mjs` does,
+    // write-once via `CONFIG_OVERRIDES` (below), rather than as a second copy held in the
+    // `stub` tier that has to be kept byte-identical by hand.
+    'scripts/setup-steps.mjs',
     'CLAUDE.md',
     '.claude/rules/seedling.md',
-    'docs/WORKFLOW.md',
-    'docs/agents/domain.md',
-    'docs/agents/issue-tracker.md',
-    'docs/agents/tracker-internals.md',
-    'docs/agents/wayfinding.md',
-    'docs/agents/memory.md',
-    'docs/agents/quality-gate-hooks.md',
-    'docs/agents/triage-labels.md',
-    'docs/agents/writing.md',
-    // Ships the explainer shelf's convention doc, which also creates the folder itself in a
-    // consumer's tree — the shipped `/explain` skill offers the shelf only where it exists,
-    // and points at this README for the convention.
-    'docs/explainers/README.md',
+    '.seed/agents/docs/WORKFLOW.md',
+    '.seed/agents/docs/domain.md',
+    '.seed/agents/docs/issue-tracker.md',
+    '.seed/agents/docs/tracker-internals.md',
+    '.seed/agents/docs/wayfinding.md',
+    '.seed/agents/docs/memory.md',
+    '.seed/agents/docs/quality-gate-hooks.md',
+    '.seed/agents/docs/triage-labels.md',
+    '.seed/agents/docs/writing.md',
+    // Ships the explainer shelf's convention doc (see the `docs/explainers/.gitkeep` stub
+    // below for how the shelf itself gets created in a consumer's tree) -- the shipped
+    // `/explain` skill offers the shelf only where it exists, and points at this doc for the
+    // convention.
+    '.seed/agents/docs/README.md',
     '.seed/scripts/seed-index.mjs',
     '.seed/scripts/seed-new-issue.mjs',
     '.seed/scripts/seed-draft.mjs',
@@ -214,6 +260,10 @@ export const MANIFEST = {
     '.claude/hooks/lib/foreign-claim.test.mjs',
     '.claude/hooks/lib/quality-gate-decision.test.mjs',
     'scripts/lib/skills-contract.test.mjs',
+    // Guards .seed/agents/docs/'s own relative links against seedling's own repo tree -- a
+    // consumer's copy of these docs isn't laid out the same way, so the check has no meaning
+    // there.
+    'scripts/lib/harness-doc-links.test.mjs',
     'scripts/lib/setup.test.mjs',
     'scripts/lib/reap.test.mjs',
     'scripts/lib/sync-default-branch.test.mjs',
@@ -283,10 +333,14 @@ export const MANIFEST = {
     'scripts/lib/quality-gate-docs-parity.test.mjs',
     'scripts/lib/session-store-parity.test.mjs',
     'scripts/lib/foreign-claim-parity.test.mjs',
+    // Asserts every copy-tier code file's header against this manifest's own classes -- fails
+    // against a consumer's harness files the moment they diverge from seedling's own tree.
+    'scripts/lib/ownership-header-parity.test.mjs',
     'scripts/lib/manifest-coverage.test.mjs',
-    // Asserts that CLAUDE.md still states this manifest's registration rule. A consumer owns
-    // their CLAUDE.md and may rewrite that paragraph, so shipping this would fail a test they
-    // never wrote -- the same reason the *-parity.test.mjs family above stays home.
+    // Asserts that this file's own header comment states its registration rule for every
+    // monitored directory -- a maintainer-authoring check, not a consumer one: dist-manifest.mjs
+    // ships `harness`-class and is never hand-edited once applied, so nothing in a consumer's
+    // tree could ever fail this differently than seedling's own copy already does.
     'scripts/lib/manifest-doc-parity.test.mjs',
     // Asserts that seedling's own Skill text still carries the stop-point memory nudge. A consumer
     // is free to edit or delete that nudge from their copy of /fix, so shipping this would fail a
@@ -301,7 +355,6 @@ export const MANIFEST = {
     'scripts/lib/readme-heading-parity.test.mjs',
     // A one-off investigation note tied to this repo's own tickets 22/23, not template
     // documentation a consumer project would want.
-    'docs/agents/harness-hardening-22-23-verification.md',
     // Asserts a fixed shape (e.g. "lint runs first") against quality-gate-steps.mjs, which ships
     // as the consumer's own reconfiguration surface (see that file's header comment) and gets
     // edited per-project. A consumer who customizes it — reorders steps, drops one, adds a
@@ -326,8 +379,9 @@ export const MANIFEST = {
   ],
 
   // Content embedded directly in the manifest rather than read from a source file at
-  // build time. `CONTEXT.md`/`docs/adr/.gitkeep`/`.seed/issues/.gitkeep`/`data.json` are
-  // genuinely blank templates. `.gitignore` is different: it ships real, non-empty
+  // build time. `CONTEXT.md`/`docs/adr/.gitkeep`/`docs/explainers/.gitkeep`/
+  // `.seed/issues/.gitkeep`/`data.json` are genuinely blank templates. `.gitignore` is
+  // different: it ships real, non-empty
   // content, but can't go through the `copy` tier above — npm's git-dependency install
   // strips `.gitignore`/`.npmignore` from the installed package tree (a long-standing
   // npm-packlist behavior that treats them as packaging meta-files, not payload), so
@@ -340,9 +394,12 @@ export const MANIFEST = {
 
 ## Language
 
-_No terms defined yet — see \`docs/agents/domain.md\` and the \`/domain-modeling\` skill._
+_No terms defined yet — see \`.seed/agents/docs/domain.md\` and the \`/domain-modeling\` skill._
 `,
     'docs/adr/.gitkeep': '',
+    // Creates the explainer shelf in a consumer's tree from the first apply -- see
+    // `.seed/agents/docs/README.md`, shipped above, for the shelf's convention.
+    'docs/explainers/.gitkeep': '',
     '.seed/issues/.gitkeep': '',
     '.seed/ui/public/data.json': '[]\n',
     // The feature ships off. Copying this verbatim would hand a consumer whatever state
@@ -427,6 +484,8 @@ yarn-error.log*
 // Computed after the object literal above so it can derive from `copy`/`stub` instead of
 // hand-listing the ~130 harness paths a second time -- see the module header comment for
 // why the overrides exist and dist-build.mjs's `ownershipClass` for how this is read.
+MANIFEST.retired = RETIRED;
+
 MANIFEST.classes = {
   harness: MANIFEST.copy.filter(
     (filePath) => !CONFIG_OVERRIDES.includes(filePath) && !MERGE_OVERRIDES.includes(filePath),
@@ -437,4 +496,19 @@ MANIFEST.classes = {
   ],
   merge: [...MERGE_OVERRIDES],
   package: [MANIFEST.merge],
+};
+
+// The fixed first-line comment (see CONTEXT.md's Ownership header entry) every `copy`-tier
+// `.mjs`/`.js` file opens with, one string per `ownershipClass`, so the parity test, a file's
+// author, and any future stamp all read the same source instead of each inventing wording.
+// `harness`'s string is a prefix, not a complete line: it stops right before the "project
+// changes go to" clause the file's own author fills in, naming the config-class seam
+// (`.claude/hooks/lib/quality-gate-steps.mjs`, `scripts/setup-steps.mjs`) or the mirrored
+// Project doc a change to this file's behavior belongs in instead -- a file's own author joins
+// the two pieces by hand, and scripts/lib/ownership-header-parity.test.mjs checks the result.
+export const OWNERSHIP_HEADERS = {
+  config: '// Yours. Seedling created this file once and never rewrites it -- edit freely.',
+  harness:
+    "// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to ",
+  merge: '// Shared. Both sides edit this file; apply applies a three-way merge.',
 };

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // The agent-memory log's single write path's I/O shim — invoked by the `skills/remember/SKILL.md`
 // skill, never called by the log's own tooling. Thin on purpose: every decision here (schema shape,
 // guardrail detectors) is imported from ticket 11's pure module
@@ -9,7 +10,7 @@
 //
 // Entry input arrives as a JSON file (`--file <path>`), never as command-line arguments: `npm run
 // <script> -- <args>` mangles a multi-word value at the shell layer and truncates silently at the
-// first newline on Windows -- the exact trap docs/agents/issue-tracker.md documents for
+// first newline on Windows -- the exact trap .seed/agents/docs/issue-tracker.md documents for
 // `seed-close.mjs`'s `--note-file`, and a real memory entry's `content` routinely has both.
 import { existsSync, mkdirSync, readFileSync, appendFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';

@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // `npm run reap` — git plumbing and the plan/execute split for reaping branches and worktrees
 // whose commits are already ancestors of the default branch. "Safe by construction": nothing
 // here ever touches a branch or worktree that isn't fully merged, or a protected one, and both

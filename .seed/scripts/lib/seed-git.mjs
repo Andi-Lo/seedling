@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Git plumbing for `seed-close.mjs`: staging, committing, and the one commit-message shape this
 // repo's closures use. Every call takes an explicit `cwd` (the repo root) so pathspecs mean the
 // same thing no matter which directory the command was invoked from.
@@ -18,7 +19,7 @@ export function repoRoot(cwd) {
 // `git worktree list --porcelain` prints one blank-line-separated stanza per worktree, each a
 // `key value` line per field; the first stanza is always the main worktree. Duplicated from
 // scripts/lib/reap.mjs rather than imported — `.seed/` ships as an independently copyable bundle
-// (see docs/agents/issue-tracker.md's opening line), and scripts/ does not, so the two can't share
+// (see .seed/agents/docs/issue-tracker.md's opening line), and scripts/ does not, so the two can't share
 // an import across that boundary any more than seed-session.mjs and foreign-claim.mjs can.
 export function listWorktrees(cwd) {
   const output = git(['worktree', 'list', '--porcelain'], cwd);

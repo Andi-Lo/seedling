@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // The one repair session-start.mjs and subagent-start.mjs perform rather than advise on: an
 // `npm install` in a worktree that resolves against the wrong inherited node_modules (see
 // planSessionStart in session-start.mjs for the decision). Kept out of session-start.mjs so that

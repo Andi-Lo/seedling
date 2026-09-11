@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // PreToolUse Bash: deny an unscoped or unbounded `find` invocation before it runs. Pure decision
 // function — see .claude/hooks/unbounded-find-guard.mjs for the stdin/stdout CLI wrapper.
 //

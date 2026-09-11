@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Pure schema-and-secret-guardrail validation for the agent-memory log (`.seed/memory/log.jsonl`)
 // — one JSONL record per line. `seed-validate-memory.mjs` is the thin CLI shim that reads the
 // log (and the allowlist) off disk and calls `validateLine`/`validateLog`; the `/remember` write

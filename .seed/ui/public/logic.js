@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Pure filtering/parsing logic, deliberately kept free of DOM access so the
 // list-rendering code (app.js) stays a thin layer over these functions.
 

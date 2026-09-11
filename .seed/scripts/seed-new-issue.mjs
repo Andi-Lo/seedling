@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -106,7 +107,7 @@ function main() {
   const featureDir = path.join('.seed', 'issues', featureSlug);
   if (!existsSync(featureDir)) {
     console.error(
-      `${featureDir} does not exist — create the feature's spec.md first (see docs/agents/issue-tracker.md).`,
+      `${featureDir} does not exist — create the feature's spec.md first (see .seed/agents/docs/issue-tracker.md).`,
     );
     process.exitCode = 1;
     return;

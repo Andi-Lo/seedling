@@ -1,7 +1,8 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // PreToolUse glue for the Write hook in .claude/settings.json: reads the hook event JSON from
 // stdin and denies creating a new ticket file directly instead of via seed-new-issue.mjs. See
-// docs/agents/quality-gate-hooks.md.
+// .seed/agents/docs/quality-gate-hooks.md.
 import { existsSync } from 'node:fs';
 import { readStdin } from './lib/read-stdin.mjs';
 import { planTicketCreationGuard } from './lib/ticket-creation-guard.mjs';

@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Argument parsing and message shaping for `seed-close.mjs` — the parts worth unit-testing on
 // their own, kept out of the CLI so the CLI is only orchestration.
 import { VALID_STATUSES, isResolvedStatus } from './seed-tracker.mjs';

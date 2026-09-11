@@ -89,9 +89,9 @@ The two lifetimes above still describe manual work: a human notices a ticket clo
 
 ### `seed:start`
 
-The agent claims the ticket with `seed:start`: `Status: claimed`, index regenerated, session-to-ticket binding recorded (`.seed/.sessions.json`, machine-local, including the tree's dirty paths at this moment as a claim-time baseline), pipeline position printed. It refuses finished tickets, and refuses to bind a claim from the main worktree (see above). Claiming twice is harmless. When agent memory is active, the claim also prints a digest of prior lessons recorded for the ticket's feature ([docs/agents/memory.md](agents/memory.md)).
+The agent claims the ticket with `seed:start`: `Status: claimed`, index regenerated, session-to-ticket binding recorded (`.seed/.sessions.json`, machine-local, including the tree's dirty paths at this moment as a claim-time baseline), pipeline position printed. It refuses finished tickets, and refuses to bind a claim from the main worktree (see above). Claiming twice is harmless. When agent memory is active, the claim also prints a digest of prior lessons recorded for the ticket's feature ([.seed/agents/docs/memory.md](memory.md)).
 
-`/implement` then builds — `/tdd` at the pre-agreed seams, one red-green slice at a time. Substantial work goes through `/code-review`; simple work skips it. `seed:close` enforces QA against the acceptance criteria. Formatting, lint, and tests are hook-enforced: files are fixed as they're written, and a turn cannot end red ([docs/agents/quality-gate-hooks.md](agents/quality-gate-hooks.md)).
+`/implement` then builds — `/tdd` at the pre-agreed seams, one red-green slice at a time. Substantial work goes through `/code-review`; simple work skips it. `seed:close` enforces QA against the acceptance criteria. Formatting, lint, and tests are hook-enforced: files are fixed as they're written, and a turn cannot end red ([.seed/agents/docs/quality-gate-hooks.md](quality-gate-hooks.md)).
 
 This phase is where the unexpected happens — a bug in untouched code, a stale comment. That fork has [its own section](#when-something-turns-up-mid-ticket).
 
@@ -127,7 +127,7 @@ Flags:
 
 That baseline only covers dirt predating the claim, not a peer who starts writing after it — closing that gap is what the main-worktree refusal above is for, not another staging rule.
 
-Before closing, `/implement` asks one more question: did this ticket teach something the next session shouldn't re-pay for? If agent memory is active, `/remember` records it ([docs/agents/memory.md](agents/memory.md)). The same question is asked earlier too, wherever a Skill stops rather than finishes — `/fix`'s guardrails ask it at the stop, while the cost is still legible.
+Before closing, `/implement` asks one more question: did this ticket teach something the next session shouldn't re-pay for? If agent memory is active, `/remember` records it ([.seed/agents/docs/memory.md](memory.md)). The same question is asked earlier too, wherever a Skill stops rather than finishes — `/fix`'s guardrails ask it at the stop, while the cost is still legible.
 
 After the close commit, one decision: **PR now, or keep going?** The work is safe on the branch either way — a branch can hold several closed tickets, each with its own trailer. The PR is the review round, and its merge carries the `done` statuses to master. A PR tracks its branch head: commits added after opening join the review. Opening the PR is also when `/code-review architecture` runs once against the whole branch — the feature can finally be seen as a whole, not one ticket at a time.
 
@@ -204,7 +204,7 @@ The fork above is a rule; `/fix "<bug description>"` is its executable form — 
 | Take a feature idea straight to a briefed plan, no interview | `/orchestrate <idea>`                                                           |
 | Record something you found but aren't fixing now             | a `seed:new-issue` receipt — then move on                                       |
 | Fix something that doesn't work as intended                  | `/fix "<bug description>"`, on the branch, pre- or post-close                   |
-| Keep a lesson the next session shouldn't re-pay for          | `/remember` — needs memory active, see `docs/agents/memory.md`                  |
+| Keep a lesson the next session shouldn't re-pay for          | `/remember` — needs memory active, see `.seed/agents/docs/memory.md`            |
 | Abandon a ticket                                             | `seed:close` with `--status wontfix`                                            |
 | Handle incoming bugs and requests you didn't write           | `/triage` — never on tickets `/to-tickets` made                                 |
 | Decide what to do at a phase boundary                        | `skills/ask-matt/PHASE-BOUNDARIES.md`                                           |
@@ -216,7 +216,7 @@ Two things deliberately have no path here. **Reopening a closed ticket** — fil
 
 The trade-offs, so you don't re-litigate them:
 
-- **Files, not GitHub Issues.** The tracker travels with the repo, works offline, diffs in review, needs no auth. Cost: no cross-repo view, no notifications. See [docs/agents/issue-tracker.md](agents/issue-tracker.md).
+- **Files, not GitHub Issues.** The tracker travels with the repo, works offline, diffs in review, needs no auth. Cost: no cross-repo view, no notifications. See [.seed/agents/docs/issue-tracker.md](issue-tracker.md).
 - **Tickets on master, work on branches.** Branches are usually worktrees, and they come home through a PR. The one exception: a finding's ticket is born where the finding was.
 - **A trailer, not a branch name.** Branch names die at merge; the `Ticket:` trailer survives in history, so `git log` can answer "why does this code exist".
 - **One-way close.** A reopenable ticket becomes a thread, and threads grow until nobody reads them. Records stay small because they're immutable.

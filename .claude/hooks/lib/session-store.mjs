@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Duplicated from `.seed/scripts/lib/seed-session.mjs`'s readSessionStore/resolveSessionId
 // rather than imported: `.claude/hooks/` and `.seed/` ship as independently copyable bundles
 // (see .claude/hooks/lib/paths.mjs), so importing across them would break a hooks-only install.

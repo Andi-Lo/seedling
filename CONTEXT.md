@@ -18,7 +18,7 @@ A State value: a bounded batch of Issues, grilled together from one spec. Seals 
 A State value: a perennial Feature that keeps absorbing new Issues indefinitely and stays out of `## Done`, however caught-up its Issue list looks at any moment. Exists to remove the pressure to fork a near-duplicate sibling Feature (`harness-improvements`, `harness-optimization`, …) just because the existing one currently reads 100% done.
 
 **Spec**:
-The `spec.md` file written at a Feature's founding — problem, solution, decisions made, and what was rejected, with reasons. Immutable once written, like a closed Issue; see `docs/agents/tracker-internals.md`'s "Records are immutable" for how a later Issue may diverge from it.
+The `spec.md` file written at a Feature's founding — problem, solution, decisions made, and what was rejected, with reasons. Immutable once written, like a closed Issue; see `.seed/agents/docs/tracker-internals.md`'s "Records are immutable" for how a later Issue may diverge from it.
 _Avoid_: PRD — same concept; "spec" is what `/to-spec`/`/grill-with-docs` and the code already call it.
 
 **Issue**:
@@ -34,7 +34,7 @@ _Avoid_: Seedbed — ADR 0006 keeps metaphor out of mechanism names. Intake and 
 - An **Issue** may be **Blocked by** one or more other Issues, tracked as free text in its `Blocked by` frontmatter field.
 - A **Draft** belongs to no **Feature**. When it seeds a grill, the resulting **Feature**/**Issue** carries no reference back to it.
 - A **Feature** carries exactly one **State** — **Effort** or **Area** — or none, if its `spec.md` predates this field or it has no `spec.md` at all (e.g. a wayfinder-shaped Feature with only `map.md`).
-- A **Feature** has at most one **Spec**, written once at founding — the full immutability rule lives in `docs/agents/tracker-internals.md`.
+- A **Feature** has at most one **Spec**, written once at founding — the full immutability rule lives in `.seed/agents/docs/tracker-internals.md`.
 
 ## Flagged ambiguities
 
@@ -49,7 +49,7 @@ A directory under `skills/<skill-name>/` containing a `SKILL.md` and any bundled
 _Avoid_: Prompt, command, agent — a Skill is none of these; `.claude/agents/` holds subagent definitions and is a separate concern.
 
 **Harness-coupled Skill**:
-A Skill that reads or writes something seedling defines — `.seed/` paths, the `Status:` vocabulary, `docs/agents/`, or the quality gates. Distinguished from a Skill that merely ships alongside them (`tdd`, `clean-code`), which has no opinion about this repo's conventions. Only harness-coupled Skills can go stale when seedling changes; both kinds ship.
+A Skill that reads or writes something seedling defines — `.seed/` paths, the `Status:` vocabulary, `.seed/agents/docs/`, or the quality gates. Distinguished from a Skill that merely ships alongside them (`tdd`, `clean-code`), which has no opinion about this repo's conventions. Only harness-coupled Skills can go stale when seedling changes; both kinds ship.
 _Avoid_: Core skill, workflow skill — both were used loosely for the same idea; the coupling test ("does it reference something seedling creates?") is the one that decides what the contract test must check.
 
 ## Relationships (skills)
@@ -99,7 +99,27 @@ The report line for a `kept` path whose marker hash (recorded when the consumer'
 The outcome for a `merge`-class path whose local edit can't be resolved against the incoming content automatically — a three-way merge found overlapping edits, no base was ever recorded for the path, its content is binary, or the merge engine itself couldn't be spawned. The attempted merge's output (conflict markers, a two-way diff, or a message naming why neither was possible) is written to a mirrored path under the gitignored `.seedling/conflicts/` side directory; the real file is never touched. That directory is emptied at the start of every apply, so a stale conflict from an earlier release never masquerades as a current one.
 _Avoid_: Skipped, locally edited — names for discarding the merge attempt's output instead of writing it out somewhere the consumer can resolve it.
 
+**Harness doc**:
+A seedling-owned reference document shipped into a consumer at `.seed/agents/docs/<name>.md` — `harness`-class, overwritten on every apply, never pointing at any consumer file. The whole of what seedling used to ship under `docs/` (`docs/agents/*.md`, `docs/WORKFLOW.md`, `docs/explainers/README.md`) is a Harness doc; `docs/` itself is the consumer's, and seedling writes nothing there beyond `.gitkeep` stubs.
+_Avoid_: Agent doc, template doc — neither says who owns it, which is the only thing the term exists to say.
+
+**Project doc**:
+The consumer's own additions to a Harness doc's topic, at the mirrored path `docs/agents/<name>.md` — same filename, consumer-owned, never shipped, optional. `.claude/rules/seedling.md` names the pairing once, generically; a Harness doc never names its Project doc.
+_Avoid_: Local doc, override — a Project doc extends, it does not replace; the Harness doc still applies in full.
+
+**Ownership header**:
+The fixed first-line comment every shipped code file carries, stating its own **Ownership class** in the consumer's terms — "Yours", "Seedling's, overwritten on apply", "Shared, merged" — and, for a `harness` file, where a project change belongs instead. The class is decided in the manifest, which a consumer never opens; the header is where the decision reaches the reader. Docs need none: a **Harness doc**'s path is its header.
+
+**Removed**:
+The outcome for a marker-recorded `harness`-class path that seedling no longer ships and whose content still matches its marker hash: apply deletes it. The mirror of `harness` being written unconditionally — the only bytes apply ever deletes are bytes it provably wrote itself.
+
+**Orphaned**:
+The outcome for a marker-recorded `harness`-class path that seedling no longer ships and whose content differs from its marker hash: apply never deletes it, and the report line names where the consumer's edits belong (the mirrored **Project doc**, or the config-class seam). A `config`/`merge`-class path leaving the manifest is neither — it is the consumer's and apply says nothing.
+_Avoid_: Stale, leftover — both suggest the file is junk; an orphaned file holds a consumer edit that has not been moved yet.
+
 ## Relationships (ownership)
+
+- Every **Harness doc** has at most one **Project doc**, found by filename mirror alone; the rules file routes to both and the Harness doc knows nothing of it.
 
 - A **Collision** can only occur for a `harness`-class path; a marker-less `config`-class path present in the target is `kept` instead, since a config path is the consumer's outright and can never be mistaken for someone else's file the way a `harness` path can; a marker-less `merge`-class path is a **Conflict** too, carrying a two-way diff since it has no **Base** to merge against.
 - A **Base** is read only for a `merge`-class path's three-way merge; `harness` and `config`-class paths are written or kept outright and never consult one.

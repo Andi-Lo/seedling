@@ -19,7 +19,7 @@ test('createForceResolver with named paths overwrites only those, whatever their
 test('createForceResolver throws naming every path not among the unresolved ones, without building a resolver', () => {
   assert.throws(
     () => createForceResolver(['a.md', 'missing.md'], ['a.md', 'b.md']),
-    /missing\.md.*not a conflict, collision, or kept file — nothing changed/,
+    /missing\.md.*not a conflict, collision, kept, or orphaned file — nothing changed/,
   );
 });
 

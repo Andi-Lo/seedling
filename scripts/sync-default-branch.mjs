@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // `npm run sync-default-branch` -- see scripts/lib/sync-default-branch.mjs for the precondition
 // checks, strategy selection, and the reasoning behind them.
 import { fileURLToPath } from 'node:url';

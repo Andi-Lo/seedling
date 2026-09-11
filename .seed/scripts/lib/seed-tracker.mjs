@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 export const VALID_STATUSES = [
   'needs-triage',
   'needs-info',
@@ -298,7 +299,7 @@ function countAcCheckboxes(body) {
 
 // Compares a ticket's `Status:` against its `## Acceptance criteria` checkboxes. Returns null if
 // the file has no parseable frontmatter. `hasAcSection: false` covers wayfinder-shaped tickets
-// (which use `## Answer` instead, per docs/agents/issue-tracker.md) — nothing to verify there.
+// (which use `## Answer` instead, per .seed/agents/docs/issue-tracker.md) — nothing to verify there.
 export function checkTicketAcStatus(content) {
   const parsed = parseFrontmatter(content);
   if (!parsed) return null;

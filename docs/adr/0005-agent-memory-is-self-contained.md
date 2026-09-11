@@ -7,7 +7,7 @@ digest's size anchor and had the over-size hint name a future `seed:memory-conso
 That leaked a machine-local dependency into shipped surfaces three ways: code comments in
 `.seed/scripts/lib/seed-memory-digest.mjs` attributed the anchor to "this repo's own
 `consolidate-memory` skill" (a skill neither this repo nor any consumer has), the printed hint
-told agents to run a command that doesn't exist, and `docs/agents/memory.md` echoed both — so an
+told agents to run a command that doesn't exist, and `.seed/agents/docs/memory.md` echoed both — so an
 agent following the docs or the hint hit a dead reference and had to reason its way out. This ADR
 records the correction: **every shipped surface of the memory feature — runtime output, code
 comments, docs — assumes only what seedling itself ships.**
@@ -34,13 +34,13 @@ comments, docs — assumes only what seedling itself ships.**
   originally came from.
 - External or machine-local skills may inspire a design, and the research files under
   `.seed/issues/agent-memory/research/` keep those citations as closed historical records — but
-  the provenance stays there. It never appears in code, runtime output, or `docs/agents/`.
+  the provenance stays there. It never appears in code, runtime output, or `.seed/agents/docs/`.
 - Docs state what is. A future capability appears only under an explicit "not built" heading,
   never as an instruction or a named command an agent could try to run.
 
 This deviates from the spec's "Read path & digest" wording; the spec is a closed record, and this
 ADR is the live decision that supersedes that detail. When a consolidation command actually
-ships, the hint and `docs/agents/memory.md` change in the same commit that builds it.
+ships, the hint and `.seed/agents/docs/memory.md` change in the same commit that builds it.
 
 ## Consequences
 

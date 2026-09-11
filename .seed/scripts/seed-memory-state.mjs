@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Toggles the agent-memory feature's activation state in one command — the marker, the log's
 // git tracking, and the `.gitignore` entry all move together, so no transition ever needs a
 // hand-edit of `.gitignore` or the state file on the side. See

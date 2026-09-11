@@ -721,7 +721,7 @@ test('parseTicketPath handles absolute Windows paths', () => {
 
 test('parseTicketPath returns null for a non-ticket path', () => {
   assert.equal(parseTicketPath('.seed/issues/demo/spec.md'), null);
-  assert.equal(parseTicketPath('docs/agents/issue-tracker.md'), null);
+  assert.equal(parseTicketPath('.seed/agents/docs/issue-tracker.md'), null);
 });
 
 test('parseTicketPath returns null for a ticket file with no NN- prefix', () => {
@@ -746,5 +746,5 @@ test('isTicketFilePath rejects specs, the index, and files outside an issues dir
   assert.equal(isTicketFilePath('.seed/issues/demo/spec.md'), false);
   assert.equal(isTicketFilePath('.seed/issues/INDEX.md'), false);
   assert.equal(isTicketFilePath('.seed/issues/demo/issues/nested/01-deep.md'), false);
-  assert.equal(isTicketFilePath('docs/agents/issue-tracker.md'), false);
+  assert.equal(isTicketFilePath('.seed/agents/docs/issue-tracker.md'), false);
 });

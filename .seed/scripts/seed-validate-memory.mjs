@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Stop-gate CLI shim for the agent-memory log's schema-and-secret-guardrail validation — see
 // .seed/scripts/lib/seed-memory-validate.mjs for the pure per-line/per-log logic this wraps, and
 // .seed/issues/agent-memory/spec.md's "Guardrail & validation" for the settled design.

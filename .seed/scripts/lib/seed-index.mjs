@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Builds and writes `.seed/issues/INDEX.md` — the read-and-render logic shared by the
 // `seed-index.mjs` CLI and the seed-ui watcher (`../../ui/server.mjs`'s `onIssuesChanged`), so
 // neither has to duplicate how a Feature's entry gets built. See `seed-tracker.mjs` for the pure

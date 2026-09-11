@@ -1,8 +1,9 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // PostToolUse glue for the Write|Edit hook in .claude/settings.json: reads the hook event JSON
 // from stdin, and — only when this specific edit is the one introducing a `Status: done` or
 // `Status: resolved` line into a ticket file — runs seed-check-ticket.mjs against the resulting
-// file and turns a warning into a blocking decision. See docs/agents/quality-gate-hooks.md.
+// file and turns a warning into a blocking decision. See .seed/agents/docs/quality-gate-hooks.md.
 import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { isTicketFilePath } from './lib/seed-tracker.mjs';

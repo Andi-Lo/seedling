@@ -12,7 +12,7 @@ frontier view over Blocked-by edges (07), commit links (08), a memory-log tab (0
 grouped by status (10) are four or five distinct views sharing one state and one data load. A
 hand-rolled render function stays honest for one view; across five it becomes the ad hoc DOM
 mutation the spec was written to avoid. This ADR reverses the spec's out-of-scope line. Per
-`docs/agents/tracker-internals.md`, the spec itself stays untouched — a later decision that
+`.seed/agents/docs/tracker-internals.md`, the spec itself stays untouched — a later decision that
 diverges from a founding spec is recorded here and cited from the tickets it governs.
 
 Decided 2026-09-06, in conversation rather than a grill session.

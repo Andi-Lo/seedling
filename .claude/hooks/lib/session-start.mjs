@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // SessionStart: pure decision logic for whether the environment is ready to edit files in — the
 // required Node version, whether dependencies actually resolve, and whether the tree they resolve
 // against is the one this checkout's own branch declares. See .claude/hooks/session-start.mjs
