@@ -14,8 +14,13 @@ const repoRoot = path.resolve(import.meta.dirname, '..', '..');
 
 // The known "project changes go to" seams a `harness` header's clause may name, beyond an
 // arbitrary Project doc under docs/agents/ -- see .seed/issues/consumer-ownership/spec.md's
-// "Ownership headers are fixed strings per class".
-const KNOWN_SEAMS = ['.claude/hooks/lib/quality-gate-steps.mjs', 'scripts/setup-steps.mjs'];
+// "Ownership headers are fixed strings per class". Derived from the manifest's own `config`
+// class rather than hand-listed a second time, so a new seam registered there is recognized
+// here for free; filtered to `.mjs`/`.js` since a seam is a file a harness header points a
+// clause at, not a JSON/markdown config file.
+function knownSeams() {
+  return MANIFEST.classes.config.filter((filePath) => /\.(mjs|js)$/.test(filePath));
+}
 
 function firstCommentLine(source) {
   const lines = source.split('\n');
@@ -59,12 +64,13 @@ test("every copy-tier .mjs/.js file opens with its class's ownership header", ()
         problems.push(`${filePath}: 'harness' header names no "project changes go to" clause`);
         continue;
       }
-      const isKnownSeam = KNOWN_SEAMS.includes(clause);
+      const seams = knownSeams();
+      const isKnownSeam = seams.includes(clause);
       const isRealPath = existsSync(path.join(repoRoot, clause));
       if (!isKnownSeam && !isRealPath) {
         problems.push(
           `${filePath}: 'harness' header's clause '${clause}' names neither a known seam ` +
-            `(${KNOWN_SEAMS.join(', ')}) nor a path that exists in this repo`,
+            `(${seams.join(', ')}) nor a path that exists in this repo`,
         );
       }
       continue;

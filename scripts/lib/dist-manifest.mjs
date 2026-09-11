@@ -516,26 +516,11 @@ MANIFEST.classes = {
 // `harness`'s string is a prefix, not a complete line: it stops right before the "project
 // changes go to" clause the file's own author fills in, naming the config-class seam
 // (`.claude/hooks/lib/quality-gate-steps.mjs`, `scripts/setup-steps.mjs`) or the mirrored
-// Project doc a change to this file's behavior belongs in instead -- see `ownershipHeader`
-// below for how the two pieces join, and scripts/lib/ownership-header-parity.test.mjs for how
-// a filled-in clause is checked.
+// Project doc a change to this file's behavior belongs in instead -- a file's own author joins
+// the two pieces by hand, and scripts/lib/ownership-header-parity.test.mjs checks the result.
 export const OWNERSHIP_HEADERS = {
   config: '// Yours. Seedling created this file once and never rewrites it -- edit freely.',
   harness:
     "// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to ",
   merge: '// Shared. Both sides edit this file; apply applies a three-way merge.',
 };
-
-// Builds the literal first-line comment for a given class -- `config` and `merge` are complete
-// as-is, `harness` needs the caller's own "project changes go to" clause (a path or seam name,
-// no trailing period) appended and closed. Throws on a `harness` call with no clause so a stamp
-// can never ship the bare prefix as if it were the whole sentence.
-export function ownershipHeader(cls, clause) {
-  if (cls === 'harness') {
-    if (!clause) {
-      throw new Error('ownershipHeader("harness", clause) needs a non-empty clause');
-    }
-    return `${OWNERSHIP_HEADERS.harness}${clause}.`;
-  }
-  return OWNERSHIP_HEADERS[cls];
-}
