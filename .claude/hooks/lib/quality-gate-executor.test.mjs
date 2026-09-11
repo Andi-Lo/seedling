@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -10,6 +18,30 @@ import {
 } from './quality-gate-executor.mjs';
 
 const PROJECT_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
+
+function git(args, cwd) {
+  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+// Mirrors this repo's own .gitignore entry for .seed/.gate-cache.json -- without it, the cache
+// file's own creation would show up as a new untracked path and invalidate the very signature it
+// just recorded, on every run after the first.
+function makeRepo() {
+  const repo = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'quality-gate-cache-')));
+  git(['init', '-b', 'main'], repo);
+  git(['config', 'user.email', 'test@example.com'], repo);
+  git(['config', 'user.name', 'Test'], repo);
+  git(['config', 'commit.gpgsign', 'false'], repo);
+  writeFileSync(path.join(repo, 'README.md'), 'hello\n');
+  writeFileSync(path.join(repo, '.gitignore'), '/.seed/.gate-cache.json\n');
+  git(['add', '-A'], repo);
+  git(['commit', '-m', 'Initial'], repo);
+  return repo;
+}
+
+function markerCommand(markerPath) {
+  return `node -e "require('fs').appendFileSync(process.argv[1], 'x')" "${markerPath}"`;
+}
 
 // Fixture spawned by the orphan-reaping tests below: spawn()'s pid is assigned synchronously
 // (the OS process-creation call already ran by the time spawn() returns), so the marker file
@@ -130,6 +162,98 @@ test('makeExecuteStep does not flag an ordinary non-zero exit as timedOut', () =
   const result = executeStep({ name: 'probe', command: 'node -e "process.exit(1)"' });
   assert.equal(result.ok, false);
   assert.equal(result.timedOut, undefined);
+});
+
+test('makeExecuteStep skips a skipIfUnchanged step once its tree signature has already passed', () => {
+  const repo = makeRepo();
+  try {
+    const markerPath = path.join(repo, 'marker.txt');
+    writeFileSync(markerPath, '');
+    const step = {
+      name: 'test:scripts',
+      command: markerCommand(markerPath),
+      skipIfUnchanged: true,
+    };
+    const executeStep = makeExecuteStep(repo);
+
+    const first = executeStep(step);
+    assert.equal(first.ok, true);
+    assert.equal(first.skipped, undefined);
+    assert.equal(readFileSync(markerPath, 'utf8'), 'x');
+
+    const second = executeStep(step);
+    assert.equal(second.ok, true);
+    assert.equal(second.skipped, true);
+    assert.equal(readFileSync(markerPath, 'utf8'), 'x');
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('makeExecuteStep re-runs a skipIfUnchanged step once the tree changes', () => {
+  const repo = makeRepo();
+  try {
+    const markerPath = path.join(repo, 'marker.txt');
+    writeFileSync(markerPath, '');
+    const step = {
+      name: 'test:scripts',
+      command: markerCommand(markerPath),
+      skipIfUnchanged: true,
+    };
+    const executeStep = makeExecuteStep(repo);
+
+    executeStep(step);
+    writeFileSync(path.join(repo, 'new.txt'), 'x\n');
+    const result = executeStep(step);
+
+    assert.equal(result.ok, true);
+    assert.equal(result.skipped, undefined);
+    assert.equal(readFileSync(markerPath, 'utf8'), 'xx');
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('makeExecuteStep never skips a step that did not opt into skipIfUnchanged', () => {
+  const repo = makeRepo();
+  try {
+    const markerPath = path.join(repo, 'marker.txt');
+    writeFileSync(markerPath, '');
+    const step = { name: 'lint', command: markerCommand(markerPath) };
+    const executeStep = makeExecuteStep(repo);
+
+    executeStep(step);
+    const result = executeStep(step);
+
+    assert.equal(result.ok, true);
+    assert.equal(result.skipped, undefined);
+    assert.equal(readFileSync(markerPath, 'utf8'), 'xx');
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('makeExecuteStep never skips a skipIfUnchanged step outside a git worktree', () => {
+  const notARepo = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'quality-gate-nogit-')));
+  try {
+    const markerPath = path.join(notARepo, 'marker.txt');
+    writeFileSync(markerPath, '');
+    const step = {
+      name: 'test:scripts',
+      command: markerCommand(markerPath),
+      skipIfUnchanged: true,
+    };
+    const executeStep = makeExecuteStep(notARepo);
+
+    executeStep(step);
+    const result = executeStep(step);
+
+    assert.equal(result.ok, true);
+    assert.equal(result.skipped, undefined);
+    assert.equal(readFileSync(markerPath, 'utf8'), 'xx');
+  } finally {
+    rmSync(notARepo, { recursive: true, force: true });
+  }
 });
 
 // Guards against exactly what ticket 46 found: the outer timeout and this file's inner cap

@@ -1,5 +1,10 @@
 // Seedling's, overwritten on every apply -- local edits are lost. Project changes go to .claude/hooks/lib/quality-gate-steps.mjs.
 import { execSync, execFileSync } from 'node:child_process';
+import {
+  computeTreeSignature,
+  readCachedSignature,
+  writeCachedSignature,
+} from './gate-step-cache.mjs';
 
 // $CLAUDE_PROJECT_DIR is the env var Claude Code sets for every hook invocation (ADR 0002) — the
 // only anchor immune to the session's own shell cwd having drifted (e.g. an agent's `cd
@@ -21,6 +26,11 @@ export const DEFAULT_STEP_TIMEOUT_MS = 150_000;
 // .claude/hooks/run-quality-gate.mjs for the CLI wrapper that wires this to resolveGateCwd().
 export function makeExecuteStep(cwd, { timeoutMs = DEFAULT_STEP_TIMEOUT_MS } = {}) {
   return function executeStep(step) {
+    // gate-step-cache.mjs: null means "couldn't tell" (e.g. no .git) and must never skip.
+    const signature = step.skipIfUnchanged ? computeTreeSignature(cwd) : null;
+    if (signature && signature === readCachedSignature(cwd, step.name)) {
+      return { ok: true, skipped: true };
+    }
     try {
       execSync(step.command, {
         encoding: 'utf8',
@@ -33,6 +43,7 @@ export function makeExecuteStep(cwd, { timeoutMs = DEFAULT_STEP_TIMEOUT_MS } = {
         // via `process.kill(-pid, ...)` even after the shell itself is gone.
         detached: process.platform !== 'win32',
       });
+      if (signature) writeCachedSignature(cwd, step.name, signature);
       return { ok: true };
     } catch (error) {
       const output = `${error.stdout ?? ''}${error.stderr ?? ''}`;

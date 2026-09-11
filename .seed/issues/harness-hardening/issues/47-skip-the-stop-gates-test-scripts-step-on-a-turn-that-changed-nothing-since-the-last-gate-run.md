@@ -1,6 +1,6 @@
 ---
 Title: Skip the Stop gate's test:scripts step on a turn that changed nothing since the last gate run
-Status: ready-for-agent
+Status: claimed
 Blocked by: none
 ---
 
@@ -45,13 +45,13 @@ signature looks appealing but is the exact shape of the config/reporter blind sp
 
 ## Acceptance criteria
 
-- [ ] A `Stop` turn where the tracked/staged tree is byte-identical to the last turn's — after
+- [x] A `Stop` turn where the tracked/staged tree is byte-identical to the last turn's — after
       that turn's own gate run passed — completes without re-running `test:scripts`
-- [ ] A turn that changes any file `test:scripts` could plausibly be affected by (a test file, a
+- [x] A turn that changes any file `test:scripts` could plausibly be affected by (a test file, a
       file under `scripts/lib`/`.seed/scripts/lib`/`.seed/ui`/`.claude/hooks/lib`,
       `package.json`, or the quiet-test-reporter) always re-runs it, never skips
-- [ ] A merge/rebase/pull that lands new commits without leaving the working tree dirty still
+- [x] A merge/rebase/pull that lands new commits without leaving the working tree dirty still
       triggers a re-run on the next `Stop` (no stale skip from a clean-tree false positive)
-- [ ] The skip is scoped per worktree — a cached "clean, tests passed" state in one worktree never
+- [x] The skip is scoped per worktree — a cached "clean, tests passed" state in one worktree never
       lets a different worktree's `Stop` skip `test:scripts`
-- [ ] `npm run format`, `npm run lint`, and `npm run test:scripts` all pass
+- [x] `npm run format`, `npm run lint`, and `npm run test:scripts` all pass
