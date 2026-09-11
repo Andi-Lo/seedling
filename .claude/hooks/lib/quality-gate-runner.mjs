@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to .claude/hooks/lib/quality-gate-steps.mjs.
 // Stop gate: run steps in order via an injected executor, stopping at the first failure. Pure
 // orchestration — the executor is the only side-effecting part, so tests can fake it. See
 // .claude/hooks/run-quality-gate.mjs for the CLI wrapper whose executor actually shells out via

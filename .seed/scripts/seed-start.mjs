@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Opens work on a ticket: claims it, binds it to this session, and prints where in the pipeline
 // the session now is. Half of the ritual described in .seed/agents/docs/issue-tracker.md — the closing
 // half is seed-close.mjs.

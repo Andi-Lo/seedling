@@ -1,3 +1,4 @@
+// Yours. Seedling created this file once and never rewrites it -- edit freely.
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import globals from 'globals';

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {

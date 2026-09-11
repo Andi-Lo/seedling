@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 import { execFileSync } from 'node:child_process';
 
 // Shared by format-and-index.mjs and regen-index-after-merge.mjs — both regenerate

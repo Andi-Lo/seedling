@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // PreToolUse glue for the Bash hook in .claude/settings.json: reads the hook event JSON from
 // stdin and, for an about-to-run seed-new-issue.mjs invocation, returns
 // .seed/agents/docs/issue-tracker.md's own bullet about it as additionalContext. Never blocks or

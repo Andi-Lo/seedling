@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Closes work on a ticket in one command. See CONTEXT.md and .seed/agents/docs/issue-tracker.md.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

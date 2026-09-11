@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to .claude/hooks/lib/quality-gate-steps.mjs.
 import { execSync, execFileSync } from 'node:child_process';
 
 // $CLAUDE_PROJECT_DIR is the env var Claude Code sets for every hook invocation (ADR 0002) — the

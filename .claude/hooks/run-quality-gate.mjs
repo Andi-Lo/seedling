@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to .claude/hooks/lib/quality-gate-steps.mjs.
 // Stop hook: run each step in .claude/hooks/lib/quality-gate-steps.mjs in order. On the first
 // failure, block the turn with only that step's own captured output — not the output of any
 // step that already passed — unless another session holds a live claim on the tree (see

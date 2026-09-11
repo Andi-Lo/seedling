@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // PreToolUse Write: block creating a new ticket file directly instead of going through
 // seed-new-issue.mjs. Pure decision function — see .claude/hooks/ticket-creation-guard.mjs for
 // the stdin/stdout CLI wrapper. `fileExists` is injected so the "file already exists" exemption

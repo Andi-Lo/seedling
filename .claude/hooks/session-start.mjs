@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // SessionStart glue for the hook in .claude/settings.json: verifies the Node version and that
 // dependencies actually resolve, before the first edit — so a checkout that isn't set up gets
 // pointed at `npm run setup` while context is cheap, instead of format-and-index.mjs silently

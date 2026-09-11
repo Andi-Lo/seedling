@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // tool_input.file_path arrives with backslashes on Windows; patterns here match forward slashes.
 export function normalizeSlashes(filePath) {
   return filePath.replace(/\\/g, '/');

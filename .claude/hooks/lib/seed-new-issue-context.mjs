@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // PreToolUse Bash: quotes .seed/agents/docs/issue-tracker.md's own seed-new-issue.mjs bullet back as
 // additionalContext before a real invocation, rather than duplicating (and risking drift from)
 // the doc's text. See .claude/hooks/seed-new-issue-context.mjs for the CLI wrapper.

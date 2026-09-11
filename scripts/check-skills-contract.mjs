@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Stop-gate step: fails the turn when a shipped Skill under skills/ drifts from the harness
 // it describes. See scripts/lib/skills-contract.mjs for the three checks and why they exist.
 import path from 'node:path';

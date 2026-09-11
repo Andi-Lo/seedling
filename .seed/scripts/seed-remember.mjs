@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // The agent-memory log's single write path's I/O shim — invoked by the `skills/remember/SKILL.md`
 // skill, never called by the log's own tooling. Thin on purpose: every decision here (schema shape,
 // guardrail detectors) is imported from ticket 11's pure module

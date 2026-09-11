@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Contract check for the shipped Skill set: catches the three ways a harness-coupled Skill
 // (see CONTEXT.md) can drift from the harness it describes without anyone noticing until a
 // session hits the dangling reference — a path a Skill points at that no longer exists, a

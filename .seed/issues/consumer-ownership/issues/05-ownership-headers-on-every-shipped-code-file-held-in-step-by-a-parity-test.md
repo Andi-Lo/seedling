@@ -1,6 +1,6 @@
 ---
 Title: Ownership headers on every shipped code file held in step by a parity test
-Status: ready-for-agent
+Status: claimed
 Blocked by: 03, 04
 ---
 

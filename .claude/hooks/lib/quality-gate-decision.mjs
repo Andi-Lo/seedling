@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to .claude/hooks/lib/quality-gate-steps.mjs.
 // Stop gate: combines a gate run's result with foreign-claim detection into the final hook
 // decision. Pure — see .claude/hooks/run-quality-gate.mjs for the CLI wrapper that gathers the
 // session id and store this needs.

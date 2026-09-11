@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 export const VALID_STATUSES = [
   'needs-triage',
   'needs-info',

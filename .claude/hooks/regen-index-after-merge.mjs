@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // PostToolUse glue for the Bash hook in .claude/settings.json: after a `git merge`/`pull`/
 // `rebase` command runs, regenerates .seed/issues/INDEX.md — gitignored, so nothing about this
 // keeps a commit clean, but the local file would otherwise sit stale until the next ticket claim

@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Pure digest-building for the agent-memory read path — the log's only read surface in this
 // version. Given raw log lines and a `feature` filter, resolves live `supersede`/`tombstone`
 // control records into the current, corrected form of each lesson, collapses duplicate lines by

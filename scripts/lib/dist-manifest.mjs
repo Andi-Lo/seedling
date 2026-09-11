@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 /**
  * The manifest describing what `buildDist` ships into `dist/`.
  * See docs/adr/0001-distribution-via-git-url-dependency.md and .seed/issues/dist-distribution/spec.md,
@@ -295,6 +296,9 @@ export const MANIFEST = {
     'scripts/lib/quality-gate-docs-parity.test.mjs',
     'scripts/lib/session-store-parity.test.mjs',
     'scripts/lib/foreign-claim-parity.test.mjs',
+    // Asserts every copy-tier code file's header against this manifest's own classes -- fails
+    // against a consumer's harness files the moment they diverge from seedling's own tree.
+    'scripts/lib/ownership-header-parity.test.mjs',
     'scripts/lib/manifest-coverage.test.mjs',
     // Asserts that CLAUDE.md still states this manifest's registration rule. A consumer owns
     // their CLAUDE.md and may rewrite that paragraph, so shipping this would fail a test they
@@ -372,7 +376,9 @@ _No terms defined yet — see \`.seed/agents/docs/domain.md\` and the \`/domain-
     // shipped empty here the same as this repo's own copy at scripts/setup-steps.mjs -- unlike
     // state.json above there is no default this repo dogfoods differently, so the two stay
     // byte-identical by hand rather than needing their own parity test.
-    'scripts/setup-steps.mjs': `// This file is yours. \`npm run setup\` runs seedling's own install steps first, unchanged, then
+    'scripts/setup-steps.mjs': `// Yours. Seedling created this file once and never rewrites it -- edit freely.
+//
+// \`npm run setup\` runs seedling's own install steps first, unchanged, then
 // every step listed here, in order — the same shape as \`.claude/hooks/lib/quality-gate-steps.mjs\`
 // for the quality gate. Add a project-specific setup step (a browser install, a database seed)
 // here instead of editing \`scripts/setup.mjs\` or \`scripts/lib/setup.mjs\`: those are seedling's
@@ -474,3 +480,33 @@ MANIFEST.classes = {
   merge: [...MERGE_OVERRIDES],
   package: [MANIFEST.merge],
 };
+
+// The fixed first-line comment (see CONTEXT.md's Ownership header entry) every `copy`-tier
+// `.mjs`/`.js` file opens with, one string per `ownershipClass`, so the parity test, a file's
+// author, and any future stamp all read the same source instead of each inventing wording.
+// `harness`'s string is a prefix, not a complete line: it stops right before the "project
+// changes go to" clause the file's own author fills in, naming the config-class seam
+// (`.claude/hooks/lib/quality-gate-steps.mjs`, `scripts/setup-steps.mjs`) or the mirrored
+// Project doc a change to this file's behavior belongs in instead -- see `ownershipHeader`
+// below for how the two pieces join, and scripts/lib/ownership-header-parity.test.mjs for how
+// a filled-in clause is checked.
+export const OWNERSHIP_HEADERS = {
+  config: '// Yours. Seedling created this file once and never rewrites it -- edit freely.',
+  harness:
+    "// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to ",
+  merge: '// Shared. Both sides edit this file; apply applies a three-way merge.',
+};
+
+// Builds the literal first-line comment for a given class -- `config` and `merge` are complete
+// as-is, `harness` needs the caller's own "project changes go to" clause (a path or seam name,
+// no trailing period) appended and closed. Throws on a `harness` call with no clause so a stamp
+// can never ship the bare prefix as if it were the whole sentence.
+export function ownershipHeader(cls, clause) {
+  if (cls === 'harness') {
+    if (!clause) {
+      throw new Error('ownershipHeader("harness", clause) needs a non-empty clause');
+    }
+    return `${OWNERSHIP_HEADERS.harness}${clause}.`;
+  }
+  return OWNERSHIP_HEADERS[cls];
+}

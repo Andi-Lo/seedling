@@ -1,4 +1,6 @@
-// This file is yours. `npm run setup` runs seedling's own install steps first, unchanged, then
+// Yours. Seedling created this file once and never rewrites it -- edit freely.
+//
+// `npm run setup` runs seedling's own install steps first, unchanged, then
 // every step listed here, in order — the same shape as `.claude/hooks/lib/quality-gate-steps.mjs`
 // for the quality gate. Add a project-specific setup step (a browser install, a database seed)
 // here instead of editing `scripts/setup.mjs` or `scripts/lib/setup.mjs`: those are seedling's

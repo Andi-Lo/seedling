@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 import { readFileSync } from 'node:fs';
 import { checkTicketAcStatus } from './lib/seed-tracker.mjs';
 

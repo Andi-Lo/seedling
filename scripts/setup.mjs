@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to scripts/setup-steps.mjs.
 // `npm run setup` — the environment entry point named by both the SessionStart preflight
 // (.claude/hooks/session-start.mjs) and format-and-index.mjs's missing-dependency message.
 // Verifies the .nvmrc Node version before doing anything else, then installs dependencies, then

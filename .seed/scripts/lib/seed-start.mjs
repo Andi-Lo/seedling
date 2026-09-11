@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Claim-time refusal: seed:start binds a new claim only from a worktree carved out for the batch,
 // never from the repository's main worktree — see .seed/agents/docs/WORKFLOW.md's Phase 3 for why, and
 // ticket-closure/05 for the incident that motivated it. `SEED_ALLOW_MAIN_WORKTREE=1` is the one

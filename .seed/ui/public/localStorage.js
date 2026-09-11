@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Persists the UI's tab/sort/search-query selection across reloads. Scoped to
 // exactly these three fields — not a general-purpose store.
 

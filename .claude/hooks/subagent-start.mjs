@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // SubagentStart glue for the hook in .claude/settings.json: runs the same environment check as
 // session-start.mjs, but for a subagent's own turn. SessionStart never fires when a subagent is
 // spawned via the Agent tool — it only fires for the top-level session's own start/resume/clear —

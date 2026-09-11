@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Stop gate: turn one failing step's own captured output into a blocking hook decision. Pure
 // formatting function — see .claude/hooks/run-quality-gate.mjs for the runner that executes each
 // step in .claude/hooks/lib/quality-gate-steps.mjs and calls this only for the one that failed.

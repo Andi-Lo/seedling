@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Git plumbing for `seed-close.mjs`: staging, committing, and the one commit-message shape this
 // repo's closures use. Every call takes an explicit `cwd` (the repo root) so pathspecs mean the
 // same thing no matter which directory the command was invoked from.

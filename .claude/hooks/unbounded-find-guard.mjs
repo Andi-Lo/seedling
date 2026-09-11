@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // PreToolUse glue for the Bash hook in .claude/settings.json: reads the hook event JSON from
 // stdin and denies an unscoped or unbounded `find` invocation. See .seed/agents/docs/quality-gate-hooks.md.
 import { readStdin } from './lib/read-stdin.mjs';

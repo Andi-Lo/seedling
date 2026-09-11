@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to scripts/setup-steps.mjs.
 // Pure logic for `scripts/setup.mjs` (`npm run setup`): the Node-version gate, the install steps
 // it runs, and the seam that appends the consumer's own `SETUP_STEPS` (scripts/setup-steps.mjs,
 // the `GATE_STEPS` pattern — see that file's header and dist-manifest.mjs) after them. Split out

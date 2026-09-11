@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to .claude/hooks/lib/quality-gate-steps.mjs.
 // Stop glue, shared across projects: reads captured lint/test failure output as plain text from
 // stdin and prints a blocking hook decision. For a project whose Stop gate is a shell command
 // chain rather than run-quality-gate.mjs's step runner, pipe the chain's captured failure text

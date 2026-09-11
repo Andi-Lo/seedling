@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Stop glue for the session-to-ticket binding recorded by seed-start.mjs: reads the hook event
 // JSON from stdin and prints a `systemMessage` warning — never a blocking decision. Nothing forces
 // seed-start to be run, so a missing binding is a nudge, not a wall. See

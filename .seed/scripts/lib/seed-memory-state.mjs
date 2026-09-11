@@ -1,3 +1,4 @@
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Pure decision logic for the agent-memory feature's four-state lifecycle
 // (`inactive`/`active`/`paused`/`local`) — the transition table and the small text edits that
 // implement it. `seed-memory-state.mjs` is the thin I/O shim that reads the current state off
