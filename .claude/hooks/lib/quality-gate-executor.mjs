@@ -11,16 +11,18 @@ export function resolveGateCwd(env = process.env) {
 }
 
 // The Stop hook's own outer `timeout` in .claude/settings.json is 180s. test:scripts, the
-// longest GATE_STEPS entry, measures 73-90s for a healthy run at 722 tests with
-// --test-concurrency=2 (see fixes/03 for why concurrency is pinned rather than left to Node's own
-// CPU-count guess) -- concurrency, not test count, dominates that figure: the same suite with
-// concurrency uncapped runs in ~50s, so healthy time varies more by environment than by suite
-// size. This cap leaves ~60s of margin over the worst measured run, wide enough that
-// killStrayTree's own cleanup -- reliable on any platform -- fires well before the outer kill,
-// which is not reliable on Windows (leaves hook processes alive 30-60+ minutes despite a declared
-// timeout: anthropics/claude-code#77078). The outer 180s budgets this cap plus ~30s for the other
-// four GATE_STEPS combined (lint is the only one with a measurable cost, 6-10s; the rest are
-// near-instant).
+// longest GATE_STEPS entry, measured 73.1-90.2s for a healthy run at 722 tests with
+// --test-concurrency=2 across four runs on two machines (harness-hardening/46's own investigation
+// plus a second session's repro) -- --test-concurrency=2 is a fixed config pin, not an
+// environment property (see fixes/03 for why it's pinned rather than left to Node's own CPU-count
+// guess), but a fixed low concurrency doesn't scale with a healthier machine's real parallelism,
+// so it's *that interaction* -- not test count growing -- that dominates the range: the same
+// suite with concurrency uncapped runs in ~50s regardless of machine. This cap leaves ~60s of
+// margin over the worst measured run, wide enough that killStrayTree's own cleanup -- reliable on
+// any platform -- fires well before the outer kill, which is not reliable on Windows (leaves hook
+// processes alive 30-60+ minutes despite a declared timeout: anthropics/claude-code#77078). The
+// outer 180s budgets this cap plus ~30s for the other four GATE_STEPS combined (lint is the only
+// one with a measurable cost, 6-10s; the rest are near-instant).
 export const DEFAULT_STEP_TIMEOUT_MS = 150_000;
 
 // Stop gate: the real executor — shells out to run one GATE_STEPS command, pinned to `cwd` so it
