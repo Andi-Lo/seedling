@@ -1,6 +1,6 @@
 ---
 Title: Ownership headers on every shipped code file held in step by a parity test
-Status: claimed
+Status: done
 Blocked by: 03, 04
 ---
 
@@ -29,13 +29,13 @@ expected class when its header is missing or disagrees with its manifest class.
 
 ## Acceptance criteria
 
-- [ ] Header strings are exported from the manifest module beside the class lookup, one per class.
-- [ ] Every `copy`-tier `.mjs`/`.js` file's first comment matches its class's header; the parity
+- [x] Header strings are exported from the manifest module beside the class lookup, one per class.
+- [x] Every `copy`-tier `.mjs`/`.js` file's first comment matches its class's header; the parity
       test passes.
-- [ ] Removing a header, or changing one file's class in the manifest without updating its
+- [x] Removing a header, or changing one file's class in the manifest without updating its
       header, fails the parity test naming that file and the class it expected.
-- [ ] Every `harness` header's "project changes go to" clause names a real path or seam.
-- [ ] `quality-gate-steps.mjs` and `setup-steps.mjs` open with the `config` header and say to
+- [x] Every `harness` header's "project changes go to" clause names a real path or seam.
+- [x] `quality-gate-steps.mjs` and `setup-steps.mjs` open with the `config` header and say to
       edit them.
-- [ ] The parity test is in `MANIFEST.exclude` with a one-line reason.
-- [ ] `npm run test:scripts` passes.
+- [x] The parity test is in `MANIFEST.exclude` with a one-line reason.
+- [x] `npm run test:scripts` passes.
