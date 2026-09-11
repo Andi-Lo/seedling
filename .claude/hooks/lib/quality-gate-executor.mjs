@@ -10,11 +10,18 @@ export function resolveGateCwd(env = process.env) {
   return env.CLAUDE_PROJECT_DIR ?? process.cwd();
 }
 
-// 15s of margin under the Stop hook's own 90s outer `timeout` in .claude/settings.json —
-// test:scripts, the longest GATE_STEPS entry, runs ~41s healthy, so this leaves room for a
-// loaded machine without narrowing the margin before Claude Code's own, less reliable, outer
-// kill would otherwise fire first (see anthropics/claude-code#77078).
-const DEFAULT_STEP_TIMEOUT_MS = 75_000;
+// The Stop hook's own outer `timeout` in .claude/settings.json is 180s. test:scripts, the
+// longest GATE_STEPS entry, measures 73-90s for a healthy run at 722 tests with
+// --test-concurrency=2 (see fixes/03 for why concurrency is pinned rather than left to Node's own
+// CPU-count guess) -- concurrency, not test count, dominates that figure: the same suite with
+// concurrency uncapped runs in ~50s, so healthy time varies more by environment than by suite
+// size. This cap leaves ~60s of margin over the worst measured run, wide enough that
+// killStrayTree's own cleanup -- reliable on any platform -- fires well before the outer kill,
+// which is not reliable on Windows (leaves hook processes alive 30-60+ minutes despite a declared
+// timeout: anthropics/claude-code#77078). The outer 180s budgets this cap plus ~30s for the other
+// four GATE_STEPS combined (lint is the only one with a measurable cost, 6-10s; the rest are
+// near-instant).
+export const DEFAULT_STEP_TIMEOUT_MS = 150_000;
 
 // Stop gate: the real executor — shells out to run one GATE_STEPS command, pinned to `cwd` so it
 // can't inherit wherever the calling process's own cwd happens to be. See
@@ -35,15 +42,20 @@ export function makeExecuteStep(cwd, { timeoutMs = DEFAULT_STEP_TIMEOUT_MS } = {
       });
       return { ok: true };
     } catch (error) {
+      const output = `${error.stdout ?? ''}${error.stderr ?? ''}`;
       // execSync's own timeout kills only the shell it spawned directly — a grandchild the step's
       // command forked (e.g. npm -> node --test -> one subprocess per test file) survives that
       // kill and is left running. error.pid is the killed shell's pid; killStrayTree reaps
       // whatever it left behind. A normal command failure (exit code != 0) has no ETIMEDOUT code
-      // and is unaffected.
+      // and is unaffected. Flagging timedOut here is what lets report-gate-failure.mjs tell this
+      // apart from a real failure -- the step's own output is often just an `npm run` preamble at
+      // this point (quiet-test-reporter.mjs prints nothing until its final summary line), which
+      // otherwise reads exactly like a hang with no diagnostic detail.
       if (error.code === 'ETIMEDOUT' && error.pid) {
         killStrayTree(error.pid);
+        return { ok: false, timedOut: true, timeoutMs, output };
       }
-      return { ok: false, output: `${error.stdout ?? ''}${error.stderr ?? ''}` };
+      return { ok: false, output };
     }
   };
 }

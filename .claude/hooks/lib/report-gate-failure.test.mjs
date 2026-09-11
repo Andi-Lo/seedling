@@ -14,6 +14,18 @@ test('does not include other steps in the reason', () => {
   assert.doesNotMatch(decision.reason, /lint/);
 });
 
+test('a timed-out step gets a reason naming the timeout, not the generic failure wording', () => {
+  const decision = buildGateFailureDecision('test:scripts', '', {
+    timedOut: true,
+    timeoutMs: 150_000,
+  });
+  assert.equal(decision.decision, 'block');
+  assert.match(decision.reason, /"test:scripts"/);
+  assert.match(decision.reason, /150000ms/);
+  assert.match(decision.reason, /timeout/i);
+  assert.doesNotMatch(decision.reason, /failed - fix before finishing/);
+});
+
 test('buildForeignClaimWarning reports the failing step and the ticket holding the tree, and does not block', () => {
   const warning = buildForeignClaimWarning('lint', 'a.md');
   assert.equal(warning.decision, undefined);

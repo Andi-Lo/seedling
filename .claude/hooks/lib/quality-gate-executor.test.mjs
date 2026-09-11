@@ -1,9 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { resolveGateCwd, makeExecuteStep } from './quality-gate-executor.mjs';
+import {
+  resolveGateCwd,
+  makeExecuteStep,
+  DEFAULT_STEP_TIMEOUT_MS,
+} from './quality-gate-executor.mjs';
+
+const PROJECT_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 
 // Fixture spawned by the orphan-reaping tests below: spawn()'s pid is assigned synchronously
 // (the OS process-creation call already ran by the time spawn() returns), so the marker file
@@ -59,6 +65,7 @@ test('makeExecuteStep pins the step to the given root even when the caller proce
     });
     assert.equal(result.ok, false);
     assert.equal(result.output.trim(), repoRoot);
+    assert.equal(result.timedOut, undefined);
   } finally {
     process.chdir(repoRoot);
   }
@@ -88,6 +95,8 @@ test('makeExecuteStep reaps the grandchild a timed-out step leaves behind, not j
       command: `node "${fixturePath}" "${markerPath}"`,
     });
     assert.equal(result.ok, false);
+    assert.equal(result.timedOut, true);
+    assert.equal(result.timeoutMs, 3000);
 
     const markerWritten = await waitUntil(() => {
       try {
@@ -114,4 +123,39 @@ test('makeExecuteStep reaps the grandchild a timed-out step leaves behind, not j
     // here even though pidIsAlive above already confirms the process is gone.
     rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
+});
+
+test('makeExecuteStep does not flag an ordinary non-zero exit as timedOut', () => {
+  const executeStep = makeExecuteStep(process.cwd());
+  const result = executeStep({ name: 'probe', command: 'node -e "process.exit(1)"' });
+  assert.equal(result.ok, false);
+  assert.equal(result.timedOut, undefined);
+});
+
+// Guards against exactly what ticket 46 found: the outer timeout and this file's inner cap
+// drifting apart until the inner one no longer has real margin to fire (and clean up via
+// killStrayTree) before the outer, Windows-unreliable one does.
+test('the Stop hook outer timeout in .claude/settings.json keeps real margin over DEFAULT_STEP_TIMEOUT_MS', (t) => {
+  const settingsPath = path.join(PROJECT_ROOT, '.claude', 'settings.json');
+  // This test file ships into every consumer's .claude/hooks/lib (consumer-test-suite.mjs) and
+  // also runs from the settings.json-less partial copy consumer-test-suite.test.mjs builds to
+  // prove the suite needs no .git -- skip there rather than asserting against a file that copy
+  // never included.
+  if (!existsSync(settingsPath)) {
+    t.skip('.claude/settings.json is not part of this checkout');
+    return;
+  }
+  const settings = JSON.parse(readFileSync(settingsPath, 'utf8'));
+  const gateHook = settings.hooks.Stop[0].hooks.find((hook) =>
+    hook.command.includes('run-quality-gate.mjs'),
+  );
+  const outerTimeoutMs = gateHook.timeout * 1000;
+  const margin = outerTimeoutMs - DEFAULT_STEP_TIMEOUT_MS;
+
+  assert.ok(
+    margin >= 20_000,
+    `outer Stop hook timeout (${outerTimeoutMs}ms) leaves only ${margin}ms over ` +
+      `DEFAULT_STEP_TIMEOUT_MS (${DEFAULT_STEP_TIMEOUT_MS}ms) -- too little room for lint and the ` +
+      'other GATE_STEPS to run on top of a step that legitimately hits its own cap',
+  );
 });

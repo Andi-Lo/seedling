@@ -114,7 +114,7 @@
             "type": "command",
             "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/run-quality-gate.mjs",
             "statusMessage": "Running lint and test quality gate...",
-            "timeout": 90
+            "timeout": 180
           },
           {
             "type": "command",

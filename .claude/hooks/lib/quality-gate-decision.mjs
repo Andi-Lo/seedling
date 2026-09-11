@@ -10,5 +10,8 @@ export function buildGateDecision({ result, sessionId, store }) {
   const foreignTicket = findLiveForeignClaim(store, sessionId);
   return foreignTicket
     ? buildForeignClaimWarning(result.stepName, foreignTicket)
-    : buildGateFailureDecision(result.stepName, result.output);
+    : buildGateFailureDecision(result.stepName, result.output, {
+        timedOut: result.timedOut,
+        timeoutMs: result.timeoutMs,
+      });
 }

@@ -27,3 +27,17 @@ test('reports ok once every step passes', () => {
   const result = runGateSteps([{ name: 'a', command: 'a' }], () => ({ ok: true }));
   assert.equal(result.ok, true);
 });
+
+test("passes through a timed-out step's timedOut/timeoutMs alongside its stepName", () => {
+  const steps = [{ name: 'slow', command: 'slow' }];
+  const result = runGateSteps(steps, () => ({
+    ok: false,
+    timedOut: true,
+    timeoutMs: 150_000,
+    output: '',
+  }));
+
+  assert.equal(result.stepName, 'slow');
+  assert.equal(result.timedOut, true);
+  assert.equal(result.timeoutMs, 150_000);
+});

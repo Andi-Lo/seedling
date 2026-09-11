@@ -6,7 +6,7 @@
 export function runGateSteps(steps, executeStep) {
   for (const step of steps) {
     const result = executeStep(step);
-    if (!result.ok) return { ok: false, stepName: step.name, output: result.output };
+    if (!result.ok) return { ...result, stepName: step.name };
   }
   return { ok: true };
 }
