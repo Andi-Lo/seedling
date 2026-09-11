@@ -1430,6 +1430,36 @@ test('applyDist leaves an edited retired harness doc byte-identical, reporting i
   }
 });
 
+test('applyDist tells an orphaned doc already sitting at the Project doc path to keep only its own additions', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    mkdirSync(path.join(distDir, 'docs', 'agents'), { recursive: true });
+    writeFileSync(path.join(distDir, 'docs', 'agents', 'writing.md'), 'first version\n');
+    applyDist({
+      distDir,
+      targetDir,
+      ref: 'v1.0.0',
+      ownershipClassOf: harnessOnly('docs/agents/writing.md'),
+    });
+
+    writeFileSync(
+      path.join(targetDir, 'docs', 'agents', 'writing.md'),
+      "first version\nthe consumer's own addition\n",
+    );
+    rmSync(path.join(distDir, 'docs'), { recursive: true, force: true });
+
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.1.0', ownershipClassOf: harnessOnly() });
+
+    assert.deepEqual(plan.orphaned, ['docs/agents/writing.md']);
+    assert.equal(
+      plan.orphanedMessage['docs/agents/writing.md'],
+      "this path is now your Project doc: keep only your own additions here; seedling's text lives at .seed/agents/docs/writing.md",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('applyDist names the config-class seam for a retired, edited harness script (not a doc)', () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {

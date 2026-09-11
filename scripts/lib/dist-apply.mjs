@@ -41,6 +41,20 @@ const LEGACY_CLAUDE_MD_HEADINGS = [
 // an entry for retirement's sake — retirement only ever acts on a `harness` class — so this
 // costs one map key per `harness`-class write, not one per shipped path.
 
+// The next action an `orphaned` report line carries. A doc's edit belongs in the mirrored
+// Project doc; a doc that already sits at that path (the old `docs/agents/<name>.md` location)
+// *is* the Project doc now, so the move is to trim it to the consumer's own additions rather
+// than to copy it somewhere. A script's edit belongs in a config-class seam.
+function orphanedNextAction(filePath) {
+  if (!filePath.endsWith('.md')) return 'move your edit to a config-class seam instead';
+  const name = path.posix.basename(filePath);
+  const projectDoc = `docs/agents/${name}`;
+  if (filePath === projectDoc) {
+    return `this path is now your Project doc: keep only your own additions here; seedling's text lives at .seed/agents/docs/${name}`;
+  }
+  return `move your edit to the mirrored Project doc: ${projectDoc}`;
+}
+
 function claudeMdCarriesLegacySeedlingHeadings(content) {
   const text = content.toString('utf8');
   return LEGACY_CLAUDE_MD_HEADINGS.every((heading) => text.includes(heading));
@@ -655,9 +669,7 @@ export function applyDist({
       retiredToDelete.push(filePath);
     } else {
       plan.orphaned.push(filePath);
-      plan.orphanedMessage[filePath] = filePath.endsWith('.md')
-        ? `move your edit to the mirrored Project doc: docs/agents/${path.posix.basename(filePath)}`
-        : 'move your edit to a config-class seam instead';
+      plan.orphanedMessage[filePath] = orphanedNextAction(filePath);
     }
   }
   // One reason per `plan.conflict` entry (`markers` / `two-way` / `binary` / `unavailable`),
