@@ -1,6 +1,6 @@
 ---
 Title: New consumers' default quality-gate-steps.mjs wires test:scripts to a frozen dependency check, not their own vendored tests
-Status: ready-for-agent
+Status: claimed
 Blocked by: none
 ---
 
@@ -47,14 +47,14 @@ Two things to weigh, not decide here:
 
 ## Acceptance criteria
 
-- [ ] A freshly-scaffolded consumer's default `GATE_STEPS` includes a step that actually runs the
+- [x] A freshly-scaffolded consumer's default `GATE_STEPS` includes a step that actually runs the
       consumer's own vendored `.claude/hooks/lib/*.test.mjs` (and any test files they add under
       the other `MONITORED_DIRECTORIES` test globs), not just the installed package's copy
-- [ ] The frozen-dependency integrity check (what `run-consumer-tests.mjs` does today) still runs
+- [x] The frozen-dependency integrity check (what `run-consumer-tests.mjs` does today) still runs
       somewhere appropriate to its actual cadence — `seed:update`, install time, or CI — and that
       location is documented
-- [ ] The default template's own guidance comment states plainly, at the point a consumer would
+- [x] The default template's own guidance comment states plainly, at the point a consumer would
       read it, which of its steps test their code versus verify the installed dependency
-- [ ] `docs/agents/quality-gate-hooks.md` (or wherever this repo's consumer-facing docs equivalent
+- [x] `docs/agents/quality-gate-hooks.md` (or wherever this repo's consumer-facing docs equivalent
       lives) reflects the new default composition
-- [ ] `npm run format`, `npm run lint`, and `npm run test:scripts` all pass
+- [x] `npm run format`, `npm run lint`, and `npm run test:scripts` all pass

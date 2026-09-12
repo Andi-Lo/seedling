@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 // Runs the consumer-facing test suite (scripts/lib/consumer-test-suite.mjs) from wherever this
 // file itself lives -- seedling's own checkout during local dev, or node_modules/seedling once
-// installed as a dependency. That's what MANIFEST.consumerScripts' `test:scripts` rename
-// (dist-manifest.mjs) points a consumer's `npm run test:scripts` at: the harness suite running
-// from the installed package's own tree, not from files copied into the consumer's tree (which,
-// as of ticket 09, no longer holds any `*.test.mjs` file at all).
+// installed as a dependency. `npm run test:scripts:consumer` (unrenamed in MANIFEST.consumerScripts,
+// dist-manifest.mjs) invokes this to verify the installed copy's own integrity -- distinct from
+// `npm run test:scripts`, which tests the consumer's own vendored tests (harness-hardening/48).
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

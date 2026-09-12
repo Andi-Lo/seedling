@@ -456,17 +456,18 @@ yarn-error.log*
   // their next `npm install`.
   //
   // Every entry is a plain script name copied verbatim (source key === consumer key), except
-  // `test:scripts`: seedling's own `test:scripts` (unchanged, full suite) runs against files in
-  // *this* repo's own tree, which is exactly what a consumer's applied tree does not have once
-  // ticket 09 stops shipping `*.test.mjs` files. `{ from, as }` renames the source script
-  // `test:scripts:consumer` -- a template command hard-coded to run against
-  // node_modules/seedling, not against `../../scripts` relative to itself, so it only makes
-  // sense once installed as a dependency -- to the consumer-facing `test:scripts` key.
+  // `test:scripts`: `{ from, as }` renames `test:scripts:own` -- the same globs as seedling's own
+  // `test:scripts`, pointed at node_modules/seedling's copy of the reporter since `./scripts/lib`'s
+  // own never ships (harness-hardening/48) -- to the consumer-facing `test:scripts` key, so it
+  // tests the consumer's own vendored tests as they add them. `test:scripts:consumer` ships
+  // unrenamed alongside it -- a template command that only makes sense once installed as a
+  // dependency -- for verifying the installed copy itself (see docs/agents/quality-gate-hooks.md).
   consumerScripts: [
     'setup',
     'reap',
     'sync-default-branch',
-    { from: 'test:scripts:consumer', as: 'test:scripts' },
+    { from: 'test:scripts:own', as: 'test:scripts' },
+    'test:scripts:consumer',
     'format',
     'format:check',
     'lint',

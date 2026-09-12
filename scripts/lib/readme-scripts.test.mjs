@@ -9,12 +9,12 @@ const repoRoot = path.resolve(import.meta.dirname, '..', '..');
 
 // Opting a script out has to be written down; a silent omission is what this guards against.
 const UNDOCUMENTED = [
-  // A template command, not a script a maintainer ever runs directly in this repo: it's hard-
-  // coded to resolve against node_modules/seedling (see dist-manifest.mjs's consumerScripts
-  // rename comment), which only exists once seedling is installed as a dependency. It ships
-  // into a consumer's package.json under the `test:scripts` key -- documented in the table
-  // above -- so the row would otherwise duplicate that entry under a name a maintainer never
-  // types.
+  // Template commands, not scripts a maintainer ever runs directly in this repo: both are
+  // hard-coded to resolve against node_modules/seedling (see dist-manifest.mjs's consumerScripts
+  // comment), which only exists once seedling is installed as a dependency. `test:scripts:own`
+  // ships renamed to a consumer's `test:scripts` key; `test:scripts:consumer` ships under its own
+  // name (harness-hardening/48) -- both documented in docs/agents/quality-gate-hooks.md instead.
+  'test:scripts:own',
   'test:scripts:consumer',
 ];
 
