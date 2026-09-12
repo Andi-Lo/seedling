@@ -91,6 +91,16 @@
         "hooks": [
           {
             "type": "command",
+            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/comment-ratio-gate.mjs",
+            "statusMessage": "Checking comment-to-code ratio..."
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
             "command": "node .seed/scripts/seed-check-ticket-hook.mjs",
             "statusMessage": "Checking ticket Status against acceptance criteria..."
           }

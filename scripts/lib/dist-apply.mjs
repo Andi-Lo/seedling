@@ -300,14 +300,9 @@ function stripComments(source) {
   return out;
 }
 
-// The two shapes a static relative dependency takes in this codebase's .mjs files:
-// `import … from './x.mjs'` / `export … from './x.mjs'` (FROM_RE, which also spans
-// multi-line import lists) and the bare side-effect form `import './x.mjs'`. Both are
-// anchored on the `import`/`export` keyword starting the statement (no `;` before `from`,
-// so a later, unrelated statement's `from` never binds to an earlier keyword) rather than
-// matching `from '...'`/`import '...'` anywhere in the text — otherwise a doc comment like
-// `// differs from './old-behavior.mjs' in one key way`, which is exactly this codebase's
-// comment idiom, reads as a broken import.
+// Anchored on the import/export keyword starting the statement (no `;` before `from`) rather
+// than matching `from '...'` anywhere in the text -- otherwise a comment like `// differs from
+// './old-behavior.mjs'` reads as a broken import.
 const FROM_RE = /\b(?:import|export)\b[^;]*?\bfrom\s+['"](\.\.?\/[^'"]+)['"]/g;
 const BARE_IMPORT_RE = /(?:^|[;\s])import\s+['"](\.\.?\/[^'"]+)['"]/g;
 

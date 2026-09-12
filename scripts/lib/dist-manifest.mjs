@@ -80,6 +80,7 @@ const CONFIG_OVERRIDES = [
   '.claude/launch.json',
   '.claude/hooks/lib/quality-gate-steps.mjs',
   'scripts/setup-steps.mjs',
+  '.claude/hooks/lib/comment-ratio-config.mjs',
   'CLAUDE.md',
 ];
 
@@ -119,6 +120,8 @@ export const MANIFEST = {
     '.claude/settings.json',
     '.claude/launch.json',
     '.claude/hooks/env-block.mjs',
+    '.claude/hooks/comment-ratio-gate.mjs',
+    '.claude/hooks/lib/comment-ratio-config.mjs',
     '.claude/hooks/ticket-creation-guard.mjs',
     '.claude/hooks/format-and-index.mjs',
     '.claude/hooks/bash-noise-trim.mjs',
@@ -131,6 +134,7 @@ export const MANIFEST = {
     '.claude/hooks/lib/read-stdin.mjs',
     '.claude/hooks/lib/paths.mjs',
     '.claude/hooks/lib/env-block.mjs',
+    '.claude/hooks/lib/comment-ratio.mjs',
     '.claude/hooks/lib/ticket-creation-guard.mjs',
     '.claude/hooks/lib/format-and-index.mjs',
     '.claude/hooks/lib/bash-noise-trim.mjs',
@@ -247,6 +251,7 @@ export const MANIFEST = {
     // resolves and runs that suite from wherever it's invoked.
     '.claude/hooks/lib/paths.test.mjs',
     '.claude/hooks/lib/env-block.test.mjs',
+    '.claude/hooks/lib/comment-ratio.test.mjs',
     '.claude/hooks/lib/ticket-creation-guard.test.mjs',
     '.claude/hooks/lib/format-and-index.test.mjs',
     '.claude/hooks/lib/bash-noise-trim.test.mjs',
@@ -357,14 +362,9 @@ export const MANIFEST = {
     'scripts/lib/readme-heading-parity.test.mjs',
     // A one-off investigation note tied to this repo's own tickets 22/23, not template
     // documentation a consumer project would want.
-    // Asserts a fixed shape (e.g. "lint runs first") against quality-gate-steps.mjs, which ships
-    // as the consumer's own reconfiguration surface (see that file's header comment) and gets
-    // edited per-project. A consumer who customizes it — reorders steps, drops one, adds a
-    // typecheck step — fails a test they never wrote and cannot pass without reverting their own
-    // config; apply's broken-import guard (ticket 25) then treats every future apply as broken,
-    // since this test imports the file apply correctly leaves alone as locally edited. Only this
-    // shipped test asserts against consumer-owned config; quality-gate-steps.mjs itself still
-    // ships as the starting default.
+    // Asserts a fixed step shape against quality-gate-steps.mjs, which ships as the consumer's
+    // own reconfiguration surface and gets edited per-project -- a customized copy would fail a
+    // test it never wrote, and apply's broken-import guard (ticket 25) would then flag every apply.
     '.claude/hooks/lib/quality-gate-steps.test.mjs',
     // Explainers are per-repo prose — this one snapshots seedling's own agent-memory branch
     // and references seedling's own tickets. Only the shelf's README above ships; a

@@ -26,14 +26,9 @@ const EMOJI_MAP = [
 
 /**
  * Second-person rewrite: drop the pronoun, promote the verb, capitalize it.
- *
- * Restricted to a **sentence-initial** pronoun -- start of line, after a list
- * marker or bold run, or after sentence-ending punctuation. Mid-sentence second
- * person is left alone on purpose: "Note that you need to configure the path"
- * has no pronoun-free rewrite a regex can reach ("Note that configure the path"
- * is not English), and "Sometimes you have to wait" loses its meaning if the
- * obligation is stripped. Those cases are reported by validate-skill.mjs and
- * rewritten by hand.
+ * Restricted to a sentence-initial pronoun -- mid-sentence "you" (e.g. "Note
+ * that you need to configure the path") has no pronoun-free regex rewrite and
+ * is left for validate-skill.mjs to report and a human to rewrite by hand.
  */
 const VOICE_PREFIX = String.raw`(^[ \t]*(?:[-*+>]\s+|\d+\.\s+)?(?:\*\*)?|[.!?]\s+)`;
 const VOICE_MODAL = String.raw`you\s+(?:should|can|must|need\s+to|have\s+to)\s+`;

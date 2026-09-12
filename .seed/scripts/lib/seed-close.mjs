@@ -83,19 +83,10 @@ export function planCloseGuard({ foreignTicket, dirtyPaths, excludedPaths }) {
   return unrelated.length === 0 ? { refuse: false } : { refuse: true, unrelated };
 }
 
-// Known machine droppings that land in trees mid-session — a Chromium crashpad `debug.log`
-// was swept into a ticket commit here once (93d7c31) and repeatedly nearly so in a consumer.
-// Nothing attributes an untracked file to a session, so close cannot tell cruft from work in
-// general (that would need per-session touched-path tracking, deliberately not built — see
-// ticket 26); what it can do is refuse the names that are never work, and let a human decide.
-//
-// Takes `untrackedPaths`, not the full `dirtyPaths` — a repo that deliberately *tracks* a
-// denylist-matching path (a vendored `crashpad/` source tree, a `Thumbs.db` test fixture) has
-// already made that call once, on purpose; it shouldn't be permanently unable to close any
-// ticket that touches it just because the name matches. Narrowing to untracked droppings still
-// covers every incident this guard was built for (ticket 26's were all untracked) and leaves a
-// later *edit* to an already-tracked match sweepable again, which is consistent: tracking it in
-// the first place was the human decision this guard defers to (ticket 29).
+// Denylist of machine droppings (a crashpad debug.log was swept into a commit here once, 93d7c31).
+// Checked against `untrackedPaths` only, not all `dirtyPaths`: a repo that deliberately tracks a
+// matching path (vendored crashpad/, a Thumbs.db fixture) has already made that call, so it stays
+// sweepable — this guard only refuses names that are never intentional work.
 const CRUFT_BASENAMES = new Set(['debug.log', '.ds_store', 'thumbs.db', 'nul']);
 const CRUFT_SEGMENTS = new Set(['crashpad']);
 

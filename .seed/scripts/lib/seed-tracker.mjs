@@ -480,21 +480,9 @@ export function appendClosureNote(content, note) {
   return `${section}\n${trimmedNote}\n${rest === '' ? '' : `\n${rest}`}`;
 }
 
-// The one encoding of "this path is a ticket file" for the whole `.seed/` bundle. Two different
-// questions are asked of it, and keeping them one regex apart is deliberate:
-//
-//   - *Gating* ("should this hook look at this edit at all?") wants every file a repo actually
-//     keeps under an `issues/` directory, so it stays permissive about the filename.
-//   - *Parsing* ("which Feature and which number is this?") additionally needs the `NN-` prefix,
-//     and answers null without one, since there is no number to report.
-//
-// Every ticket file ever committed to this repo matches the strict shape, and `seed-new-issue.mjs`
-// (the only sanctioned creator — see `ticket-creation-guard.mjs`) can structurally only produce
-// it. The gate is still the permissive one on purpose: a file the strict pattern would miss is
-// exactly the file a status/AC gate should not silently skip.
-//
-// `.claude/hooks/lib/paths.mjs` carries its own copy of the permissive pattern rather than
-// importing this — see the note there for why that duplication is deliberate.
+// Deliberately permissive (no `NN-` prefix required): gating ("should a hook look at this edit?")
+// must not silently skip a ticket-shaped file the stricter NUMBERED_FILENAME_PATTERN would miss.
+// `.claude/hooks/lib/paths.mjs` keeps its own copy rather than importing this one.
 const TICKET_PATH_PATTERN = /(?:^|\/)\.seed\/issues\/([^/]+)\/issues\/([^/]+)\.md$/;
 const NUMBERED_FILENAME_PATTERN = /^(\d+)-(.+)$/;
 

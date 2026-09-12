@@ -93,15 +93,10 @@ function main() {
     if (insideRepo) neverStage.push(relativeNote.split(path.sep).join('/'));
   }
 
-  // Both guards run before any write, so a refusal never leaves a half-finished closure. The cruft
-  // guard fires on known machine droppings sitting untracked regardless of who else is around
-  // — no claim attributes them, so no claim can clear them; a path someone already chose to
-  // track past this guard (ticket 29). The foreign-claim guard reuses ticket 22's live-claim
-  // detector rather than growing a second one, so the gate and the close ritual share one
-  // source of truth for "is someone else mid-edit." The session store is read fresh again just
-  // before the final write below rather than reused, so a concurrent write to the store during
-  // the close (from another session's own seed-start/seed-close) isn't silently clobbered by a
-  // stale in-memory copy held open across every git operation in between.
+  // Both guards run before any write, so a refusal never leaves a half-finished closure. The
+  // session store is re-read fresh just before the final write below, rather than reused, so a
+  // concurrent write from another session's seed-start/seed-close isn't clobbered by a stale
+  // in-memory copy held across the git operations in between.
   const cruft = cruftPaths(untrackedPaths(root));
   if (cruft.length > 0) return fail(cruftRefusal({ ticket, cruft }));
 
