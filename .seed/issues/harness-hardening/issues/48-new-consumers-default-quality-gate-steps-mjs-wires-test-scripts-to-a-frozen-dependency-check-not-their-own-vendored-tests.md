@@ -1,6 +1,6 @@
 ---
 Title: New consumers' default quality-gate-steps.mjs wires test:scripts to a frozen dependency check, not their own vendored tests
-Status: claimed
+Status: done
 Blocked by: none
 ---
 
