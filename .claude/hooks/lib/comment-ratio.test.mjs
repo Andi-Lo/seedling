@@ -16,11 +16,15 @@ function walkMjs(dir, out = []) {
   return out;
 }
 
-test('blocks the 78e382f essay shape (13-line comment over a one-line export)', () => {
-  const blob = execFileSync('git', [
+function readEssayBlob() {
+  return execFileSync('git', [
     'show',
     '78e382f:.claude/hooks/lib/quality-gate-executor.mjs',
   ]).toString();
+}
+
+test('blocks the 78e382f essay shape (13-line comment over a one-line export)', () => {
+  const blob = readEssayBlob();
   const plan = planCommentRatioGate('.claude/hooks/lib/quality-gate-executor.mjs', blob, CONFIG);
   assert.equal(plan.block, true);
   assert.match(plan.reason, /DEFAULT_STEP_TIMEOUT_MS|13-26|13-25/);
@@ -87,26 +91,24 @@ test('sweep: every .mjs under .claude/ and .seed/scripts/, plus the 78e382f blob
     if (plan.block) blocked.push({ filePath, reason: plan.reason });
   }
 
-  // These 8 all hit the same accepted limitation, not an essay: a why-comment over a
-  // function whose first statement is followed by a blank paragraph break, so "code up to
-  // the next blank line" undercounts the function's real length (2-3 lines counted, not the
-  // whole body). Reported to the maintainer per this ticket rather than loosened here.
+  // Each of these is a real why-comment run sitting over a genuinely short statement (a
+  // regex/const declaration, no brace block to extend the denominator) -- the essay shape,
+  // not a false positive from the brace-balanced-block fix:
+  //   - apply-fixes.mjs:27-37    11 over 3  -- comment over two regex consts
+  //   - seed-close.mjs (lib):86-98  13 over 2  -- comment over the cruft-denylist consts
+  //   - seed-memory-validate.mjs:127-141  15 over 3  -- comment over the guardrail consts
+  //   - seed-tracker.mjs:483-497  15 over 2  -- comment over the ticket-path-pattern consts
+  //   - seed-close.mjs (script):96-104  9 over 2  -- comment over the two guard-call lines
   const expectedBlocked = [
     '.claude/skills/skill-reviewer-and-enhancer/scripts/apply-fixes.mjs',
     '.seed/scripts/lib/seed-close.mjs',
-    '.seed/scripts/lib/seed-memory-digest.mjs',
     '.seed/scripts/lib/seed-memory-validate.mjs',
     '.seed/scripts/lib/seed-tracker.mjs',
     '.seed/scripts/seed-close.mjs',
-    '.seed/scripts/seed-draft.mjs',
-    '.seed/scripts/seed-start.mjs',
   ].sort();
   assert.deepEqual(blocked.map((b) => b.filePath.replace(/\\/g, '/')).sort(), expectedBlocked);
 
-  const blob = execFileSync('git', [
-    'show',
-    '78e382f:.claude/hooks/lib/quality-gate-executor.mjs',
-  ]).toString();
+  const blob = readEssayBlob();
   const essayPlan = planCommentRatioGate(
     '.claude/hooks/lib/quality-gate-executor.mjs',
     blob,

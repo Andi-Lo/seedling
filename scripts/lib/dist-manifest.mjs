@@ -131,6 +131,7 @@ export const MANIFEST = {
     '.claude/hooks/lib/read-stdin.mjs',
     '.claude/hooks/lib/paths.mjs',
     '.claude/hooks/lib/env-block.mjs',
+    '.claude/hooks/lib/comment-ratio.mjs',
     '.claude/hooks/lib/ticket-creation-guard.mjs',
     '.claude/hooks/lib/format-and-index.mjs',
     '.claude/hooks/lib/bash-noise-trim.mjs',
@@ -247,6 +248,7 @@ export const MANIFEST = {
     // resolves and runs that suite from wherever it's invoked.
     '.claude/hooks/lib/paths.test.mjs',
     '.claude/hooks/lib/env-block.test.mjs',
+    '.claude/hooks/lib/comment-ratio.test.mjs',
     '.claude/hooks/lib/ticket-creation-guard.test.mjs',
     '.claude/hooks/lib/format-and-index.test.mjs',
     '.claude/hooks/lib/bash-noise-trim.test.mjs',

@@ -1,12 +1,12 @@
 ---
 Title: Comment-ratio scanner and decision function
-Status: ready-for-agent
+Status: claimed
 Blocked by: none
 ---
 
 ## What to build
 
-`.claude/hooks/lib/comment-ratio.mjs`, exporting `planCommentRatioGate(filePath, content, config)` — a pure, dependency-free scanner that walks the file's lines, finds each contiguous comment run (`^\s*(//|/\*|\*)`, blank lines don't break a run), and for any run of at least `config.minRunLines` compares its length against the code lines that immediately follow it (up to the next blank line). It returns `{ block: true, reason }` when a run is at least `config.ratio` times longer than that following code, naming the file path, the run's line range, and the rule text (pointing at `.claude/skills/code-comments/SKILL.md`); otherwise `{ block: false }`.
+`.claude/hooks/lib/comment-ratio.mjs`, exporting `planCommentRatioGate(filePath, content, config)` — a pure, dependency-free scanner that walks the file's lines, finds each contiguous comment run (`^\s*(//|/\*|\*)`, blank lines don't break a run), and for any run of at least `config.minRunLines` compares its length against the code lines that immediately follow it, through the end of the brace-balanced block that code opens. It returns `{ block: true, reason }` when a run is at least `config.ratio` times longer than that following code, naming the file path, the run's line range, and the rule text (pointing at `.claude/skills/code-comments/SKILL.md`); otherwise `{ block: false }`.
 
 Non-`.mjs`/`.js` files pass unconditionally. The first comment run in the file is exempt unconditionally (covers the mandatory ownership header and a leading module-level JSDoc block). A file whose path matches an entry in `config.exemptFiles` is exempt outright.
 
