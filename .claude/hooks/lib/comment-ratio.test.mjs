@@ -103,15 +103,8 @@ test('sweep: every .mjs under .claude/ and .seed/scripts/, plus the 78e382f blob
     if (plan.block) blocked.push({ filePath, reason: plan.reason });
   }
 
-  // Pre-existing essays over short const declarations, kept as the expected set rather than
-  // exempted -- harness-hardening ticket 49 trims them and empties this list.
-  const expectedBlocked = [
-    '.claude/skills/skill-reviewer-and-enhancer/scripts/apply-fixes.mjs',
-    '.seed/scripts/lib/seed-close.mjs',
-    '.seed/scripts/lib/seed-memory-validate.mjs',
-    '.seed/scripts/lib/seed-tracker.mjs',
-    '.seed/scripts/seed-close.mjs',
-  ].sort();
+  // The tracked tree is expected to be clean of comment-ratio violations.
+  const expectedBlocked = [];
   assert.deepEqual(blocked.map((b) => b.filePath.replace(/\\/g, '/')).sort(), expectedBlocked);
 
   const blob = readEssayBlob();

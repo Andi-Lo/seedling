@@ -33,12 +33,9 @@ export const SCRIPTS_LIB_EXCLUDES = new Set([
   'consumer-test-suite.test.mjs',
 ]);
 
-// Asserts a fixed shape against .claude/hooks/lib/quality-gate-steps.mjs, which ships as the
-// consumer's own reconfiguration surface and gets edited per-project (see that file's header
-// comment, and the matching MANIFEST.exclude entry for why it never ships either). Run from
-// node_modules/seedling it would only ever exercise seedling's own unedited copy of the steps
-// file, not whatever the consumer's tree actually has -- worse than useless, since a green
-// result here would say nothing about the consumer's own configuration.
+// quality-gate-steps.mjs is the consumer's own reconfiguration surface (edited per-project, never
+// shipped -- see its header and the matching MANIFEST.exclude). Its test would only exercise
+// seedling's unedited copy from node_modules/seedling, saying nothing about the consumer's config.
 const HOOKS_LIB_EXCLUDES = new Set(['quality-gate-steps.test.mjs']);
 
 function testFilesIn(dir, excludes = new Set()) {

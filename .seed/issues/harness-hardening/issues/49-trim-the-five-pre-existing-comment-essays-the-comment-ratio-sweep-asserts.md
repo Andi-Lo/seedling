@@ -1,6 +1,6 @@
 ---
 Title: Trim the five pre-existing comment essays the comment-ratio sweep asserts
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -18,6 +18,6 @@ Rewrite each to the why it carries, per `.claude/skills/code-comments/SKILL.md`:
 
 ## Acceptance criteria
 
-- [ ] Each of the five runs above is at most 5 comment lines and still names the non-obvious constraint the original carried.
-- [ ] `expectedBlocked` in `.claude/hooks/lib/comment-ratio.test.mjs` is empty, and the sweep test still passes.
-- [ ] `npm run lint` and `npm run test:scripts` pass.
+- [x] Each of the five runs above is at most 5 comment lines and still names the non-obvious constraint the original carried.
+- [x] `expectedBlocked` in `.claude/hooks/lib/comment-ratio.test.mjs` is empty, and the sweep test still passes.
+- [x] `npm run lint` and `npm run test:scripts` pass.

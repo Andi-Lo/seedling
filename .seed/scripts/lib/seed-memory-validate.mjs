@@ -126,19 +126,11 @@ export function validateRecordSchema(record) {
 
 // --- Guardrail ----------------------------------------------------------------------------------
 //
-// Scoped to credential-shaped content only — fixed-shape provider tokens, PEM blocks, JWTs, and a
-// narrowed high-entropy-string check. Explicitly NOT scoped to business-internal sensitivity
-// (customer names, roadmap, internal URLs): no scanner can classify meaning, so that stays human
-// judgment at commit-time review — see spec "Guardrail & validation" and "Out of Scope".
-//
-// Escape hatch (for a confirmed false positive):
-//   - an inline allow-pragma, the literal string `memory-allow-secret`, anywhere in the raw line
-//     (e.g. inside `content`) — skips guardrail scanning for that line entirely;
-//   - or the target record's `id` listed in `.seed/memory/allowlist.json` (`{"ids": ["<uuid>"]}`)
-//     — for a false positive discovered after the fact, without re-editing the append-only line.
-// Both are narrow on purpose: pragma is per-line and visible in the content itself; the allowlist
-// is keyed by `id`, never by the matched text, so the file itself never has to hold
-// false-positive-shaped strings.
+// Scoped to credential-shaped content only (provider tokens, PEM blocks, JWTs, high-entropy
+// strings) — business-internal sensitivity is left to human review, since no scanner can classify
+// meaning (see spec "Out of Scope"). Two escape hatches for a false positive: the inline pragma
+// `memory-allow-secret` (per-line, visible in content), or listing the record's `id` in
+// `.seed/memory/allowlist.json` — the latter needed since the log is append-only.
 export const ALLOW_PRAGMA = 'memory-allow-secret';
 export const ALLOWLIST_PATH = '.seed/memory/allowlist.json';
 export const EMPTY_ALLOWLIST = { ids: [] };

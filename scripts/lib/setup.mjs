@@ -71,15 +71,10 @@ export function runSteps(steps, { spawnSync = defaultSpawnSync } = {}) {
   }
 }
 
-// Where the consumer's own `SETUP_STEPS` module lives, relative to their repo root — resolved
-// from the *working directory*, the way the tracker scripts under .seed/scripts already resolve
-// theirs (`repoRoot`, reused from .seed/scripts/lib/seed-git.mjs rather than reimplemented —
-// .seed/ ships as an independently copyable bundle and may not import scripts/, but the reverse
-// is fine), not from `import.meta.url`. Resolving from the script's own file location breaks the
-// moment harness-node-modules relocates `setup.mjs` into `node_modules/seedling`; the working
-// directory is still the consumer's tree either way. Falls back to `cwd` itself when git can't
-// answer (e.g. outside a repo, where `repoRoot` returns `null`), so a caller always gets a path
-// rather than a thrown error here.
+// Resolves from the working directory (via .seed/scripts/lib/seed-git.mjs's repoRoot), never from
+// import.meta.url -- that breaks once harness-node-modules relocates this file into
+// node_modules/seedling, while the working directory is still the consumer's tree either way.
+// Falls back to cwd when repoRoot returns null (outside a git repo).
 export function resolveConsumerRoot(cwd, { repoRoot = defaultRepoRoot } = {}) {
   return repoRoot(cwd) ?? cwd;
 }
