@@ -6,6 +6,11 @@ import { normalizeSlashes } from './paths.mjs';
 const COMMENT_LINE = /^\s*(\/\/|\/\*|\*)/;
 const SCORED_EXTENSION = /\.(mjs|js)$/;
 
+// Claude Code hands hooks absolute paths; exemptFiles are repo-relative.
+function isSamePath(normalized, exempt) {
+  return normalized === exempt || normalized.endsWith(`/${exempt}`);
+}
+
 function isBlank(line) {
   return line.trim() === '';
 }
@@ -39,10 +44,15 @@ function countFollowingCodeLines(lines, start) {
   return { count, nextIndex: index };
 }
 
+/**
+ * Decide whether `content` (the file at `filePath`, absolute or repo-relative) carries a
+ * comment run of at least `config.minRunLines` lines that is `config.ratio` times the code
+ * block it precedes. Returns `{ block: false }` or `{ block: true, reason }`.
+ */
 export function planCommentRatioGate(filePath, content, config) {
   const normalized = normalizeSlashes(filePath ?? '');
   if (!SCORED_EXTENSION.test(normalized)) return { block: false };
-  if (config.exemptFiles.some((exempt) => normalizeSlashes(exempt) === normalized)) {
+  if (config.exemptFiles.some((exempt) => isSamePath(normalized, normalizeSlashes(exempt)))) {
     return { block: false };
   }
 
@@ -80,7 +90,7 @@ export function planCommentRatioGate(filePath, content, config) {
           block: true,
           reason:
             `${filePath}:${startLine}-${endLine}: ${commentLineNumbers.length} comment lines ` +
-            `over ${codeLineCount} lines of code — see .claude/skills/code-comments/SKILL.md`,
+            `over ${codeLineCount} lines of code`,
         };
       }
     }

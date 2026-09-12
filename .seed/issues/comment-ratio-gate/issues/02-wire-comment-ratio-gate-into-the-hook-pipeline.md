@@ -20,6 +20,6 @@ The end-to-end blocking hook: editing a `.mjs`/`.js` file through Claude Code (W
 - [x] `.claude/hooks/lib/comment-ratio-config.mjs` exports the threshold and `exemptFiles`, and `exemptFiles` includes every `CONFIG_OVERRIDES` path (`scripts/lib/dist-manifest.mjs`) that is a consumer-shipped `.mjs`/`.js` config-class file.
 - [x] `SEED_SKIP_COMMENT_GATE=1` makes the wrapper pass unconditionally, verified in the manual stdin/stdout check.
 - [x] `.claude/settings.json` has a `PostToolUse`/`Write|Edit` entry invoking `comment-ratio-gate.mjs`, positioned alongside `format-and-index.mjs` and `seed-check-ticket-hook.mjs`'s entries.
-- [x] `scripts/lib/dist-manifest.mjs`'s file list includes `.claude/hooks/comment-ratio-gate.mjs`, `.claude/hooks/lib/comment-ratio.mjs`, and their `.test.mjs` files in the `copy` tier, and `.claude/hooks/lib/comment-ratio-config.mjs` in `CONFIG_OVERRIDES`.
+- [x] `scripts/lib/dist-manifest.mjs`'s file list includes `.claude/hooks/comment-ratio-gate.mjs`, and `.claude/hooks/lib/comment-ratio.mjs` in the `copy` tier (its `.test.mjs` in `exclude`), and `.claude/hooks/lib/comment-ratio-config.mjs` in `CONFIG_OVERRIDES`.
 - [x] `.seed/agents/docs/quality-gate-hooks.md` has a new bullet for this hook, covering what it does, its Reconfiguring entry, and the string/template-literal blind-spot Caveat.
 - [x] `npm run lint` and `npm run test:scripts` both pass.

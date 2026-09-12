@@ -17,8 +17,8 @@ Non-`.mjs`/`.js` files pass unconditionally. The first comment run in the file i
 - [x] `.claude/hooks/lib/comment-ratio.mjs` exports `planCommentRatioGate(filePath, content, config)` returning `{ block: boolean, reason?: string }`, per the Import and export surface in the spec.
 - [x] `.claude/hooks/lib/comment-ratio.test.mjs` (`node:test`, run via `npm run test:scripts`) covers, with an inline `{ minRunLines: 6, ratio: 3, exemptFiles: [] }` config:
   - [x] the `78e382f` essay shape blocks (`git show 78e382f:.claude/hooks/lib/quality-gate-executor.mjs` — extract the 13-line comment over the one-line `DEFAULT_STEP_TIMEOUT_MS` export as the fixture)
-  - [x] `.seed/scripts/lib/force-resolver.mjs`'s real 18-line comment run over `createForceResolver` passes
-  - [x] `.seed/scripts/lib/dist-manifest.mjs`'s real header comment run passes
+  - [x] `scripts/lib/force-resolver.mjs`'s real 18-line comment run over `createForceResolver` passes
+  - [x] `scripts/lib/dist-manifest.mjs`'s real header comment run passes
   - [x] a first-block ownership header alone (no other comment runs) passes
   - [x] a file path present in `config.exemptFiles` passes even with a disproportionate run
   - [x] a non-`.mjs`/`.js` file path (e.g. `.md`) passes unconditionally regardless of content
