@@ -364,7 +364,7 @@ export const MANIFEST = {
     // documentation a consumer project would want.
     // Asserts a fixed step shape against quality-gate-steps.mjs, which ships as the consumer's
     // own reconfiguration surface and gets edited per-project -- a customized copy would fail a
-    // test it never wrote.
+    // test it never wrote, and apply's broken-import guard (ticket 25) would then flag every apply.
     '.claude/hooks/lib/quality-gate-steps.test.mjs',
     // Explainers are per-repo prose — this one snapshots seedling's own agent-memory branch
     // and references seedling's own tickets. Only the shelf's README above ships; a

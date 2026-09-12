@@ -91,14 +91,8 @@ test('sweep: every .mjs under .claude/ and .seed/scripts/, plus the 78e382f blob
     if (plan.block) blocked.push({ filePath, reason: plan.reason });
   }
 
-  // Each of these is a real why-comment run sitting over a genuinely short statement (a
-  // regex/const declaration, no brace block to extend the denominator) -- the essay shape,
-  // not a false positive from the brace-balanced-block fix:
-  //   - apply-fixes.mjs:27-37    11 over 3  -- comment over two regex consts
-  //   - seed-close.mjs (lib):86-98  13 over 2  -- comment over the cruft-denylist consts
-  //   - seed-memory-validate.mjs:127-141  15 over 3  -- comment over the guardrail consts
-  //   - seed-tracker.mjs:483-497  15 over 2  -- comment over the ticket-path-pattern consts
-  //   - seed-close.mjs (script):96-104  9 over 2  -- comment over the two guard-call lines
+  // Pre-existing essays over short const declarations, kept as the expected set rather than
+  // exempted -- trimming them is a separate ticket, not this gate's job.
   const expectedBlocked = [
     '.claude/skills/skill-reviewer-and-enhancer/scripts/apply-fixes.mjs',
     '.seed/scripts/lib/seed-close.mjs',
