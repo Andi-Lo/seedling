@@ -1,5 +1,10 @@
 // Seedling's, overwritten on every apply -- local edits are lost. Project changes go to .claude/hooks/lib/quality-gate-steps.mjs.
 import { execSync, execFileSync } from 'node:child_process';
+import {
+  computeTreeSignature,
+  readCachedSignature,
+  writeCachedSignature,
+} from './gate-step-cache.mjs';
 
 // $CLAUDE_PROJECT_DIR is the env var Claude Code sets for every hook invocation (ADR 0002) — the
 // only anchor immune to the session's own shell cwd having drifted (e.g. an agent's `cd
@@ -10,17 +15,20 @@ export function resolveGateCwd(env = process.env) {
   return env.CLAUDE_PROJECT_DIR ?? process.cwd();
 }
 
-// 15s of margin under the Stop hook's own 90s outer `timeout` in .claude/settings.json —
-// test:scripts, the longest GATE_STEPS entry, runs ~41s healthy, so this leaves room for a
-// loaded machine without narrowing the margin before Claude Code's own, less reliable, outer
-// kill would otherwise fire first (see anthropics/claude-code#77078).
-const DEFAULT_STEP_TIMEOUT_MS = 75_000;
+// test:scripts measures 73-90s healthy (fixes/03). Must leave room to fire before the Stop
+// hook's own 180s outer `timeout` in .claude/settings.json, since that outer kill isn't reliable
+// on Windows (anthropics/claude-code#77078).
+export const DEFAULT_STEP_TIMEOUT_MS = 150_000;
 
 // Stop gate: the real executor — shells out to run one GATE_STEPS command, pinned to `cwd` so it
 // can't inherit wherever the calling process's own cwd happens to be. See
 // .claude/hooks/run-quality-gate.mjs for the CLI wrapper that wires this to resolveGateCwd().
 export function makeExecuteStep(cwd, { timeoutMs = DEFAULT_STEP_TIMEOUT_MS } = {}) {
   return function executeStep(step) {
+    const signature = step.skipIfUnchanged ? computeTreeSignature(cwd) : null;
+    if (signature && signature === readCachedSignature(cwd, step.name)) {
+      return { ok: true, skipped: true };
+    }
     try {
       execSync(step.command, {
         encoding: 'utf8',
@@ -33,17 +41,20 @@ export function makeExecuteStep(cwd, { timeoutMs = DEFAULT_STEP_TIMEOUT_MS } = {
         // via `process.kill(-pid, ...)` even after the shell itself is gone.
         detached: process.platform !== 'win32',
       });
+      if (signature) writeCachedSignature(cwd, step.name, signature);
       return { ok: true };
     } catch (error) {
-      // execSync's own timeout kills only the shell it spawned directly — a grandchild the step's
-      // command forked (e.g. npm -> node --test -> one subprocess per test file) survives that
-      // kill and is left running. error.pid is the killed shell's pid; killStrayTree reaps
-      // whatever it left behind. A normal command failure (exit code != 0) has no ETIMEDOUT code
-      // and is unaffected.
+      const output = `${error.stdout ?? ''}${error.stderr ?? ''}`;
+      // execSync's timeout kills only the spawned shell -- a grandchild the command forked (e.g.
+      // npm -> node --test -> one subprocess per file) survives and keeps running; error.pid is
+      // the killed shell's pid, so killStrayTree walks from there to reap the rest. timedOut lets
+      // report-gate-failure.mjs report a timeout instead of a bare failure -- the captured output
+      // alone can't tell the two apart.
       if (error.code === 'ETIMEDOUT' && error.pid) {
         killStrayTree(error.pid);
+        return { ok: false, timedOut: true, timeoutMs, output };
       }
-      return { ok: false, output: `${error.stdout ?? ''}${error.stderr ?? ''}` };
+      return { ok: false, output };
     }
   };
 }

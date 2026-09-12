@@ -40,3 +40,20 @@ test('a failure with a live foreign claim warns and names the ticket instead of 
   assert.equal(decision.decision, undefined);
   assert.match(decision.systemMessage, /a\.md/);
 });
+
+test('a timed-out step blocks with a reason distinguishable from an ordinary failure', () => {
+  const decision = buildGateDecision({
+    result: {
+      ok: false,
+      stepName: 'test:scripts',
+      output: '',
+      timedOut: true,
+      timeoutMs: 150_000,
+    },
+    sessionId: 's1',
+    store: { sessions: {} },
+  });
+  assert.equal(decision.decision, 'block');
+  assert.match(decision.reason, /timed out|timeout/i);
+  assert.doesNotMatch(decision.reason, /failed - fix before finishing/);
+});

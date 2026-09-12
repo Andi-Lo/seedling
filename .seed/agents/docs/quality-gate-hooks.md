@@ -48,9 +48,13 @@ test:scripts       npm run test:scripts
 
 This template ships as a single package with no `typecheck` or app-level `test` script yet. If you split code into `packages/*` sub-packages later, add `npm --prefix packages/<name> run typecheck` / `test` steps to `GATE_STEPS` (see "Reconfiguring").
 
+`npm run test:scripts` runs `*.test.mjs` files under `scripts/lib`, `.seed/scripts/lib`, `.seed/ui`, and `.claude/hooks/lib` — your own code, empty until you add some. It never verifies seedling itself; `npm run test:scripts:consumer` does that, running the installed `seedling` package's own bundled suite (`scripts/run-consumer-tests.mjs`) — not wired into `GATE_STEPS`, since a frozen dependency can't change between one `npm install`/`seedling apply` and the next, so re-running it every turn buys nothing. Run it by hand (or from CI) whenever the installed version changes.
+
 If a step fails, `run-quality-gate.mjs` prints `{"decision": "block", "reason": "<that step's own captured output>"}` — stopping the turn from ending and feeding only the failing step's own output back to Claude to fix, not the output of any step that already passed or one that never ran. This is the actual enforcement mechanism — `.claude/rules/seedling.md` alone is guidance Claude could in principle ignore; this hook can't be.
 
 The one exception: `/orchestrate` (`.claude/skills/orchestrate/SKILL.md`) runs every subagent inside the orchestrating session's own worktree, so a subagent's half-finished work can fail the parent's gate on a tree the parent didn't break and can't safely fix mid-edit. Before falling back to `buildGateFailureDecision`, `run-quality-gate.mjs` resolves the current session id (from the `Stop` hook's stdin payload, falling back to `CLAUDE_CODE_SESSION_ID`/`CLAUDE_SESSION_ID`/`'local'` — the same resolution `seed-session-hook.mjs` uses) and checks `.seed/.sessions.json` for a **live foreign claim**: an entry under a different session id that names a ticket and has no `closedAt` yet. If one exists, the failure is reported once as `{"systemMessage": "..."}` naming that ticket instead of blocking. With no live foreign claim — including the common single-editor case, where the only claim on record is the caller's own — behaviour is unchanged from above.
+
+`test:scripts` additionally sets `skipIfUnchanged: true` in `GATE_STEPS`. For a step carrying that flag, `quality-gate-executor.mjs`'s `makeExecuteStep` computes a signature (`.claude/hooks/lib/gate-step-cache.mjs`: the current `HEAD` SHA plus a hash of `git status --porcelain --untracked-files=all`) and compares it against the signature recorded the last time the step passed in this worktree, cached at `.seed/.gate-cache.json` (gitignored, alongside `.seed/.sessions.json` — so the cache is per-worktree, never shared). A match skips the actual command; any commit, stage, or working-tree change anywhere invalidates it, and a git error (no `.git`, e.g. a package install with no history) always re-runs rather than risk a false skip.
 
 ## Environment readiness
 
@@ -112,5 +116,5 @@ Then reload the hook config in-session with `/hooks` (settings.json changes aren
 ## Caveats
 
 - Only active inside Claude Code — running `git commit` from a plain terminal, or another tool entirely, bypasses these. Run `npm run format && npm run lint && npm run typecheck` manually in that case.
-- The `Stop` hook re-runs on every turn end, including turns with no code changes. Fine for this repo's size; worth revisiting if lint/typecheck get noticeably slower as the codebase grows.
+- Four of the five `GATE_STEPS` re-run on every turn end regardless of what changed; only `test:scripts` skips via its own cache (see "`Stop`" above) when the worktree matches the last turn it passed on.
 - `settings.local.json` (gitignored, personal permission allowlist) is separate from `settings.json` (committed, these hooks) — don't confuse the two when looking for this config.

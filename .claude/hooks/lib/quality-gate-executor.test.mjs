@@ -1,9 +1,46 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { resolveGateCwd, makeExecuteStep } from './quality-gate-executor.mjs';
+import {
+  resolveGateCwd,
+  makeExecuteStep,
+  DEFAULT_STEP_TIMEOUT_MS,
+} from './quality-gate-executor.mjs';
+
+const PROJECT_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
+
+function git(args, cwd) {
+  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+// Without a matching gitignore entry, the cache file's own creation shows up as a new untracked
+// path and invalidates the signature it just recorded -- failing every run after the first.
+function makeRepo() {
+  const repo = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'quality-gate-cache-')));
+  git(['init', '-b', 'main'], repo);
+  git(['config', 'user.email', 'test@example.com'], repo);
+  git(['config', 'user.name', 'Test'], repo);
+  git(['config', 'commit.gpgsign', 'false'], repo);
+  writeFileSync(path.join(repo, 'README.md'), 'hello\n');
+  writeFileSync(path.join(repo, '.gitignore'), '/.seed/.gate-cache.json\n');
+  git(['add', '-A'], repo);
+  git(['commit', '-m', 'Initial'], repo);
+  return repo;
+}
+
+function markerCommand(markerPath) {
+  return `node -e "require('fs').appendFileSync(process.argv[1], 'x')" "${markerPath}"`;
+}
 
 // Fixture spawned by the orphan-reaping tests below: spawn()'s pid is assigned synchronously
 // (the OS process-creation call already ran by the time spawn() returns), so the marker file
@@ -59,6 +96,7 @@ test('makeExecuteStep pins the step to the given root even when the caller proce
     });
     assert.equal(result.ok, false);
     assert.equal(result.output.trim(), repoRoot);
+    assert.equal(result.timedOut, undefined);
   } finally {
     process.chdir(repoRoot);
   }
@@ -88,6 +126,8 @@ test('makeExecuteStep reaps the grandchild a timed-out step leaves behind, not j
       command: `node "${fixturePath}" "${markerPath}"`,
     });
     assert.equal(result.ok, false);
+    assert.equal(result.timedOut, true);
+    assert.equal(result.timeoutMs, 3000);
 
     const markerWritten = await waitUntil(() => {
       try {
@@ -114,4 +154,127 @@ test('makeExecuteStep reaps the grandchild a timed-out step leaves behind, not j
     // here even though pidIsAlive above already confirms the process is gone.
     rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
+});
+
+test('makeExecuteStep does not flag an ordinary non-zero exit as timedOut', () => {
+  const executeStep = makeExecuteStep(process.cwd());
+  const result = executeStep({ name: 'probe', command: 'node -e "process.exit(1)"' });
+  assert.equal(result.ok, false);
+  assert.equal(result.timedOut, undefined);
+});
+
+test('makeExecuteStep skips a skipIfUnchanged step once its tree signature has already passed', () => {
+  const repo = makeRepo();
+  try {
+    const markerPath = path.join(repo, 'marker.txt');
+    writeFileSync(markerPath, '');
+    const step = {
+      name: 'test:scripts',
+      command: markerCommand(markerPath),
+      skipIfUnchanged: true,
+    };
+    const executeStep = makeExecuteStep(repo);
+
+    const first = executeStep(step);
+    assert.equal(first.ok, true);
+    assert.equal(first.skipped, undefined);
+    assert.equal(readFileSync(markerPath, 'utf8'), 'x');
+
+    const second = executeStep(step);
+    assert.equal(second.ok, true);
+    assert.equal(second.skipped, true);
+    assert.equal(readFileSync(markerPath, 'utf8'), 'x');
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('makeExecuteStep re-runs a skipIfUnchanged step once the tree changes', () => {
+  const repo = makeRepo();
+  try {
+    const markerPath = path.join(repo, 'marker.txt');
+    writeFileSync(markerPath, '');
+    const step = {
+      name: 'test:scripts',
+      command: markerCommand(markerPath),
+      skipIfUnchanged: true,
+    };
+    const executeStep = makeExecuteStep(repo);
+
+    executeStep(step);
+    writeFileSync(path.join(repo, 'new.txt'), 'x\n');
+    const result = executeStep(step);
+
+    assert.equal(result.ok, true);
+    assert.equal(result.skipped, undefined);
+    assert.equal(readFileSync(markerPath, 'utf8'), 'xx');
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('makeExecuteStep never skips a step that did not opt into skipIfUnchanged', () => {
+  const repo = makeRepo();
+  try {
+    const markerPath = path.join(repo, 'marker.txt');
+    writeFileSync(markerPath, '');
+    const step = { name: 'lint', command: markerCommand(markerPath) };
+    const executeStep = makeExecuteStep(repo);
+
+    executeStep(step);
+    const result = executeStep(step);
+
+    assert.equal(result.ok, true);
+    assert.equal(result.skipped, undefined);
+    assert.equal(readFileSync(markerPath, 'utf8'), 'xx');
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('makeExecuteStep never skips a skipIfUnchanged step outside a git worktree', () => {
+  const notARepo = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'quality-gate-nogit-')));
+  try {
+    const markerPath = path.join(notARepo, 'marker.txt');
+    writeFileSync(markerPath, '');
+    const step = {
+      name: 'test:scripts',
+      command: markerCommand(markerPath),
+      skipIfUnchanged: true,
+    };
+    const executeStep = makeExecuteStep(notARepo);
+
+    executeStep(step);
+    const result = executeStep(step);
+
+    assert.equal(result.ok, true);
+    assert.equal(result.skipped, undefined);
+    assert.equal(readFileSync(markerPath, 'utf8'), 'xx');
+  } finally {
+    rmSync(notARepo, { recursive: true, force: true });
+  }
+});
+
+test('the Stop hook outer timeout in .claude/settings.json keeps real margin over DEFAULT_STEP_TIMEOUT_MS', (t) => {
+  const settingsPath = path.join(PROJECT_ROOT, '.claude', 'settings.json');
+  // This file ships into every consumer's .claude/hooks/lib, and also runs from the
+  // settings.json-less sandbox consumer-test-suite.test.mjs builds to prove the suite needs no
+  // .git -- skip there instead of asserting against a file that sandbox never included.
+  if (!existsSync(settingsPath)) {
+    t.skip('.claude/settings.json is not part of this checkout');
+    return;
+  }
+  const settings = JSON.parse(readFileSync(settingsPath, 'utf8'));
+  const gateHook = settings.hooks.Stop[0].hooks.find((hook) =>
+    hook.command.includes('run-quality-gate.mjs'),
+  );
+  const outerTimeoutMs = gateHook.timeout * 1000;
+  const margin = outerTimeoutMs - DEFAULT_STEP_TIMEOUT_MS;
+
+  assert.ok(
+    margin >= 20_000,
+    `outer Stop hook timeout (${outerTimeoutMs}ms) leaves only ${margin}ms over ` +
+      `DEFAULT_STEP_TIMEOUT_MS (${DEFAULT_STEP_TIMEOUT_MS}ms) -- too little room for lint and the ` +
+      'other GATE_STEPS to run on top of a step that legitimately hits its own cap',
+  );
 });

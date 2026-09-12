@@ -14,6 +14,9 @@ node_modules/
 # Session-to-ticket bindings written by npm run seed:start — machine-local, never shared
 /.seed/.sessions.json
 
+# Last-known-passing signature for skipIfUnchanged GATE_STEPS — machine-local, never shared
+/.seed/.gate-cache.json
+
 # Environment files
 /.env
 .env*.local

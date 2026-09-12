@@ -5,10 +5,16 @@
 // failure. This template ships as a single package with no typecheck or app-level test script,
 // so add a typecheck step here (or edit the list some other way if you split into packages/*
 // later -- add `npm --prefix packages/<name> run typecheck` / `test` steps back in).
+// `skipIfUnchanged: true` skips a step whose result depends only on worktree state, once that
+// state matches the signature from the last passing run (.claude/hooks/lib/gate-step-cache.mjs).
+//
+// `test:scripts` runs your own `*.test.mjs` files under scripts/lib, .seed/scripts/lib, .seed/ui,
+// and .claude/hooks/lib -- it doesn't verify seedling itself. `test:scripts:consumer` does that;
+// run it after installing or updating the seedling dependency.
 export const GATE_STEPS = [
   { name: 'lint', command: 'npm run lint' },
   { name: 'issue frontmatter', command: 'node .seed/scripts/seed-validate-issues.mjs' },
   { name: 'memory log', command: 'node .seed/scripts/seed-validate-memory.mjs' },
   { name: 'skills contract', command: 'node scripts/check-skills-contract.mjs' },
-  { name: 'test:scripts', command: 'npm run test:scripts' },
+  { name: 'test:scripts', command: 'npm run test:scripts', skipIfUnchanged: true },
 ];

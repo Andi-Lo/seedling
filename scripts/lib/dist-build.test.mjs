@@ -143,7 +143,7 @@ test('buildPackageJsonFragment drops a { from, as } entry entirely when the sour
   assert.deepEqual(fragment, { scripts: { setup: 'node scripts/setup.mjs' } });
 });
 
-test("the real manifest ships a test:scripts command that resolves against node_modules/seedling, not the consumer's own tree", () => {
+test("the real manifest ships a test:scripts command that tests the consumer's own tree, and a separate test:scripts:consumer that verifies the installed copy", () => {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const packageJson = JSON.parse(readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
   const fragment = buildPackageJsonFragment(
@@ -151,7 +151,9 @@ test("the real manifest ships a test:scripts command that resolves against node_
     MANIFEST.mergeKeys,
     MANIFEST.consumerScripts,
   );
-  assert.match(fragment.scripts['test:scripts'], /^node node_modules\/seedling\//);
+  assert.match(fragment.scripts['test:scripts'], /scripts\/lib\/\*\.test\.mjs/);
+  assert.doesNotMatch(fragment.scripts['test:scripts'], /^node node_modules\/seedling\//);
+  assert.match(fragment.scripts['test:scripts:consumer'], /^node node_modules\/seedling\//);
 });
 
 function makeTempDirs() {
@@ -434,10 +436,10 @@ test('a real build never ships a script whose target file is missing from dist/'
         // A glob token (e.g. scripts/lib/*.test.mjs) matching zero files is a harmless
         // no-op for `node --test` — only a concrete path is a hard failure if missing.
         if (token.includes('*')) continue;
-        // The consumer-facing test:scripts command (see dist-manifest.mjs's { from, as } rename
-        // comment) deliberately resolves against node_modules/seedling, not dist/ -- that's the
-        // whole point of ticket 09, so it's not a candidate for this check.
-        if (token.startsWith('node_modules/seedling/')) continue;
+        // test:scripts:consumer, and the --test-reporter flag in the renamed test:scripts, both
+        // deliberately resolve against node_modules/seedling rather than dist/ (dist-manifest.mjs's
+        // consumerScripts comment), so neither is a candidate for this check.
+        if (token.replace(/^\.\//, '').startsWith('node_modules/seedling/')) continue;
         assert.ok(
           existsSync(path.join(outDir, token)),
           `script command "${command}" references "${token}", which isn't in dist/`,

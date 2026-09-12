@@ -145,6 +145,7 @@ export const MANIFEST = {
     '.claude/hooks/lib/quality-gate-runner.mjs',
     '.claude/hooks/lib/quality-gate-steps.mjs',
     '.claude/hooks/lib/quality-gate-executor.mjs',
+    '.claude/hooks/lib/gate-step-cache.mjs',
     '.claude/hooks/lib/foreign-claim.mjs',
     '.claude/hooks/lib/quality-gate-decision.mjs',
     '.claude/hooks/lib/session-store.mjs',
@@ -257,6 +258,7 @@ export const MANIFEST = {
     '.claude/hooks/lib/regen-index-after-merge.test.mjs',
     '.claude/hooks/lib/quality-gate-runner.test.mjs',
     '.claude/hooks/lib/quality-gate-executor.test.mjs',
+    '.claude/hooks/lib/gate-step-cache.test.mjs',
     '.claude/hooks/lib/foreign-claim.test.mjs',
     '.claude/hooks/lib/quality-gate-decision.test.mjs',
     'scripts/lib/skills-contract.test.mjs',
@@ -422,6 +424,9 @@ _No terms defined yet — see \`.seed/agents/docs/domain.md\` and the \`/domain-
 # Session-to-ticket bindings written by npm run seed:start — machine-local, never shared
 /.seed/.sessions.json
 
+# Last-known-passing signature for skipIfUnchanged GATE_STEPS — machine-local, never shared
+/.seed/.gate-cache.json
+
 # Node modules and dependency files
 node_modules/
 /yarn.lock
@@ -454,17 +459,16 @@ yarn-error.log*
   // their next `npm install`.
   //
   // Every entry is a plain script name copied verbatim (source key === consumer key), except
-  // `test:scripts`: seedling's own `test:scripts` (unchanged, full suite) runs against files in
-  // *this* repo's own tree, which is exactly what a consumer's applied tree does not have once
-  // ticket 09 stops shipping `*.test.mjs` files. `{ from, as }` renames the source script
-  // `test:scripts:consumer` -- a template command hard-coded to run against
-  // node_modules/seedling, not against `../../scripts` relative to itself, so it only makes
-  // sense once installed as a dependency -- to the consumer-facing `test:scripts` key.
+  // `test:scripts`: `{ from, as }` renames `test:scripts:own` to it -- the same globs as
+  // seedling's own `test:scripts`, but pointed at node_modules/seedling's copy of the reporter
+  // since `scripts/lib`'s own never ships. `test:scripts:consumer` ships unrenamed alongside it,
+  // for verifying the installed copy itself (docs/agents/quality-gate-hooks.md).
   consumerScripts: [
     'setup',
     'reap',
     'sync-default-branch',
-    { from: 'test:scripts:consumer', as: 'test:scripts' },
+    { from: 'test:scripts:own', as: 'test:scripts' },
+    'test:scripts:consumer',
     'format',
     'format:check',
     'lint',
