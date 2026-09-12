@@ -53,7 +53,7 @@ The `PostToolUse Write|Edit` seam every other per-edit hook already uses (`forma
 ## Out of Scope
 
 - Scoring anything other than `.mjs`/`.js` — `.md` is prose and explicitly excluded; other languages aren't present in this repo today.
-- Any human/agent authorship signal beyond the existing `PostToolUse` boundary (no `CLAUDE_*` env var, no session marker) — the boundary already excludes hand-edits made outside Claude Code, which is what the maintainer's exemption actually needs.
+- Any human/agent authorship signal beyond the existing `PostToolUse` boundary (no `CLAUDE_*` env var, no session marker) — the boundary already excludes hand-edits made outside Claude Code. The one exception: `SEED_SKIP_COMMENT_GATE=1` lets the maintainer skip the gate for edits Claude Code itself makes on their behalf (e.g. asking Claude to write an intentionally long comment), where the `PostToolUse` boundary alone doesn't help.
 - String- or template-literal-aware parsing (distinguishing a `//` inside a string from a real comment) — out of scope for a dependency-free line scanner; see Further Notes.
 - A repo-wide `Stop`-gate sweep of comment density — this spec covers only the per-edit `PostToolUse` gate.
 
