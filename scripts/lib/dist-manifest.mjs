@@ -424,6 +424,9 @@ _No terms defined yet — see \`.seed/agents/docs/domain.md\` and the \`/domain-
 # Session-to-ticket bindings written by npm run seed:start — machine-local, never shared
 /.seed/.sessions.json
 
+# Last-known-passing signature for skipIfUnchanged GATE_STEPS — machine-local, never shared
+/.seed/.gate-cache.json
+
 # Node modules and dependency files
 node_modules/
 /yarn.lock

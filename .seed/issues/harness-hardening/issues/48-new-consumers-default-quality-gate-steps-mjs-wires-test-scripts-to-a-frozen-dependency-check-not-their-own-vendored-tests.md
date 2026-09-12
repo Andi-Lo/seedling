@@ -19,9 +19,11 @@ lives — `node_modules/seedling` once installed — and tests **that installed 
 suite, a frozen dependency that only changes via `npm install`/`seed:update`. Nothing in the
 template or its own guidance comment (which only talks about adding a typecheck/packages step)
 warns a new consumer that `test:scripts` silently flipped meaning, and nothing in the default
-`GATE_STEPS` ever points at the consumer's own vendored `.claude/hooks/lib/*.test.mjs` (shipped
-via the `.claude/hooks` `MONITORED_DIRECTORIES` copy tier, so it does exist in their tree) or any
-test files they add themselves under `scripts/lib`/`.seed/scripts/lib`/`.seed/ui`.
+`GATE_STEPS` ever points at test files a consumer adds themselves under `scripts/lib`,
+`.seed/scripts/lib`, `.seed/ui`, or `.claude/hooks/lib` -- every one of those globs starts empty
+in a fresh scaffold (`MANIFEST.copy` never ships a `*.test.mjs` file at all, `.claude/hooks/lib`
+included -- `MONITORED_DIRECTORIES` only enforces that every file under it is classified, not
+that it ships).
 
 Found via a consumer repo's own investigation, independently reaching the same diagnosis
 `run-consumer-tests.mjs`'s own comment already states outright ("the harness suite running from
@@ -40,16 +42,17 @@ Two things to weigh, not decide here:
   already-scaffolded consumer (including any repo that already documented "npm run test:scripts
   checks seedling's own integrity" for itself) — this ticket only needs to stop the pattern for
   _new_ consumers going forward, not migrate existing ones.
-- A brand-new consumer's own `scripts/lib/*.test.mjs`/`.seed/scripts/lib/*.test.mjs`/`.seed/ui/*.test.mjs`
-  globs may be empty (no tests of their own yet) even though `.claude/hooks/lib/*.test.mjs` ships
-  non-empty — whatever step composition is chosen needs to not crash `node --test` on a glob that
-  matches nothing.
+- A brand-new consumer's own `scripts/lib/*.test.mjs`/`.seed/scripts/lib/*.test.mjs`/`.seed/ui/*.test.mjs`/
+  `.claude/hooks/lib/*.test.mjs` globs all start empty (no `*.test.mjs` ships to any consumer,
+  `.claude/hooks/lib` included) -- whatever step composition is chosen needs to not crash
+  `node --test` on a glob that matches nothing.
 
 ## Acceptance criteria
 
-- [x] A freshly-scaffolded consumer's default `GATE_STEPS` includes a step that actually runs the
-      consumer's own vendored `.claude/hooks/lib/*.test.mjs` (and any test files they add under
-      the other `MONITORED_DIRECTORIES` test globs), not just the installed package's copy
+- [x] A freshly-scaffolded consumer's default `GATE_STEPS` includes a step that runs the
+      consumer's own test files under `scripts/lib`/`.seed/scripts/lib`/`.seed/ui`/
+      `.claude/hooks/lib` as they add them (every glob starts empty in a fresh scaffold), not
+      just the installed package's copy
 - [x] The frozen-dependency integrity check (what `run-consumer-tests.mjs` does today) still runs
       somewhere appropriate to its actual cadence — `seed:update`, install time, or CI — and that
       location is documented
