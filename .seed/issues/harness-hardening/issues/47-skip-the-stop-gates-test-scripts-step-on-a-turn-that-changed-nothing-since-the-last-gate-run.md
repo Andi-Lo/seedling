@@ -1,6 +1,6 @@
 ---
 Title: Skip the Stop gate's test:scripts step on a turn that changed nothing since the last gate run
-Status: claimed
+Status: done
 Blocked by: none
 ---
 
