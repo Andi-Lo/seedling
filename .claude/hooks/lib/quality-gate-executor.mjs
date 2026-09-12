@@ -15,10 +15,9 @@ export function resolveGateCwd(env = process.env) {
   return env.CLAUDE_PROJECT_DIR ?? process.cwd();
 }
 
-// test:scripts, the longest GATE_STEPS entry, measures 73-90s healthy at --test-concurrency=2
-// (fixes/03). This leaves ~60s of margin under the Stop hook's own 180s outer `timeout` in
-// .claude/settings.json, so this cap fires -- and killStrayTree cleans up -- before that outer
-// kill, which isn't reliable on Windows (anthropics/claude-code#77078).
+// test:scripts measures 73-90s healthy (fixes/03). Must leave room to fire before the Stop
+// hook's own 180s outer `timeout` in .claude/settings.json, since that outer kill isn't reliable
+// on Windows (anthropics/claude-code#77078).
 export const DEFAULT_STEP_TIMEOUT_MS = 150_000;
 
 // Stop gate: the real executor — shells out to run one GATE_STEPS command, pinned to `cwd` so it
@@ -26,7 +25,6 @@ export const DEFAULT_STEP_TIMEOUT_MS = 150_000;
 // .claude/hooks/run-quality-gate.mjs for the CLI wrapper that wires this to resolveGateCwd().
 export function makeExecuteStep(cwd, { timeoutMs = DEFAULT_STEP_TIMEOUT_MS } = {}) {
   return function executeStep(step) {
-    // gate-step-cache.mjs: null means "couldn't tell" (e.g. no .git) and must never skip.
     const signature = step.skipIfUnchanged ? computeTreeSignature(cwd) : null;
     if (signature && signature === readCachedSignature(cwd, step.name)) {
       return { ok: true, skipped: true };
@@ -47,13 +45,11 @@ export function makeExecuteStep(cwd, { timeoutMs = DEFAULT_STEP_TIMEOUT_MS } = {
       return { ok: true };
     } catch (error) {
       const output = `${error.stdout ?? ''}${error.stderr ?? ''}`;
-      // execSync's own timeout kills only the shell it spawned directly — a grandchild the step's
-      // command forked (e.g. npm -> node --test -> one subprocess per test file) survives that
-      // kill and is left running. error.pid is the killed shell's pid; killStrayTree reaps
-      // whatever it left behind. A normal command failure (exit code != 0) has no ETIMEDOUT code
-      // and is unaffected. timedOut lets report-gate-failure.mjs name this a timeout rather than a
-      // bare failure -- quiet-test-reporter.mjs prints nothing until its final summary line, so a
-      // killed run's own output is just an `npm run` preamble.
+      // execSync's timeout kills only the spawned shell -- a grandchild the command forked (e.g.
+      // npm -> node --test -> one subprocess per file) survives and keeps running; error.pid is
+      // the killed shell's pid, so killStrayTree walks from there to reap the rest. timedOut lets
+      // report-gate-failure.mjs report a timeout instead of a bare failure -- the captured output
+      // alone can't tell the two apart.
       if (error.code === 'ETIMEDOUT' && error.pid) {
         killStrayTree(error.pid);
         return { ok: false, timedOut: true, timeoutMs, output };

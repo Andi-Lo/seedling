@@ -23,9 +23,8 @@ function git(args, cwd) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
-// Mirrors this repo's own .gitignore entry for .seed/.gate-cache.json -- without it, the cache
-// file's own creation would show up as a new untracked path and invalidate the very signature it
-// just recorded, on every run after the first.
+// Without a matching gitignore entry, the cache file's own creation shows up as a new untracked
+// path and invalidates the signature it just recorded -- failing every run after the first.
 function makeRepo() {
   const repo = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'quality-gate-cache-')));
   git(['init', '-b', 'main'], repo);
@@ -256,15 +255,11 @@ test('makeExecuteStep never skips a skipIfUnchanged step outside a git worktree'
   }
 });
 
-// Guards against exactly what ticket 46 found: the outer timeout and this file's inner cap
-// drifting apart until the inner one no longer has real margin to fire (and clean up via
-// killStrayTree) before the outer, Windows-unreliable one does.
 test('the Stop hook outer timeout in .claude/settings.json keeps real margin over DEFAULT_STEP_TIMEOUT_MS', (t) => {
   const settingsPath = path.join(PROJECT_ROOT, '.claude', 'settings.json');
-  // This test file ships into every consumer's .claude/hooks/lib (consumer-test-suite.mjs) and
-  // also runs from the settings.json-less partial copy consumer-test-suite.test.mjs builds to
-  // prove the suite needs no .git -- skip there rather than asserting against a file that copy
-  // never included.
+  // This file ships into every consumer's .claude/hooks/lib, and also runs from the
+  // settings.json-less sandbox consumer-test-suite.test.mjs builds to prove the suite needs no
+  // .git -- skip there instead of asserting against a file that sandbox never included.
   if (!existsSync(settingsPath)) {
     t.skip('.claude/settings.json is not part of this checkout');
     return;

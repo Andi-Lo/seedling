@@ -436,10 +436,9 @@ test('a real build never ships a script whose target file is missing from dist/'
         // A glob token (e.g. scripts/lib/*.test.mjs) matching zero files is a harmless
         // no-op for `node --test` — only a concrete path is a hard failure if missing.
         if (token.includes('*')) continue;
-        // The installed-copy scripts (test:scripts:consumer, and test:scripts:own's --test-reporter
-        // once renamed to test:scripts -- see dist-manifest.mjs's consumerScripts comment)
-        // deliberately resolve against node_modules/seedling, not dist/ -- that's the whole point
-        // of ticket 09/harness-hardening-48, so neither is a candidate for this check.
+        // test:scripts:consumer, and the --test-reporter flag in the renamed test:scripts, both
+        // deliberately resolve against node_modules/seedling rather than dist/ (dist-manifest.mjs's
+        // consumerScripts comment), so neither is a candidate for this check.
         if (token.replace(/^\.\//, '').startsWith('node_modules/seedling/')) continue;
         assert.ok(
           existsSync(path.join(outDir, token)),

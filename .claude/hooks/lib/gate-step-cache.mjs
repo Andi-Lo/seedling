@@ -10,11 +10,9 @@ function git(args, cwd) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
-// A GATE_STEPS entry opts into skip-when-unchanged via `skipIfUnchanged: true`
-// (quality-gate-steps.mjs); this is what "unchanged" means -- HEAD plus a hash of the full
-// working-tree status, so any committed or uncommitted change anywhere invalidates it. Returns
-// null (the executor's signal to never skip) on any git error, including running outside a git
-// worktree entirely -- e.g. consumer-test-suite.test.mjs's no-.git sandbox.
+// "Unchanged" means the same HEAD SHA and working-tree status -- any commit or edit anywhere
+// invalidates it. Returns null on any git failure (no `.git`, git not on PATH); the executor
+// treats null as "never skip".
 export function computeTreeSignature(cwd) {
   try {
     const head = git(['rev-parse', 'HEAD'], cwd).trim();
@@ -38,20 +36,18 @@ export function readCachedSignature(cwd, stepName) {
   }
 }
 
-// Best-effort: a failed write just means the next turn re-runs the step instead of skipping it,
-// never a failure of the gate itself.
 export function writeCachedSignature(cwd, stepName, signature) {
+  let cache;
   try {
-    let cache = {};
-    try {
-      cache = JSON.parse(readFileSync(cachePath(cwd), 'utf8'));
-    } catch {
-      cache = {};
-    }
-    cache[stepName] = signature;
+    cache = JSON.parse(readFileSync(cachePath(cwd), 'utf8'));
+  } catch {
+    cache = {};
+  }
+  cache[stepName] = signature;
+  try {
     mkdirSync(path.dirname(cachePath(cwd)), { recursive: true });
     writeFileSync(cachePath(cwd), JSON.stringify(cache) + '\n');
   } catch {
-    // See comment above.
+    // A failed write just re-runs the step next turn instead of skipping it.
   }
 }

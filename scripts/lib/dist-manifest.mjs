@@ -459,12 +459,10 @@ yarn-error.log*
   // their next `npm install`.
   //
   // Every entry is a plain script name copied verbatim (source key === consumer key), except
-  // `test:scripts`: `{ from, as }` renames `test:scripts:own` -- the same globs as seedling's own
-  // `test:scripts`, pointed at node_modules/seedling's copy of the reporter since `./scripts/lib`'s
-  // own never ships (harness-hardening/48) -- to the consumer-facing `test:scripts` key, so it
-  // tests the consumer's own vendored tests as they add them. `test:scripts:consumer` ships
-  // unrenamed alongside it -- a template command that only makes sense once installed as a
-  // dependency -- for verifying the installed copy itself (see docs/agents/quality-gate-hooks.md).
+  // `test:scripts`: `{ from, as }` renames `test:scripts:own` to it -- the same globs as
+  // seedling's own `test:scripts`, but pointed at node_modules/seedling's copy of the reporter
+  // since `scripts/lib`'s own never ships. `test:scripts:consumer` ships unrenamed alongside it,
+  // for verifying the installed copy itself (docs/agents/quality-gate-hooks.md).
   consumerScripts: [
     'setup',
     'reap',

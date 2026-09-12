@@ -2,8 +2,8 @@
 // Stop gate: turn one failing step's own captured output into a blocking hook decision. Pure
 // formatting function — see .claude/hooks/run-quality-gate.mjs for the runner that executes each
 // step in .claude/hooks/lib/quality-gate-steps.mjs and calls this only for the one that failed.
-// timedOut/timeoutMs come from quality-gate-executor.mjs's ETIMEDOUT branch (see its comment for
-// why a killed step's own output can't be told apart from a real failure without this flag).
+// timedOut/timeoutMs come from quality-gate-executor.mjs's ETIMEDOUT branch, where the captured
+// output alone can't tell a killed step apart from a real failure.
 export function buildGateFailureDecision(stepName, output, { timedOut = false, timeoutMs } = {}) {
   if (timedOut) {
     return {
