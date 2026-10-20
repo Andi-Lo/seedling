@@ -2402,6 +2402,106 @@ test('applyDist resolver drives outcomes per path via a scripted decision map', 
   }
 });
 
+const HAND_MERGED = 'alpha LOCAL+UPSTREAM\nbeta\ngamma\ndelta\nepsilon\n';
+
+function conflictThenHandMerge(distDir, targetDir) {
+  writeFileSync(path.join(distDir, 'doc.md'), MERGE_BASE);
+  applyDist({ distDir, targetDir, ref: 'v1.0.0' });
+  writeFileSync(path.join(targetDir, 'doc.md'), 'alpha LOCAL\nbeta\ngamma\ndelta\nepsilon\n');
+  writeFileSync(path.join(distDir, 'doc.md'), 'alpha UPSTREAM\nbeta\ngamma\ndelta\nepsilon\n');
+  assert.deepEqual(applyDist({ distDir, targetDir, ref: 'v1.1.0' }).conflict, ['doc.md']);
+  writeFileSync(path.join(targetDir, 'doc.md'), HAND_MERGED);
+}
+
+test('applyDist with a resolver answering resolved leaves the file alone and records the incoming content as its base', async () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    conflictThenHandMerge(distDir, targetDir);
+
+    const plan = await applyDist({ distDir, targetDir, ref: 'v1.1.0', resolve: () => 'resolved' });
+
+    assert.deepEqual(plan.markedResolved, ['doc.md']);
+    assert.deepEqual(plan.conflict, []);
+    assert.equal(readFileSync(path.join(targetDir, 'doc.md'), 'utf8'), HAND_MERGED);
+    assert.equal(existsSync(path.join(targetDir, CONFLICT_DIR, 'doc.md')), false);
+    const incomingHash = contentHash(readFileSync(path.join(distDir, 'doc.md')));
+    const marker = JSON.parse(readFileSync(path.join(targetDir, VERSION_MARKER_FILE), 'utf8'));
+    assert.equal(marker.files['doc.md'], incomingHash);
+    assert.equal(existsSync(path.join(targetDir, BASE_STORE_DIR, incomingHash)), true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist merges a hand-resolved conflict on the next release instead of reporting it as a conflict again', async () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    conflictThenHandMerge(distDir, targetDir);
+    await applyDist({ distDir, targetDir, ref: 'v1.1.0', resolve: () => 'resolved' });
+
+    writeFileSync(
+      path.join(distDir, 'doc.md'),
+      'alpha UPSTREAM\nbeta\ngamma\ndelta\nepsilon v1.2\n',
+    );
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.2.0' });
+
+    assert.deepEqual(plan.conflict, []);
+    assert.deepEqual(plan.toMerge, ['doc.md']);
+    assert.equal(
+      readFileSync(path.join(targetDir, 'doc.md'), 'utf8'),
+      'alpha LOCAL+UPSTREAM\nbeta\ngamma\ndelta\nepsilon v1.2\n',
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist still reports a hand-merged conflict as a conflict on the next release when nobody answered resolved', () => {
+  const { root, distDir, targetDir } = makeTempDirs();
+  try {
+    conflictThenHandMerge(distDir, targetDir);
+
+    writeFileSync(
+      path.join(distDir, 'doc.md'),
+      'alpha UPSTREAM\nbeta\ngamma\ndelta\nepsilon v1.2\n',
+    );
+    const plan = applyDist({ distDir, targetDir, ref: 'v1.2.0' });
+
+    assert.deepEqual(plan.conflict, ['doc.md']);
+    assert.equal(readFileSync(path.join(targetDir, 'doc.md'), 'utf8'), HAND_MERGED);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('applyDist throws when resolve() answers resolved for a collision or kept entry, before writing', async () => {
+  for (const ownershipClass of ['harness', 'config']) {
+    const { root, distDir, targetDir } = makeTempDirs();
+    try {
+      writeFileSync(path.join(distDir, 'hook.mjs'), 'shipped\n');
+      writeFileSync(path.join(targetDir, 'hook.mjs'), 'the consumer wrote this\n');
+
+      await assert.rejects(
+        applyDist({
+          distDir,
+          targetDir,
+          ref: 'v1.0.0',
+          ownershipClassOf: () => ownershipClass,
+          resolve: () => 'resolved',
+        }),
+        /resolved.*conflict/,
+      );
+      assert.equal(
+        readFileSync(path.join(targetDir, 'hook.mjs'), 'utf8'),
+        'the consumer wrote this\n',
+      );
+      assert.equal(existsSync(path.join(targetDir, VERSION_MARKER_FILE)), false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
 test('applyDist with dryRun and a resolver reports what would be overwritten without writing anything', async () => {
   const { root, distDir, targetDir } = makeTempDirs();
   try {
