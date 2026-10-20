@@ -1,6 +1,6 @@
 ---
 Title: Stop gate runs in the main checkout when CLAUDE_PROJECT_DIR points there from a worktree session
-Status: needs-triage
+Status: done
 Blocked by: none
 ---
 
@@ -21,5 +21,5 @@ The ADR needs amending either way.
 
 ## Acceptance criteria
 
-- [ ] With `CLAUDE_PROJECT_DIR` set to the main checkout and the Stop payload `cwd` inside a nested worktree, the gate runs its steps in the worktree root (unit test against `resolveGateCwd` or the run-quality-gate entry point)
-- [ ] ADR 0002 states the anchor the gate actually uses
+- [x] With `CLAUDE_PROJECT_DIR` set to the main checkout and the Stop payload `cwd` inside a nested worktree, the gate runs its steps in the worktree root (unit test against `resolveGateCwd` or the run-quality-gate entry point)
+- [x] ADR 0002 states the anchor the gate actually uses

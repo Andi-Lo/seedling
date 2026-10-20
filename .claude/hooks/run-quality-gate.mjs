@@ -14,21 +14,21 @@ import { readStdin } from './lib/read-stdin.mjs';
 import { makeExecuteStep, resolveGateCwd } from './lib/quality-gate-executor.mjs';
 
 function main() {
-  const result = runGateSteps(GATE_STEPS, makeExecuteStep(resolveGateCwd()));
+  let payload = {};
+  try {
+    payload = JSON.parse(readStdin()) ?? {};
+  } catch {
+    // A malformed payload still leaves the env-var fallbacks, so the gate runs in
+    // $CLAUDE_PROJECT_DIR and the session id resolves to 'local' at worst — which finds no foreign
+    // claim and blocks, rather than guessing at a claim that isn't there.
+  }
+  const root = resolveGateCwd(process.env, payload.cwd);
+  const result = runGateSteps(GATE_STEPS, makeExecuteStep(root));
   if (result.ok) {
     process.stdout.write('{}\n');
     return;
   }
 
-  let payload = {};
-  try {
-    payload = JSON.parse(readStdin()) ?? {};
-  } catch {
-    // A malformed payload still leaves the env-var fallback below, so the session id resolves to
-    // 'local' at worst — which finds no foreign claim and blocks, the same safe default as before
-    // this feature existed, rather than guessing at a claim that isn't there.
-  }
-  const root = payload.cwd ?? process.cwd();
   const sessionId = payload.session_id ?? resolveSessionId(process.env);
   const store = readSessionStore(path.join(root, '.seed', '.sessions.json'));
 

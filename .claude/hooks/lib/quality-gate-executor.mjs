@@ -6,13 +6,25 @@ import {
   writeCachedSignature,
 } from './gate-step-cache.mjs';
 
-// $CLAUDE_PROJECT_DIR is the env var Claude Code sets for every hook invocation (ADR 0002) — the
-// only anchor immune to the session's own shell cwd having drifted (e.g. an agent's `cd
-// packages/web`) before Stop fires. Falling back to process.cwd() only covers the documented
-// manual-invocation case (`node .claude/hooks/run-quality-gate.mjs` from a plain terminal, no hook
-// env set).
-export function resolveGateCwd(env = process.env) {
-  return env.CLAUDE_PROJECT_DIR ?? process.cwd();
+// The checkout root containing the Stop payload's cwd wins: a desktop-app worktree session can get
+// $CLAUDE_PROJECT_DIR pointing at the main checkout, and taking the git root rather than the raw
+// cwd absorbs an agent's `cd packages/web`. $CLAUDE_PROJECT_DIR covers a cwd outside any checkout;
+// process.cwd() covers a manual run from a plain terminal with no hook env.
+export function resolveGateCwd(env = process.env, sessionCwd) {
+  const sessionCheckout = sessionCwd && checkoutRootOf(sessionCwd);
+  return sessionCheckout || env.CLAUDE_PROJECT_DIR || process.cwd();
+}
+
+function checkoutRootOf(dir) {
+  try {
+    return execFileSync('git', ['rev-parse', '--show-toplevel'], {
+      cwd: dir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return null;
+  }
 }
 
 // test:scripts measures 73-90s healthy (fixes/03). Must leave room to fire before the Stop

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -82,6 +83,32 @@ test('resolveGateCwd anchors to CLAUDE_PROJECT_DIR when the hook env sets it', (
 
 test('resolveGateCwd falls back to process.cwd() for a manual, non-hook invocation', () => {
   assert.equal(resolveGateCwd({}), process.cwd());
+});
+
+test('resolveGateCwd picks the worktree the session runs in when CLAUDE_PROJECT_DIR names the main checkout', () => {
+  const repo = makeRepo();
+  try {
+    git(['commit', '--allow-empty', '-m', 'init'], repo);
+    const worktree = path.join(repo, '.claude', 'worktrees', 'wt');
+    git(['worktree', 'add', '-b', 'wt', worktree], repo);
+    const sessionCwd = path.join(worktree, '.claude');
+    mkdirSync(sessionCwd, { recursive: true });
+
+    const resolved = resolveGateCwd({ CLAUDE_PROJECT_DIR: repo }, sessionCwd);
+
+    assert.equal(realpathSync.native(resolved), realpathSync.native(worktree));
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('resolveGateCwd keeps CLAUDE_PROJECT_DIR when the session cwd is outside any git checkout', () => {
+  const outside = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'gate-no-git-')));
+  try {
+    assert.equal(resolveGateCwd({ CLAUDE_PROJECT_DIR: 'I:\\repo' }, outside), 'I:\\repo');
+  } finally {
+    rmSync(outside, { recursive: true, force: true });
+  }
 });
 
 test('makeExecuteStep pins the step to the given root even when the caller process cwd has drifted', () => {
