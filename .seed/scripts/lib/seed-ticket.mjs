@@ -1,5 +1,7 @@
 // Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
-// Shared by seed-start.mjs and seed-close.mjs so both resolve and validate a ticket path the same way.
+// Reads tickets the same way for every tracker script: resolving and validating a ticket path
+// (seed-start.mjs, seed-close.mjs) and reading a ticket's current Status (seed-start.mjs, the
+// Stop-hook session warning).
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseFrontmatter, parseTicketPath } from './seed-tracker.mjs';

@@ -66,7 +66,7 @@ export function run(
   const fullEnv = { ...process.env, CLAUDE_CODE_SESSION_ID: session };
   if (allowMainWorktree) fullEnv[ALLOW_MAIN_WORKTREE_ENV] = '1';
   else delete fullEnv[ALLOW_MAIN_WORKTREE_ENV];
-  Object.assign(fullEnv, env); // an explicit env entry always wins over the default above
+  Object.assign(fullEnv, env);
   return execFileSync('node', [path.join(scriptsDir, script), ...args], {
     cwd: repo,
     encoding: 'utf8',
