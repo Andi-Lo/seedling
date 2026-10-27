@@ -83,3 +83,16 @@ generic `lib/`.
   judge an idea by its result.
 - This runs before v5. [ADR 0011](0011-the-workflow-ships-as-one-seed-skill-bundle.md)'s command list
   changes accordingly, and three open `seed-bundle` Issues are revised to match.
+- **Narrowed (2026-10-27), after the `batch-workflow` spec was written:** the Batch review gains a
+  fourth axis, **Correctness** — a bug hunt for edge cases, error paths, races, and broken
+  invariants. Findings carry one of two severities. A **blocking** finding stops the Batch from
+  landing until `/fix` resolves it, and needs evidence: a failing test that reproduces it for
+  Correctness, the quoted unmet requirement for Spec, the broken convention for Architecture, the
+  broken documented or code-comments rule for Standards. Spec and Architecture blocking candidates
+  are each challenged by one skeptic told to refute them; a Correctness reproducer is its own
+  proof. **Advisory** findings are listed and never acted on automatically, so they need no
+  verification. This replaces "findings in scope are fixed inside the Batch" above. Review
+  subagents receive pointers to `codebase-design` and `code-comments` instead of their pasted
+  text, and the `testing` reference gains guidance on property-based tests. Mutation testing is
+  left out: it depends on each language's tooling and fits best as an optional gate step once
+  **Consumer config** exists in v5.
