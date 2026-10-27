@@ -162,3 +162,12 @@ test('a repository without a configuration file falls back to the defaults', () 
     assert.match(check(repo), /\(limit 7\)/);
   });
 });
+
+test('an exemption without a reason silences nothing and is itself reported', () => {
+  const config = { defaultLimit: 7, folderLimits: {}, exempt: [{ glob: 'infra/**' }] };
+  withRepo({ config, onBranch: ['infra/main.tf'] }, (repo) => {
+    const output = check(repo);
+    assert.match(output, /structure warning: infra\/ is a new top-level folder/);
+    assert.match(output, /structure warning: the exemption for infra\/\*\* gives no reason/);
+  });
+});

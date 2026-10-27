@@ -33,7 +33,8 @@ function folderOf(filePath) {
 // `defaultBranchTopLevel` names the top-level folders the default branch already has.
 export function structuralWarnings({ addedFiles, defaultBranchTopLevel, config }) {
   const { defaultLimit, folderLimits, exempt } = { ...DEFAULT_STRUCTURE_CONFIG, ...config };
-  const exemptPatterns = exempt.map((entry) => globToRegExp(entry.glob));
+  const hasReason = (entry) => Boolean(entry.reason?.trim());
+  const exemptPatterns = exempt.filter(hasReason).map((entry) => globToRegExp(entry.glob));
   const isExempt = (folder) => exemptPatterns.some((pattern) => pattern.test(folder));
 
   const addedPerFolder = new Map();
@@ -60,6 +61,10 @@ export function structuralWarnings({ addedFiles, defaultBranchTopLevel, config }
     if (!existing.has(folder) && !isExempt(folder)) {
       warnings.push(`${folder}/ is a new top-level folder, absent on the default branch`);
     }
+  }
+
+  for (const entry of exempt.filter((entry) => !hasReason(entry))) {
+    warnings.push(`the exemption for ${entry.glob} gives no reason, so it exempts nothing`);
   }
 
   return warnings;
