@@ -101,6 +101,7 @@ test('seed-close refuses done on a ticket without a Built section, leaving it un
     run('seed-start.mjs', [TICKET], repo);
     const output = runExpectingFailure('seed-close.mjs', [TICKET], repo);
     assert.match(output, /## Built/);
+    assert.doesNotMatch(output, /acceptance criteria are unmet/);
     assert.match(read(repo, TICKET), /Status: claimed/);
     assert.deepEqual(subjects(repo), ['Initial']);
   } finally {

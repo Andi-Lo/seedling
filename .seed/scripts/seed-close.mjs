@@ -130,7 +130,7 @@ function main() {
   } catch (error) {
     writeFileSync(absolute, original);
     console.error(`${error.stdout ?? ''}${error.stderr ?? ''}`.trim());
-    return fail(`${ticket}: not closed — acceptance criteria are unmet.`);
+    return fail(`${ticket}: not closed — the ticket check above refused it.`);
   }
 
   runScript('seed-index.mjs', [], root);
