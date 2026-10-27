@@ -75,3 +75,17 @@ test("calculateTotal sums line items", () => {
   expect(calculateTotal([{ price: 10 }, { price: 5 }])).toBe(15);
 });
 ```
+
+## Property-based tests
+
+An example test pins one input. A **property-based test** states a rule that holds for every input, then lets a generator throw hundreds of inputs at it and shrink any failure to the smallest one that breaks the rule.
+
+Reach for one when the code has a rule you can state without naming an output:
+
+- **A parser and its printer** — `parse(print(x))` equals `x`. Readers of frontmatter, config loaders, and serialisers are the common case here.
+- **An invariant** — a sort's output is ordered and a permutation of its input; a merge never loses a key; a normaliser applied twice changes nothing the second time.
+- **A trusted reference** — the optimised function agrees with the slow obvious one.
+
+Keep example tests for the cases you can name — the boundary, the reported bug. A property finds the input nobody thought to write down; an example documents the one somebody did. When a property finds a failure, add the shrunk input as an example test so it stays pinned.
+
+Skip it when the rule is just the implementation restated: a property that recomputes the output the way the code does is the tautological test above with more inputs.

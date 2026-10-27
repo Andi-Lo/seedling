@@ -1,12 +1,14 @@
 # Architecture axis
 
-Judge the diff against the spec's `## Placement` and `## Seams` sections, in `/codebase-design`'s vocabulary (`skills/codebase-design/SKILL.md`).
+Judge the diff against the structure the repo has written down, in `/codebase-design`'s vocabulary (`skills/codebase-design/SKILL.md`). Read, in this order:
 
-Ask, per file or hunk where relevant:
+1. **The structural check.** Run `npm run seed:check-structure` and copy its output. Report every unresolved structural warning as **blocking**, its evidence the warning line itself. A warning is resolved only by restructuring or by an exemption with a reason in the check's configuration.
+2. **`ARCHITECTURE.md`'s conventions,** if the repo has one: how each area is laid out and when a folder groups by sub-concern. A new file that breaks a stated convention is blocking; quote the convention.
+3. **The spec's `## Placement` and `## Seams`.** A file outside the declared area, an export the declared interface doesn't name, or a seam the Seams section doesn't list is blocking; quote the section.
+4. **The `## Built` sections,** in close order. Each names the files an Issue created and the convention each follows. A file whose stated convention doesn't match where it sits, or an entry describing code the diff no longer contains, is advisory; quote the Built line.
 
-- **Home.** Did every new file land inside Placement's declared Home? Quote any that landed elsewhere.
-- **Import and export surface.** Does the module expose only the one or two things Placement names there as callers' imports? Flag anything else the diff makes importable from outside.
-- **Seams.** Did any seam appear, move, or get added that Seams doesn't list? Quote the hunk.
-- **Depth.** Apply `/codebase-design`'s deletion test (pasted alongside this brief) to the module.
+Then apply `/codebase-design`'s deletion test to each new module. A shallow module is advisory unless a written convention forbids it.
 
-Report: one line per finding, quoting the Placement/Seams text and the diff hunk it conflicts with. Keep it scan-able, no preamble.
+With no `ARCHITECTURE.md` and no Placement section, say so in the first line of the report and judge only the structural check and the Built sections.
+
+Report one line per finding: the severity, the quoted convention or warning, and the diff hunk it conflicts with.

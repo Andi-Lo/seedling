@@ -364,6 +364,7 @@ export const MANIFEST = {
     // Asserts seedling's own issue-tracker.md still carries the Batch rules, for the same
     // maintainer-side reason as the presence test above.
     'scripts/lib/tracker-batch-rules-presence.test.mjs',
+    'scripts/lib/batch-review-presence.test.mjs',
     // Compares the manifest literal above against `formatStateFile`; both sides are
     // maintainer-side, and dist-manifest.mjs itself never ships.
     'scripts/lib/memory-state-stub-parity.test.mjs',
