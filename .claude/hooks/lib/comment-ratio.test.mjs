@@ -7,9 +7,12 @@ import { planCommentRatioGate } from './comment-ratio.mjs';
 
 const CONFIG = { minRunLines: 6, ratio: 3, exemptFiles: [] };
 
+const FOREIGN_CODE_DIRS = new Set(['node_modules', join('.claude', 'worktrees')]);
+
 function walkMjs(dir, out = []) {
   for (const entry of readdirSync(dir)) {
     const path = join(dir, entry);
+    if (FOREIGN_CODE_DIRS.has(entry) || FOREIGN_CODE_DIRS.has(path)) continue;
     if (statSync(path).isDirectory()) walkMjs(path, out);
     else if (path.endsWith('.mjs')) out.push(path);
   }
