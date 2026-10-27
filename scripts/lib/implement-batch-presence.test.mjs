@@ -98,7 +98,7 @@ test('/implement states the re-planning, delegation, and landing rules', () => {
 
   const delegation = requireSection(IMPLEMENT, '## Delegation');
   assert.match(delegation, /main session builds/);
-  assert.match(delegation, /Built sections/);
+  assert.match(delegation, /earlier ledger entries/);
   assert.match(delegation, /separate worktrees/);
   assert.match(delegation, /pin no model/i);
 

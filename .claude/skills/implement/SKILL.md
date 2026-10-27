@@ -80,7 +80,7 @@ Anything that would exist without the spec is a finding, not re-planning: it nee
 
 ## Delegation
 
-The main session builds, so what one Issue built informs the next. Delegate only noisy work — broad searches, large reads, wide mechanical changes — or a large self-contained Issue. Give a delegated agent pointers, not prose: the Issue path, the Batch's one-sentence goal, and the earlier Built sections. Run parallel work only in separate worktrees on disjoint areas. Pin no model; delegated agents inherit the session's.
+The main session builds, so what one Issue built informs the next. Delegate only noisy work — broad searches, large reads, wide mechanical changes — or a large self-contained Issue. Give a delegated agent pointers, not prose: the Issue path, the Batch's one-sentence goal, and the earlier ledger entries (Built sections plus their later trailer commits). Run parallel work only in separate worktrees on disjoint areas. Pin no model; delegated agents inherit the session's.
 
 ## The Batch review
 
