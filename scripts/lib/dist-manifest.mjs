@@ -277,7 +277,7 @@ export const MANIFEST = {
     // Guards .seed/agents/docs/'s own relative links against seedling's own repo tree -- a
     // consumer's copy of these docs isn't laid out the same way, so the check has no meaning
     // there.
-    'scripts/lib/harness-doc-links.test.mjs',
+    'scripts/lib/harness-doc-links-coverage.test.mjs',
     'scripts/lib/setup.test.mjs',
     'scripts/lib/reap.test.mjs',
     'scripts/lib/sync-default-branch.test.mjs',
@@ -373,7 +373,7 @@ export const MANIFEST = {
     // Compares the manifest literal above against `formatStateFile`; both sides are
     // maintainer-side, and dist-manifest.mjs itself never ships.
     'scripts/lib/memory-state-stub-parity.test.mjs',
-    'scripts/lib/readme-scripts.test.mjs',
+    'scripts/lib/readme-scripts-parity.test.mjs',
     // README.md never ships either (see the entry above), so this parity check has nothing to
     // check in a consumer's tree.
     'scripts/lib/readme-heading-parity.test.mjs',

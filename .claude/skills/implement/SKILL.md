@@ -24,7 +24,7 @@ Free text in the invocation is read for answers to the start gate, given ahead o
 
 ## Read once
 
-Before the gate, read the spec in full, every Issue in the Batch, the `## Built` sections of Issues under the same spec that are already done, `ARCHITECTURE.md` if the repo has one, `CONTEXT.md`, and the ADRs that touch the area. Keep them: the Batch reads the spec once, not per Issue.
+Before the gate, read the spec in full, every Issue in the Batch, the ledger entries of Issues under the same spec that are already done (each Built section plus the later commits carrying its `Ticket:` trailer), `ARCHITECTURE.md` if the repo has one, `CONTEXT.md`, and the ADRs that touch the area. Keep them: the Batch reads the spec once, not per Issue.
 
 The session must be in a worktree on its own branch; `seed:start` refuses the main worktree.
 
@@ -52,7 +52,7 @@ One claim at a time: `seed:start` refuses a second claim while the session's cur
 7. Close it: `npm run seed:close -- <issue path>`. Read the structural warnings it prints; restructure now if the Issue caused one, or carry it to the review.
 8. Post one line and continue: `✅ #<N> <title> — done. Continuing with #<M> <next title>.` A close on another terminal status swaps `✅` for `⚠️` and names the status. No `/clear` between Issues.
 
-The Built sections, in close order, are the Batch's ledger. When the context runs long, continue in a fresh session on the same worktree: re-invoke `/implement` with the same arguments; it reads the Built sections and resumes at the first open Issue.
+An Issue's ledger entry is its `## Built` section plus the later commits carrying its `Ticket:` trailer — a closed Issue's Built section stays as it was at close, so a post-close `/fix` shows up only in those commits (`.seed/agents/docs/issue-tracker.md`). Before claiming each Issue, read the ledger entries of the Issues closed before it. The entries, in close order, are the Batch's ledger. When the context runs long, continue in a fresh session on the same worktree: re-invoke `/implement` with the same arguments; it reads the ledger and resumes at the first open Issue.
 
 A finding that would exist without the spec follows the findings rule in `.claude/rules/seedling.md`: collect it for the end report, or stop if it blocks the Batch.
 
@@ -80,7 +80,7 @@ Anything that would exist without the spec is a finding, not re-planning: it nee
 
 ## Delegation
 
-The main session builds, so what one Issue built informs the next. Delegate only noisy work — broad searches, large reads, wide mechanical changes — or a large self-contained Issue. Give a delegated agent pointers, not prose: the Issue path, the Batch's one-sentence goal, and the earlier Built sections. Run parallel work only in separate worktrees on disjoint areas. Pin no model; delegated agents inherit the session's.
+The main session builds, so what one Issue built informs the next. Delegate only noisy work — broad searches, large reads, wide mechanical changes — or a large self-contained Issue. Give a delegated agent pointers, not prose: the Issue path, the Batch's one-sentence goal, and the earlier ledger entries (Built sections plus their later trailer commits). Run parallel work only in separate worktrees on disjoint areas. Pin no model; delegated agents inherit the session's.
 
 ## The Batch review
 

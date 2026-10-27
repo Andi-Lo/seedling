@@ -137,8 +137,8 @@ An idea built unattended on its own branch, with its **Spec** and **Issues** on 
 _Avoid_: Prototype — a prototype answers one design question with throwaway code outside the real structure; a Spike builds the real thing in the real code.
 
 **Built section**:
-The `## Built` section of an **Issue**, written at close: the files, entry points, and seams the Issue created, each new file with the convention it follows. A **Batch**'s Built sections, in the order its Issues closed, are its ledger.
-_Avoid_: Progress log, ledger file — there is no separate file; the ledger is these sections.
+The `## Built` section of an **Issue**, written at close: the files, entry points, and seams the Issue created, each new file with the convention it follows. It stays as it was at close. An Issue's ledger entry is its Built section plus the later commits carrying its `Ticket:` trailer, whose bodies state what they changed in the same terms; a **Batch**'s ledger entries, in the order its Issues closed, are its ledger.
+_Avoid_: Progress log, ledger file — there is no separate file; the ledger is these sections and those commits.
 
 ## Relationships (workflow)
 

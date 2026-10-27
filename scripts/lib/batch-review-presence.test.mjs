@@ -81,3 +81,32 @@ test('the tdd Skill says when property-based tests fit', () => {
     assert.match(body, fit);
   }
 });
+
+test('a Correctness reproducer waits outside the gate, marked so the runner reports it without failing', () => {
+  const body = read('skills/code-review/references/correctness-axis.md');
+  assert.match(body, /without failing the run/);
+  assert.match(body, /`\{ todo \}` in `node:test`/);
+  assert.match(body, /`xfail` in pytest/);
+  assert.match(body, /quote.*failing output/i);
+});
+
+test('the review reads each Issue ledger entry: its Built section plus later commits carrying its trailer', () => {
+  const body = requireSection(CODE_REVIEW, '### 3\\. Identify the spec source');
+  assert.match(body, /## Built/);
+  assert.match(body, /later commits carrying its `Ticket:` trailer/);
+});
+
+const FIX = 'skills/fix/SKILL.md';
+
+test('/fix removes a review reproducer marker as its RED step', () => {
+  const body = requireSection(FIX, '## 4 — Failing test \\(RED\\)');
+  assert.match(body, /review reproducer/);
+  assert.match(body, /remov(e|ing) (its|the) marker/);
+});
+
+test('/fix states a post-close fix in Built terms in its commit body', () => {
+  const body = requireSection(FIX, '## 6 — Verify and commit');
+  assert.match(body, /post-close/);
+  assert.match(body, /commit body/);
+  assert.match(body, /Built terms/);
+});

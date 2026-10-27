@@ -65,6 +65,12 @@ test('/implement states one claim at a time and a Built section at every close',
   assert.match(body, /seed:close/);
 });
 
+test('/implement reads each closed Issue ledger entry, Built section plus later trailer commits', () => {
+  const body = requireSection(IMPLEMENT, '## Each Issue');
+  assert.match(body, /ledger entry/);
+  assert.match(body, /later commits carrying its `Ticket:` trailer/);
+});
+
 test('the stop conditions name the area and the interface, and a new module inside is not a stop', () => {
   const body = requireSection(IMPLEMENT, '## Stop conditions');
   assert.match(body, /outside the spec's area/);
@@ -92,7 +98,7 @@ test('/implement states the re-planning, delegation, and landing rules', () => {
 
   const delegation = requireSection(IMPLEMENT, '## Delegation');
   assert.match(delegation, /main session builds/);
-  assert.match(delegation, /Built sections/);
+  assert.match(delegation, /earlier ledger entries/);
   assert.match(delegation, /separate worktrees/);
   assert.match(delegation, /pin no model/i);
 

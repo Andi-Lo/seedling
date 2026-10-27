@@ -14,7 +14,8 @@ function sectionBody(markdown, heading) {
   const match = new RegExp(`^${heading}$`, 'm').exec(markdown);
   if (!match) return null;
   const rest = markdown.slice(match.index + match[0].length);
-  const nextHeading = rest.search(/\n## /);
+  const restOutsideFences = rest.replace(/```[\s\S]*?```/g, (fence) => ' '.repeat(fence.length));
+  const nextHeading = restOutsideFences.search(/\n## /);
   return nextHeading === -1 ? rest : rest.slice(0, nextHeading);
 }
 
@@ -48,4 +49,14 @@ test('the close ritual requires a Built section for done and exempts the other t
   assert.match(body, /`done` also requires a non-empty `## Built` section/);
   assert.match(body, /`resolved`, `wontfix`, and `superseded` close without one/);
   assert.match(body, /one claim at a time/);
+});
+
+test('"The Built section" defines a ledger entry and keeps the Built section unchanged after close', () => {
+  const body = sectionBody(markdown, '## The Built section');
+  assert.notEqual(body, null, `${ISSUE_TRACKER} has no "The Built section" section`);
+  assert.match(
+    body,
+    /ledger entry is its Built section plus the later commits carrying its `Ticket:` trailer/,
+  );
+  assert.match(body, /stays as it was at close/);
 });

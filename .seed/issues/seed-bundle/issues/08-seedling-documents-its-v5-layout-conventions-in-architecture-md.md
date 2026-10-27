@@ -1,6 +1,6 @@
 ---
 Title: Seedling documents its v5 layout conventions in ARCHITECTURE.md
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -20,8 +20,17 @@ A short transition note says that v4 paths stay until #07 closes and that new fi
 
 ## Acceptance criteria
 
-- [ ] `ARCHITECTURE.md` at the repository root describes the v5 layout as ADR 0010 and ADR 0011 decide it, with a structural-conventions section for each area.
-- [ ] Its Structural Conventions section points at the structural check's configuration for the limits and exemptions.
-- [ ] A transition note covers the v4 paths that remain until #07.
-- [ ] It links `CONTEXT.md` and the ADRs instead of restating them.
-- [ ] `npm run lint` and `npm run test:scripts` pass.
+- [x] `ARCHITECTURE.md` at the repository root describes the v5 layout as ADR 0010 and ADR 0011 decide it, with a structural-conventions section for each area.
+- [x] Its Structural Conventions section points at the structural check's configuration for the limits and exemptions.
+- [x] A transition note covers the v4 paths that remain until #07.
+- [x] It links `CONTEXT.md` and the ADRs instead of restating them.
+- [x] `npm run lint` and `npm run test:scripts` pass.
+
+## Built
+
+- `ARCHITECTURE.md` — repository root, beside `CONTEXT.md`, which the Issue names; `document-architecture`'s template, reading path first. It describes the v5 layout from ADR 0010 and ADR 0011, with a Structural Conventions table for each area: the Seed bundle, consumer paths, and maintainer-only material. The tables point at `.seed/scripts/lib/seed-structure-config.mjs` for limits and exemptions, and Key Decisions links ADRs 0004, 0007, 0010, 0011 and 0012. A Transition note lists the v4 paths that stay until #07 and says where a new file goes meanwhile.
+- `README.md` — its Documentation list links `ARCHITECTURE.md`, as `document-architecture`'s Maintenance section asks.
+- No entry point or seam: a document read by the Batch review's Architecture axis and maintained by #04.
+- Placement decision: the installer is described by role ("exposes `sync` and `migrate` through the `bin/` entry") without a folder name. The spec places it "beside `bin/`", but #05 has `npm pack` list only `bin/`, the bundle, and `package.json`. Naming a folder would settle that for #05, so it went to the end report as a finding instead.
+- Placement decision: `reference/` stays flat by ADR 0011's "one file per command". The conventions say it needs a reasoned exemption once it passes the limit, and leave adding that to the Issue that adds the files (#03).
+- Placement decision: the bundle's `scripts/` features (`tracker/`, `memory/`, `gate/`, `hooks/`, `ui/`) come from the seed-bundle spec's Placement. The "group by sub-concern past the limit" rule comes from the batch-workflow spec's `document-architecture` decision.

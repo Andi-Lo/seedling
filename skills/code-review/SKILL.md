@@ -19,7 +19,7 @@ The issue tracker is documented in `.seed/agents/docs/issue-tracker.md`.
 Every finding carries one of two severities.
 
 - **Blocking** — the Batch cannot land until `/fix` resolves it. A blocking finding needs evidence of the kind its axis requires:
-  - Correctness: a failing test that reproduces the bug — its path and its failing output.
+  - Correctness: a failing test that reproduces the bug — its path and its quoted failing output, the test marked so the runner reports it without failing the run.
   - Spec: the quoted requirement from the spec or Issue that the diff leaves unmet or gets wrong.
   - Architecture: the convention it breaks, quoted from `ARCHITECTURE.md`, the spec's Placement or Seams, or the structural check's warning.
   - Standards: the broken rule, quoted from a documented repo standard or from `skills/code-comments/SKILL.md`.
@@ -52,7 +52,7 @@ Look for the originating spec, in this order:
 3. A spec file matching the branch name or feature.
 4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent skips and reports "no spec available".
 
-Collect the `## Built` sections of the Issues found here, in the order they closed — the Batch's ledger. Spec and Architecture both read them.
+Collect each Issue's ledger entry, in the order the Issues closed: its `## Built` section plus the later commits carrying its `Ticket:` trailer (`git log --grep='Ticket: <issue path>' <fixed-point>..HEAD`). A closed Issue's Built section stays as it was at close, so a fix made after close, typically from an earlier review, appears only in those commits. Together the entries are the Batch's ledger. Spec and Architecture both read it.
 
 ### 4. Identify the standards sources
 
@@ -86,11 +86,11 @@ Every sub-agent gets the diff command, the commit list, and the brief below. Giv
 
 **Correctness** — point it at `skills/code-review/references/correctness-axis.md` and the spec path.
 
-**Spec** — point it at the spec path, the Issue paths, and their Built sections. Brief: "Report: (a) requirements the spec or an Issue asked for that are missing or partial; (b) behaviour in the diff nobody asked for; (c) requirements that look implemented but wrong. Quote the requirement for each finding." Skip it, and say so, when step 3 found no spec.
+**Spec** — point it at the spec path, the Issue paths, and their ledger entries from step 3. Brief: "Report: (a) requirements the spec or an Issue asked for that are missing or partial; (b) behaviour in the diff nobody asked for; (c) requirements that look implemented but wrong. Quote the requirement for each finding." Skip it, and say so, when step 3 found no spec.
 
 **Standards** — point it at the standards sources from step 4, this skill's smell baseline (step 4), and `skills/code-comments/SKILL.md`. Brief: "Report: (a) every place the diff breaks a documented standard, quoting the rule; (b) any baseline smell, naming it and quoting the hunk, always advisory; (c) any code-comments violation, citing the specific rule and quoting the hunk, always blocking. Skip anything tooling enforces."
 
-**Architecture** — only when step 2 turned it on. Point it at `skills/code-review/references/architecture-axis.md`, `skills/codebase-design/SKILL.md`, `ARCHITECTURE.md` if the repo has one, the spec's `## Placement` and `## Seams`, and the Built sections.
+**Architecture** — only when step 2 turned it on. Point it at `skills/code-review/references/architecture-axis.md`, `skills/codebase-design/SKILL.md`, `ARCHITECTURE.md` if the repo has one, the spec's `## Placement` and `## Seams`, and the ledger entries from step 3.
 
 Sub-agents inherit the session's model; never pin one.
 

@@ -64,6 +64,8 @@ Deferring instead of fixing? Set the receipt `Status: ready-for-agent`, summariz
 
 No fix without a failing test that reproduces the symptom — a bugfix without one is a rubber-stamp. Write it against an **existing public entry point** (a test that only passes because the fix created its callee can't fail before the fix). Add to an existing test file covering that entry point rather than opening a new one. Run it; it must fail **with the reported symptom**. If it passes, the root cause is wrong — back to step 1, not forward to code.
 
+A blocking Correctness finding arrives with a review reproducer: an uncommitted `*.reproducer.test.*` file, marked (`{ todo }`, `xfail`, or the runner's equivalent) so the runner reports it without failing the run. Here the RED step is to remove its marker: run the test and confirm it fails with the output the finding quotes, then move it into the existing test file for that entry point and delete the reproducer file.
+
 ## 5 — Fix at the source
 
 Minimal change at the root cause — not where the error surfaces. Every changed line traces to this defect: no while-I'm-here cleanups, no bundled refactoring. Red flags that mean you're patching a symptom: a broad new try/catch around the failing call, a default swallowed in at the caller when the value is wrong upstream, an early return hiding bad state.
@@ -77,6 +79,8 @@ Prove the **original symptom is gone at the level it was observed** — re-run t
 A root-cause trace is exactly the kind of dead-end or gotcha memory exists for — weigh the same #03 test before committing, and `/remember` it if it clears the bar.
 
 Then commit per the step-2 route: mid-ticket folds (no separate commit); a post-close own-work fix gets its own commit with the originating ticket's trailer; a receipt closes through `npm run seed:close -- <ticket path>`; an escape-valve fix is a plain small commit.
+
+A post-close commit is part of that ticket's ledger entry, because its `## Built` section stays as it was at close (`.seed/agents/docs/issue-tracker.md`). So its commit body states what the fix changed in Built terms: each file it created with the convention it follows, and each entry point, seam, or rule it added or changed. A fix that changed none of these says so in one line.
 
 ## Guardrails — stop instead of grinding
 
