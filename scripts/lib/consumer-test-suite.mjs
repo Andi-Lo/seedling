@@ -1,10 +1,10 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 
-// A scripts/lib test that checks only seedling's own repository -- a presence, parity, coverage,
-// or nudge test reading its docs, README, or manifest -- declares itself by name: ending in
-// -presence, -parity, -coverage, or -nudge keeps it out of the consumer suite without a list
-// entry. Such a test means nothing against an installed copy, whose tree lacks those files.
+// A scripts/lib test that checks only seedling's own repository -- reading its docs, README, or
+// manifest -- declares itself by name: one of these suffixes keeps it out of the consumer suite
+// without a list entry. Such a test means nothing against an installed copy, whose tree lacks
+// those files.
 const MAINTAINER_ONLY_NAME = /-(presence|parity|coverage|nudge)\.test\.mjs$/;
 
 export function isMaintainerOnlyByName(testFileName) {
