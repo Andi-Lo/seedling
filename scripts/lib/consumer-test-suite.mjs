@@ -11,9 +11,9 @@ export function isMaintainerOnlyByName(testFileName) {
   return MAINTAINER_ONLY_NAME.test(testFileName);
 }
 
-// The dist build/apply and release machinery, which no name convention covers (see
-// dist-manifest.mjs's MANIFEST.exclude). A doc-reading check belongs under the naming
-// convention above, not here; consumer-test-suite.test.mjs fails if one lands here instead.
+// Maintainer-only tests the naming convention above does not cover: the dist build/apply and
+// release machinery, the skills mirror, and this suite's own test (see dist-manifest.mjs's
+// MANIFEST.exclude). A test that reads seedling's own docs takes a convention name instead.
 export const SCRIPTS_LIB_EXCLUDES = new Set([
   'backfill-base.test.mjs',
   'consumer-test-suite.test.mjs',
