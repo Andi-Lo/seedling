@@ -1,6 +1,6 @@
 ---
 Title: claude hooks resolver shim stops copying hook logic into the consumer's tree
-Status: needs-triage
+Status: wontfix
 Blocked by: none
 ---
 
@@ -103,3 +103,7 @@ worktree-creation `node_modules` symlink.
   default: add an `exports` map — a small, one-time addition to `package.json` — since its
   absence would make every shimmed file's on-disk path a de facto frozen API with no way to
   signal a breaking move.
+
+## Comments
+
+Closed `wontfix` (2026-10-27). [ADR 0010](../../../../docs/adr/0010-seedling-writes-only-paths-it-owns.md) rejects running harness code from `node_modules/seedling`; the `seed-bundle` feature (`.seed/issues/seed-bundle/spec.md`) moves the code into the Seed bundle instead.

@@ -1,6 +1,6 @@
 ---
 Title: seed scripts npm run stop being copied into the consumer's tree
-Status: needs-triage
+Status: wontfix
 Blocked by: none
 ---
 
@@ -74,3 +74,7 @@ splitting it out would add a blocking edge with no independent value.
   manifest doesn't end up with two different conventions for the same "ships via node_modules,
   not apply" idea. Not a hard blocking edge (this ticket's own relocation doesn't depend on
   ticket 01's code), but worth resolving ticket 01 first so this one doesn't have to guess.
+
+## Comments
+
+Closed `wontfix` (2026-10-27). [ADR 0010](../../../../docs/adr/0010-seedling-writes-only-paths-it-owns.md) rejects running harness code from `node_modules/seedling`; the `seed-bundle` feature (`.seed/issues/seed-bundle/spec.md`) moves the code into the Seed bundle instead.

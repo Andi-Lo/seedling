@@ -1,6 +1,6 @@
 ---
 Title: scripts/*.mjs invoked via npm run stop being copied into the consumer's tree
-Status: needs-triage
+Status: wontfix
 Blocked by: none
 ---
 
@@ -128,3 +128,7 @@ across two tickets would re-run the same manifest surgery twice for one uniform 
   in the manifest currently distinguishes "excluded because maintainer-only" from "excluded because
   it ships from `node_modules` instead," so a shared tier with an explanatory comment costs
   nothing today.
+
+## Comments
+
+Closed `wontfix` (2026-10-27). [ADR 0010](../../../../docs/adr/0010-seedling-writes-only-paths-it-owns.md) rejects running harness code from `node_modules/seedling`; the `seed-bundle` feature (`.seed/issues/seed-bundle/spec.md`) moves the code into the Seed bundle instead.
