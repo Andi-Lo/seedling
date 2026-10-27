@@ -30,7 +30,7 @@ function main() {
   }
 
   const sessionId = payload.session_id ?? resolveSessionId(process.env);
-  const store = readSessionStore(path.join(root, '.seed', '.sessions.json'));
+  const store = readSessionStore(path.join(root, '.seed', '.local', 'sessions.json'));
 
   process.stdout.write(JSON.stringify(buildGateDecision({ result, sessionId, store })) + '\n');
 }

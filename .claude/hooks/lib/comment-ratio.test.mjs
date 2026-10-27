@@ -97,8 +97,8 @@ test('scores a *.test.mjs file under the same rule, no exemption', () => {
   assert.equal(plan.block, true);
 });
 
-test('sweep: every .mjs under .claude/ and .seed/scripts/, plus the 78e382f blob', () => {
-  const files = [...walkMjs('.claude'), ...walkMjs('.seed/scripts')];
+test('sweep: every .mjs under .claude/, plus the 78e382f blob', () => {
+  const files = walkMjs('.claude');
   const blocked = [];
   for (const filePath of files) {
     const content = readFileSync(filePath, 'utf8');

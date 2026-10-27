@@ -11,7 +11,7 @@ import { isWorkingTreeClean } from './release.mjs';
 
 export const CONFLICT_SKILL_PATH = 'skills/resolving-merge-conflicts/SKILL.md';
 
-// Reimplemented, not imported from .seed/scripts/lib/seed-git.mjs's own isMainWorktree -- .seed/
+// Reimplemented, not imported from .claude/skills/seed/scripts/tracker/git.mjs's own isMainWorktree -- .seed/
 // ships as an independently copyable bundle (see that file's header comment) and can't share an
 // import across that boundary in either direction. Uses listWorktrees from ./reap.mjs, the same
 // git plumbing this module already imports for defaultBranch/currentBranch, rather than

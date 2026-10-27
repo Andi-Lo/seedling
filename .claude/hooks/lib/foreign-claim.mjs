@@ -1,9 +1,9 @@
 // Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Stop gate: distinguishes "this session broke the tree" from "someone else is mid-edit in it".
-// A live foreign claim is a `.seed/.sessions.json` entry under a different session id that names
+// A live foreign claim is a `.seed/.local/sessions.json` entry under a different session id that names
 // a ticket and has no `closedAt` yet. See .claude/hooks/run-quality-gate.mjs.
 //
-// Duplicated into `.seed/scripts/lib/seed-session.mjs` rather than shared: `.claude/hooks/` and
+// Duplicated into `.claude/skills/seed/scripts/tracker/session/session.mjs` rather than shared: `.claude/hooks/` and
 // `.seed/` ship as independently copyable bundles (see `.claude/hooks/lib/paths.mjs`), so
 // importing across them would break a hooks-only install. `scripts/lib/foreign-claim-parity.test.mjs`
 // catches drift between the two copies.

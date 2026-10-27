@@ -5,10 +5,10 @@ import { planTicketCreationGuard } from './ticket-creation-guard.mjs';
 const notExists = () => false;
 const exists = () => true;
 
-test('denies creating a new ticket file outside seed-new-issue.mjs', () => {
+test('denies creating a new ticket file outside seed.mjs new-issue', () => {
   const plan = planTicketCreationGuard('.seed/issues/foo/issues/01-bar.md', notExists);
   assert.equal(plan.deny, true);
-  assert.match(plan.reason, /seed-new-issue\.mjs/);
+  assert.match(plan.reason, /seed\.mjs new-issue/);
 });
 
 test('denies with backslash-separated path', () => {

@@ -1,0 +1,4 @@
+# The memory log is append-only and two branches appending at once is the common case. `union`
+# keeps both sides' lines instead of conflict markers; the read path never trusts file order. The
+# glob lets a rotated archive segment inherit the rule.
+memory/*.jsonl merge=union

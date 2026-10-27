@@ -12,6 +12,6 @@ export function planTicketCreationGuard(filePath, fileExists) {
 
   return {
     deny: true,
-    reason: `New ticket files must be created via .seed/scripts/seed-new-issue.mjs, not Write directly: ${filePath}`,
+    reason: `New ticket files must be created via seed.mjs new-issue, not Write directly: ${filePath}`,
   };
 }

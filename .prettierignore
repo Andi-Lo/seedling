@@ -15,4 +15,8 @@ skills/**
 
 # Generated mirror of skills/ so Claude Code can discover it here (see docs/adr/
 # 0004-seedling-owns-skill-content.md) — reformatting it would desync it from its source
-.claude/skills/**
+.claude/skills/*
+!.claude/skills/seed
+
+# Vendored browser libraries, kept as their packages ship them
+.claude/skills/seed/scripts/ui/vendor/

@@ -101,7 +101,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .seed/scripts/seed-check-ticket-hook.mjs",
+            "command": "node $CLAUDE_PROJECT_DIR/.claude/skills/seed/scripts/seed.mjs check-ticket-hook",
             "statusMessage": "Checking ticket Status against acceptance criteria..."
           }
         ]
@@ -128,7 +128,7 @@
           },
           {
             "type": "command",
-            "command": "node $CLAUDE_PROJECT_DIR/.seed/scripts/seed-session-hook.mjs",
+            "command": "node $CLAUDE_PROJECT_DIR/.claude/skills/seed/scripts/seed.mjs session-hook",
             "statusMessage": "Checking which ticket this session claimed..."
           }
         ]

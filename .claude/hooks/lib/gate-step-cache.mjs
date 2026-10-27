@@ -1,10 +1,10 @@
 // Seedling's, overwritten on every apply -- local edits are lost. Project changes go to .claude/hooks/lib/quality-gate-steps.mjs.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-const CACHE_PATH_SEGMENTS = ['.seed', '.gate-cache.json'];
+const CACHE_PATH_SEGMENTS = ['.seed', '.local', 'gate-cache.json'];
 
 function git(args, cwd) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -45,7 +45,10 @@ export function writeCachedSignature(cwd, stepName, signature) {
   }
   cache[stepName] = signature;
   try {
-    mkdirSync(path.dirname(cachePath(cwd)), { recursive: true });
+    const localDir = path.dirname(cachePath(cwd));
+    mkdirSync(localDir, { recursive: true });
+    if (!existsSync(path.join(localDir, '.gitignore')))
+      writeFileSync(path.join(localDir, '.gitignore'), '*\n');
     writeFileSync(cachePath(cwd), JSON.stringify(cache) + '\n');
   } catch {
     // A failed write just re-runs the step next turn instead of skipping it.

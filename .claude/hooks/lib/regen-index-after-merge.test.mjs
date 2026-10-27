@@ -25,10 +25,17 @@ test('matches git merge/pull/rebase as the immediate subcommand', () => {
   assert.equal(shouldRegenIndexAfterCommand(undefined), false);
 });
 
-// Real git repo, real .gitignore, real seed-index.mjs -- the property this guards (a gitignored
+// Real git repo, real `seed.mjs index` -- the property this guards (an untracked
 // INDEX.md left stale by a merge until the hook regenerates it) is only meaningful proven against
 // actual git merge behaviour, not against a mock.
-const realSeedScriptsDir = path.resolve(import.meta.dirname, '..', '..', '..', '.seed', 'scripts');
+const realBundleScriptsDir = path.resolve(
+  import.meta.dirname,
+  '..',
+  '..',
+  'skills',
+  'seed',
+  'scripts',
+);
 const hookPath = path.resolve(import.meta.dirname, '..', 'regen-index-after-merge.mjs');
 
 function git(args, cwd) {
@@ -47,14 +54,14 @@ function ticketPath(repo, name) {
 }
 
 function regenIndex(repo) {
-  execFileSync('node', [path.join(realSeedScriptsDir, 'seed-index.mjs')], {
+  execFileSync('node', [path.join(realBundleScriptsDir, 'seed.mjs'), 'index'], {
     cwd: repo,
     stdio: 'ignore',
   });
 }
 
 function indexContent(repo) {
-  return readFileSync(path.join(repo, '.seed', 'issues', 'INDEX.md'), 'utf8');
+  return readFileSync(path.join(repo, '.seed', '.local', 'INDEX.md'), 'utf8');
 }
 
 function makeRepo() {
@@ -65,8 +72,9 @@ function makeRepo() {
   git(['config', 'commit.gpgsign', 'false'], repo);
 
   mkdirSync(path.join(repo, '.seed', 'issues', 'demo', 'issues'), { recursive: true });
-  cpSync(realSeedScriptsDir, path.join(repo, '.seed', 'scripts'), { recursive: true });
-  writeFileSync(path.join(repo, '.gitignore'), '/.seed/issues/INDEX.md\n');
+  cpSync(realBundleScriptsDir, path.join(repo, '.claude', 'skills', 'seed', 'scripts'), {
+    recursive: true,
+  });
   writeFileSync(ticketPath(repo, '01-a.md'), ticket('ready-for-agent'));
   writeFileSync(ticketPath(repo, '02-b.md'), ticket('ready-for-agent'));
   regenIndex(repo);
@@ -75,7 +83,7 @@ function makeRepo() {
   return repo;
 }
 
-test('after merging two branches that each closed a different ticket, INDEX.md — gitignored, untouched by either merge — is stale until the hook regenerates it', () => {
+test('after merging two branches that each closed a different ticket, INDEX.md — untracked, untouched by either merge — is stale until the hook regenerates it', () => {
   const repo = makeRepo();
   try {
     git(['checkout', '-b', 'close-01'], repo);
@@ -95,7 +103,7 @@ test('after merging two branches that each closed a different ticket, INDEX.md �
     git(['merge', '--no-edit', 'close-01'], repo);
     git(['merge', '--no-edit', 'close-02'], repo);
 
-    // Both ticket files (tracked) now show Status: done, but INDEX.md is gitignored — a merge
+    // Both ticket files (tracked) now show Status: done, but INDEX.md is untracked local state — a merge
     // only ever updates tracked files, so it still holds whichever branch's regen last wrote to
     // this shared working tree, not the two closes just merged.
     assert.doesNotMatch(indexContent(repo), /2\/2 done/);

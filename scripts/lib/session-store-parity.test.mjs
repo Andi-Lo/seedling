@@ -1,5 +1,5 @@
 // Maintainer-side guard, not part of either shipped bundle: `.claude/hooks/lib/session-store.mjs`
-// and `.seed/scripts/lib/seed-session.mjs` each carry their own copy of session-store reading and
+// and `.claude/skills/seed/scripts/tracker/session/session.mjs` each carry their own copy of session-store reading and
 // session-id resolution, deliberately — they ship as separately copyable bundles (see
 // .claude/hooks/lib/paths.mjs, mirroring the same rationale as ticket-path-parity.test.mjs and
 // node-version-parity.test.mjs). This test is what makes that duplication safe.
@@ -15,7 +15,7 @@ import {
 import {
   readSessionStore as trackerReader,
   resolveSessionId as trackerResolver,
-} from '../../.seed/scripts/lib/seed-session.mjs';
+} from '../../.claude/skills/seed/scripts/tracker/session/session.mjs';
 
 test('both bundles resolve the session id identically', () => {
   const cases = [

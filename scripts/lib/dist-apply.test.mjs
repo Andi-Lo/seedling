@@ -2112,11 +2112,10 @@ test('applyFromSource against the real repo tree reports only updated/repaired o
     assert.deepEqual(secondPlan.toMerge, []);
     assert.deepEqual(secondPlan.defaultChanged, []);
     assert.ok(secondPlan.toUpdate.length + secondPlan.toRepair.length > 0);
-    // The memory state marker and the tracker UI's data.json are config-class: once
-    // present, a default (non-dry-run) apply reports them only via `kept`, never as
-    // drift — this is what removes them from the report entirely on an everyday run.
+    // The memory state marker is config-class: once present, a default (non-dry-run) apply
+    // reports it only via `kept`, never as drift — this is what removes it from the report
+    // entirely on an everyday run.
     assert.ok(secondPlan.kept.includes('.seed/memory/state.json'));
-    assert.ok(secondPlan.kept.includes('.seed/ui/public/data.json'));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

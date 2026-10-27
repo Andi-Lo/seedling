@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import {
   formatStateFile,
   DEFAULT_MEMORY_STATE,
-} from '../../.seed/scripts/lib/seed-memory-state.mjs';
+} from '../../.claude/skills/seed/scripts/memory/state.mjs';
 import { MANIFEST } from './dist-manifest.mjs';
 
 const MARKER_PATH = '.seed/memory/state.json';

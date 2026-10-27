@@ -76,7 +76,7 @@ Fields you set (the backing script fills in `id`/`ts` itself — don't include t
 `npm run <script> -- <args>` mangles a multi-word or multi-line value (a real `content` field routinely has both) at the shell layer, and truncates silently at the first newline on Windows — the same trap `.seed/agents/docs/issue-tracker.md` documents for `seed:close`'s `--note-file`. So the entry never goes on the command line: write it as a JSON file, then pass the path.
 
 ```bash
-node .seed/scripts/seed-remember.mjs --file <path-to-entry.json>
+node .claude/skills/seed/scripts/seed.mjs remember --file <path-to-entry.json>
 # or: npm run seed:remember -- --file <path-to-entry.json>
 ```
 

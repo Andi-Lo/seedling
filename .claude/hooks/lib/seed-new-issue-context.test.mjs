@@ -10,7 +10,7 @@ const DOC_TEXT = [
 
 test('injects the doc bullet for a direct script invocation', () => {
   const plan = planSeedNewIssueContext(
-    'node .seed/scripts/seed-new-issue.mjs harness-hardening "some title" --type task',
+    'node .claude/skills/seed/scripts/seed.mjs new-issue harness-hardening "some title" --type task',
     DOC_TEXT,
   );
   assert.equal(plan.inject, true);
@@ -48,13 +48,16 @@ test('does not inject when no command given', () => {
 
 test('does not inject when the doc has no matching bullet', () => {
   const plan = planSeedNewIssueContext(
-    'node .seed/scripts/seed-new-issue.mjs foo bar',
+    'node .claude/skills/seed/scripts/seed.mjs new-issue foo bar',
     'no bullet here',
   );
   assert.equal(plan.inject, false);
 });
 
 test('does not inject when the doc text is missing entirely', () => {
-  const plan = planSeedNewIssueContext('node .seed/scripts/seed-new-issue.mjs foo bar', undefined);
+  const plan = planSeedNewIssueContext(
+    'node .claude/skills/seed/scripts/seed.mjs new-issue foo bar',
+    undefined,
+  );
   assert.equal(plan.inject, false);
 });

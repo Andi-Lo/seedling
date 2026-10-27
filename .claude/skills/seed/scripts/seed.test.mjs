@@ -1,0 +1,139 @@
+/* eslint-disable */
+// Every command through the one entry point, from a scratch repository's main worktree and from
+// a linked worktree of it (seed-bundle spec, seam 2).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import {
+  TICKET,
+  cleanup,
+  git,
+  makeRepo,
+  run,
+  runExpectingFailure,
+  seedEntry,
+} from './tracker/start/ritual-fixture.mjs';
+
+const LOCATIONS = {
+  'the main worktree': (repo) => repo,
+  'a linked worktree': (repo) => {
+    const worktree = `${repo}-worktree`;
+    git(['worktree', 'add', '-b', 'feature', worktree], repo);
+    return realpathSync.native(worktree);
+  },
+};
+
+function inEachLocation(name, body) {
+  for (const [where, enter] of Object.entries(LOCATIONS)) {
+    test(`${name}, from ${where}`, () => {
+      const repo = makeRepo();
+      const cwd = enter(repo);
+      try {
+        body(cwd);
+      } finally {
+        if (cwd !== repo) cleanup(cwd);
+        cleanup(repo);
+      }
+    });
+  }
+}
+
+function read(cwd, relative) {
+  return readFileSync(path.join(cwd, relative), 'utf8');
+}
+
+test('an unknown command prints the command list and exits non-zero', () => {
+  const repo = makeRepo();
+  try {
+    assert.match(runExpectingFailure('nope', [], repo), /unknown command: nope[\s\S]*start, close/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+inEachLocation('start claims and close commits', (cwd) => {
+  assert.match(run('start', [TICKET], cwd), /Claimed/);
+  assert.match(read(cwd, TICKET), /^Status: claimed$/m);
+  run('close', [TICKET], cwd);
+  assert.match(read(cwd, TICKET), /^Status: done$/m);
+  assert.match(git(['log', '-1', '--format=%B'], cwd), new RegExp(`Ticket: ${TICKET}`));
+});
+
+inEachLocation('new-issue writes the next numbered Issue', (cwd) => {
+  run('new-issue', ['demo', 'Another thing'], cwd);
+  assert.ok(existsSync(path.join(cwd, '.seed/issues/demo/issues/02-another-thing.md')));
+});
+
+inEachLocation('draft writes a draft', (cwd) => {
+  assert.match(run('draft', ['A rough idea'], cwd), /drafts/);
+});
+
+inEachLocation('validate passes a well-formed tracker', (cwd) => {
+  run('validate', ['--strict'], cwd);
+});
+
+inEachLocation('index writes INDEX.md into local state, ignored by git', (cwd) => {
+  run('index', [], cwd);
+  assert.match(read(cwd, '.seed/.local/INDEX.md'), /demo/);
+  assert.equal(read(cwd, '.seed/.local/.gitignore'), '*\n');
+  assert.equal(git(['status', '--porcelain', '--', '.seed/.local'], cwd), '');
+});
+
+inEachLocation('memory-state switches the state and remember appends a lesson', (cwd) => {
+  const entry = path.join(cwd, 'entry.json');
+  writeFileSync(
+    entry,
+    JSON.stringify({
+      type: 'gotcha',
+      feature: 'demo',
+      trigger: 'running a command from the bundle',
+      content: 'The entry point resolves the repository from the working directory.',
+    }),
+  );
+  assert.match(runExpectingFailure('remember', ['--file', entry], cwd), /inactive/);
+  run('memory-state', ['active'], cwd);
+  assert.match(run('remember', ['--file', entry], cwd), /Appended gotcha/);
+  assert.match(read(cwd, '.seed/memory/log.jsonl'), /working directory/);
+});
+
+async function waitForServer(url, child) {
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    if (child.exitCode !== null) throw new Error(`ui exited with ${child.exitCode}`);
+    try {
+      return await fetch(url);
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+  throw new Error(`ui never answered ${url}`);
+}
+
+for (const [where, enter] of Object.entries(LOCATIONS)) {
+  test(`ui serves the invoking repository's issues and the bundle's vendored libraries, from ${where}`, async () => {
+    const repo = makeRepo();
+    const cwd = enter(repo);
+    const port = 4300 + Math.floor(Math.random() * 500);
+    const child = spawn('node', [seedEntry, 'ui'], {
+      cwd,
+      env: { ...process.env, PORT: String(port) },
+      stdio: 'ignore',
+    });
+    try {
+      const data = await (await waitForServer(`http://localhost:${port}/data.json`, child)).json();
+      assert.deepEqual(
+        data.map((issue) => issue.relativePath),
+        [TICKET],
+      );
+      const marked = await fetch(`http://localhost:${port}/vendor/marked/marked.esm.js`);
+      assert.equal(marked.status, 200);
+      assert.ok(existsSync(path.join(cwd, '.seed/.local/data.json')));
+      assert.equal(git(['status', '--porcelain', '--', '.seed'], cwd), '');
+    } finally {
+      child.kill();
+      if (cwd !== repo) cleanup(cwd);
+      cleanup(repo);
+    }
+  });
+}

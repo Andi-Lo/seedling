@@ -2,7 +2,7 @@
 // Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // PostToolUse glue for the Write|Edit hook in .claude/settings.json: reads the hook event JSON
 // from stdin, then best-effort formats/lints the touched file and regenerates
-// .seed/issues/INDEX.md when a ticket file changed. Non-blocking, same as before — see
+// .seed/.local/INDEX.md when a ticket file changed. Non-blocking, same as before — see
 // .seed/agents/docs/quality-gate-hooks.md. Not silent, though: a missing prettier/eslint install is an
 // environment fault (the SessionStart preflight should have already caught it) and gets a
 // systemMessage naming `npm run setup`, while a formatting/lint failure on the file's own

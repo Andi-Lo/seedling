@@ -26,6 +26,7 @@ export default tseslint.config(
       // "multiple candidate TSConfigRootDirs" (this tree's tsconfig vs. the
       // worktree's own).
       '.claude/worktrees/**',
+      '.claude/skills/seed/scripts/ui/vendor/**',
       ...HARNESS_IGNORES,
     ],
   },
@@ -41,24 +42,24 @@ export default tseslint.config(
     },
   },
   {
-    files: [
-      'scripts/**/*.mjs',
-      '.seed/scripts/**/*.mjs',
-      '.seed/ui/**/*.mjs',
-      '.claude/hooks/**/*.mjs',
-    ],
+    files: ['scripts/**/*.mjs', '.claude/skills/seed/scripts/**/*.mjs', '.claude/hooks/**/*.mjs'],
     extends: [js.configs.recommended],
     languageOptions: {
       globals: globals.node,
     },
   },
   {
-    files: ['.seed/ui/public/**/*.js'],
+    files: ['.claude/skills/seed/scripts/ui/public/**/*.js'],
     extends: [js.configs.recommended],
     languageOptions: {
       globals: globals.browser,
       sourceType: 'module',
     },
+  },
+  {
+    // Every bundle file opens with a blanket eslint-disable header for the consumer's linter.
+    files: ['.claude/skills/seed/**/*.{mjs,js}'],
+    linterOptions: { reportUnusedDisableDirectives: 'off' },
   },
   eslintConfigPrettier,
 );

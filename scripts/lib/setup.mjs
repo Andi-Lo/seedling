@@ -5,10 +5,9 @@
 // so all of it can be unit tested without actually spawning `npm install`, importing a real
 // consumer module, or depending on the real `process.version`/`.nvmrc` of the machine running
 // the tests.
-import { spawnSync as defaultSpawnSync } from 'node:child_process';
+import { execFileSync, spawnSync as defaultSpawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { repoRoot as defaultRepoRoot } from '../../.seed/scripts/lib/seed-git.mjs';
 
 function parseMajorVersion(version) {
   const match = /^v?(\d+)/.exec(version);
@@ -71,7 +70,19 @@ export function runSteps(steps, { spawnSync = defaultSpawnSync } = {}) {
   }
 }
 
-// Resolves from the working directory (via .seed/scripts/lib/seed-git.mjs's repoRoot), never from
+function defaultRepoRoot(cwd) {
+  try {
+    return execFileSync('git', ['rev-parse', '--show-toplevel'], {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return null;
+  }
+}
+
+// Resolves from the working directory, never from
 // import.meta.url -- that breaks once harness-node-modules relocates this file into
 // node_modules/seedling, while the working directory is still the consumer's tree either way.
 // Falls back to cwd when repoRoot returns null (outside a git repo).

@@ -4,7 +4,7 @@
 // the doc's text. See .claude/hooks/seed-new-issue-context.mjs for the CLI wrapper.
 // Matches only a real invocation -- a looser substring match also fires on a command that
 // merely mentions the name (a commit message, a `grep`), reproduced against this diff's own commit.
-const SEED_NEW_ISSUE_INVOCATION = /\bnode\s+\S*seed-new-issue\.mjs\b|\bnpm run seed:new-issue\b/;
+const SEED_NEW_ISSUE_INVOCATION = /\bseed\.mjs\s+new-issue\b|\bnpm run seed:new-issue\b/;
 const DOC_BULLET = /^- `npm run seed:new-issue.*$/m;
 
 export function planSeedNewIssueContext(command, docText) {

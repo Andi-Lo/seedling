@@ -54,7 +54,7 @@ at commit-time review, the same as it would for any other file in this repo. Fou
   shape regardless of field; the record's own `id` field is excluded from the scanned text; and
   `/`-separated file paths never form one long candidate token in the first place.
 
-See `.seed/scripts/lib/seed-memory-validate.mjs` for the implementation — `scanForSecrets`,
+See `.claude/skills/seed/scripts/memory/log/log-validation.mjs` for the implementation — `scanForSecrets`,
 `guardrailScanText`, and the full detector list, importable by both the `/remember` write path
 and the `Stop`-gate validator below, so there's exactly one guardrail to reason about.
 
@@ -180,7 +180,7 @@ The digest:
 - Prints a one-line hint once the rendered digest crosses roughly 200 lines or 25KB: condense
   the log by superseding or tombstoning stale lessons via `/remember`.
 
-See `.seed/scripts/lib/seed-memory-digest.mjs` for the implementation (`buildDigest`,
+See `.claude/skills/seed/scripts/memory/digest.mjs` for the implementation (`buildDigest`,
 `formatDigest`).
 
 ## Merging

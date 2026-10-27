@@ -67,7 +67,7 @@ _Component view of seedling's own repository: what ships (the bundle, through th
 
 ## Structural Conventions
 
-The limits — how many files a branch may add to one folder, and which folders are exempt — live in the structural check's configuration, [`.seed/scripts/lib/seed-structure-config.mjs`](.seed/scripts/lib/seed-structure-config.mjs). `npm run seed:check-structure` warns when a branch crosses them, `seed:close` prints its warnings, and the Batch review blocks on any left standing. An exemption carries its reason in that file. The conventions below say how each area groups its files and what to do when a folder outgrows its limit.
+The limits — how many files a branch may add to one folder, and which folders are exempt — live in the structural check's configuration, [`.claude/skills/seed/scripts/gate/structure-config.mjs`](.claude/skills/seed/scripts/gate/structure-config.mjs). `npm run seed:check-structure` warns when a branch crosses them, `seed:close` prints its warnings, and the Batch review blocks on any left standing. An exemption carries its reason in that file. The conventions below say how each area groups its files and what to do when a folder outgrows its limit.
 
 ### The Seed bundle
 
@@ -105,10 +105,12 @@ Anything outside `.claude/skills/seed/` and the installer is maintainer-only by 
 
 ## Transition note
 
-v5 lands through the `seed-bundle` Issues, and the v4 paths stay until #07 retires the v4 distribution machinery: `skills/` mirrored into `.claude/skills/`, `scripts/` and `scripts/lib/`, `.claude/hooks/`, `.seed/scripts/`, `.seed/ui/`, `.seed/agents/docs/`, and the manifest in `scripts/lib/dist-manifest.mjs`. Until then:
+v5 lands through the `seed-bundle` Issues, and the v4 paths stay until #07 retires the v4 distribution machinery: `skills/` mirrored into `.claude/skills/`, `scripts/` and `scripts/lib/`, `.claude/hooks/`, `.seed/agents/docs/`, and the manifest in `scripts/lib/dist-manifest.mjs`. Until then:
 
 - A new file goes where the v5 conventions above put it. A file for an area that has not moved yet joins that area's v4 home and moves with it.
-- The structural limits stay in `.seed/scripts/lib/seed-structure-config.mjs` until #02 moves them into **Consumer config**.
+- The structural limits stay in `.claude/skills/seed/scripts/gate/structure-config.mjs` until #02 moves them into **Consumer config**.
+- The skills mirror rewrites every folder of `.claude/skills/` except `seed/`, which has no source under `skills/`.
+- `apply` no longer ships the tracker or the `seed:*` npm scripts: they run from the bundle, which `sync` installs.
 - v4's ownership terms in [CONTEXT.md](CONTEXT.md) (**Ownership class**, **Collision**, **Base**, …) describe `apply`, which still installs v4 consumers.
 
 ## Key Decisions

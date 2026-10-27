@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // PostToolUse glue for the Bash hook in .claude/settings.json: after a `git merge`/`pull`/
-// `rebase` command runs, regenerates .seed/issues/INDEX.md — gitignored, so nothing about this
+// `rebase` command runs, regenerates .seed/.local/INDEX.md — gitignored, so nothing about this
 // keeps a commit clean, but the local file would otherwise sit stale until the next ticket claim
 // or edit under .seed/issues/ regenerates it. See .seed/agents/docs/quality-gate-hooks.md.
 import { readStdin } from './lib/read-stdin.mjs';

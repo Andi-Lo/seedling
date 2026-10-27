@@ -1,5 +1,5 @@
 // Maintainer-side guard, not part of either shipped bundle: `.claude/hooks/lib/foreign-claim.mjs`
-// and `.seed/scripts/lib/seed-session.mjs` each carry their own copy of live-foreign-claim
+// and `.claude/skills/seed/scripts/tracker/session/session.mjs` each carry their own copy of live-foreign-claim
 // detection, deliberately — they ship as separately copyable bundles (see
 // .claude/hooks/lib/paths.mjs, mirroring the same rationale as ticket-path-parity.test.mjs,
 // node-version-parity.test.mjs, and session-store-parity.test.mjs). This test is what makes that
@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { findLiveForeignClaim as hookVersion } from '../../.claude/hooks/lib/foreign-claim.mjs';
-import { findLiveForeignClaim as trackerVersion } from '../../.seed/scripts/lib/seed-session.mjs';
+import { findLiveForeignClaim as trackerVersion } from '../../.claude/skills/seed/scripts/tracker/session/session.mjs';
 
 const CASES = [
   ['empty store', { sessions: {} }, 's1'],

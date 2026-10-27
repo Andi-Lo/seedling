@@ -10,7 +10,7 @@ export const COMMENT_RATIO_CONFIG = {
     '.claude/hooks/lib/quality-gate-steps.mjs',
     'scripts/setup-steps.mjs',
     '.claude/hooks/lib/comment-ratio-config.mjs',
-    '.seed/scripts/lib/seed-structure-config.mjs',
+    '.claude/skills/seed/scripts/gate/structure-config.mjs',
     'eslint.config.js',
   ],
 };

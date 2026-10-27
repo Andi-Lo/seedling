@@ -95,7 +95,7 @@ The main session builds, so what one ticket built informs the next. It delegates
 
 ### `seed:start`
 
-The agent claims the ticket with `seed:start`: `Status: claimed`, index regenerated, session-to-ticket binding recorded (`.seed/.sessions.json`, machine-local, including the tree's dirty paths at this moment as a claim-time baseline), pipeline position printed. It refuses finished tickets, and refuses to bind a claim from the main worktree (see above). Claiming twice is harmless. When agent memory is active, the claim also prints a digest of prior lessons recorded for the ticket's feature ([.seed/agents/docs/memory.md](memory.md)).
+The agent claims the ticket with `seed:start`: `Status: claimed`, index regenerated, session-to-ticket binding recorded (`.seed/.local/sessions.json`, machine-local, including the tree's dirty paths at this moment as a claim-time baseline), pipeline position printed. It refuses finished tickets, and refuses to bind a claim from the main worktree (see above). Claiming twice is harmless. When agent memory is active, the claim also prints a digest of prior lessons recorded for the ticket's feature ([.seed/agents/docs/memory.md](memory.md)).
 
 `/implement` then builds — `/tdd` at the pre-agreed seams, one red-green slice at a time. Every close checks mechanically: the gate, ticked acceptance criteria, a Built section, and the structural check. The semantic read waits for the one review per Batch (below). Formatting, lint, and tests are hook-enforced: files are fixed as they're written, and a turn cannot end red ([.seed/agents/docs/quality-gate-hooks.md](quality-gate-hooks.md)).
 
@@ -207,7 +207,7 @@ The fork above is a rule; `/fix "<bug description>"` is its executable form — 
 | Answer a design question that needs runnable code   | `/prototype`, bridged by `/handoff`                                  |
 | Turn a settled conversation into a spec             | `/to-spec`                                                           |
 | Turn a spec into tickets                            | `/to-tickets`, publishing via `seed:new-issue`                       |
-| See everything outstanding                          | `.seed/issues/INDEX.md`, or the `seed:ui` viewer                     |
+| See everything outstanding                          | `.seed/.local/INDEX.md`, or the `seed:ui` viewer                     |
 | Start a batch of implementation work                | a worktree off master                                                |
 | Work a spec's tickets as one Batch                  | `/implement <spec-path>` — it claims each via `seed:start`           |
 | Work just some tickets, or one                      | `/implement #N #M`, or ticket paths                                  |

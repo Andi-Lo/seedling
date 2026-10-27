@@ -8,13 +8,13 @@
 // `skipIfUnchanged: true` skips a step whose result depends only on worktree state, once that
 // state matches the signature from the last passing run (.claude/hooks/lib/gate-step-cache.mjs).
 //
-// `test:scripts` runs your own `*.test.mjs` files under scripts/lib, .seed/scripts/lib, .seed/ui,
+// `test:scripts` runs your own `*.test.mjs` files under scripts/lib, .claude/skills/seed/scripts/lib, .seed/ui,
 // and .claude/hooks/lib -- it doesn't verify seedling itself. `test:scripts:consumer` does that;
 // run it after installing or updating the seedling dependency.
 export const GATE_STEPS = [
   { name: 'lint', command: 'npm run lint' },
-  { name: 'issue frontmatter', command: 'node .seed/scripts/seed-validate-issues.mjs' },
-  { name: 'memory log', command: 'node .seed/scripts/seed-validate-memory.mjs' },
+  { name: 'issue frontmatter', command: 'node .claude/skills/seed/scripts/seed.mjs validate' },
+  { name: 'memory log', command: 'node .claude/skills/seed/scripts/seed.mjs validate-memory' },
   { name: 'skills contract', command: 'node scripts/check-skills-contract.mjs' },
   { name: 'test:scripts', command: 'npm run test:scripts', skipIfUnchanged: true },
 ];

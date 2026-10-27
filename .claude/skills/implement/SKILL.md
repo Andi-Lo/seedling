@@ -18,7 +18,7 @@ The tracker and its ritual are documented in `.seed/agents/docs/issue-tracker.md
 - **A spec path** works every open Issue under that spec.
 - **Issue paths or `#N` numbers** work just those.
 
-Either way the Issues run in dependency order from `Blocked by:` — the order `topologicalOrder` in `.seed/scripts/lib/seed-tracker.mjs` computes, blockers first, number as the tie-break. A single Issue is a Batch of one and gets the same gate, checks, and review.
+Either way the Issues run in dependency order from `Blocked by:` — the order `topologicalOrder` in `.claude/skills/seed/scripts/tracker/tracker.mjs` computes, blockers first, number as the tie-break. A single Issue is a Batch of one and gets the same gate, checks, and review.
 
 Free text in the invocation is read for answers to the start gate, given ahead of time.
 

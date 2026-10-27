@@ -9,4 +9,4 @@ How `/wayfinder` expresses its map, tickets, blocking, and frontier queries in t
 - **Claim**: set `Status: claimed` and save before any work.
 - **Resolve**: append the answer under an `## Answer` heading, set `Status: resolved`, then append a context pointer (gist + link) to the map's Decisions-so-far in `map.md`.
 
-`.seed/scripts/seed-new-issue.mjs --type <research|prototype|grilling|task>` scaffolds a child ticket with this shape (`Type:` line, `## Question`) instead of the ordinary `to-tickets` shape — see `.seed/agents/docs/issue-tracker.md`'s Conventions section.
+`.claude/skills/seed/scripts/tracker/authoring/new-issue.mjs --type <research|prototype|grilling|task>` scaffolds a child ticket with this shape (`Type:` line, `## Question`) instead of the ordinary `to-tickets` shape — see `.seed/agents/docs/issue-tracker.md`'s Conventions section.

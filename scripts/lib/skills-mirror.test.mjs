@@ -137,3 +137,22 @@ test('.claude/skills/ is an exact, up-to-date mirror of skills/', () => {
     'run `npm run skills:sync` and commit the result — see docs/adr/0004-seedling-owns-skill-content.md',
   );
 });
+
+test('the mirror neither reports nor removes the Seed bundle directory', () => {
+  const { root, sourceDir, targetDir } = makeTempDirs();
+  try {
+    writeFileSync(path.join(sourceDir, 'SKILL.md'), 'content');
+    mkdirSync(path.join(targetDir, 'seed', 'scripts'), { recursive: true });
+    writeFileSync(path.join(targetDir, 'seed', 'scripts', 'seed.mjs'), 'bundle');
+
+    assert.deepEqual(diffSkillsMirror(sourceDir, targetDir).extra, []);
+    mirrorSkillsDir(sourceDir, targetDir);
+    assert.equal(
+      readFileSync(path.join(targetDir, 'seed', 'scripts', 'seed.mjs'), 'utf8'),
+      'bundle',
+    );
+    assert.deepEqual(diffSkillsMirror(sourceDir, targetDir), { missing: [], extra: [], stale: [] });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

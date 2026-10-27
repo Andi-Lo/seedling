@@ -5,7 +5,7 @@
  * and .seed/issues/apply-ownership/spec.md for the ownership classes below.
  *
  * Manifest registration: adding a file under `.claude/hooks/`, `.claude/rules/`,
- * `.seed/agents/docs/`, `scripts/`, `.seed/scripts/`, `.seed/ui/`, or `.seed/memory/`? Register
+ * `.seed/agents/docs/`, `scripts/`, or `.seed/memory/`? Register
  * it here as part of the same change -- `copy` ships it to consumer projects, `exclude` records
  * why it stays here. A `copy` entry also needs an ownership class (`harness`, `config`, or
  * `merge` -- see `.seed/issues/apply-ownership/spec.md`); it defaults to `harness`, so only a
@@ -65,8 +65,6 @@ export const MONITORED_DIRECTORIES = [
   '.claude/rules',
   '.seed/agents/docs',
   'scripts',
-  '.seed/scripts',
-  '.seed/ui',
   '.seed/memory',
 ];
 
@@ -81,7 +79,6 @@ const CONFIG_OVERRIDES = [
   '.claude/hooks/lib/quality-gate-steps.mjs',
   'scripts/setup-steps.mjs',
   '.claude/hooks/lib/comment-ratio-config.mjs',
-  '.seed/scripts/lib/seed-structure-config.mjs',
   'CLAUDE.md',
 ];
 
@@ -117,6 +114,40 @@ const RETIRED = {
   // batch-workflow/04: /orchestrate folded into /implement (ADR 0012).
   '.claude/skills/orchestrate/SKILL.md': 'harness',
   '.claude/skills/orchestrate/references/planning.md': 'harness',
+  // seed-bundle/01: the tracker moved into the Seed bundle at .claude/skills/seed/scripts/.
+  '.seed/scripts/seed-index.mjs': 'harness',
+  '.seed/scripts/seed-new-issue.mjs': 'harness',
+  '.seed/scripts/seed-draft.mjs': 'harness',
+  '.seed/scripts/seed-validate-issues.mjs': 'harness',
+  '.seed/scripts/seed-check-ticket.mjs': 'harness',
+  '.seed/scripts/seed-check-ticket-hook.mjs': 'harness',
+  '.seed/scripts/seed-start.mjs': 'harness',
+  '.seed/scripts/seed-close.mjs': 'harness',
+  '.seed/scripts/seed-session-hook.mjs': 'harness',
+  '.seed/scripts/lib/seed-tracker.mjs': 'harness',
+  '.seed/scripts/lib/seed-index.mjs': 'harness',
+  '.seed/scripts/lib/seed-session.mjs': 'harness',
+  '.seed/scripts/lib/seed-close.mjs': 'harness',
+  '.seed/scripts/lib/seed-git.mjs': 'harness',
+  '.seed/scripts/lib/seed-start.mjs': 'harness',
+  '.seed/scripts/lib/seed-ticket.mjs': 'harness',
+  '.seed/scripts/seed-check-structure.mjs': 'harness',
+  '.seed/scripts/lib/seed-structure.mjs': 'harness',
+  '.seed/scripts/lib/seed-structure-config.mjs': 'config',
+  '.seed/scripts/seed-memory-state.mjs': 'harness',
+  '.seed/scripts/lib/seed-memory-state.mjs': 'harness',
+  '.seed/scripts/seed-validate-memory.mjs': 'harness',
+  '.seed/scripts/lib/seed-memory-validate.mjs': 'harness',
+  '.seed/scripts/lib/seed-memory-digest.mjs': 'harness',
+  '.seed/scripts/seed-remember.mjs': 'harness',
+  '.seed/ui/generator.mjs': 'harness',
+  '.seed/ui/server.mjs': 'harness',
+  '.seed/ui/public/app.js': 'harness',
+  '.seed/ui/public/logic.js': 'harness',
+  '.seed/ui/public/localStorage.js': 'harness',
+  '.seed/ui/public/style.css': 'harness',
+  '.seed/ui/public/index.html': 'harness',
+  '.seed/ui/public/data.json': 'config',
 };
 
 export const MANIFEST = {
@@ -196,38 +227,6 @@ export const MANIFEST = {
     // `/explain` skill offers the shelf only where it exists, and points at this doc for the
     // convention.
     '.seed/agents/docs/README.md',
-    '.seed/scripts/seed-index.mjs',
-    '.seed/scripts/seed-new-issue.mjs',
-    '.seed/scripts/seed-draft.mjs',
-    '.seed/scripts/seed-validate-issues.mjs',
-    '.seed/scripts/seed-check-ticket.mjs',
-    '.seed/scripts/seed-check-ticket-hook.mjs',
-    '.seed/scripts/seed-start.mjs',
-    '.seed/scripts/seed-close.mjs',
-    '.seed/scripts/seed-session-hook.mjs',
-    '.seed/scripts/lib/seed-tracker.mjs',
-    '.seed/scripts/lib/seed-index.mjs',
-    '.seed/scripts/lib/seed-session.mjs',
-    '.seed/scripts/lib/seed-close.mjs',
-    '.seed/scripts/lib/seed-git.mjs',
-    '.seed/scripts/lib/seed-start.mjs',
-    '.seed/scripts/lib/seed-ticket.mjs',
-    '.seed/scripts/seed-check-structure.mjs',
-    '.seed/scripts/lib/seed-structure.mjs',
-    '.seed/scripts/lib/seed-structure-config.mjs',
-    '.seed/scripts/seed-memory-state.mjs',
-    '.seed/scripts/lib/seed-memory-state.mjs',
-    '.seed/scripts/seed-validate-memory.mjs',
-    '.seed/scripts/lib/seed-memory-validate.mjs',
-    '.seed/scripts/lib/seed-memory-digest.mjs',
-    '.seed/scripts/seed-remember.mjs',
-    '.seed/ui/generator.mjs',
-    '.seed/ui/server.mjs',
-    '.seed/ui/public/app.js',
-    '.seed/ui/public/logic.js',
-    '.seed/ui/public/localStorage.js',
-    '.seed/ui/public/style.css',
-    '.seed/ui/public/index.html',
     'eslint.config.js',
     '.prettierrc.json',
     '.prettierignore',
@@ -281,23 +280,6 @@ export const MANIFEST = {
     'scripts/lib/setup.test.mjs',
     'scripts/lib/reap.test.mjs',
     'scripts/lib/sync-default-branch.test.mjs',
-    '.seed/scripts/lib/seed-tracker.test.mjs',
-    '.seed/scripts/lib/seed-index.test.mjs',
-    '.seed/scripts/lib/seed-new-issue.test.mjs',
-    '.seed/scripts/lib/seed-draft.test.mjs',
-    '.seed/scripts/lib/seed-check-ticket.test.mjs',
-    '.seed/scripts/lib/seed-check-ticket-hook.test.mjs',
-    '.seed/scripts/lib/seed-session.test.mjs',
-    '.seed/scripts/lib/seed-git.test.mjs',
-    '.seed/scripts/lib/seed-ritual.test.mjs',
-    '.seed/scripts/lib/seed-ritual-fixture.mjs',
-    '.seed/scripts/lib/seed-batch-ritual.test.mjs',
-    '.seed/scripts/lib/seed-close-ritual.test.mjs',
-    '.seed/scripts/lib/seed-structure.test.mjs',
-    '.seed/scripts/lib/seed-memory-state.test.mjs',
-    '.seed/scripts/lib/seed-memory-validate.test.mjs',
-    '.seed/scripts/lib/seed-memory-digest.test.mjs',
-    '.seed/ui/logic.test.mjs',
     // The reporter test:scripts passes as `--test-reporter=<path>` is only ever resolved from
     // node_modules/seedling, where its caller (scripts/run-consumer-tests.mjs) lives, so a
     // copy in the consumer's tree would be one more merge surface with nothing reading it.
@@ -420,7 +402,6 @@ _No terms defined yet — see \`.seed/agents/docs/domain.md\` and the \`/domain-
     // `.seed/agents/docs/README.md`, shipped above, for the shelf's convention.
     'docs/explainers/.gitkeep': '',
     '.seed/issues/.gitkeep': '',
-    '.seed/ui/public/data.json': '[]\n',
     // The feature ships off. Copying this verbatim would hand a consumer whatever state
     // seedling's own tree is in -- `active`, while this repo dogfoods it -- making the opt-in
     // on their behalf. Byte-identical to `formatStateFile('inactive')`, which
@@ -489,17 +470,6 @@ yarn-error.log*
     'format',
     'format:check',
     'lint',
-    'seed:new-issue',
-    'seed:draft',
-    'seed:validate',
-    'seed:index',
-    'seed:ui',
-    'seed:start',
-    'seed:close',
-    'seed:check-structure',
-    'seed:memory-state',
-    'seed:validate-memory',
-    'seed:remember',
   ],
 };
 

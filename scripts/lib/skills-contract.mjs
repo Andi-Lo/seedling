@@ -9,7 +9,19 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { listFilesRecursive } from './dist-build.mjs';
-import { VALID_STATUSES } from '../../.seed/scripts/lib/seed-tracker.mjs';
+
+// Mirrors the tracker's VALID_STATUSES; ticket-path-parity.test.mjs fails when they drift.
+export const VALID_STATUSES = [
+  'needs-triage',
+  'needs-info',
+  'ready-for-agent',
+  'ready-for-human',
+  'wontfix',
+  'done',
+  'resolved',
+  'superseded',
+  'claimed',
+];
 
 // Slash-tokens that read like a Skill invocation but aren't one — a URL route, an OS temp
 // path, a settings file. Extend this list rather than loosen the pattern that finds them.

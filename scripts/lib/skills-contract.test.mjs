@@ -140,11 +140,6 @@ test('the shipped scripts/check-skills-contract.mjs entry point runs against the
     cpSync(path.join(repoRoot, 'scripts', 'lib'), path.join(tmpRepo, 'scripts', 'lib'), {
       recursive: true,
     });
-    cpSync(
-      path.join(repoRoot, '.seed', 'scripts', 'lib'),
-      path.join(tmpRepo, '.seed', 'scripts', 'lib'),
-      { recursive: true },
-    );
     makeSkill(path.join(tmpRepo, '.claude', 'skills'), 'coupled', {
       'SKILL.md': '---\nname: coupled\n---\n\nUses `.seed/`.\n',
     });

@@ -33,7 +33,7 @@ function makeRepo() {
   git(['config', 'user.name', 'Test'], repo);
   git(['config', 'commit.gpgsign', 'false'], repo);
   writeFileSync(path.join(repo, 'README.md'), 'hello\n');
-  writeFileSync(path.join(repo, '.gitignore'), '/.seed/.gate-cache.json\n');
+  writeFileSync(path.join(repo, '.gitignore'), '/.seed/.local/gate-cache.json\n');
   git(['add', '-A'], repo);
   git(['commit', '-m', 'Initial'], repo);
   return repo;

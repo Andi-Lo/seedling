@@ -19,8 +19,8 @@ The argument is a verbose bug description, nothing else. More defects means more
 
 Establish where on the branch this fix lives, because it decides where the commit lands later (step 6):
 
-- **Mid-ticket** — this session is bound to an open ticket (`seed:start` recorded it in `.seed/.sessions.json`).
-- **Post-close** — the ticket already closed; the fix rides the branch before the PR merges. `.seed/.sessions.json` missing entirely reads the same as no binding.
+- **Mid-ticket** — this session is bound to an open ticket (`seed:start` recorded it in `.seed/.local/sessions.json`).
+- **Post-close** — the ticket already closed; the fix rides the branch before the PR merges. `.seed/.local/sessions.json` missing entirely reads the same as no binding.
 - **No ticket at all** — the bug isn't tied to any ticket, open or closed; it was just noticed. Route it as pre-existing in step 2 — there's nothing to run the counterfactual against but the ticket that isn't there.
 
 ## 1 — Investigate the root cause
