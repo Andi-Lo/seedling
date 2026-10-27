@@ -361,6 +361,9 @@ export const MANIFEST = {
     // is free to edit or delete that nudge from their copy of /fix, so shipping this would fail a
     // test they never wrote -- the same reason the *-parity.test.mjs family above stays home.
     'scripts/lib/memory-nudge-presence.test.mjs',
+    // Asserts seedling's own issue-tracker.md still carries the Batch rules, for the same
+    // maintainer-side reason as the presence test above.
+    'scripts/lib/tracker-batch-rules-presence.test.mjs',
     // Compares the manifest literal above against `formatStateFile`; both sides are
     // maintainer-side, and dist-manifest.mjs itself never ships.
     'scripts/lib/memory-state-stub-parity.test.mjs',
