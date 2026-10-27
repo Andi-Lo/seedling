@@ -26,7 +26,7 @@ export const SCRIPTS_LIB_EXCLUDES = new Set([
   'unified-diff.test.mjs',
 ]);
 
-const RESOLVES_CHECKOUT_ROOT = /import\.meta\.(dirname|url)\)?\)?, '\.\.', '\.\.'/;
+const RESOLVES_CHECKOUT_ROOT = /import\.meta\.(dirname|url)\)*,\s*'\.\.',\s*'\.\.'/;
 const SEEDLING_DOC_PATH =
   /['"](README\.md|CLAUDE\.md|CONTEXT\.md|ARCHITECTURE\.md|docs\/|\.seed\/agents\/|\.seed\/issues\/|\.claude\/rules\/)|'\.seed', 'agents'|'\.claude', 'rules'|'docs', 'adr'/;
 

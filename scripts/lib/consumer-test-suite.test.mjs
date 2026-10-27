@@ -173,3 +173,14 @@ test("readsSeedlingDocs flags a checkout-rooted read of a repo-only doc, not a s
     false,
   );
 });
+
+test('readsSeedlingDocs flags a checkout root that prettier wrapped across lines', () => {
+  const wrapped =
+    'const seedlingCheckoutRoot = path.resolve(\n' +
+    '  path.dirname(fileURLToPath(import.meta.url)),\n' +
+    "  '..',\n" +
+    "  '..',\n" +
+    ');\n' +
+    "read('README.md');";
+  assert.equal(readsSeedlingDocs(wrapped), true);
+});
