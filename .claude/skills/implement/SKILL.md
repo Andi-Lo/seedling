@@ -58,8 +58,9 @@ A finding that would exist without the spec follows the findings rule in `.claud
 
 ## Stop conditions
 
-The Batch decides design choices inside the spec itself and records each in the Issue's Built section. It stops and reports instead when:
+The Batch records every choice the spec or the conventions settle in the Issue's Built section. It stops and reports instead when:
 
+- a design choice the spec and conventions leave open has more than one valid answer;
 - a file would land outside the spec's area;
 - a change would alter the interface or seams beyond the spec;
 - an action is irreversible or high blast radius — rewriting shared history, destroying data, editing CI or deployment config, touching secrets, pushing when the gate did not say land;

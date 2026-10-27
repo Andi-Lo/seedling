@@ -70,6 +70,8 @@ test('the stop conditions name the area and the interface, and a new module insi
   assert.match(body, /outside the spec's area/);
   assert.match(body, /interface or seams beyond the spec/);
   assert.match(body, /new module inside the area is not a stop/);
+  assert.match(body, /design choice the spec and conventions leave open/);
+  assert.doesNotMatch(body, /decides design choices/);
   assert.match(body, /irreversible/);
 });
 

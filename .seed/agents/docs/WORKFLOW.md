@@ -89,7 +89,7 @@ _Both lifetimes: one worktree and one session for the Batch, one PR home. Ticket
 
 `/implement <spec-path>` works every open ticket under the spec; `/implement #N #M` or ticket paths work just those, still in dependency order. A single ticket is a Batch of one. Before any code, it shows one start gate: the ticket order, the spec's area and interface with the `ARCHITECTURE.md` conventions that apply, the conditions that stop it, and whether to land — push and open the PR — on a clean finish. The default is no. A plain "go" takes every default, and the gate is the only check-in until the Batch ends or stops.
 
-Inside the spec's scope the Batch decides for itself: it records design choices in each ticket's Built section, and it may split a ticket or add a prerequisite (`seed:new-issue` with the next free number and `--blocks`), reporting each at the end. It stops for a file outside the spec's area, a change to the interface or seams beyond the spec, an irreversible action, or a finding outside the spec that blocks it.
+Inside the spec's scope the Batch proceeds on its own: it records the choices the spec and conventions settle in each ticket's Built section, and it may split a ticket or add a prerequisite (`seed:new-issue` with the next free number and `--blocks`), reporting each at the end. It stops for a design choice the spec and conventions leave open, a file outside the spec's area, a change to the interface or seams beyond the spec, an irreversible action, or a finding outside the spec that blocks it.
 
 The main session builds, so what one ticket built informs the next. It delegates only noisy work or a large self-contained ticket, handing the agent the ticket path and the earlier Built sections, not prose.
 
