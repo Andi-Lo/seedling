@@ -1,5 +1,9 @@
 # Distribute seedling as a git-URL npm dependency with a curated dist/ and manual apply script
 
+**Superseded for v5 (2026-10-27)** by [ADR 0010](0010-seedling-writes-only-paths-it-owns.md):
+`sync` replaces the git-URL dependency, `dist/`, and `apply`, and seedling writes only paths it
+owns. This record still describes v4.
+
 Consuming repos need a way to pull in future seedling improvements (e.g. `.seed/ui` getting better) without seedling becoming an unmanageable copy-paste fork. We chose: publish no package to any registry; a consumer depends on seedling directly via a git URL pinned to a tag (`"seedling": "github:<you>/seedling#v1.2.0"`), npm's `prepare` hook builds a curated `dist/` from that tag (stripping seedling's own dogfooding content — its `CONTEXT.md`, `.seed/issues/*`, `README.md` — down to the generic tooling/docs tier), and the consumer runs a manual `npx seedling apply` to copy `dist/` files in. `package.json` is merged (only `scripts`/`devDependencies`), every other file uses skip-and-report on drift: if a file differs from what was last applied, it's left alone and listed for manual review, never silently overwritten. The GitHub "Use this template" bootstrap flow is unified with this same `dist/` build via a `template` branch, so first-time scaffolding and later updates start from one canonical manifest.
 
 ## Considered Options

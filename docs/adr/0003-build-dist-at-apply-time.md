@@ -1,5 +1,9 @@
 # Build dist/ inside apply, not via npm's prepare script
 
+**Superseded for v5 (2026-10-27)** by [ADR 0010](0010-seedling-writes-only-paths-it-owns.md):
+v5 has no `dist/` and no `apply`. The guarantee this ADR bought still holds — the v5 bundle is
+committed in each tag, so a git install runs no lifecycle script.
+
 [ADR 0001](0001-distribution-via-git-url-dependency.md) had `npm install` trigger seedling's `prepare` lifecycle script to build `dist/` inside `node_modules/seedling`, before the consumer ran `npx seedling apply`. This ADR supersedes that part of 0001: `apply` now builds `dist/` itself, on the spot, from the source tree already sitting in `node_modules/seedling` — reusing `buildDist`/`MANIFEST` directly, no lifecycle script involved.
 
 ## What was tried before

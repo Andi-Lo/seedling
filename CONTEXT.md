@@ -125,3 +125,37 @@ _Avoid_: Stale, leftover — both suggest the file is junk; an orphaned file hol
 - A **Base** is read only for a `merge`-class path's three-way merge; `harness` and `config`-class paths are written or kept outright and never consult one.
 - A **Kept** path and a **Default-changed** line for that same path are not mutually exclusive — the file stays kept either way, and default-changed is an additional note on top, not a different outcome.
 - A **Conflict** exists only for a `merge`-class path; the same "apply can't tell what to do" situation is a **Collision** for a `harness`-class path and never arises at all for a `config`-class path, which is always **Kept**.
+
+## Language (v5 distribution)
+
+Decided in ADR 0010 and ADR 0011 for v5; the ownership terms above describe v4's `apply` until v5 ships.
+
+**Seed bundle**:
+The `.claude/skills/seed/` directory — the `/seed` Skill's router, Seed command references, Harness docs, and code — owned by seedling and replaced wholesale on every **Sync**.
+_Avoid_: Plugin, package, dist — each names a delivery mechanism v5 does not use.
+
+**Seed command**:
+One subcommand of the **Seed bundle**, invoked as `/seed <command>` and defined by one reference file inside it.
+_Avoid_: Skill — in v5 the bundle is the one shipped Skill, and its commands are not Skills of their own.
+
+**Shared file**:
+A path that both seedling and the consumer would write. Seedling writes none, except the **Frozen hook block**.
+_Avoid_: Merge file — merging is what v5 stops doing.
+
+**Frozen hook block**:
+Seedling's entries in `.claude/settings.json`, one per hook event, each dispatching into the **Seed bundle**, with content that stays the same across releases.
+
+**Sync**:
+The command that installs or updates seedling in a project, pinned by the release tag it is given.
+_Avoid_: Apply, install, update — `apply` is v4's merge-based predecessor, and one verb covers both a first install and an update.
+
+**Consumer config**:
+`.seed/config.json` — the consumer's settings for seedling, such as its own quality-gate steps, held as data rather than code.
+_Avoid_: Gate steps file — the file holds more than gate steps, and `quality-gate-steps.mjs` is the v4 code it replaces.
+
+## Relationships (v5 distribution)
+
+- A **Seed bundle** holds exactly one reference per **Seed command**.
+- **Sync** writes the **Seed bundle**, the two generated instruction files, and the **Frozen hook block**; it creates missing consumer paths, **Consumer config** included, once and never writes them again.
+- The **Frozen hook block** is the only **Shared file** seedling writes.
+- **Removed** and **Orphaned** outlive `apply`: v5's one-off `migrate` command uses them to retire a v4 consumer's harness files.

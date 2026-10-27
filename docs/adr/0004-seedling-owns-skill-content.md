@@ -26,7 +26,15 @@ Consequences of this specific mechanism:
 - Seedling now carries a real dependency on `Andi-Lo/agents`/`mattpocock/skills`' license terms going forward — any future addition to `skills/` from that lineage needs the same MIT-notice discipline this ticket establishes.
 - Consumers lose the `sync-skills` npm script and its `SKILLS_SOURCE_DIR`/`SKILLS_TARGET_DIR` env vars; anyone relying on the old symlink-to-a-personal-library workflow gets the vendored set through `apply` instead, with local edits protected the same way every other seedling-owned file is (see [ADR 0003](0003-build-dist-at-apply-time.md)'s checksum mechanism).
 
+- **Narrowed for v5 (2026-10-27):** [ADR 0011](0011-the-workflow-ships-as-one-seed-skill-bundle.md)
+  ships the workflow as one `/seed` Skill bundle. Seedling owns its workflow's Skill content, not
+  a general Skill library; Skills outside the workflow leave the shipped set.
+
 ## Addendum: making `skills/` discoverable inside seedling's own repo
+
+**Superseded for v5 (2026-10-27)** by [ADR 0011](0011-the-workflow-ships-as-one-seed-skill-bundle.md):
+the bundle is edited in place under `.claude/skills/seed/`, so `skills/`, the mirror, and its
+drift test retire.
 
 The `directories` tier above ships `skills/` to a _consumer's_ `.claude/skills/` at apply time. It does nothing for seedling's own checkout: this repo never runs `apply` against itself, so `.claude/skills/` never existed here, and every session working on seedling ran without the Skill set seedling ships — including `code-comments`, which would have caught the comment-style drift ticket 10 later had to clean up.
 

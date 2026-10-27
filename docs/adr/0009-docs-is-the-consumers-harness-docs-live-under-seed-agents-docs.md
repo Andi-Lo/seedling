@@ -61,3 +61,8 @@ needs a header to say whose it is.
 - `docs/agents/` and `docs/explainers/` leave `MONITORED_DIRECTORIES`; `.seed/agents/docs/`
   joins it. The manifest-registration rule becomes seedling-only text, stated where the manifest
   is, not in a shipped doc.
+- **Narrowed for v5 (2026-10-27):** [ADR 0011](0011-the-workflow-ships-as-one-seed-skill-bundle.md)
+  moves the Harness docs into the bundle at `.claude/skills/seed/docs/`, so `.seed/` holds only
+  consumer data. The rule that the path signals ownership, and the `docs/agents/<name>.md` Project
+  doc pairing, both stand. Ownership headers retire with `apply` ([ADR
+  0010](0010-seedling-writes-only-paths-it-owns.md)).
