@@ -291,7 +291,7 @@ const BUILT_HEADING = '## Built';
 const STATUSES_REQUIRING_BUILT = new Set(['done']);
 
 function sectionBody(body, heading) {
-  const match = new RegExp(`^${heading}[ \\t]*$`, 'm').exec(body);
+  const match = new RegExp(`^${heading}(?:[ \\t].*)?$`, 'm').exec(body);
   if (!match) return null;
 
   const afterHeading = body.slice(match.index + match[0].length);

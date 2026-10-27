@@ -771,3 +771,14 @@ test('isTicketFilePath rejects specs, the index, and files outside an issues dir
   assert.equal(isTicketFilePath('.seed/issues/demo/issues/nested/01-deep.md'), false);
   assert.equal(isTicketFilePath('.seed/agents/docs/issue-tracker.md'), false);
 });
+
+test('checkTicketAcStatus counts boxes under a heading with trailing text, and ignores an inline mention', () => {
+  const content =
+    formatIssueFrontmatter({ title: 'x', status: 'done', blockedBy: 'none' }) +
+    '\nNo `## Acceptance criteria` scaffold here.\n\n## Acceptance criteria (v2)\n\n- [ ] one\n' +
+    '\n## Built (first pass)\n\n- `a.mjs` — flat layout\n';
+  const result = checkTicketAcStatus(content);
+  assert.equal(result.hasAcSection, true);
+  assert.equal(result.problem, true);
+  assert.equal(result.builtMissing, false);
+});
