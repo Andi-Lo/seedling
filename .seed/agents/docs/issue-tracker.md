@@ -68,7 +68,9 @@ A ticket closing `done` carries a `## Built` section, written before `seed:close
 - Added #06 (`--blocks 03`): the session store needed its own slice.
 ```
 
-A Batch's Built sections, read in the order its tickets closed, are its ledger: what exists, where, and why, for the next ticket and the Batch review. Each is committed with its ticket, so the ledger survives compaction, a new session, or another machine.
+A closed ticket is a record, so its Built section stays as it was at close. A fix made after close — typically from the Batch review, through `/fix` — commits with that ticket's `Ticket:` trailer, and its commit body states what it changed in Built terms. A ticket's ledger entry is its Built section plus the later commits carrying its `Ticket:` trailer (`git log --grep='Ticket: <ticket path>'`).
+
+A Batch's ledger entries, read in the order its tickets closed, are its ledger: what exists, where, and why, for the next ticket and the Batch review. Each part is committed, so the ledger survives compaction, a new session, or another machine.
 
 ## Does this need a ticket?
 

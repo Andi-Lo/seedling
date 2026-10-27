@@ -1,6 +1,6 @@
 ---
 Title: Fixes after the review neither block the gate nor go missing from the ledger
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -14,10 +14,20 @@ Two gaps in the loop between the Batch review and `/fix`, found in the trial Bat
 
 ## Acceptance criteria
 
-- [ ] `code-review` tells the Correctness reviewer to mark its reproducer so the runner reports it without failing the run, names the marker for `node:test` and at least one other runner, and has the finding quote the captured failing output.
-- [ ] `/fix` removes the marker as its RED step when it starts from a review reproducer.
-- [ ] `/fix`'s post-close commit body states what the fix changed in Built terms.
-- [ ] `issue-tracker.md` defines an Issue's ledger entry as its Built section plus later commits carrying its `Ticket:` trailer, and keeps the Built section unchanged after close.
-- [ ] `/implement` and `code-review` read the later trailer commits beside the Built sections.
-- [ ] Text-contract tests pin each rule above in its section.
-- [ ] `npm run skills:sync`, `npm run lint`, and `npm run test:scripts` pass.
+- [x] `code-review` tells the Correctness reviewer to mark its reproducer so the runner reports it without failing the run, names the marker for `node:test` and at least one other runner, and has the finding quote the captured failing output.
+- [x] `/fix` removes the marker as its RED step when it starts from a review reproducer.
+- [x] `/fix`'s post-close commit body states what the fix changed in Built terms.
+- [x] `issue-tracker.md` defines an Issue's ledger entry as its Built section plus later commits carrying its `Ticket:` trailer, and keeps the Built section unchanged after close.
+- [x] `/implement` and `code-review` read the later trailer commits beside the Built sections.
+- [x] Text-contract tests pin each rule above in its section.
+- [x] `npm run skills:sync`, `npm run lint`, and `npm run test:scripts` pass.
+
+## Built
+
+- `skills/code-review/references/correctness-axis.md` — the reproducer is marked so the runner reports it without failing the run (`{ todo }` in `node:test`, `xfail` with `strict=True` in pytest, `test.failing` in Jest, `test.fails` in Vitest) and stays an uncommitted `*.reproducer.test.*` file. The finding quotes the failing output captured before marking. Severity in `SKILL.md` says the same.
+- `skills/fix/SKILL.md` — step 4: removing a review reproducer's marker is the RED step; the test then moves into the existing test file for its entry point. Step 6: a post-close commit body states the change in Built terms (files with their conventions, entry points, seams, rules), or says in one line that it changed none.
+- `.seed/agents/docs/issue-tracker.md`, "The Built section": a ticket's ledger entry is its Built section plus the later commits carrying its `Ticket:` trailer, found with `git log --grep='Ticket: <ticket path>'`. The Built section stays as it was at close.
+- `skills/implement/SKILL.md` ("Read once", "Each Issue") and `skills/code-review/SKILL.md` (step 3, step 5's Spec and Architecture pointers), plus `references/architecture-axis.md` step 4, read ledger entries rather than Built sections alone.
+- Seam 3: the existing presence tests gain the rules, so this added no test file. `batch-review-presence.test.mjs` covers code-review and `/fix`, `implement-batch-presence.test.mjs` covers `/implement`, and `tracker-batch-rules-presence.test.mjs` covers `issue-tracker.md`.
+- Placement decision: `tracker-batch-rules-presence.test.mjs`'s `sectionBody` now skips fenced code. The Built section's example contains a `## Built` line, which had cut the section short at the fence.
+- Placement decision: the reproducer moves into the entry point's existing test file when adopted, because `/fix` step 4 already asks for that rather than a new file.
