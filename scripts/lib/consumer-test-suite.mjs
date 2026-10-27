@@ -10,11 +10,13 @@ import path from 'node:path';
 // hand-maintained inclusion list, so a newly added consumer-script test is picked up for free.
 export const SCRIPTS_LIB_EXCLUDES = new Set([
   'backfill-base.test.mjs',
+  'batch-review-presence.test.mjs',
   'dist-apply.test.mjs',
   'dist-build.test.mjs',
   'force-resolver.test.mjs',
   'foreign-claim-parity.test.mjs',
   'harness-doc-links.test.mjs',
+  'implement-batch-presence.test.mjs',
   'interactive-resolver.test.mjs',
   'manifest-coverage.test.mjs',
   'manifest-doc-parity.test.mjs',

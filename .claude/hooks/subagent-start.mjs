@@ -3,7 +3,7 @@
 // SubagentStart glue for the hook in .claude/settings.json: runs the same environment check as
 // session-start.mjs, but for a subagent's own turn. SessionStart never fires when a subagent is
 // spawned via the Agent tool — it only fires for the top-level session's own start/resume/clear —
-// so a skill that spawns many subagents into one session (see skills/orchestrate) would otherwise
+// so a session that delegates to many subagents would otherwise
 // never get a fresh readiness check per subagent. SubagentStart can't block subagent creation,
 // only show a systemMessage — the same advisory-only shape session-start.mjs already uses. The
 // one thing it does beyond advising is the same `npm install` session-start.mjs runs for a

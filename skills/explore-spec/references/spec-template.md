@@ -30,9 +30,9 @@ The seams to test the feature at. Prefer existing seams over new ones, and the h
 
 ## Placement
 
-- **Home.** The directory or package the feature owns, new or extended.
-- **Import and export surface.** The one or two things callers import; everything else internal.
-- **Convention it follows.** Whether the repo groups code by feature or by kind, per what exploration found.
+- **Area.** The existing part of the codebase the feature belongs to.
+- **Interface.** The one or two things callers use; everything else internal.
+- **Conventions it follows.** The structural conventions that apply, from `ARCHITECTURE.md` or the grouping exploration found.
 
 ## Implementation Decisions
 

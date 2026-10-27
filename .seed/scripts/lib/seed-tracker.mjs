@@ -71,9 +71,8 @@ function buildBlockedByGraph(issues) {
 }
 
 // Orders one Feature's Issues blockers-first (Kahn's algorithm), numeric as the tie-break among
-// Issues whose blockers are equally satisfied — the same ordering `/orchestrate` describes in
-// prose as "the tracker's own dependency order" (`skills/orchestrate/SKILL.md`) and
-// `seed-index.mjs` renders a Feature's Issues in. `issues` is every Issue in one Feature:
+// Issues whose blockers are equally satisfied — the order `/implement` works a Batch in
+// (`skills/implement/SKILL.md`) and `seed-index.mjs` renders a Feature's Issues in. `issues` is every Issue in one Feature:
 // `[{ number, blockedBy, ... }]` — any extra fields (title, status, ...) ride along on the
 // returned objects unchanged. A cycle (see `findBlockedByCycle`) leaves some Issues
 // permanently blocked in the graph; rather than drop them, this appends whatever's left over in

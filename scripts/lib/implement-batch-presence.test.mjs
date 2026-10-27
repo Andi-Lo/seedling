@@ -1,0 +1,151 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { MANIFEST } from './dist-manifest.mjs';
+
+// The Batch rules /implement carries and the retirement of /orchestrate (batch-workflow spec,
+// seam 3), each anchored to the section an agent reads it in.
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+function read(relativePath) {
+  return readFileSync(path.join(repoRoot, relativePath), 'utf8');
+}
+
+function sectionBody(markdown, heading) {
+  const match = new RegExp(`^${heading}$`, 'm').exec(markdown);
+  if (!match) return null;
+  const level = heading.match(/^#+/)[0].length;
+  const rest = markdown.slice(match.index + match[0].length);
+  const nextHeading = rest.search(new RegExp(`\\n#{1,${level}} `));
+  return nextHeading === -1 ? rest : rest.slice(0, nextHeading);
+}
+
+function requireSection(file, heading) {
+  const body = sectionBody(read(file), heading);
+  assert.notEqual(body, null, `${file} has no "${heading}" section`);
+  return body;
+}
+
+function markdownFilesUnder(relativeDir) {
+  return readdirSync(path.join(repoRoot, relativeDir), { recursive: true })
+    .filter((entry) => entry.endsWith('.md'))
+    .map((entry) => path.join(relativeDir, entry));
+}
+
+const IMPLEMENT = 'skills/implement/SKILL.md';
+
+test('/implement takes a spec, Issue paths, or numbers and works them in dependency order', () => {
+  const body = requireSection(IMPLEMENT, '## Invocation');
+  assert.match(body, /spec path/);
+  assert.match(body, /Issue paths/);
+  assert.match(body, /`#N`/);
+  assert.match(body, /dependency order/);
+  assert.match(body, /Batch of one/);
+});
+
+test('the start gate shows order, area and interface with conventions, stop conditions, and land', () => {
+  const body = requireSection(IMPLEMENT, '## The start gate');
+  for (const item of [
+    /Issue order/,
+    /area and interface/,
+    /ARCHITECTURE\.md/,
+    /stop conditions/,
+    /land.*default.*no/i,
+  ]) {
+    assert.match(body, item);
+  }
+});
+
+test('/implement states one claim at a time and a Built section at every close', () => {
+  const body = requireSection(IMPLEMENT, '## Each Issue');
+  assert.match(body, /one claim at a time/i);
+  assert.match(body, /## Built/);
+  assert.match(body, /seed:close/);
+});
+
+test('the stop conditions name the area and the interface, and a new module inside is not a stop', () => {
+  const body = requireSection(IMPLEMENT, '## Stop conditions');
+  assert.match(body, /outside the spec's area/);
+  assert.match(body, /interface or seams beyond the spec/);
+  assert.match(body, /new module inside the area is not a stop/);
+  assert.match(body, /irreversible/);
+});
+
+test('/implement runs the Batch review once with architecture, and never asks to hand over', () => {
+  const body = requireSection(IMPLEMENT, '## The Batch review');
+  assert.match(body, /`\/code-review <merge-base> architecture`/);
+  assert.match(body, /once/);
+  assert.match(body, /blocking/);
+  assert.match(body, /`\/fix`/);
+  assert.doesNotMatch(read(IMPLEMENT), /ask me if you should hand over/i);
+});
+
+test('/implement states the re-planning, delegation, and landing rules', () => {
+  const replanning = requireSection(IMPLEMENT, '## Re-planning');
+  assert.match(replanning, /next free number/);
+  assert.match(replanning, /--blocks/);
+  assert.match(replanning, /would not exist without the spec/);
+
+  const delegation = requireSection(IMPLEMENT, '## Delegation');
+  assert.match(delegation, /main session builds/);
+  assert.match(delegation, /Built sections/);
+  assert.match(delegation, /separate worktrees/);
+  assert.match(delegation, /pin no model/i);
+
+  const landing = requireSection(IMPLEMENT, '## Landing');
+  assert.match(landing, /only when the start gate said land/);
+  assert.match(landing, /halted Batch never pushes/i);
+});
+
+test('/orchestrate is deleted and retired in the manifest', () => {
+  assert.equal(existsSync(path.join(repoRoot, 'skills/orchestrate')), false);
+  assert.equal(MANIFEST.retired['.claude/skills/orchestrate/SKILL.md'], 'harness');
+  assert.equal(MANIFEST.retired['.claude/skills/orchestrate/references/planning.md'], 'harness');
+});
+
+test('no live Skill or doc mentions /orchestrate', () => {
+  const liveDocs = [
+    ...markdownFilesUnder('skills'),
+    ...markdownFilesUnder('.seed/agents/docs'),
+    ...markdownFilesUnder('.claude/rules'),
+    'README.md',
+    'CONTEXT.md',
+  ];
+  const mentions = liveDocs.filter((file) => /\/orchestrate\b/.test(read(file)));
+  assert.deepEqual(mentions, []);
+});
+
+for (const template of [
+  'skills/to-spec/SKILL.md',
+  'skills/explore-spec/references/spec-template.md',
+]) {
+  test(`${template}'s Placement asks only for area, interface, and conventions`, () => {
+    const body = requireSection(template, '## Placement');
+    assert.match(body, /\*\*Area\.\*\*/);
+    assert.match(body, /\*\*Interface\.\*\*/);
+    assert.match(body, /\*\*Conventions it follows\.\*\*/);
+    assert.doesNotMatch(body, /Home|module list/);
+  });
+}
+
+test('/to-tickets writes Issues that name their slice and the spec sections they deliver', () => {
+  const markdown = read('skills/to-tickets/SKILL.md');
+  for (const template of ['local-ticket-template', 'issue-template']) {
+    const body = new RegExp(`<${template}>([\\s\\S]*?)</${template}>`).exec(markdown)?.[1];
+    assert.ok(body, `skills/to-tickets/SKILL.md has no <${template}> block`);
+    assert.match(body, /ames the slice and the spec sections it delivers/);
+    assert.match(body, /only what the spec does not say/);
+  }
+});
+
+for (const file of ['skills/ask-matt/SKILL.md', '.seed/agents/docs/WORKFLOW.md']) {
+  test(`${file} describes Batches and never says to /clear between Issues`, () => {
+    const markdown = read(file);
+    assert.match(markdown, /Batch/);
+    assert.match(markdown, /start gate/);
+    assert.match(markdown, /one review per Batch/i);
+    assert.doesNotMatch(markdown, /\/clear`?(ing)?( context)? between/);
+  });
+}

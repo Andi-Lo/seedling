@@ -30,7 +30,7 @@ Break the work into **tracer bullet** tickets.
 
 - Each slice cuts a narrow but COMPLETE path through every layer (schema, API, UI, tests) — vertical, NOT a horizontal slice of one layer
 - A completed slice is demoable or verifiable on its own
-- Each slice is sized to fit in a single fresh context window
+- Each slice is small enough to review on its own; a Batch works several in one session
 - Any prefactoring should be done first
 
 </vertical-slice-rules>
@@ -70,7 +70,7 @@ Do NOT close or modify any parent issue.
 
 # <NN> — <Ticket title>
 
-**What to build:** the end-to-end behaviour this ticket makes work, from the user's perspective — not a layer-by-layer implementation list.
+**What to build:** names the slice and the spec sections it delivers (user stories, Implementation Decisions), and adds only what the spec does not say — a divergence, an ordering trap, a finding from cutting. Never retell the spec.
 
 **Blocked by:** the numbers/titles of the tickets that gate this one, or "None — can start immediately".
 
@@ -89,7 +89,7 @@ A reference to the parent issue on the tracker (if the source was an existing is
 
 ## What to build
 
-The end-to-end behaviour this ticket makes work, from the user's perspective — not layer-by-layer implementation.
+Names the slice and the spec sections it delivers, and adds only what the spec does not say. Never retell the spec.
 
 ## Acceptance criteria
 
@@ -108,4 +108,4 @@ In either form, avoid specific file paths or code snippets — they go stale fas
 
 This phase's terminal state is a committed spec and tickets on the default branch — a tracker that lives on a feature branch isn't a tracker, and the frontier only means one thing if every implementer reads the same canonical set. Commit the published ticket files there before implementation starts.
 
-Next phase: `/implement`, one ticket at a time, `/clear`ing context between each one.
+Next phase: `/implement`, which works the tickets as one Batch.

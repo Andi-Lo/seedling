@@ -6,7 +6,7 @@ Issues and specs (you may know a spec as a PRD) for this repo live as markdown f
 
 - One feature per directory: `.seed/issues/<feature-slug>/`
 - The spec is `.seed/issues/<feature-slug>/spec.md`
-- Implementation issues are one file per ticket at `.seed/issues/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01` — never a single combined tickets file. The number is identity (it's in the filename, every `Ticket:` trailer, and `seed:start #N`) and is never renumbered or sub-numbered (`01a`); execution order comes entirely from `Blocked by:` below, and `/orchestrate` runs a feature's open tickets in that dependency order, not filename order. A prerequisite discovered after the rest of a batch is already ticketed gets the next number plus `--blocks` (see below) — the append-and-block move, not a renumber.
+- Implementation issues are one file per ticket at `.seed/issues/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01` — never a single combined tickets file. The number is identity (it's in the filename, every `Ticket:` trailer, and `seed:start #N`) and is never renumbered or sub-numbered (`01a`); execution order comes entirely from `Blocked by:` below, and `/implement` works a Batch's tickets in that dependency order, not filename order. A prerequisite discovered after the rest of a batch is already ticketed gets the next number plus `--blocks` (see below) — the append-and-block move, not a renumber.
 - Every issue file opens with a fixed frontmatter block, fields in this exact order:
 
   ```

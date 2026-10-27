@@ -14,7 +14,7 @@ The issue tracker and triage label vocabulary are documented in `.seed/agents/do
 
 2. Sketch out the seams at which you're going to test the feature. Existing seams should be preferred to new ones. Use the highest seam possible. If new seams are needed, propose them at the highest point you can. The fewer seams across the codebase, the better - the ideal number is one.
 
-Then decide placement: read `/codebase-design` and answer whether this feature deserves its own module and where. Name the directory or package it owns (new or extended), the one or two things callers import, and whether the repo groups code by feature or by kind.
+Then decide placement: name the feature's area — the existing part of the codebase it belongs to — and its interface, the one or two things callers use. Name the conventions it follows, from `ARCHITECTURE.md` if the repo has one. Don't predict folders or a module list: the code doesn't exist yet, and structure inside the area is governed by the conventions and checked when the Batch is reviewed.
 
 Check with the user that both the seams and the placement match their expectations.
 
@@ -48,9 +48,9 @@ The seams sketched in step 2, and why each was chosen over the alternatives.
 
 ## Placement
 
-- **Home.** The directory or package the feature owns, new or extended.
-- **Import and export surface.** The one or two things callers import; everything else internal.
-- **Convention it follows.** Whether the repo groups code by feature or by kind.
+- **Area.** The existing part of the codebase the feature belongs to.
+- **Interface.** The one or two things callers use; everything else internal.
+- **Conventions it follows.** The structural conventions that apply, from `ARCHITECTURE.md` or the repo's evident grouping.
 
 ## Implementation Decisions
 

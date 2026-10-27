@@ -114,6 +114,9 @@ const RETIRED = {
   'docs/agents/writing.md': 'harness',
   'docs/WORKFLOW.md': 'harness',
   'docs/explainers/README.md': 'harness',
+  // batch-workflow/04: /orchestrate folded into /implement (ADR 0012).
+  '.claude/skills/orchestrate/SKILL.md': 'harness',
+  '.claude/skills/orchestrate/references/planning.md': 'harness',
 };
 
 export const MANIFEST = {
@@ -365,6 +368,7 @@ export const MANIFEST = {
     // maintainer-side reason as the presence test above.
     'scripts/lib/tracker-batch-rules-presence.test.mjs',
     'scripts/lib/batch-review-presence.test.mjs',
+    'scripts/lib/implement-batch-presence.test.mjs',
     // Compares the manifest literal above against `formatStateFile`; both sides are
     // maintainer-side, and dist-manifest.mjs itself never ships.
     'scripts/lib/memory-state-stub-parity.test.mjs',

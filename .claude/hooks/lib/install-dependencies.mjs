@@ -98,7 +98,7 @@ function runNpmInstall(cwd) {
 }
 
 // Runs `npm install` in `cwd` (a worktree), serialised behind an exclusive per-worktree lock:
-// /orchestrate spawns subagents concurrently, and SubagentStart firing for each would otherwise
+// a session may spawn subagents concurrently, and SubagentStart firing for each would otherwise
 // start several installs against the same node_modules at once. `run(cwd)` is the installer,
 // injectable for tests. Returns { ok: true }, { ok: false, reason: 'lock-held' } when another
 // process holds the lock (returned at once — a spawn never waits behind another spawn's install),
