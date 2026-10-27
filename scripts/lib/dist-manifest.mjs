@@ -369,6 +369,7 @@ export const MANIFEST = {
     'scripts/lib/tracker-batch-rules-presence.test.mjs',
     'scripts/lib/batch-review-presence.test.mjs',
     'scripts/lib/implement-batch-presence.test.mjs',
+    'scripts/lib/spike-presence.test.mjs',
     // Compares the manifest literal above against `formatStateFile`; both sides are
     // maintainer-side, and dist-manifest.mjs itself never ships.
     'scripts/lib/memory-state-stub-parity.test.mjs',

@@ -30,6 +30,7 @@ export const SCRIPTS_LIB_EXCLUDES = new Set([
   'release.test.mjs',
   'session-store-parity.test.mjs',
   'skills-mirror.test.mjs',
+  'spike-presence.test.mjs',
   'ticket-path-parity.test.mjs',
   'tracker-batch-rules-presence.test.mjs',
   'unified-diff.test.mjs',

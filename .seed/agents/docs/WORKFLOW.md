@@ -37,6 +37,8 @@ Start `/grill-with-docs`. It interviews you in rounds: every currently answerabl
 
 Don't know the domain well enough yet to answer those rounds? Start with `/explore-spec` instead. A background agent explores the codebase and drafts a first-cut `spec.md`, weighing a few implementation approaches and naming what only you can decide. Take that grounded draft into `/grill-with-docs`, or edit it directly, instead of starting the interview cold.
 
+Would you rather judge an idea by its result than plan it? `/spike <idea>` builds it unattended on its own worktree and branch: it explores, writes a spec with a `## Decided without you` section, cuts tickets, and works them as a Batch, stopping only for irreversible actions. It ends with a report and asks whether to keep the branch as a PR or discard it whole; its tracker files never touch master.
+
 The interview leaves a paper trail. Sharpened terms update `CONTEXT.md` inline; a decision that is hard to reverse, surprising without context, and a real trade-off becomes an Architecture Decision Record (ADR) under `docs/adr/`. That trail is why `/grill-with-docs` beats its stateless sibling `/grill-me`, which is for plans with no repo under them.
 
 Not every question is settled by talking:
@@ -201,6 +203,7 @@ The fork above is a rule; `/fix "<bug description>"` is its executable form — 
 | --------------------------------------------------- | -------------------------------------------------------------------- |
 | Sharpen a vague idea, in this repo                  | `/grill-with-docs`                                                   |
 | Draft a first-cut spec before you know the domain   | `/explore-spec`                                                      |
+| Build an idea unattended and judge the result       | `/spike <idea>`                                                      |
 | Answer a design question that needs runnable code   | `/prototype`, bridged by `/handoff`                                  |
 | Turn a settled conversation into a spec             | `/to-spec`                                                           |
 | Turn a spec into tickets                            | `/to-tickets`, publishing via `seed:new-issue`                       |
