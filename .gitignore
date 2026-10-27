@@ -34,8 +34,6 @@ yarn-error.log*
 
 .tmp
 
-# Temp copy scripts/lib/consumer-test-suite.test.mjs makes at the repo root (deliberately, so
-# module resolution walks up into an already-installed node_modules) -- if a test-runner timeout
-# ever kills that test before its own cleanup runs, this keeps the leftover copy from being
-# swept into a commit by an unrelated `git add -A`/`git commit -a`.
+# Checkouts older than this change still make consumer-suite-test's package copy at the repo root
+# and leave it behind when a test-runner timeout kills the run before cleanup.
 /consumer-suite-test-*/

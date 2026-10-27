@@ -61,15 +61,16 @@ test('the consumer suite never includes a dist-machinery or self-consistency tes
 test("running the consumer suite from a directory that is not seedling's checkout (no .git) passes", () => {
   // Shaped like a real installed dependency: the package copy below is the node_modules/seedling
   // stand-in (a plain file copy, no .git of its own -- exactly what npm's git-dependency install
-  // leaves behind). It's placed *inside* this repo's own tree (rather than an unrelated os.tmpdir())
+  // leaves behind). It lives in this repo's own node_modules (rather than an unrelated os.tmpdir())
   // so that walking up parent directories to resolve prettier/eslint (as
   // .claude/hooks/format-and-index.mjs's `import('prettier')` does) lands on an already-installed
-  // node_modules the same way it would from inside a consumer's real node_modules/seedling --
-  // Node's resolver walks every ancestor directory, not just this repo's own root. cwd is this
-  // repo's own root: in real life that's the consumer's own project root (which does have git
-  // history for lastActivityTimestamp's real test to walk) -- the property this test proves is
-  // that the *package* needs no .git, not that nothing involved anywhere has one.
-  const packageDir = mkdtempSync(path.join(repoRoot, 'consumer-suite-test-'));
+  // node_modules the same way it would from inside a consumer's real node_modules/seedling.
+  // node_modules also keeps it invisible to repo-wide walks running in parallel tests, which would
+  // otherwise trip over it appearing and vanishing. cwd is this repo's own root: in real life
+  // that's the consumer's own project root (which does have git history for
+  // lastActivityTimestamp's real test to walk) -- the property this test proves is that the
+  // *package* needs no .git, not that nothing involved anywhere has one.
+  const packageDir = mkdtempSync(path.join(repoRoot, 'node_modules', '.consumer-suite-test-'));
   try {
     for (const dir of ['scripts', '.claude/hooks', '.seed/scripts', '.seed/ui', 'skills']) {
       copyTree(path.join(repoRoot, dir), path.join(packageDir, dir));
