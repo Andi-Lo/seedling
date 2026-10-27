@@ -83,3 +83,8 @@ at the tag in `VERSION`.
 - The skills contract check turns into a check of the bundle's internal links.
 - `remember` is invoked by the model when it notices a lesson, so the bundle's description must
   name that job.
+- **Narrowed (2026-10-27):** [ADR 0012](0012-work-and-review-per-batch-not-per-ticket.md) folds
+  `orchestrate` into `implement` and adds `spike`, so the command list loses `orchestrate` and
+  gains `spike`. The `architecture` bullet above no longer holds: there is no placement map.
+  `ARCHITECTURE.md` holds structural conventions, a spec's `## Placement` names its area and
+  interface, and `architecture` surveys drift against the conventions.

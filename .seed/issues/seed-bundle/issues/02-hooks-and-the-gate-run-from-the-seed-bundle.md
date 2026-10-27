@@ -17,7 +17,8 @@ nothing otherwise.
 
 The gate moves with the hooks and reads **Consumer config** (`.seed/config.json`): seedling's
 built-in checks (ticket frontmatter, memory log) run first, then the consumer's own steps. The
-settings that live in code today — gate steps, comment-ratio thresholds, setup steps — become keys
+settings that live in code today — gate steps, comment-ratio thresholds, setup steps, and the
+structural check's limits ([ADR 0012](../../../../docs/adr/0012-work-and-review-per-batch-not-per-ticket.md)) — become keys
 in that file, with defaults in the bundle for every key the file omits. `seed close` runs the same
 gate before it commits. Seedling's own gate configuration converts to its Consumer config in this
 change.

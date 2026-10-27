@@ -1,5 +1,5 @@
 ---
-Title: Harness docs, the instruction source, and the placement map move into the bundle
+Title: Harness docs, the instruction source, and the architecture conventions move into the bundle
 Status: ready-for-agent
 Blocked by: #03
 ---
@@ -21,10 +21,19 @@ One short instruction source in the bundle generates `.claude/rules/seedling.md`
 and short forms of the clean English and code comment rules. Seedling's own rules file becomes the
 generated output; a test fails when the two drift.
 
-`/seed architecture` surveys placement drift — files outside their home, flat dumps, folders grown
-into junk drawers — beside module depth. `document-architecture` gains a placement map, a section
-of `ARCHITECTURE.md` that maps each area of the code to its folder, and `/seed spec` fills a spec's
-`## Placement` section from it.
+`/seed architecture` surveys placement drift — files outside their area, flat dumps, folders grown
+into junk drawers — beside module depth, measured against the structural conventions in
+`ARCHITECTURE.md`. `document-architecture` writes and maintains those conventions, including how a
+folder groups its files once it grows.
+
+## Divergence from the spec and the original ticket
+
+The spec and the first version of this ticket gave `ARCHITECTURE.md` a placement map that `/seed
+spec` would fill `## Placement` from. [ADR
+0012](../../../../docs/adr/0012-work-and-review-per-batch-not-per-ticket.md) drops the map: a spec
+names only its area and interface, and `ARCHITECTURE.md` holds conventions instead. `batch-workflow`
+lands that change in `/to-spec` and `/code-review` before this ticket runs; this ticket carries it
+into the bundle and extends the `architecture` survey.
 
 ## Divergence from the spec
 
@@ -39,7 +48,7 @@ the Copilot file can follow.
 - [ ] `WORKFLOW.md` is gone, seedling's README carries the condensed tutorial, and no file references `WORKFLOW.md`.
 - [ ] `/seed help` names seedling's README at the installed tag.
 - [ ] `.claude/rules/seedling.md` is generated from the bundle's instruction source and carries the pointer, tracker location, findings rule, doc pairing, and short writing rules; a test fails on drift.
-- [ ] `/seed architecture` reports placement drift beside module depth, and `/seed spec` fills `## Placement` from the placement map.
+- [ ] `/seed architecture` reports placement drift against `ARCHITECTURE.md`'s conventions beside module depth, and `document-architecture` writes those conventions; no placement map exists.
 - [ ] The bundle contract check passes over the moved docs.
 - [ ] The v4 manifest and its coverage tests stay green: paths this ticket moves leave the manifest, which #07 deletes.
 - [ ] `npm run lint` and `npm run test:scripts` pass.

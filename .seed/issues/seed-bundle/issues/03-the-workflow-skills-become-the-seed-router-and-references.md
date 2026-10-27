@@ -13,8 +13,11 @@ shows the flow map from today's `ask-matt`; `help <question>` answers command-se
 questions. Its description names the model-invoked job of `remember`.
 
 Each command — `help`, `grill`, `explore`, `research`, `prototype`, `handoff`, `spec`, `tickets`,
-`triage`, `implement`, `fix`, `review`, `remember`, `orchestrate`, `explain`, `architecture` — gets
-one reference file carried over from today's Skill. The methods — `grilling`, `domain-modeling`,
+`triage`, `implement`, `fix`, `review`, `remember`, `spike`, `explain`, `architecture` — gets
+one reference file carried over from today's Skill. `orchestrate` is not among them: by the time
+this ticket runs, `batch-workflow` has folded it into `implement` and added `spike`
+([ADR 0012](../../../../docs/adr/0012-work-and-review-per-batch-not-per-ticket.md)), so `implement`
+arrives batch-aware and `spike` moves like any other command. The methods — `grilling`, `domain-modeling`,
 `codebase-design`, `testing`, `diagnosing-bugs`, `code-comments`, `clean-english`,
 `document-architecture` — become references the commands load. Cross-references move from
 `/<skill>` to `/seed <command>`, and tracker invocations move to the bundle's entry point.

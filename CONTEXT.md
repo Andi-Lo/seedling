@@ -126,6 +126,26 @@ _Avoid_: Stale, leftover — both suggest the file is junk; an orphaned file hol
 - A **Kept** path and a **Default-changed** line for that same path are not mutually exclusive — the file stays kept either way, and default-changed is an additional note on top, not a different outcome.
 - A **Conflict** exists only for a `merge`-class path; the same "apply can't tell what to do" situation is a **Collision** for a `harness`-class path and never arises at all for a `config`-class path, which is always **Kept**.
 
+## Language (workflow)
+
+**Batch**:
+The **Issues** one worktree's branch carries to one PR, worked in one session by default and split across sessions only when context runs long. A single Issue worked alone is a batch of one.
+_Avoid_: Run, sprint — "run" invites reviewing once per session, which double-reviews a Batch split across two sessions.
+
+**Spike**:
+An idea built unattended on its own branch, with its **Spec** and **Issues** on that branch only, kept as a PR or deleted whole once the user has judged the result.
+_Avoid_: Prototype — a prototype answers one design question with throwaway code outside the real structure; a Spike builds the real thing in the real code.
+
+**Built section**:
+The `## Built` section of an **Issue**, written at close: the files, entry points, and seams the Issue created, each new file with the convention it follows. A **Batch**'s Built sections, in the order its Issues closed, are its ledger.
+_Avoid_: Progress log, ledger file — there is no separate file; the ledger is these sections.
+
+## Relationships (workflow)
+
+- A **Batch** gets exactly one review, before its PR, however many sessions it took.
+- Every closed **Issue** in a **Batch** carries a **Built section**; a **Closure note** stays rare and separate.
+- A **Spike** is a **Batch** whose **Spec** and **Issues** never reach the default branch unless it is kept.
+
 ## Language (v5 distribution)
 
 Decided in ADR 0010 and ADR 0011 for v5; the ownership terms above describe v4's `apply` until v5 ships.
