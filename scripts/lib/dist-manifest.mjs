@@ -81,6 +81,7 @@ const CONFIG_OVERRIDES = [
   '.claude/hooks/lib/quality-gate-steps.mjs',
   'scripts/setup-steps.mjs',
   '.claude/hooks/lib/comment-ratio-config.mjs',
+  '.seed/scripts/lib/seed-structure-config.mjs',
   'CLAUDE.md',
 ];
 
@@ -208,6 +209,9 @@ export const MANIFEST = {
     '.seed/scripts/lib/seed-git.mjs',
     '.seed/scripts/lib/seed-start.mjs',
     '.seed/scripts/lib/seed-ticket.mjs',
+    '.seed/scripts/seed-check-structure.mjs',
+    '.seed/scripts/lib/seed-structure.mjs',
+    '.seed/scripts/lib/seed-structure-config.mjs',
     '.seed/scripts/seed-memory-state.mjs',
     '.seed/scripts/lib/seed-memory-state.mjs',
     '.seed/scripts/seed-validate-memory.mjs',
@@ -285,6 +289,7 @@ export const MANIFEST = {
     '.seed/scripts/lib/seed-ritual.test.mjs',
     '.seed/scripts/lib/seed-ritual-fixture.mjs',
     '.seed/scripts/lib/seed-batch-ritual.test.mjs',
+    '.seed/scripts/lib/seed-structure.test.mjs',
     '.seed/scripts/lib/seed-memory-state.test.mjs',
     '.seed/scripts/lib/seed-memory-validate.test.mjs',
     '.seed/scripts/lib/seed-memory-digest.test.mjs',
@@ -481,6 +486,7 @@ yarn-error.log*
     'seed:ui',
     'seed:start',
     'seed:close',
+    'seed:check-structure',
     'seed:memory-state',
     'seed:validate-memory',
     'seed:remember',

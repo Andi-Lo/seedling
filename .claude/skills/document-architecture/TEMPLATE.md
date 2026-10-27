@@ -53,6 +53,23 @@ detail. If a block's internals need explaining, that's a candidate for its own d
 link it, don't inline it here.
 -->
 
+## Structural Conventions
+
+<!--
+The written rules for where code goes, so placement is checked against something.
+For each area of the codebase (a top-level folder, or a major subfolder):
+  - what it holds and how its files are grouped (by feature, by kind, by layer);
+  - when a folder has grown enough that it must group its files by sub-concern,
+    and how those sub-folders are named.
+Don't restate the numbers: the file limit per folder and the exempt folders live in
+.seed/scripts/lib/seed-structure-config.mjs, and `npm run seed:check-structure` warns
+when a branch crosses them. Link that file here; name why each exemption exists.
+-->
+
+| Area | Holds | Grouped by | When it grows |
+|---|---|---|---|
+| e.g. `src/orders/` | Order lifecycle | One file per use case | Over the limit, split into `commands/` and `queries/` |
+
 ## Key Decisions
 
 <!--
@@ -63,7 +80,7 @@ instead of repeating its reasoning — this table is an index, not a duplicate.
 
 | Decision | Why | Alternatives considered | Reference |
 |---|---|---|---|
-| e.g. Event-sourced order history | Needed full audit trail for disputes | CRUD + audit log table | [ADR-0001](../docs/adr/0001-event-sourced-orders.md) |
+| e.g. Event-sourced order history | Needed full audit trail for disputes | CRUD + audit log table | ADR-0001 (`docs/adr/0001-event-sourced-orders.md`) |
 
 ## Cross-Cutting Concerns
 

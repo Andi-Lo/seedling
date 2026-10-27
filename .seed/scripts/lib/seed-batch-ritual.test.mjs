@@ -2,7 +2,7 @@
 // next ticket, with the one-claim-at-a-time refusal and the Built section required at close.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   SESSION,
@@ -159,6 +159,40 @@ test('seed:new-issue --blocks adds a prerequisite mid-Batch, which start-the-nex
 
     run('seed-start.mjs', [prerequisite], repo);
     assert.equal(boundTicket(repo), prerequisite);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close prints the structural check’s warnings and still closes', () => {
+  const repo = makeRepo();
+  try {
+    git(['checkout', '-b', 'feature'], repo);
+    run('seed-start.mjs', [TICKET], repo);
+    for (let i = 1; i <= 8; i++) {
+      mkdirSync(path.join(repo, 'src', 'lib'), { recursive: true });
+      writeFileSync(path.join(repo, 'src', 'lib', `file-${i}.mjs`), `export const n = ${i};\n`);
+    }
+    const output = run('seed-close.mjs', [TICKET], repo);
+    assert.match(output, /Closed demo #01/);
+    assert.match(
+      output,
+      /structure warning: src\/lib holds 8 files added on this branch \(limit 7\)/,
+    );
+    assert.match(output, /structure warning: src\/ is a new top-level folder/);
+    assert.match(read(repo, TICKET), /Status: done/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close reports a clean structure in one line', () => {
+  const repo = makeRepo();
+  try {
+    git(['checkout', '-b', 'feature'], repo);
+    run('seed-start.mjs', [TICKET], repo);
+    writeFileSync(path.join(repo, 'src.mjs'), 'export const thing = 1;\n');
+    assert.match(run('seed-close.mjs', [TICKET], repo), /structure: no structural warnings/);
   } finally {
     cleanup(repo);
   }

@@ -36,6 +36,7 @@ import {
   stagePaths,
   untrackedPaths,
 } from './lib/seed-git.mjs';
+import { checkBranchStructure, formatStructureReport } from './lib/seed-structure.mjs';
 
 function fail(message) {
   console.error(message);
@@ -50,7 +51,7 @@ function runScript(name, args, cwd) {
   });
 }
 
-function main() {
+async function main() {
   const { ticketPath, status, message, noteFile, errors } = parseCloseArgs(process.argv.slice(2));
   if (errors.length > 0) {
     for (const error of errors) console.error(error);
@@ -208,6 +209,23 @@ function main() {
     console.log('  withheld (dirty before this ticket was claimed):');
     for (const filePath of withheld) console.log(`    ${filePath}`);
   }
+
+  await printStructuralCheck(root);
 }
 
-main();
+// Warns, never refuses: the close has already committed, and the Batch review is where an
+// unresolved structural warning blocks (ADR 0012).
+async function printStructuralCheck(root) {
+  try {
+    const report = await checkBranchStructure(root);
+    if (report.error) throw new Error(report.error);
+    for (const line of formatStructureReport(report)) console.log(line);
+  } catch (error) {
+    console.error(
+      `warning: the structural check could not run (${error.message.trim()}) — ` +
+        'run npm run seed:check-structure',
+    );
+  }
+}
+
+await main();

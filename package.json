@@ -28,6 +28,7 @@
     "seed:index": "node .seed/scripts/seed-index.mjs",
     "seed:start": "node .seed/scripts/seed-start.mjs",
     "seed:close": "node .seed/scripts/seed-close.mjs",
+    "seed:check-structure": "node .seed/scripts/seed-check-structure.mjs",
     "seed:memory-state": "node .seed/scripts/seed-memory-state.mjs",
     "seed:validate-memory": "node .seed/scripts/seed-validate-memory.mjs",
     "seed:remember": "node .seed/scripts/seed-remember.mjs",

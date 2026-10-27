@@ -33,6 +33,7 @@ If none of these hold, say so — a good README may already be enough.
   - If `CONTEXT.md` exists, it owns the domain glossary — link it, don't redefine terms.
   - If `docs/adr/` exists, it owns individual decisions — link the relevant ADRs from "Key Decisions" instead of re-explaining them in full.
   - If the README already has an architecture section, fold it into the new doc and trim the README to a link — don't maintain the same facts in two places.
+- Map the structural conventions the code already follows: how each area groups its files, and where a folder has grown flat. These become the Structural Conventions section — the rules the structural check (`npm run seed:check-structure`, configured in `.seed/scripts/lib/seed-structure-config.mjs`) and the Batch review hold placement to.
 - Ask the user directly only for what code can't reveal: why a rejected alternative was rejected, what's deliberately out of scope, what's painful today, where the architecture is headed.
 
 ## Step 4: Draft using the template
@@ -51,6 +52,7 @@ See [TEMPLATE.md](TEMPLATE.md) for the full section-by-section structure: a C4-i
 - [ ] "Key Decisions" links to ADRs rather than re-narrating them, where ADRs exist
 - [ ] Domain terms match `CONTEXT.md`, where it exists
 - [ ] Non-goals are stated, not just goals
+- [ ] Structural Conventions says how each area groups its files and when a folder must split, and points at `seed-structure-config.mjs` for the numbers instead of restating them
 - [ ] Nothing here just restates what's already obvious from reading the code
 - [ ] The reading-path note at the top tells different stakeholders what they can skip
 

@@ -130,6 +130,7 @@ These are seedling's own maintainer-facing scripts — for the consumer-facing a
 | `npm run seed:index`              | Regenerates `.seed/INDEX.md`                        |
 | `npm run seed:start`              | Claims a ticket and binds it to this session        |
 | `npm run seed:close`              | Verifies, closes, and commits a ticket              |
+| `npm run seed:check-structure`    | Warns about crowded or new folders on this branch   |
 | `npm run seed:memory-state`       | Toggles the agent-memory feature's activation state |
 | `npm run seed:validate-memory`    | Validates the agent-memory log's schema and secrets |
 | `npm run seed:remember`           | Appends one entry to the agent-memory log           |

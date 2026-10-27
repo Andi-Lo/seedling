@@ -16,6 +16,22 @@ export function repoRoot(cwd) {
   }
 }
 
+// Duplicated from scripts/lib/reap.mjs for the same bundle-boundary reason as listWorktrees below.
+export function defaultBranch(cwd) {
+  try {
+    const ref = git(['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], cwd).trim();
+    return ref.replace(/^origin\//, '');
+  } catch {
+    // No origin/HEAD: fall back to the conventional local names below.
+  }
+  const branches = git(['for-each-ref', '--format=%(refname:short)', 'refs/heads/'], cwd)
+    .split('\n')
+    .map((line) => line.trim());
+  if (branches.includes('main')) return 'main';
+  if (branches.includes('master')) return 'master';
+  return null;
+}
+
 // `git worktree list --porcelain` prints one blank-line-separated stanza per worktree, each a
 // `key value` line per field; the first stanza is always the main worktree. Duplicated from
 // scripts/lib/reap.mjs rather than imported — `.seed/` ships as an independently copyable bundle
