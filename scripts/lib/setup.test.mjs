@@ -85,42 +85,41 @@ test('setupSteps defaults to seedling steps alone when no consumer steps are giv
   assert.deepEqual(setupSteps('/repo'), installSteps('/repo'));
 });
 
-test('loadConsumerSteps returns the exported SETUP_STEPS array on success', async () => {
-  const importModule = async (specifier) => {
-    assert.match(specifier, /setup-steps\.mjs$/);
-    return { SETUP_STEPS: [{ label: 'a' }, { label: 'b' }] };
+test('loadConsumerSteps returns setup.steps from .seed/config.json', async () => {
+  const readFile = (filePath) => {
+    assert.match(filePath, /config\.json$/);
+    return JSON.stringify({ setup: { steps: [{ label: 'a' }, { label: 'b' }] } });
   };
-
-  const result = await loadConsumerSteps('/consumer', { importModule });
+  const result = await loadConsumerSteps('/consumer', { readFile });
   assert.deepEqual(result, { ok: true, steps: [{ label: 'a' }, { label: 'b' }] });
 });
 
-test('loadConsumerSteps reports failure and names the expected path when the module is missing', async () => {
-  const errors = [];
-  const importModule = async () => {
-    throw new Error('Cannot find module');
+test('loadConsumerSteps runs no consumer steps when the config file or its key is absent', async () => {
+  const missing = () => {
+    throw new Error('ENOENT');
   };
-  const result = await loadConsumerSteps('/consumer', {
-    importModule,
-    reportError: (message) => errors.push(message),
+  assert.deepEqual(await loadConsumerSteps('/consumer', { readFile: missing }), {
+    ok: true,
+    steps: [],
   });
-  assert.equal(result.ok, false);
-  assert.deepEqual(result.steps, []);
-  assert.equal(errors.length, 1);
-  assert.match(
-    errors[0],
-    new RegExp(path.join('consumer', 'scripts', 'setup-steps.mjs').replace(/\\/g, '\\\\')),
-  );
+  assert.deepEqual(await loadConsumerSteps('/consumer', { readFile: () => '{}' }), {
+    ok: true,
+    steps: [],
+  });
 });
 
-test('loadConsumerSteps reports failure when the module is malformed (no SETUP_STEPS array)', async () => {
-  const errors = [];
-  const importModule = async () => ({ notTheRightExport: true });
-  const result = await loadConsumerSteps('/consumer', {
-    importModule,
-    reportError: (message) => errors.push(message),
-  });
-  assert.equal(result.ok, false);
-  assert.deepEqual(result.steps, []);
-  assert.equal(errors.length, 1);
+test('loadConsumerSteps reports failure, naming the path, for unreadable JSON or a non-array', async () => {
+  for (const raw of ['{ not json', JSON.stringify({ setup: { steps: 'npm ci' } })]) {
+    const errors = [];
+    const result = await loadConsumerSteps('/consumer', {
+      readFile: () => raw,
+      reportError: (message) => errors.push(message),
+    });
+    assert.deepEqual(result, { ok: false, steps: [] });
+    assert.equal(errors.length, 1);
+    assert.match(
+      errors[0],
+      new RegExp(path.join('consumer', '.seed', 'config.json').replace(/[\\.]/g, '\\$&')),
+    );
+  }
 });

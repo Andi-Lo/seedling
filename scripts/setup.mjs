@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to scripts/setup-steps.mjs.
-// `npm run setup` — the environment entry point named by both the SessionStart preflight
-// (.claude/hooks/session-start.mjs) and format-and-index.mjs's missing-dependency message.
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to .seed/config.json.
+// `npm run setup` — the environment entry point the SessionStart hook names when dependencies
+// are missing.
 // Verifies the .nvmrc Node version before doing anything else, then installs dependencies, then
-// runs the consumer's own `SETUP_STEPS` (scripts/setup-steps.mjs) after seedling's, unchanged.
+// runs the consumer's own `setup.steps` (.seed/config.json) after seedling's, unchanged.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';

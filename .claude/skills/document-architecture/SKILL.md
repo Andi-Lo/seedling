@@ -52,7 +52,7 @@ See [TEMPLATE.md](TEMPLATE.md) for the full section-by-section structure: a C4-i
 - [ ] "Key Decisions" links to ADRs rather than re-narrating them, where ADRs exist
 - [ ] Domain terms match `CONTEXT.md`, where it exists
 - [ ] Non-goals are stated, not just goals
-- [ ] Structural Conventions says how each area groups its files and when a folder must split, and points at `seed-structure-config.mjs` for the numbers instead of restating them
+- [ ] Structural Conventions says how each area groups its files and when a folder must split, and points at `structure` in `.seed/config.json` for the numbers instead of restating them
 - [ ] Nothing here just restates what's already obvious from reading the code
 - [ ] The reading-path note at the top tells different stakeholders what they can skip
 

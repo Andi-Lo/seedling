@@ -1073,7 +1073,7 @@ test('applyFromSource works against the real repo tree, exercising the real MANI
   }
 });
 
-test('applyFromSource never flags a customized quality-gate-steps.mjs as a broken import (ticket 28)', () => {
+test('applyFromSource never flags a customized config-class module as a broken import (ticket 28)', () => {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const root = mkdtempSync(path.join(os.tmpdir(), 'apply-from-source-gate-steps-test-'));
   const targetDir = path.join(root, 'target');
@@ -1081,28 +1081,20 @@ test('applyFromSource never flags a customized quality-gate-steps.mjs as a broke
   try {
     applyFromSource({ packageRoot: repoRoot, targetDir, ref: 'v1.0.0' });
 
-    // The consumer does exactly what quality-gate-steps.mjs's own header comment invites.
     writeFileSync(
-      path.join(targetDir, '.claude', 'hooks', 'lib', 'quality-gate-steps.mjs'),
-      "export const GATE_STEPS = [{ name: 'typecheck', command: 'npm run typecheck' }];\n",
+      path.join(targetDir, 'eslint.config.js'),
+      "import local from './eslint.local.mjs';\nexport default [local];\n",
     );
 
     const plan = applyFromSource({ packageRoot: repoRoot, targetDir, ref: 'v1.0.1' });
 
-    // quality-gate-steps.mjs is config-class — the consumer's file, kept exactly as they
-    // left it, never a stale source for the broken-import guard.
-    assert.ok(plan.kept.includes('.claude/hooks/lib/quality-gate-steps.mjs'));
+    // eslint.config.js is config-class — the consumer's file, kept exactly as they left it,
+    // never a stale source for the broken-import guard.
+    assert.ok(plan.kept.includes('eslint.config.js'));
     assert.deepEqual(plan.brokenImports, []);
     assert.equal(
-      readFileSync(
-        path.join(targetDir, '.claude', 'hooks', 'lib', 'quality-gate-steps.mjs'),
-        'utf8',
-      ),
-      "export const GATE_STEPS = [{ name: 'typecheck', command: 'npm run typecheck' }];\n",
-    );
-    assert.equal(
-      existsSync(path.join(targetDir, '.claude', 'hooks', 'lib', 'quality-gate-steps.test.mjs')),
-      false,
+      readFileSync(path.join(targetDir, 'eslint.config.js'), 'utf8'),
+      "import local from './eslint.local.mjs';\nexport default [local];\n",
     );
   } finally {
     rmSync(root, { recursive: true, force: true });

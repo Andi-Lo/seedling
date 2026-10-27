@@ -6,6 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { appendClosureNote, setFrontmatterStatus } from '../tracker.mjs';
 import { resolveTicket } from '../ticket.mjs';
+import { runGate } from '../../gate/run-gate.mjs';
 import {
   CLOSE_USAGE,
   closureCommitSubject,
@@ -135,6 +136,13 @@ function main() {
     writeFileSync(absolute, original);
     console.error(`${error.stdout ?? ''}${error.stderr ?? ''}`.trim());
     return fail(`${ticket}: not closed — the ticket check above refused it.`);
+  }
+
+  const gate = runGate(root);
+  if (!gate.ok) {
+    writeFileSync(absolute, original);
+    if (gate.output) console.error(gate.output.trim());
+    return fail(`${ticket}: not closed — the gate step "${gate.stepName}" failed.`);
   }
 
   runSeedCommand('index', [], root);

@@ -12,7 +12,6 @@ import {
   closeBinding,
   findLiveForeignClaim,
   formatPipeline,
-  markNudged,
   pruneSessions,
   readSessionStore,
   resolveSessionId,
@@ -97,11 +96,6 @@ test('closeBinding is a no-op when no session claimed the ticket', () => {
   assert.deepEqual(closeBinding(store, { ticket: 'a.md', now: NOW }), store);
 });
 
-test('markNudged records that this session was already nudged', () => {
-  const next = markNudged({ sessions: {} }, { sessionId: 's1', now: NOW });
-  assert.deepEqual(next.sessions.s1, { nudgedAt: NOW, updatedAt: NOW });
-});
-
 test('pruneSessions drops entries untouched for more than 14 days', () => {
   const store = {
     sessions: {
@@ -112,20 +106,10 @@ test('pruneSessions drops entries untouched for more than 14 days', () => {
   assert.deepEqual(Object.keys(pruneSessions(store, NOW).sessions), ['fresh']);
 });
 
-test('buildSessionWarning nudges when the session has no record at all', () => {
+test('buildSessionWarning stays silent when the session has no record at all', () => {
   const result = buildSessionWarning({
     sessionId: 's1',
     store: { sessions: {} },
-    statusOf: () => null,
-  });
-  assert.equal(result.kind, 'unbound');
-  assert.match(result.message, /seed:start/);
-});
-
-test('buildSessionWarning stays silent once the session has been nudged', () => {
-  const result = buildSessionWarning({
-    sessionId: 's1',
-    store: { sessions: { s1: { nudgedAt: NOW, updatedAt: NOW } } },
     statusOf: () => null,
   });
   assert.deepEqual(result, { kind: null, message: null });

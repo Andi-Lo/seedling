@@ -75,7 +75,7 @@ For a confirmed false positive (never for a real secret):
 
 ## Validation: `seed-validate-memory.mjs`
 
-Wired into the `Stop` gate's `GATE_STEPS` (`.claude/hooks/lib/quality-gate-steps.mjs`) — see
+One of the `Stop` gate's built-in checks — see
 `.seed/agents/docs/quality-gate-hooks.md`. No-ops (exit 0, quiet) when `.seed/memory/log.jsonl` doesn't
 exist.
 

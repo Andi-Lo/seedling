@@ -16,9 +16,8 @@ const COMMANDS = {
   'memory-state': 'memory/memory-state.mjs',
   'validate-memory': 'memory/log/validate-memory.mjs',
   'check-ticket': 'tracker/validate/check-ticket.mjs',
-  'check-ticket-hook': 'tracker/validate/check-ticket-hook.mjs',
-  'session-hook': 'tracker/session/session-hook.mjs',
-  'check-structure': 'gate/check-structure.mjs',
+  hook: 'hooks/hook.mjs',
+  'check-structure': 'gate/structure/check-structure.mjs',
 };
 
 const USAGE = `usage: seed.mjs <command> [args]\ncommands: ${Object.keys(COMMANDS).join(', ')}`;

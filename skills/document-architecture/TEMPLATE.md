@@ -61,8 +61,8 @@ For each area of the codebase (a top-level folder, or a major subfolder):
   - what it holds and how its files are grouped (by feature, by kind, by layer);
   - when a folder has grown enough that it must group its files by sub-concern,
     and how those sub-folders are named.
-Don't restate the numbers: the file limit per folder and the exempt folders live in
-.claude/skills/seed/scripts/gate/structure-config.mjs, and `npm run seed:check-structure` warns
+Don't restate the numbers: the file limit per folder and the exempt folders live under
+`structure` in .seed/config.json, and `npm run seed:check-structure` warns
 when a branch crosses them. Link that file here; name why each exemption exists.
 -->
 

@@ -9,8 +9,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/session-start.mjs",
-            "statusMessage": "Verifying the environment is ready...",
+            "command": "node .claude/skills/seed/scripts/seed.mjs hook SessionStart",
             "timeout": 600
           }
         ]
@@ -21,8 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/subagent-start.mjs",
-            "statusMessage": "Verifying the environment is ready...",
+            "command": "node .claude/skills/seed/scripts/seed.mjs hook SubagentStart",
             "timeout": 600
           }
         ]
@@ -30,89 +28,20 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
-            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/bash-noise-trim.mjs",
-            "statusMessage": "Trimming noisy test/build output..."
-          },
-          {
-            "type": "command",
-            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/unbounded-find-guard.mjs",
-            "statusMessage": "Checking for unbounded find commands..."
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/seed-new-issue-context.mjs",
-            "statusMessage": "Checking for a seed-new-issue.mjs invocation..."
-          }
-        ]
-      },
-      {
-        "matcher": "Write|Edit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/env-block.mjs",
-            "statusMessage": "Checking for .env file edits..."
-          }
-        ]
-      },
-      {
-        "matcher": "Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/ticket-creation-guard.mjs",
-            "statusMessage": "Checking ticket file creation goes through seed-new-issue.mjs..."
+            "command": "node .claude/skills/seed/scripts/seed.mjs hook PreToolUse"
           }
         ]
       }
     ],
     "PostToolUse": [
       {
-        "matcher": "Write|Edit",
         "hooks": [
           {
             "type": "command",
-            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/format-and-index.mjs",
-            "statusMessage": "Formatting and linting changed file..."
-          }
-        ]
-      },
-      {
-        "matcher": "Write|Edit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/comment-ratio-gate.mjs",
-            "statusMessage": "Checking comment-to-code ratio..."
-          }
-        ]
-      },
-      {
-        "matcher": "Write|Edit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node $CLAUDE_PROJECT_DIR/.claude/skills/seed/scripts/seed.mjs check-ticket-hook",
-            "statusMessage": "Checking ticket Status against acceptance criteria..."
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/regen-index-after-merge.mjs",
-            "statusMessage": "Regenerating ticket index after merge/pull/rebase..."
+            "command": "node .claude/skills/seed/scripts/seed.mjs hook PostToolUse"
           }
         ]
       }
@@ -122,14 +51,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node $CLAUDE_PROJECT_DIR/.claude/hooks/run-quality-gate.mjs",
-            "statusMessage": "Running lint and test quality gate...",
-            "timeout": 180
-          },
-          {
-            "type": "command",
-            "command": "node $CLAUDE_PROJECT_DIR/.claude/skills/seed/scripts/seed.mjs session-hook",
-            "statusMessage": "Checking which ticket this session claimed..."
+            "command": "node .claude/skills/seed/scripts/seed.mjs hook Stop",
+            "timeout": 300
           }
         ]
       }

@@ -55,9 +55,9 @@ Before considering any code change done, run from the repo root:
 - `npm run format` — Prettier, fixes formatting in place
 - `npm run lint` — ESLint, must pass with zero errors
 
-Hooks are enforced via Claude Code hooks in `.claude/settings.json`:
+Every hook runs through `seed.mjs hook <Event>`, one entry per event in `.claude/settings.json`:
 
-- `PostToolUse` on `Write|Edit` runs `prettier --write` on the touched file, plus `eslint --fix` for `.ts`/`.mjs`/`.js` files, and blocks a `.mjs`/`.js` edit whose comment run is disproportionate to the code under it (the comment-ratio gate; `SEED_SKIP_COMMENT_GATE=1` bypasses it for a session).
-- `Stop` runs `npm run lint`, `seed-validate-issues.mjs`, `seed-validate-memory.mjs`, the Skill-set contract check, and `npm run test:scripts` before a turn can end, and blocks completion (feeding the error back) if any fail.
+- `PostToolUse` on `Write|Edit` formats the touched file with the project's own Prettier and fixes it with its own ESLint, and blocks a `.mjs`/`.js` edit whose comment run is disproportionate to the code under it (the comment-ratio gate; `SEED_SKIP_COMMENT_GATE=1` bypasses it for a session).
+- `Stop` runs the built-in checks, `seed.mjs validate` and `seed.mjs validate-memory`, then the steps in `.seed/config.json`: `npm run lint`, the Skill-set contract check, and `npm run test:scripts`. It blocks completion (feeding the error back) if any fail. `seed close` runs the same gate before it commits.
 
-To change what's enforced (e.g. add tests to the `Stop` gate, drop the per-edit auto-fix, adjust the timeout), edit `.claude/settings.json` directly — see `.seed/agents/docs/quality-gate-hooks.md` for the exact commands and how they were verified. Run these gates yourself when working outside Claude Code (no hook coverage there).
+To change what's enforced (add a gate step, tune the comment-ratio thresholds or the structural limits), edit `.seed/config.json`; a key it omits takes the bundle's default — see `.seed/agents/docs/quality-gate-hooks.md`. Run these gates yourself when working outside Claude Code (no hook coverage there).

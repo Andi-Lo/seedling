@@ -1,0 +1,250 @@
+/* eslint-disable */
+// `seed.mjs hook <Event>` fed recorded Claude payloads: one decision per event, and the same
+// decision and side effects when the same event arrives twice (seed-bundle spec, seam 2).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import {
+  SESSION,
+  TICKET,
+  cleanup,
+  git,
+  makeRepo,
+  run,
+  seedEntry,
+  ticketFile,
+} from '../tracker/start/ritual-fixture.mjs';
+import { combineOutputs } from './dispatch.mjs';
+
+const projectNodeModules = path.dirname(
+  path.dirname(createRequire(import.meta.url).resolve('prettier/package.json')),
+);
+
+function hook(repo, event, payload = {}) {
+  const output = execFileSync('node', [seedEntry, 'hook', event], {
+    cwd: repo,
+    input: JSON.stringify({
+      session_id: SESSION,
+      cwd: repo,
+      hook_event_name: event,
+      ...payload,
+    }),
+    encoding: 'utf8',
+    env: { ...process.env, CLAUDE_CODE_SESSION_ID: SESSION },
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  return JSON.parse(output);
+}
+
+function hookTwice(repo, event, payload) {
+  const first = hook(repo, event, payload);
+  assert.deepEqual(hook(repo, event, payload), first, 'a repeated event gives the same decision');
+  return first;
+}
+
+function withRepo(body) {
+  const repo = makeRepo();
+  try {
+    return body(repo);
+  } finally {
+    cleanup(repo);
+  }
+}
+
+test('SessionStart and SubagentStart pass in a project that declares no formatter', () =>
+  withRepo((repo) => {
+    assert.deepEqual(hookTwice(repo, 'SessionStart', { source: 'startup' }), {});
+    assert.deepEqual(hookTwice(repo, 'SubagentStart', { agent_type: 'Explore' }), {});
+  }));
+
+test('PreToolUse denies a .env edit', () =>
+  withRepo((repo) => {
+    const decision = hookTwice(repo, 'PreToolUse', {
+      tool_name: 'Edit',
+      tool_input: { file_path: path.join(repo, '.env'), old_string: 'A', new_string: 'B' },
+    });
+    assert.equal(decision.hookSpecificOutput.hookEventName, 'PreToolUse');
+    assert.equal(decision.hookSpecificOutput.permissionDecision, 'deny');
+  }));
+
+test('PreToolUse denies writing a new ticket file directly', () =>
+  withRepo((repo) => {
+    const decision = hookTwice(repo, 'PreToolUse', {
+      tool_name: 'Write',
+      tool_input: {
+        file_path: path.join(repo, '.seed/issues/demo/issues/02-new.md'),
+        content: 'x',
+      },
+    });
+    assert.match(decision.hookSpecificOutput.permissionDecisionReason, /seed\.mjs new-issue/);
+  }));
+
+test('PreToolUse denies an unbounded find, and the deny wins over the noise trim', () =>
+  withRepo((repo) => {
+    const decision = hookTwice(repo, 'PreToolUse', {
+      tool_name: 'Bash',
+      tool_input: { command: 'find ./src -name "*.ts"' },
+    });
+    assert.equal(decision.hookSpecificOutput.permissionDecision, 'deny');
+    assert.equal(decision.hookSpecificOutput.updatedInput, undefined);
+  }));
+
+test('PreToolUse trims a noisy test command, keeping the rest of the tool input', () =>
+  withRepo((repo) => {
+    const decision = hookTwice(repo, 'PreToolUse', {
+      tool_name: 'Bash',
+      tool_input: { command: 'npm test', description: 'Run tests' },
+    });
+    assert.equal(decision.hookSpecificOutput.permissionDecision, 'allow');
+    assert.notEqual(decision.hookSpecificOutput.updatedInput.command, 'npm test');
+    assert.equal(decision.hookSpecificOutput.updatedInput.description, 'Run tests');
+  }));
+
+test('PreToolUse quotes the tracker doc back for a new-issue invocation', () =>
+  withRepo((repo) => {
+    const docDir = path.join(repo, '.seed', 'agents', 'docs');
+    mkdirSync(docDir, { recursive: true });
+    writeFileSync(
+      path.join(docDir, 'issue-tracker.md'),
+      '- `npm run seed:new-issue -- <feature-slug> "<title>"` creates the next numbered Issue.\n',
+    );
+    const decision = hookTwice(repo, 'PreToolUse', {
+      tool_name: 'Bash',
+      tool_input: { command: 'npm run seed:new-issue -- demo "Another thing"' },
+    });
+    assert.match(decision.hookSpecificOutput.additionalContext, /seed:new-issue/);
+  }));
+
+test('PreToolUse passes a tool no seedling hook matches', () =>
+  withRepo((repo) => {
+    assert.deepEqual(hookTwice(repo, 'PreToolUse', { tool_name: 'Read', tool_input: {} }), {});
+  }));
+
+test('PostToolUse blocks a comment run far longer than the code under it', () =>
+  withRepo((repo) => {
+    const file = path.join(repo, 'essay.mjs');
+    const essay = Array.from({ length: 13 }, (_, i) => `// line ${i} of a long essay`).join('\n');
+    writeFileSync(file, `// header\nimport {} from "x";\n\n${essay}\nexport const x = 1;\n`);
+    const decision = hookTwice(repo, 'PostToolUse', {
+      tool_name: 'Write',
+      tool_input: { file_path: file, content: 'x' },
+    });
+    assert.equal(decision.decision, 'block');
+  }));
+
+test('PostToolUse honours a comment-ratio exemption from .seed/config.json', () =>
+  withRepo((repo) => {
+    writeFileSync(
+      path.join(repo, '.seed', 'config.json'),
+      JSON.stringify({ commentRatio: { exemptFiles: ['essay.mjs'] } }),
+    );
+    const file = path.join(repo, 'essay.mjs');
+    const essay = Array.from({ length: 13 }, (_, i) => `// line ${i} of a long essay`).join('\n');
+    writeFileSync(file, `// header\nimport {} from "x";\n\n${essay}\nexport const x = 1;\n`);
+    const decision = hookTwice(repo, 'PostToolUse', {
+      tool_name: 'Write',
+      tool_input: { file_path: file, content: 'x' },
+    });
+    assert.deepEqual(decision, {});
+  }));
+
+test('PostToolUse blocks the edit that sets Status: done while a criterion is unchecked', () =>
+  withRepo((repo) => {
+    const ticketPath = path.join(repo, TICKET);
+    writeFileSync(ticketPath, ticketFile({ status: 'done', checked: false }));
+    const decision = hookTwice(repo, 'PostToolUse', {
+      tool_name: 'Edit',
+      tool_input: { file_path: ticketPath, old_string: 'x', new_string: 'Status: done' },
+    });
+    assert.equal(decision.decision, 'block');
+  }));
+
+test('PostToolUse regenerates INDEX.md after a ticket edit and after a merge', () =>
+  withRepo((repo) => {
+    const index = path.join(repo, '.seed', '.local', 'INDEX.md');
+    hookTwice(repo, 'PostToolUse', {
+      tool_name: 'Edit',
+      tool_input: { file_path: path.join(repo, TICKET), old_string: 'a', new_string: 'b' },
+    });
+    const afterEdit = readFileSync(index, 'utf8');
+    assert.match(afterEdit, /demo/);
+
+    writeFileSync(path.join(repo, TICKET), ticketFile({ status: 'wontfix' }));
+    hookTwice(repo, 'PostToolUse', { tool_name: 'Bash', tool_input: { command: 'git merge x' } });
+    assert.notEqual(readFileSync(index, 'utf8'), afterEdit);
+  }));
+
+test("the format hook uses the project's own Prettier, and does nothing without one", () =>
+  withRepo((repo) => {
+    const file = path.join(repo, 'ugly.mjs');
+    const ugly = 'export const  x={a:1}\n';
+    const payload = { tool_name: 'Write', tool_input: { file_path: file, content: ugly } };
+
+    writeFileSync(file, ugly);
+    hookTwice(repo, 'PostToolUse', payload);
+    assert.equal(readFileSync(file, 'utf8'), ugly);
+
+    writeFileSync(
+      path.join(repo, 'package.json'),
+      JSON.stringify({ devDependencies: { prettier: '*' } }),
+    );
+    symlinkSync(projectNodeModules, path.join(repo, 'node_modules'), 'dir');
+    hookTwice(repo, 'PostToolUse', payload);
+    assert.equal(readFileSync(file, 'utf8'), 'export const x = { a: 1 };\n');
+  }));
+
+test('Stop passes with only the built-in checks, and reminds while the bound ticket is open', () =>
+  withRepo((repo) => {
+    assert.deepEqual(hookTwice(repo, 'Stop', {}), {});
+    run('start', [TICKET], repo);
+    assert.match(hookTwice(repo, 'Stop', {}).systemMessage, /still open/);
+  }));
+
+test('Stop blocks on a failing consumer step from .seed/config.json, after the built-in checks', () =>
+  withRepo((repo) => {
+    writeFileSync(
+      path.join(repo, '.seed', 'config.json'),
+      JSON.stringify({
+        gate: { steps: [{ name: 'typecheck', command: 'node -e "process.exit(3)"' }] },
+      }),
+    );
+    const decision = hookTwice(repo, 'Stop', {});
+    assert.equal(decision.decision, 'block');
+    assert.match(decision.reason, /typecheck/);
+
+    writeFileSync(path.join(repo, TICKET), 'not a ticket\n');
+    assert.match(hook(repo, 'Stop', {}).reason, /issue frontmatter/);
+  }));
+
+test('an unknown event exits non-zero', () =>
+  withRepo((repo) => {
+    assert.throws(() => hook(repo, 'Teardown'));
+  }));
+
+test('combineOutputs merges text fields and lets a block or deny win', () => {
+  assert.deepEqual(combineOutputs('Stop', [null, undefined]), {});
+  assert.deepEqual(
+    combineOutputs('Stop', [
+      { systemMessage: 'one' },
+      { decision: 'block', reason: 'gate failed' },
+      { systemMessage: 'two' },
+    ]),
+    { decision: 'block', reason: 'gate failed', systemMessage: 'one\n\ntwo' },
+  );
+  assert.deepEqual(
+    combineOutputs('PreToolUse', [
+      { hookSpecificOutput: { permissionDecision: 'allow', additionalContext: 'ctx' } },
+      { hookSpecificOutput: { permissionDecision: 'deny', permissionDecisionReason: 'no' } },
+    ]),
+    {
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'deny',
+        permissionDecisionReason: 'no',
+      },
+    },
+  );
+});

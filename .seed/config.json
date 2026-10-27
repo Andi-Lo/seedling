@@ -1,0 +1,12 @@
+{
+  "gate": {
+    "steps": [
+      { "name": "lint", "command": "npm run lint" },
+      { "name": "skills contract", "command": "node scripts/check-skills-contract.mjs" },
+      { "name": "test:scripts", "command": "npm run test:scripts", "skipIfUnchanged": true }
+    ]
+  },
+  "commentRatio": {
+    "exemptFiles": ["eslint.config.js"]
+  }
+}

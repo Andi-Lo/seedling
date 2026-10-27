@@ -502,13 +502,16 @@ export function appendClosureNote(content, note) {
 
 // Deliberately permissive (no `NN-` prefix required): gating ("should a hook look at this edit?")
 // must not silently skip a ticket-shaped file the stricter NUMBERED_FILENAME_PATTERN would miss.
-// `.claude/hooks/lib/paths.mjs` keeps its own copy rather than importing this one.
 const TICKET_PATH_PATTERN = /(?:^|\/)\.seed\/issues\/([^/]+)\/issues\/([^/]+)\.md$/;
 const NUMBERED_FILENAME_PATTERN = /^(\d+)-(.+)$/;
 
+// `tool_input.file_path` arrives with backslash separators on Windows.
+export function normalizeSlashes(filePath) {
+  return filePath.replace(/\\/g, '/');
+}
+
 function matchTicketPath(filePath) {
-  // `tool_input.file_path` arrives with backslash separators on Windows, so normalize first.
-  return TICKET_PATH_PATTERN.exec(filePath.split('\\').join('/'));
+  return TICKET_PATH_PATTERN.exec(normalizeSlashes(filePath));
 }
 
 export function isTicketFilePath(filePath) {

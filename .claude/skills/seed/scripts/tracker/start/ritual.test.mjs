@@ -38,7 +38,7 @@ import {
 
 function runHook(repo, payload) {
   return JSON.parse(
-    execFileSync('node', [seedEntry, 'session-hook'], {
+    execFileSync('node', [seedEntry, 'hook', 'Stop'], {
       cwd: repo,
       input: JSON.stringify({ cwd: repo, ...payload }),
       encoding: 'utf8',
@@ -406,11 +406,10 @@ test('the main-worktree refusal never fires on seed:close, even without the esca
   }
 });
 
-test('the Stop hook nudges an unbound session once, then stays quiet', () => {
+test('the Stop hook stays quiet for an unbound session, every time', () => {
   const repo = makeRepo();
   try {
-    const first = runHook(repo, { session_id: 'unbound-session' });
-    assert.match(first.systemMessage, /seed:start/);
+    assert.deepEqual(runHook(repo, { session_id: 'unbound-session' }), {});
     assert.deepEqual(runHook(repo, { session_id: 'unbound-session' }), {});
   } finally {
     cleanup(repo);

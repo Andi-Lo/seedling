@@ -54,10 +54,6 @@ export function closeBinding(store, { ticket, now }) {
   return withSession(store, sessionId, { ...record, closedAt: now, updatedAt: now });
 }
 
-export function markNudged(store, { sessionId, now }) {
-  return withSession(store, sessionId, { nudgedAt: now, updatedAt: now });
-}
-
 export function pruneSessions(store, now) {
   const cutoff = Date.parse(now) - PRUNE_AFTER_DAYS * 24 * 60 * 60 * 1000;
   const sessions = Object.fromEntries(
@@ -66,22 +62,14 @@ export function pruneSessions(store, now) {
   return { ...store, sessions };
 }
 
-// Never blocks: a missing binding means the agent forgot (or never needed) `seed:start`, which is
-// a nudge, not a fault. `statusOf` returns null when the bound ticket's file is gone.
+// Never blocks, and says nothing without a binding: work outside a ticket is normal, and the
+// reminder must read the same however often the Stop hook runs. `statusOf` returns null when the
+// bound ticket's file is gone.
 export function buildSessionWarning({ sessionId, store, statusOf }) {
   const silent = { kind: null, message: null };
   const record = store.sessions[sessionId];
 
-  if (!record) {
-    return {
-      kind: 'unbound',
-      message:
-        'No ticket is bound to this session. If you are working a ticket, run ' +
-        '`npm run seed:start -- <ticket-path>` so closing it can be a single command.',
-    };
-  }
-
-  if (!record.ticket) return silent;
+  if (!record?.ticket) return silent;
 
   const status = statusOf(record.ticket);
   if (status === null || isResolvedStatus(status)) return silent;

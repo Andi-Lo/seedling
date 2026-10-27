@@ -4,8 +4,8 @@
  * See docs/adr/0001-distribution-via-git-url-dependency.md and .seed/issues/dist-distribution/spec.md,
  * and .seed/issues/apply-ownership/spec.md for the ownership classes below.
  *
- * Manifest registration: adding a file under `.claude/hooks/`, `.claude/rules/`,
- * `.seed/agents/docs/`, `scripts/`, or `.seed/memory/`? Register
+ * Manifest registration: adding a file under `.claude/rules/`, `.seed/agents/docs/`,
+ * `scripts/`, or `.seed/memory/`? Register
  * it here as part of the same change -- `copy` ships it to consumer projects, `exclude` records
  * why it stays here. A `copy` entry also needs an ownership class (`harness`, `config`, or
  * `merge` -- see `.seed/issues/apply-ownership/spec.md`); it defaults to `harness`, so only a
@@ -61,7 +61,6 @@
 // when a tracked file here reaches neither `copy` nor `exclude`, and manifest-doc-parity.test.mjs,
 // which fails when one of these directories goes unnamed in CLAUDE.md's statement of the rule.
 export const MONITORED_DIRECTORIES = [
-  '.claude/hooks',
   '.claude/rules',
   '.seed/agents/docs',
   'scripts',
@@ -76,9 +75,6 @@ const CONFIG_OVERRIDES = [
   '.env.example',
   '.gitattributes',
   '.claude/launch.json',
-  '.claude/hooks/lib/quality-gate-steps.mjs',
-  'scripts/setup-steps.mjs',
-  '.claude/hooks/lib/comment-ratio-config.mjs',
   'CLAUDE.md',
 ];
 
@@ -148,46 +144,49 @@ const RETIRED = {
   '.seed/ui/public/style.css': 'harness',
   '.seed/ui/public/index.html': 'harness',
   '.seed/ui/public/data.json': 'config',
+  // seed-bundle/02: hooks and the gate run through `seed.mjs hook <Event>`; gate and setup
+  // settings moved into .seed/config.json.
+  '.claude/hooks/env-block.mjs': 'harness',
+  '.claude/hooks/comment-ratio-gate.mjs': 'harness',
+  '.claude/hooks/lib/comment-ratio-config.mjs': 'config',
+  '.claude/hooks/ticket-creation-guard.mjs': 'harness',
+  '.claude/hooks/format-and-index.mjs': 'harness',
+  '.claude/hooks/bash-noise-trim.mjs': 'harness',
+  '.claude/hooks/seed-new-issue-context.mjs': 'harness',
+  '.claude/hooks/unbounded-find-guard.mjs': 'harness',
+  '.claude/hooks/report-gate-failure.mjs': 'harness',
+  '.claude/hooks/session-start.mjs': 'harness',
+  '.claude/hooks/subagent-start.mjs': 'harness',
+  '.claude/hooks/regen-index-after-merge.mjs': 'harness',
+  '.claude/hooks/lib/read-stdin.mjs': 'harness',
+  '.claude/hooks/lib/paths.mjs': 'harness',
+  '.claude/hooks/lib/env-block.mjs': 'harness',
+  '.claude/hooks/lib/comment-ratio.mjs': 'harness',
+  '.claude/hooks/lib/ticket-creation-guard.mjs': 'harness',
+  '.claude/hooks/lib/format-and-index.mjs': 'harness',
+  '.claude/hooks/lib/bash-noise-trim.mjs': 'harness',
+  '.claude/hooks/lib/seed-new-issue-context.mjs': 'harness',
+  '.claude/hooks/lib/unbounded-find-guard.mjs': 'harness',
+  '.claude/hooks/lib/report-gate-failure.mjs': 'harness',
+  '.claude/hooks/lib/session-start.mjs': 'harness',
+  '.claude/hooks/lib/install-dependencies.mjs': 'harness',
+  '.claude/hooks/lib/regen-index-after-merge.mjs': 'harness',
+  '.claude/hooks/lib/regen-index.mjs': 'harness',
+  '.claude/hooks/run-quality-gate.mjs': 'harness',
+  '.claude/hooks/lib/quality-gate-runner.mjs': 'harness',
+  '.claude/hooks/lib/quality-gate-steps.mjs': 'config',
+  '.claude/hooks/lib/quality-gate-executor.mjs': 'harness',
+  '.claude/hooks/lib/gate-step-cache.mjs': 'harness',
+  '.claude/hooks/lib/foreign-claim.mjs': 'harness',
+  '.claude/hooks/lib/quality-gate-decision.mjs': 'harness',
+  '.claude/hooks/lib/session-store.mjs': 'harness',
+  'scripts/setup-steps.mjs': 'config',
 };
 
 export const MANIFEST = {
   copy: [
     '.claude/settings.json',
     '.claude/launch.json',
-    '.claude/hooks/env-block.mjs',
-    '.claude/hooks/comment-ratio-gate.mjs',
-    '.claude/hooks/lib/comment-ratio-config.mjs',
-    '.claude/hooks/ticket-creation-guard.mjs',
-    '.claude/hooks/format-and-index.mjs',
-    '.claude/hooks/bash-noise-trim.mjs',
-    '.claude/hooks/seed-new-issue-context.mjs',
-    '.claude/hooks/unbounded-find-guard.mjs',
-    '.claude/hooks/report-gate-failure.mjs',
-    '.claude/hooks/session-start.mjs',
-    '.claude/hooks/subagent-start.mjs',
-    '.claude/hooks/regen-index-after-merge.mjs',
-    '.claude/hooks/lib/read-stdin.mjs',
-    '.claude/hooks/lib/paths.mjs',
-    '.claude/hooks/lib/env-block.mjs',
-    '.claude/hooks/lib/comment-ratio.mjs',
-    '.claude/hooks/lib/ticket-creation-guard.mjs',
-    '.claude/hooks/lib/format-and-index.mjs',
-    '.claude/hooks/lib/bash-noise-trim.mjs',
-    '.claude/hooks/lib/seed-new-issue-context.mjs',
-    '.claude/hooks/lib/unbounded-find-guard.mjs',
-    '.claude/hooks/lib/report-gate-failure.mjs',
-    '.claude/hooks/lib/session-start.mjs',
-    '.claude/hooks/lib/install-dependencies.mjs',
-    '.claude/hooks/lib/regen-index-after-merge.mjs',
-    '.claude/hooks/lib/regen-index.mjs',
-    '.claude/hooks/run-quality-gate.mjs',
-    '.claude/hooks/lib/quality-gate-runner.mjs',
-    '.claude/hooks/lib/quality-gate-steps.mjs',
-    '.claude/hooks/lib/quality-gate-executor.mjs',
-    '.claude/hooks/lib/gate-step-cache.mjs',
-    '.claude/hooks/lib/foreign-claim.mjs',
-    '.claude/hooks/lib/quality-gate-decision.mjs',
-    '.claude/hooks/lib/session-store.mjs',
     'scripts/check-skills-contract.mjs',
     'scripts/lib/skills-contract.mjs',
     // skills-contract.mjs imports listFilesRecursive from dist-build.mjs, which in turn
@@ -205,12 +204,6 @@ export const MANIFEST = {
     // exclude-tier comment on scripts/release.mjs for why the release-tagging CLI/test stay
     // maintainer-only while this lib module now ships.
     'scripts/lib/release.mjs',
-    // The config-class seam for project setup steps (see docs/adr/0009's Consequences and
-    // .seed/issues/consumer-ownership/spec.md's "SETUP_STEPS is the GATE_STEPS pattern") --
-    // ships from this one source file the way `.claude/hooks/lib/quality-gate-steps.mjs` does,
-    // write-once via `CONFIG_OVERRIDES` (below), rather than as a second copy held in the
-    // `stub` tier that has to be kept byte-identical by hand.
-    'scripts/setup-steps.mjs',
     'CLAUDE.md',
     '.claude/rules/seedling.md',
     '.seed/agents/docs/WORKFLOW.md',
@@ -255,23 +248,6 @@ export const MANIFEST = {
     // one of these files as part of the git-dependency's full source checkout -- see ADR 0003.
     // scripts/run-consumer-tests.mjs (also excluded, below the dist-machinery block) is what
     // resolves and runs that suite from wherever it's invoked.
-    '.claude/hooks/lib/paths.test.mjs',
-    '.claude/hooks/lib/env-block.test.mjs',
-    '.claude/hooks/lib/comment-ratio.test.mjs',
-    '.claude/hooks/lib/ticket-creation-guard.test.mjs',
-    '.claude/hooks/lib/format-and-index.test.mjs',
-    '.claude/hooks/lib/bash-noise-trim.test.mjs',
-    '.claude/hooks/lib/seed-new-issue-context.test.mjs',
-    '.claude/hooks/lib/unbounded-find-guard.test.mjs',
-    '.claude/hooks/lib/report-gate-failure.test.mjs',
-    '.claude/hooks/lib/session-start.test.mjs',
-    '.claude/hooks/lib/install-dependencies.test.mjs',
-    '.claude/hooks/lib/regen-index-after-merge.test.mjs',
-    '.claude/hooks/lib/quality-gate-runner.test.mjs',
-    '.claude/hooks/lib/quality-gate-executor.test.mjs',
-    '.claude/hooks/lib/gate-step-cache.test.mjs',
-    '.claude/hooks/lib/foreign-claim.test.mjs',
-    '.claude/hooks/lib/quality-gate-decision.test.mjs',
     'scripts/lib/skills-contract.test.mjs',
     // Guards .seed/agents/docs/'s own relative links against seedling's own repo tree -- a
     // consumer's copy of these docs isn't laid out the same way, so the check has no meaning
@@ -364,7 +340,6 @@ export const MANIFEST = {
     // Asserts a fixed step shape against quality-gate-steps.mjs, which ships as the consumer's
     // own reconfiguration surface and gets edited per-project -- a customized copy would fail a
     // test it never wrote, and apply's broken-import guard (ticket 25) would then flag every apply.
-    '.claude/hooks/lib/quality-gate-steps.test.mjs',
     // Explainers are per-repo prose — this one snapshots seedling's own agent-memory branch
     // and references seedling's own tickets. Only the shelf's README above ships; a
     // consumer's explainers are their own.
@@ -495,7 +470,7 @@ MANIFEST.classes = {
 // author, and any future stamp all read the same source instead of each inventing wording.
 // `harness`'s string is a prefix, not a complete line: it stops right before the "project
 // changes go to" clause the file's own author fills in, naming the config-class seam
-// (`.claude/hooks/lib/quality-gate-steps.mjs`, `scripts/setup-steps.mjs`) or the mirrored
+// (`.seed/config.json`) or the mirrored
 // Project doc a change to this file's behavior belongs in instead -- a file's own author joins
 // the two pieces by hand, and scripts/lib/ownership-header-parity.test.mjs checks the result.
 export const OWNERSHIP_HEADERS = {

@@ -1,0 +1,278 @@
+/* eslint-disable */
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { readConsumerConfig } from '../gate/config.mjs';
+import { buildGateDecision } from '../gate/stop/decision.mjs';
+import { runGate } from '../gate/run-gate.mjs';
+import { writeIndex } from '../tracker/index/index-markdown.mjs';
+import {
+  SESSION_STORE_PATH,
+  buildSessionWarning,
+  readSessionStore,
+  resolveSessionId,
+} from '../tracker/session/session.mjs';
+import { ticketStatusReader } from '../tracker/ticket.mjs';
+import { isTicketFilePath } from '../tracker/tracker.mjs';
+import { planBashNoiseTrim } from './bash/bash-noise-trim.mjs';
+import { planSeedNewIssueContext } from './bash/new-issue-context.mjs';
+import { shouldRegenIndexAfterCommand } from './bash/regen-index-after-merge.mjs';
+import { planCommentRatioGate } from './edits/comment-ratio.mjs';
+import { planFormatAndIndex, runBestEffortStep } from './edits/format-and-index.mjs';
+import { planEnvBlock } from './guards/env-block.mjs';
+import { planTicketCreationGuard } from './guards/ticket-creation-guard.mjs';
+import { planUnboundedFindGuard } from './guards/unbounded-find-guard.mjs';
+import { installDependencies } from './session/install-dependencies.mjs';
+import { dependencyOwnerRoot, planSessionStart } from './session/session-start.mjs';
+
+const SEED_ENTRY = path.join(import.meta.dirname, '..', 'seed.mjs');
+const EDIT_TOOLS = /^(Write|Edit|MultiEdit)$/;
+
+function deny(reason) {
+  return { hookSpecificOutput: { permissionDecision: 'deny', permissionDecisionReason: reason } };
+}
+
+function absoluteFilePath(event) {
+  const filePath = event.toolInput.file_path;
+  if (!filePath) return null;
+  return path.isAbsolute(filePath) ? filePath : path.join(event.root, filePath);
+}
+
+// The project's own copy, never one seedling brings: a consumer without Prettier or ESLint gets
+// no formatting at all.
+async function importFromProject(root, name) {
+  const resolved = createRequire(path.join(root, 'package.json')).resolve(name);
+  return import(pathToFileURL(resolved).href);
+}
+
+async function formatWithProjectPrettier(root, filePath) {
+  await runBestEffortStep(
+    () => importFromProject(root, 'prettier'),
+    async (module) => {
+      const prettier = module.default ?? module;
+      const info = await prettier.getFileInfo(filePath, {
+        ignorePath: path.join(root, '.prettierignore'),
+      });
+      if (info.ignored || !info.inferredParser) return;
+      const options = await prettier.resolveConfig(filePath);
+      const source = readFileSync(filePath, 'utf8');
+      const formatted = await prettier.format(source, { ...options, filepath: filePath });
+      if (formatted !== source) writeFileSync(filePath, formatted);
+    },
+  );
+}
+
+async function lintWithProjectEslint(root, filePath) {
+  await runBestEffortStep(
+    () => importFromProject(root, 'eslint'),
+    async ({ ESLint }) => {
+      const eslint = new ESLint({ cwd: root, fix: true });
+      await ESLint.outputFixes(await eslint.lintFiles([filePath]));
+    },
+  );
+}
+
+function regenerateIndex(root) {
+  try {
+    writeIndex({ root });
+  } catch {}
+}
+
+function declaresPrettier(root) {
+  const manifestPath = path.join(root, 'package.json');
+  if (!existsSync(manifestPath)) return false;
+  try {
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    return Boolean(manifest.dependencies?.prettier ?? manifest.devDependencies?.prettier);
+  } catch {
+    return false;
+  }
+}
+
+// Dependencies are checked only in a project that declares Prettier: the probe stands in for an
+// installed node_modules, and a project without Prettier has nothing for it to find.
+function startSession(event) {
+  const require = createRequire(path.join(event.root, 'package.json'));
+  const checksDependencies = declaresPrettier(event.root);
+  const nvmrc = path.join(event.root, '.nvmrc');
+  return planSessionStart({
+    nodeVersion: process.version,
+    requiredNodeVersion: existsSync(nvmrc) ? readFileSync(nvmrc, 'utf8').trim() : null,
+    repoRoot: event.root,
+    probeDependency: () =>
+      checksDependencies ? importFromProject(event.root, 'prettier') : Promise.resolve(),
+    probeDependencyOwner: () =>
+      checksDependencies ? dependencyOwnerRoot(require.resolve('prettier')) : null,
+    installDependencies,
+    announce: (text) => process.stderr.write(`${text}\n`),
+  });
+}
+
+export const HOOKS = [
+  {
+    name: 'session-start check',
+    events: ['SessionStart', 'SubagentStart'],
+    async run(event) {
+      const plan = await startSession(event);
+      if (plan.ok && !plan.message) return null;
+      return event.name === 'SessionStart'
+        ? { systemMessage: plan.message, hookSpecificOutput: { additionalContext: plan.message } }
+        : { systemMessage: plan.message };
+    },
+  },
+  {
+    name: '.env edit block',
+    events: ['PreToolUse'],
+    tools: EDIT_TOOLS,
+    run: (event) => {
+      const plan = planEnvBlock(event.toolInput.file_path);
+      return plan.deny ? deny(plan.reason) : null;
+    },
+  },
+  {
+    name: 'ticket-creation guard',
+    events: ['PreToolUse'],
+    tools: /^Write$/,
+    run: (event) => {
+      const filePath = absoluteFilePath(event);
+      const plan = planTicketCreationGuard(filePath ?? undefined, existsSync);
+      return plan.deny ? deny(plan.reason) : null;
+    },
+  },
+  {
+    name: 'unbounded-find guard',
+    events: ['PreToolUse'],
+    tools: /^Bash$/,
+    run: (event) => {
+      const plan = planUnboundedFindGuard(event.toolInput.command);
+      return plan.deny ? deny(plan.reason) : null;
+    },
+  },
+  {
+    name: 'Bash noise trim',
+    events: ['PreToolUse'],
+    tools: /^Bash$/,
+    run: (event) => {
+      const plan = planBashNoiseTrim(event.toolInput.command);
+      return plan.trim
+        ? {
+            hookSpecificOutput: {
+              permissionDecision: 'allow',
+              updatedInput: { ...event.toolInput, command: plan.updatedCommand },
+            },
+          }
+        : null;
+    },
+  },
+  {
+    name: 'new-issue context',
+    events: ['PreToolUse'],
+    tools: /^Bash$/,
+    run: (event) => {
+      const docPath = path.join(event.root, '.seed', 'agents', 'docs', 'issue-tracker.md');
+      const docText = existsSync(docPath) ? readFileSync(docPath, 'utf8') : null;
+      const plan = planSeedNewIssueContext(event.toolInput.command, docText);
+      return plan.inject
+        ? { hookSpecificOutput: { permissionDecision: 'allow', additionalContext: plan.context } }
+        : null;
+    },
+  },
+  {
+    name: 'format hook',
+    events: ['PostToolUse'],
+    tools: EDIT_TOOLS,
+    async run(event) {
+      const filePath = absoluteFilePath(event);
+      if (!filePath || !existsSync(filePath)) return null;
+      const plan = planFormatAndIndex(filePath);
+      if (plan.format) await formatWithProjectPrettier(event.root, filePath);
+      if (plan.lint) await lintWithProjectEslint(event.root, filePath);
+      if (plan.regenIndex) regenerateIndex(event.root);
+      return null;
+    },
+  },
+  {
+    name: 'comment-ratio gate',
+    events: ['PostToolUse'],
+    tools: EDIT_TOOLS,
+    run: (event) => {
+      if (event.env.SEED_SKIP_COMMENT_GATE === '1') return null;
+      const filePath = absoluteFilePath(event);
+      if (!filePath || !existsSync(filePath)) return null;
+      const relativePath = path.relative(event.root, filePath).split(path.sep).join('/');
+      const config = readConsumerConfig(event.root).commentRatio;
+      const plan = planCommentRatioGate(relativePath, readFileSync(filePath, 'utf8'), config);
+      return plan.block
+        ? {
+            decision: 'block',
+            reason: `${plan.reason} — shorten the comment to the why, per the code-comments method, or ask the maintainer to set SEED_SKIP_COMMENT_GATE=1.`,
+          }
+        : null;
+    },
+  },
+  {
+    name: 'ticket Status check',
+    events: ['PostToolUse'],
+    tools: EDIT_TOOLS,
+    run: (event) => {
+      const filePath = absoluteFilePath(event);
+      if (!filePath || !existsSync(filePath) || !isTicketFilePath(filePath)) return null;
+      const newContent = event.toolInput.new_string ?? event.toolInput.content ?? '';
+      if (!/^Status: (done|resolved)\s*$/m.test(newContent)) return null;
+      try {
+        execFileSync('node', [SEED_ENTRY, 'check-ticket', filePath], {
+          cwd: event.root,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+        return null;
+      } catch (error) {
+        return { decision: 'block', reason: `${error.stdout ?? ''}${error.stderr ?? ''}`.trim() };
+      }
+    },
+  },
+  {
+    name: 'INDEX.md regeneration after a merge',
+    events: ['PostToolUse'],
+    tools: /^Bash$/,
+    run: (event) => {
+      if (shouldRegenIndexAfterCommand(event.toolInput.command)) regenerateIndex(event.root);
+      return null;
+    },
+  },
+  {
+    name: 'Stop gate',
+    events: ['Stop'],
+    run: (event) => {
+      const result = runGate(event.root);
+      if (result.ok) return null;
+      const store = readSessionStore(path.join(event.root, SESSION_STORE_PATH));
+      return buildGateDecision({ result, sessionId: event.sessionId, store });
+    },
+  },
+  {
+    name: 'open-ticket reminder',
+    events: ['Stop'],
+    run: (event) => {
+      const store = readSessionStore(path.join(event.root, SESSION_STORE_PATH));
+      const { message } = buildSessionWarning({
+        sessionId: event.sessionId,
+        store,
+        statusOf: ticketStatusReader(event.root),
+      });
+      return message ? { systemMessage: message } : null;
+    },
+  },
+];
+
+export function hooksFor(event) {
+  return HOOKS.filter(
+    (hook) => hook.events.includes(event.name) && (!hook.tools || hook.tools.test(event.toolName)),
+  );
+}
+
+export function resolveSessionIdFrom(payload, env) {
+  return payload.session_id ?? resolveSessionId(env);
+}

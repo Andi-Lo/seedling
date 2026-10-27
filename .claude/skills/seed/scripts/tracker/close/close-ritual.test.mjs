@@ -555,3 +555,26 @@ test('seed-close reports a --note-file that is missing or empty', () => {
     cleanup(repo);
   }
 });
+
+test('seed-close refuses to commit, and restores the Status, when a gate step fails', () => {
+  const repo = makeRepo();
+  try {
+    writeFileSync(
+      path.join(repo, '.seed', 'config.json'),
+      JSON.stringify({
+        gate: { steps: [{ name: 'always fails', command: 'node -e "process.exit(1)"' }] },
+      }),
+    );
+    git(['add', '-A'], repo);
+    git(['commit', '-m', 'Add a failing gate step'], repo);
+    run('start', [TICKET], repo);
+    const headBefore = git(['rev-parse', 'HEAD'], repo);
+
+    const output = runExpectingFailure('close', [TICKET], repo);
+    assert.match(output, /gate step "always fails" failed/);
+    assert.equal(git(['rev-parse', 'HEAD'], repo), headBefore);
+    assert.match(read(repo, TICKET), /^Status: claimed$/m);
+  } finally {
+    cleanup(repo);
+  }
+});
