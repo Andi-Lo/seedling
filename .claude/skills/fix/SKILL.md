@@ -1,8 +1,7 @@
 ---
 name: fix
-description: "Fix one thing that doesn't work as intended on an implementation branch — found mid-ticket or after the ticket closed — without restarting the pipeline. Root cause first, failing test, fix, prove the symptom gone; the recording routes through the findings fork. Use whenever the user invokes /fix with a bug description."
+description: "Fix one thing that doesn't work as intended on an implementation branch — found mid-ticket or after the ticket closed — without restarting the pipeline. Root cause first, failing test, fix, prove the symptom gone; the recording routes through the findings fork. Use when the user invokes /fix with a bug description, or when a defect turns up in work built on this branch — a review finding included — that needs fixing at its root cause before the PR."
 argument-hint: "<bug description>"
-disable-model-invocation: true
 ---
 
 # /fix — the gap between implement and done

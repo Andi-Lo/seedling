@@ -22,7 +22,7 @@ Never append a finding to the ticket you're on, and never to a closed one — a 
 
 A ticket here is a **receipt, not a cycle**: two commands on the branch you're already on, never a fresh grill → spec → review → PR round.
 
-This fork has an executable form: the user invokes `/fix "<bug description>"` (`skills/fix/SKILL.md`) on the branch, mid-ticket or post-close. It runs root cause → failing test → fix → verify and applies the recording rules above; a post-close fix of a closed ticket's own shortcoming commits with that ticket's `Ticket:` trailer, ticket file untouched. When a finding surfaces mid-turn without `/fix`, apply the same rules inline.
+This fork has an executable form: `/fix "<bug description>"` (`skills/fix/SKILL.md`), invoked on the branch by the user or by the agent — a Batch review finding included — mid-ticket or post-close. It runs root cause → failing test → fix → verify and applies the recording rules above; a post-close fix of a closed ticket's own shortcoming commits with that ticket's `Ticket:` trailer, ticket file untouched. When a finding surfaces mid-turn without `/fix`, apply the same rules inline.
 
 `.seed/agents/docs/WORKFLOW.md` walks the whole pipeline end to end, for a human who needs the shape of it rather than the rule.
 
