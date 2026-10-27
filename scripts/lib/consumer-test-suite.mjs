@@ -28,7 +28,7 @@ export const SCRIPTS_LIB_EXCLUDES = new Set([
 
 const RESOLVES_CHECKOUT_ROOT = /import\.meta\.(dirname|url)\)*,\s*'\.\.',\s*'\.\.'/;
 const SEEDLING_DOC_PATH =
-  /['"](README\.md|CLAUDE\.md|CONTEXT\.md|ARCHITECTURE\.md|docs\/|\.seed\/agents\/|\.seed\/issues\/|\.claude\/rules\/)|'\.seed', 'agents'|'\.claude', 'rules'|'docs', 'adr'/;
+  /['"](README\.md|CLAUDE\.md|CONTEXT\.md|ARCHITECTURE\.md|docs\/|\.seed\/agents\/|\.seed\/issues\/|\.claude\/rules\/)|'\.seed',\s*'(agents|issues)'|'\.claude',\s*'rules'|'docs',/;
 
 // Seedling's own docs are the repo-only files a consumer's installed copy lacks. A test reads
 // them when it resolves the checkout from its own location and names one as a path literal;

@@ -184,3 +184,13 @@ test('readsSeedlingDocs flags a checkout root that prettier wrapped across lines
     "read('README.md');";
   assert.equal(readsSeedlingDocs(wrapped), true);
 });
+
+test('readsSeedlingDocs flags a repo-only doc folder named as joined segments', () => {
+  const checkoutRoot = "const repoRoot = path.resolve(import.meta.dirname, '..', '..');\n";
+  for (const join of [
+    "path.join(repoRoot, '.seed', 'issues', 'x', 'spec.md')",
+    "path.join(repoRoot, 'docs', 'explainers')",
+  ]) {
+    assert.equal(readsSeedlingDocs(`${checkoutRoot}${join};`), true, join);
+  }
+});
