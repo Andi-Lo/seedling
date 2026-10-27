@@ -4,9 +4,9 @@
 // JSON from stdin and prints a `systemMessage` warning — never a blocking decision. Nothing forces
 // seed-start to be run, so a missing binding is a nudge, not a wall. See
 // .seed/agents/docs/quality-gate-hooks.md.
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { parseFrontmatter } from './lib/seed-tracker.mjs';
+import { ticketStatusReader } from './lib/seed-ticket.mjs';
 import {
   SESSION_STORE_PATH,
   buildSessionWarning,
@@ -26,15 +26,6 @@ function readStdin() {
   }
 }
 
-function statusReader(root) {
-  return (ticket) => {
-    const absolute = path.join(root, ticket);
-    if (!existsSync(absolute)) return null;
-    const parsed = parseFrontmatter(readFileSync(absolute, 'utf8'));
-    return parsed?.fields.find((f) => f.key === 'Status')?.value ?? null;
-  };
-}
-
 function main() {
   let payload = {};
   try {
@@ -52,7 +43,7 @@ function main() {
   const { kind, message } = buildSessionWarning({
     sessionId,
     store,
-    statusOf: statusReader(root),
+    statusOf: ticketStatusReader(root),
   });
 
   if (!message) {

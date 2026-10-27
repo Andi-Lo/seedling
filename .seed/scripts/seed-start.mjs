@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { isResolvedStatus, setFrontmatterStatus } from './lib/seed-tracker.mjs';
-import { resolveTicket } from './lib/seed-ticket.mjs';
+import { resolveTicket, ticketStatusReader } from './lib/seed-ticket.mjs';
 import {
   SESSION_STORE_PATH,
   bindSession,
@@ -18,7 +18,7 @@ import {
   writeSessionStore,
 } from './lib/seed-session.mjs';
 import { dirtyPaths, isMainWorktree, repoRoot } from './lib/seed-git.mjs';
-import { mainWorktreeRefusal } from './lib/seed-start.mjs';
+import { mainWorktreeRefusal, openClaimRefusal } from './lib/seed-start.mjs';
 import { MEMORY_LOG_PATH, readMemoryState } from './lib/seed-memory-state.mjs';
 import { buildDigest, formatDigest } from './lib/seed-memory-digest.mjs';
 
@@ -73,6 +73,16 @@ function main() {
   });
   if (worktreeRefusal) return fail(worktreeRefusal);
 
+  const sessionId = resolveSessionId(process.env);
+  const storePath = path.join(root, SESSION_STORE_PATH);
+  const claimRefusal = openClaimRefusal({
+    store: readSessionStore(storePath),
+    sessionId,
+    ticket,
+    statusOf: ticketStatusReader(root),
+  });
+  if (claimRefusal) return fail(claimRefusal);
+
   // The claim-time baseline: what was already dirty before this claim touches anything. Captured
   // here, after every refusal and before the first write, so a refused claim never has one.
   const baseline = dirtyPaths(root);
@@ -90,8 +100,6 @@ function main() {
   }
 
   const now = new Date().toISOString();
-  const sessionId = resolveSessionId(process.env);
-  const storePath = path.join(root, SESSION_STORE_PATH);
   writeSessionStore(
     storePath,
     pruneSessions(

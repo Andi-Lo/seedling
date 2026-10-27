@@ -44,10 +44,11 @@ function runHook(payload) {
   );
 }
 
-function ticket({ status, checked }) {
+function ticket({ status, checked, built = true }) {
   return (
     `---\nTitle: Do the thing\nStatus: ${status}\nBlocked by: none\n---\n\n` +
-    `## Acceptance criteria\n\n- [${checked ? 'x' : ' '}] the thing\n`
+    `## Acceptance criteria\n\n- [${checked ? 'x' : ' '}] the thing\n` +
+    (built ? '\n## Built\n\n- `thing.mjs` — flat layout\n' : '')
   );
 }
 
@@ -66,6 +67,18 @@ test('passes when the same edit lands on a ticket with every box checked', () =>
     runHook({ tool_input: { file_path: filePath, new_string: 'Status: done\n' } }),
     {},
   );
+});
+
+test('blocks the edit that sets Status: done on a ticket without a Built section', () => {
+  const filePath = writeTicket(
+    '04-unbuilt.md',
+    ticket({ status: 'done', checked: true, built: false }),
+  );
+  const decision = runHook({
+    tool_input: { file_path: filePath, new_string: 'Status: done\n' },
+  });
+  assert.equal(decision.decision, 'block');
+  assert.match(decision.reason, /## Built/);
 });
 
 test('passes when this edit is not the one introducing the terminal status', () => {

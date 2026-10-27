@@ -553,6 +553,7 @@ test('checkTicketAcStatus flags Status: done with unchecked AC boxes as a proble
     checked: 1,
     total: 2,
     problem: true,
+    builtMissing: true,
   });
 });
 
@@ -574,6 +575,7 @@ test('checkTicketAcStatus does not flag Status: done once every AC box is checke
     checked: 2,
     total: 2,
     problem: false,
+    builtMissing: true,
   });
 });
 
@@ -604,6 +606,7 @@ test('checkTicketAcStatus reports hasAcSection: false for wayfinder-shaped ticke
     checked: 0,
     total: 0,
     problem: false,
+    builtMissing: false,
   });
 });
 
@@ -618,7 +621,27 @@ test('checkTicketAcStatus only counts checkboxes within the Acceptance criteria 
     checked: 1,
     total: 1,
     problem: false,
+    builtMissing: true,
   });
+});
+
+test('checkTicketAcStatus requires a non-empty Built section for done and nothing else', () => {
+  const ticket = (status, tail) =>
+    formatIssueFrontmatter({ title: 'x', status, blockedBy: 'none' }) +
+    '\n## Acceptance criteria\n\n- [x] one\n' +
+    tail;
+  const built = '\n## Built\n\n- `a.mjs` — flat layout\n';
+  const emptyBuilt = '\n## Built\n\n## Comments\n\nLater.\n';
+
+  assert.equal(checkTicketAcStatus(ticket('done', built)).builtMissing, false);
+  assert.equal(checkTicketAcStatus(ticket('done', emptyBuilt)).builtMissing, true);
+  assert.equal(
+    checkTicketAcStatus(ticket('done', '\n## Built-in helpers\n\nx\n')).builtMissing,
+    true,
+  );
+  for (const status of ['resolved', 'wontfix', 'superseded', 'claimed']) {
+    assert.equal(checkTicketAcStatus(ticket(status, '')).builtMissing, false);
+  }
 });
 
 test('checkTicketAcStatus returns null for a file with no parseable frontmatter', () => {

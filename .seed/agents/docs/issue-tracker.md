@@ -36,7 +36,7 @@ Work on a ticket opens and closes with one command each. Neither is optional-but
 npm run seed:start -- .seed/issues/<feature>/issues/NN-<slug>.md
 ```
 
-Sets `Status: claimed`, regenerates `INDEX.md`, and records a session-to-ticket binding in `.seed/.sessions.json` (gitignored, machine-local). Prints the pipeline position — `grill -> tickets -> [implement] -> close`. Refuses a ticket that already carries a terminal `Status:`, and refuses to bind a claim at all from the repository's **main** worktree — implementation work belongs in a worktree carved out for the batch (`.seed/agents/docs/WORKFLOW.md`'s Phase 3) — bypassed only by `SEED_ALLOW_MAIN_WORKTREE=1`, deliberately an environment variable rather than a flag. Running it twice on the same ticket is a no-op plus a re-bind. When agent memory is active, the output ends with a `memory:` block — a digest of prior lessons recorded for the ticket's feature (see `.seed/agents/docs/memory.md`).
+Sets `Status: claimed`, regenerates `INDEX.md`, and records a session-to-ticket binding in `.seed/.sessions.json` (gitignored, machine-local). Prints the pipeline position — `grill -> tickets -> [implement] -> close`. Refuses a ticket that already carries a terminal `Status:`, and refuses to bind a claim at all from the repository's **main** worktree — implementation work belongs in a worktree carved out for the batch (`.seed/agents/docs/WORKFLOW.md`'s Phase 3) — bypassed only by `SEED_ALLOW_MAIN_WORKTREE=1`, deliberately an environment variable rather than a flag. Running it twice on the same ticket is a no-op plus a re-bind. A session holds one claim at a time: while its bound ticket is open, claiming a different one is refused, naming the open ticket — close it first, so a Batch never loses a ticket's binding and the claim-time baseline its close stages from. When agent memory is active, the output ends with a `memory:` block — a digest of prior lessons recorded for the ticket's feature (see `.seed/agents/docs/memory.md`).
 
 ```bash
 npm run seed:close -- .seed/issues/<feature>/issues/NN-<slug>.md [--status <status>] [--message <subject>] [--note-file <path>]
@@ -45,12 +45,35 @@ npm run seed:close -- .seed/issues/<feature>/issues/NN-<slug>.md [--status <stat
 Verifies the acceptance criteria with `seed-check-ticket.mjs`, sets the terminal `Status:`, regenerates `INDEX.md`, stages the work, and commits — with a `Ticket: <path>` trailer, the only thing tying a commit back to the ticket it closed. Staging is scoped to what changed since the ticket's claim, not `git add -A` — see `.seed/agents/docs/tracker-internals.md` for the staging and foreign-claim mechanics, and for what to do if a close fails partway through its git step.
 
 - `--status` defaults to `done`; it accepts any terminal status (`done`, `resolved`, `wontfix`, `superseded`). `wontfix`/`superseded` are exempt from the acceptance-criteria check, matching the gate above.
+- `done` also requires a non-empty `## Built` section (below); `resolved`, `wontfix`, and `superseded` close without one. The `PostToolUse` ticket-check hook blocks a hand edit that sets `Status: done` on a ticket without it, the same way it blocks one with an unticked box.
 - `--message` defaults to the ticket's `Title`.
 - `--note-file <path>` is the single flag for a **Closure note** (see `CONTEXT.md`): writes the file's contents into the ticket's `## Comments` section and splits the closure into its own commit, because those are one signal, not two decisions. Without it, everything bundles into one commit, which is what the overwhelming majority of closures should do. Pass a file, never inline text — see `.seed/agents/docs/tracker-internals.md` for why.
 
+## The Built section
+
+A ticket closing `done` carries a `## Built` section, written before `seed:close`, after `## Acceptance criteria`. It lists:
+
+- each file the ticket created, with the convention its placement follows;
+- the entry points and seams it added;
+- any ticket the Batch split off or added while working this one, by number;
+- any placement decision, with its reason.
+
+```markdown
+## Built
+
+- `.seed/scripts/lib/seed-ritual-fixture.mjs` — tracker library tests, beside the suites that share it; the scratch-repository fixture.
+- Entry point: `seed:start` refuses a second open claim, via `openClaimRefusal` in `.seed/scripts/lib/seed-start.mjs`.
+- Seam: the ritual run end to end in a scratch repository (`seed-batch-ritual.test.mjs`).
+- Added #06 (`--blocks 03`): the session store needed its own slice.
+```
+
+A Batch's Built sections, read in the order its tickets closed, are its ledger: what exists, where, and why, for the next ticket and the Batch review. Each is committed with its ticket, so the ledger survives compaction, a new session, or another machine.
+
 ## Does this need a ticket?
 
-Ticket creation is the user's call, not yours. Never run `npm run seed:new-issue` on your own judgment.
+Ticket creation is the user's call, not yours. Never run `npm run seed:new-issue` on your own judgment — with one exception.
+
+**In-scope re-planning during a Batch.** Work that would not exist without the spec the Batch is delivering is in scope. A running Batch may split one of its tickets or add a prerequisite for that work without asking: `seed:new-issue` takes the next free number, `--blocks` points it at the tickets it must precede, and a split narrows the original ticket's acceptance criteria. Record each in the discovering ticket's `## Built` section and report it at the end of the Batch. Anything that would exist without the spec is out of scope and follows the rest of this section.
 
 Suggest a ticket when you notice work worth tracking: something substantial, or a decision a future reader would want the reasoning behind. Create it only once the user agrees, or asks for one directly. Default to no ticket until then.
 

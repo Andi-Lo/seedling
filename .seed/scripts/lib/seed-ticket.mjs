@@ -25,3 +25,13 @@ export function resolveTicket(root, ticketArg) {
   const field = (key) => parsed.fields.find((f) => f.key === key)?.value ?? '';
   return { absolute, ticket, parts, content, title: field('Title'), status: field('Status') };
 }
+
+// Returns a function reading a repo-relative ticket's current Status, or null once the file is gone.
+export function ticketStatusReader(root) {
+  return (ticket) => {
+    const absolute = path.join(root, ticket);
+    if (!existsSync(absolute)) return null;
+    const parsed = parseFrontmatter(readFileSync(absolute, 'utf8'));
+    return parsed?.fields.find((f) => f.key === 'Status')?.value ?? null;
+  };
+}

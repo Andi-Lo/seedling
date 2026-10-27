@@ -59,7 +59,7 @@ test('exits 0 when done has every AC box checked', () => {
   const filePath = writeTicket(
     '02-clean.md',
     '---\nTitle: Clean\nStatus: done\nBlocked by: none\n---\n\n' +
-      '## Acceptance criteria\n\n- [x] one\n- [x] two\n',
+      '## Acceptance criteria\n\n- [x] one\n- [x] two\n\n## Built\n\n- `a.mjs` — flat layout\n',
   );
   const output = run(filePath);
   assert.match(output, /Status: done, Acceptance criteria: 2\/2 checked/);
@@ -84,4 +84,25 @@ test('exits 0 (no-op) for tickets with no Acceptance criteria section', () => {
   );
   const output = run(filePath);
   assert.match(output, /no Acceptance criteria section/);
+});
+
+test('exits non-zero and names the missing section when done has no Built section', () => {
+  const filePath = writeTicket(
+    '05-unbuilt.md',
+    '---\nTitle: Unbuilt\nStatus: done\nBlocked by: none\n---\n\n' +
+      '## Acceptance criteria\n\n- [x] one\n',
+  );
+  const error = runExpectingFailure(filePath);
+  assert.match(error.stderr.toString(), /Status is "done" but there is no ## Built section/);
+});
+
+test('exits 0 for wontfix, superseded, and resolved without a Built section', () => {
+  for (const status of ['wontfix', 'superseded', 'resolved']) {
+    const filePath = writeTicket(
+      `06-${status}.md`,
+      `---\nTitle: ${status} thing\nStatus: ${status}\nBlocked by: none\n---\n\n` +
+        '## Acceptance criteria\n\n- [x] one\n',
+    );
+    run(filePath);
+  }
 });

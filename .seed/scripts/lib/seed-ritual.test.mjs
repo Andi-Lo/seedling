@@ -5,15 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
@@ -30,70 +22,21 @@ import { buildCommitMessage, dirtyPaths, isMainWorktree, untrackedPaths } from '
 import { ALLOW_MAIN_WORKTREE_ENV, mainWorktreeRefusal } from './seed-start.mjs';
 import { resolveTicket } from './seed-ticket.mjs';
 
-const scriptsDir = path.resolve(import.meta.dirname, '..');
-const SESSION = 'test-session-id';
-const TICKET = '.seed/issues/demo/issues/01-do-the-thing.md';
+import {
+  SESSION,
+  TICKET,
+  cleanup,
+  git,
+  makeRepo,
+  read,
+  run,
+  runExpectingFailure,
+  scriptsDir,
+  subjects,
+  ticketFile,
+} from './seed-ritual-fixture.mjs';
+
 const NOW = '2026-08-27T00:00:00.000Z';
-
-function git(args, cwd) {
-  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-}
-
-function ticketFile({ status = 'ready-for-agent', checked = true } = {}) {
-  const box = checked ? '- [x]' : '- [ ]';
-  return (
-    `---\nTitle: Do the thing\nStatus: ${status}\nBlocked by: none\n---\n\n` +
-    `## What to build\n\nA thing.\n\n## Acceptance criteria\n\n${box} the thing is done\n`
-  );
-}
-
-// `gitignoreStore: true` mirrors a real seedling checkout, where `.gitignore` covers the session
-// store and INDEX.md. That is not incidental: `git add`'s exclude pathspec behaves differently for
-// a path the repo ignores, so a fixture without the ignore rule silently skips the case every real
-// close hits — including INDEX.md never showing up as dirty for seed-close to stage.
-function makeRepo(ticketContent = ticketFile(), { gitignoreStore = true } = {}) {
-  const repo = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'seed-ritual-')));
-  git(['init', '-b', 'main'], repo);
-  git(['config', 'user.email', 'test@example.com'], repo);
-  git(['config', 'user.name', 'Test'], repo);
-  git(['config', 'commit.gpgsign', 'false'], repo);
-
-  mkdirSync(path.join(repo, '.seed', 'issues', 'demo', 'issues'), { recursive: true });
-  writeFileSync(path.join(repo, TICKET), ticketContent);
-  writeFileSync(path.join(repo, 'README.md'), 'seed\n');
-  if (gitignoreStore) {
-    writeFileSync(path.join(repo, '.gitignore'), '/.seed/.sessions.json\n/.seed/issues/INDEX.md\n');
-  }
-  git(['add', '-A'], repo);
-  git(['commit', '-m', 'Initial'], repo);
-  return repo;
-}
-
-// `allowMainWorktree` defaults on: these fixtures are flat repos with no worktree separation of
-// their own, which is exactly the situation SEED_ALLOW_MAIN_WORKTREE=1 exists for (ticket-closure/
-// 05) — every test *not* specifically about that refusal opts out of it so it can test what it
-// actually means to test. The handful of tests that are about it pass `allowMainWorktree: false`.
-function run(script, args, repo, { session = SESSION, allowMainWorktree = true, env = {} } = {}) {
-  const fullEnv = { ...process.env, CLAUDE_CODE_SESSION_ID: session };
-  if (allowMainWorktree) fullEnv[ALLOW_MAIN_WORKTREE_ENV] = '1';
-  else delete fullEnv[ALLOW_MAIN_WORKTREE_ENV];
-  Object.assign(fullEnv, env); // an explicit env entry always wins over the default above
-  return execFileSync('node', [path.join(scriptsDir, script), ...args], {
-    cwd: repo,
-    encoding: 'utf8',
-    env: fullEnv,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-}
-
-function runExpectingFailure(script, args, repo, options) {
-  try {
-    run(script, args, repo, options);
-    assert.fail(`expected ${script} to exit non-zero`);
-  } catch (error) {
-    return `${error.stdout ?? ''}${error.stderr ?? ''}`;
-  }
-}
 
 function runHook(repo, payload) {
   return JSON.parse(
@@ -106,10 +49,6 @@ function runHook(repo, payload) {
   );
 }
 
-function read(repo, relative) {
-  return readFileSync(path.join(repo, relative), 'utf8');
-}
-
 function writeForeignClaim(repo, ticket = '.seed/issues/demo/issues/99-other.md') {
   writeFileSync(
     path.join(repo, '.seed', '.sessions.json'),
@@ -119,14 +58,6 @@ function writeForeignClaim(repo, ticket = '.seed/issues/demo/issues/99-other.md'
       2,
     ) + '\n',
   );
-}
-
-function subjects(repo) {
-  return git(['log', '--format=%s'], repo).trim().split('\n');
-}
-
-function cleanup(repo) {
-  rmSync(repo, { recursive: true, force: true });
 }
 
 test('parseCloseArgs defaults to Status: done and the flag-free ticket path', () => {

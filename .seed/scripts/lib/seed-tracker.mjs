@@ -284,13 +284,24 @@ const AC_HEADING = '## Acceptance criteria';
 // terminal too, but legitimately carry unmet AC (abandoned or replaced work).
 const TERMINAL_STATUSES_REQUIRING_AC = new Set(['done', 'resolved']);
 
-function countAcCheckboxes(body) {
-  const headingIndex = body.indexOf(AC_HEADING);
-  if (headingIndex === -1) return null;
+const BUILT_HEADING = '## Built';
 
-  const afterHeading = body.slice(headingIndex + AC_HEADING.length);
+// Only `done` claims the work was built; `resolved` answers a question, and `wontfix`/`superseded`
+// built nothing, so none of those three owe the Batch's ledger an entry (ADR 0012).
+const STATUSES_REQUIRING_BUILT = new Set(['done']);
+
+function sectionBody(body, heading) {
+  const match = new RegExp(`^${heading}[ \\t]*$`, 'm').exec(body);
+  if (!match) return null;
+
+  const afterHeading = body.slice(match.index + match[0].length);
   const nextHeadingIndex = afterHeading.search(/\n##\s/);
-  const section = nextHeadingIndex === -1 ? afterHeading : afterHeading.slice(0, nextHeadingIndex);
+  return nextHeadingIndex === -1 ? afterHeading : afterHeading.slice(0, nextHeadingIndex);
+}
+
+function countAcCheckboxes(body) {
+  const section = sectionBody(body, AC_HEADING);
+  if (section === null) return null;
 
   const boxes = section.match(/- \[[ xX]\]/g) || [];
   const checked = section.match(/- \[[xX]\]/g) || [];
@@ -305,13 +316,22 @@ export function checkTicketAcStatus(content) {
   if (!parsed) return null;
 
   const status = parsed.fields.find((f) => f.key === 'Status')?.value;
+  const builtMissing =
+    STATUSES_REQUIRING_BUILT.has(status) && !sectionBody(parsed.body, BUILT_HEADING)?.trim();
   const ac = countAcCheckboxes(parsed.body);
   if (ac === null) {
-    return { status, hasAcSection: false, checked: 0, total: 0, problem: false };
+    return { status, hasAcSection: false, checked: 0, total: 0, problem: false, builtMissing };
   }
 
   const problem = TERMINAL_STATUSES_REQUIRING_AC.has(status) && ac.checked < ac.total;
-  return { status, hasAcSection: true, checked: ac.checked, total: ac.total, problem };
+  return {
+    status,
+    hasAcSection: true,
+    checked: ac.checked,
+    total: ac.total,
+    problem,
+    builtMissing,
+  };
 }
 
 // `state` is a Feature's State (see readFeatureState); it defaults to 'effort', the fallback
