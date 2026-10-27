@@ -33,8 +33,9 @@ const SEEDLING_DOC_PATH =
   /['"](README\.md|CLAUDE\.md|CONTEXT\.md|ARCHITECTURE\.md|docs\/|\.seed\/agents\/|\.seed\/issues\/|\.claude\/rules\/)|'\.seed',\s*'(agents|issues)'|'\.claude',\s*'rules'|'docs',/;
 
 // Seedling's own docs are the repo-only files a consumer's installed copy lacks. A test reads
-// them when it resolves the checkout from its own location and names one as a path literal;
-// a scratch repository's README.md, or a doc path quoted inside a fixture string, does not count.
+// them when it resolves the checkout from its own location and names one as a path literal that
+// is not joined onto another directory, such as a scratch repository. This is a text heuristic:
+// a doc path quoted inside a fixture string counts as a read.
 export function readsSeedlingDocs(testSource) {
   const checkoutRoot = CHECKOUT_ROOT_DECLARATION.exec(testSource)?.[1];
   if (!checkoutRoot) return false;
