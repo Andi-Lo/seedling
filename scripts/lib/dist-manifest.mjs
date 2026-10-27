@@ -289,6 +289,7 @@ export const MANIFEST = {
     '.seed/scripts/lib/seed-ritual.test.mjs',
     '.seed/scripts/lib/seed-ritual-fixture.mjs',
     '.seed/scripts/lib/seed-batch-ritual.test.mjs',
+    '.seed/scripts/lib/seed-close-ritual.test.mjs',
     '.seed/scripts/lib/seed-structure.test.mjs',
     '.seed/scripts/lib/seed-memory-state.test.mjs',
     '.seed/scripts/lib/seed-memory-validate.test.mjs',

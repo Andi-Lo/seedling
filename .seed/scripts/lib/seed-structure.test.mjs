@@ -38,7 +38,6 @@ function commitAll(repo, message) {
   git(['commit', '-m', message], repo);
 }
 
-// A default branch holding `onDefault`, then a `feature` branch committing `onBranch` on top.
 function makeRepo({ onDefault = [], onBranch = [], config } = {}) {
   const repo = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'seed-structure-')));
   git(['init', '-b', 'main'], repo);
