@@ -26,7 +26,9 @@ export const SCRIPTS_LIB_EXCLUDES = new Set([
   'unified-diff.test.mjs',
 ]);
 
-const RESOLVES_CHECKOUT_ROOT = /import\.meta\.(dirname|url)\)*,\s*'\.\.',\s*'\.\.'/;
+const CHECKOUT_ROOT_DECLARATION =
+  /const (\w+) = path\.resolve\([^;]*?import\.meta\.(?:dirname|url)\)*,\s*'\.\.',\s*'\.\.',?\s*\)/;
+const JOIN_CALL = /path\.join\(\s*(\w+)\s*,[^)]*\)/g;
 const SEEDLING_DOC_PATH =
   /['"](README\.md|CLAUDE\.md|CONTEXT\.md|ARCHITECTURE\.md|docs\/|\.seed\/agents\/|\.seed\/issues\/|\.claude\/rules\/)|'\.seed',\s*'(agents|issues)'|'\.claude',\s*'rules'|'docs',/;
 
@@ -34,7 +36,12 @@ const SEEDLING_DOC_PATH =
 // them when it resolves the checkout from its own location and names one as a path literal;
 // a scratch repository's README.md, or a doc path quoted inside a fixture string, does not count.
 export function readsSeedlingDocs(testSource) {
-  return RESOLVES_CHECKOUT_ROOT.test(testSource) && SEEDLING_DOC_PATH.test(testSource);
+  const checkoutRoot = CHECKOUT_ROOT_DECLARATION.exec(testSource)?.[1];
+  if (!checkoutRoot) return false;
+  const withoutScratchJoins = testSource.replace(JOIN_CALL, (call, base) =>
+    base === checkoutRoot ? call : '',
+  );
+  return SEEDLING_DOC_PATH.test(withoutScratchJoins);
 }
 
 // quality-gate-steps.mjs is the consumer's own reconfiguration surface (edited per-project, never

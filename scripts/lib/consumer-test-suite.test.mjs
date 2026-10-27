@@ -194,3 +194,10 @@ test('readsSeedlingDocs flags a repo-only doc folder named as joined segments', 
     assert.equal(readsSeedlingDocs(`${checkoutRoot}${join};`), true, join);
   }
 });
+
+test("readsSeedlingDocs ignores a scratch repository's README.md in a test that also resolves the checkout", () => {
+  const checkoutRoot = "const repoRoot = path.resolve(import.meta.dirname, '..', '..');\n";
+  const scratchWrite = "writeFileSync(path.join(tmpRepo, 'README.md'), '');";
+  assert.equal(readsSeedlingDocs(`${checkoutRoot}${scratchWrite}`), false);
+  assert.equal(readsSeedlingDocs(`${checkoutRoot}${scratchWrite}read('CONTEXT.md');`), true);
+});
