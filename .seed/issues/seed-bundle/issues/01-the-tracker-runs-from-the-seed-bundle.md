@@ -1,7 +1,7 @@
 ---
 Title: The tracker runs from the Seed bundle
 Status: ready-for-agent
-Blocked by: the batch-workflow effort, all of it (ADR 0012)
+Blocked by: the batch-workflow effort, all of it (ADR 0012), 08
 ---
 
 ## What to build
