@@ -35,7 +35,6 @@ import {
   ticketFile,
 } from './seed-ritual-fixture.mjs';
 
-
 function runHook(repo, payload) {
   return JSON.parse(
     execFileSync('node', [path.join(scriptsDir, 'seed-session-hook.mjs')], {
