@@ -1,5 +1,0 @@
-interface:
-  display_name: "Spike"
-  short_description: "Build an idea unattended on its own branch"
-policy:
-  allow_implicit_invocation: false

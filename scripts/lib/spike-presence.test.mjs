@@ -3,11 +3,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MANIFEST } from './dist-manifest.mjs';
 
 // The Spike's rules (batch-workflow spec, seam 3), each anchored to the section an agent reads it in.
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SPIKE = 'skills/spike/SKILL.md';
+const SPIKE = '.claude/skills/seed/reference/spike.md';
 
 function read(relativePath) {
   return readFileSync(path.join(repoRoot, relativePath), 'utf8');
@@ -28,10 +27,12 @@ function requireSection(file, heading) {
   return body;
 }
 
-test('/spike ships with the Skill tree', () => {
+test('/seed spike is a router command with its reference', () => {
   assert.ok(existsSync(path.join(repoRoot, SPIKE)));
-  assert.ok(existsSync(path.join(repoRoot, 'skills/spike/agents/openai.yaml')));
-  assert.ok(MANIFEST.directories.some(({ from }) => from === 'skills'));
+  assert.match(
+    read('.claude/skills/seed/SKILL.md'),
+    /\| `spike` +\| \[spike\.md\]\(reference\/spike\.md\)/,
+  );
 });
 
 test('a Spike creates a worktree, explores, specs with "Decided without you", cuts Issues, runs a Batch', () => {
@@ -67,9 +68,9 @@ test('a Spike ends with a report, then asks keep or discard', () => {
 });
 
 test('the router lists /spike beside /explore-spec and says when to reach for each', () => {
-  const markdown = read('skills/ask-matt/SKILL.md');
-  const paragraph = markdown.split('\n\n').find((block) => block.includes('`/spike`'));
-  assert.ok(paragraph, 'skills/ask-matt/SKILL.md never names /spike');
-  assert.match(paragraph, /\/explore-spec/);
+  const markdown = read('.claude/skills/seed/reference/help.md');
+  const paragraph = markdown.split('\n\n').find((block) => block.includes('`/seed spike`'));
+  assert.ok(paragraph, '.claude/skills/seed/reference/help.md never names /spike');
+  assert.match(paragraph, /\/seed explore/);
   assert.match(paragraph, /judge/);
 });

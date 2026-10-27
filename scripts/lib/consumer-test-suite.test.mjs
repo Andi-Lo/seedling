@@ -75,7 +75,7 @@ test("running the consumer suite from a directory that is not seedling's checkou
   // *package* needs no .git, not that nothing involved anywhere has one.
   const packageDir = mkdtempSync(path.join(repoRoot, 'node_modules', '.consumer-suite-test-'));
   try {
-    for (const dir of ['scripts', '.claude/skills/seed/scripts', 'skills']) {
+    for (const dir of ['scripts', '.claude/skills/seed']) {
       copyTree(path.join(repoRoot, dir), path.join(packageDir, dir));
     }
 

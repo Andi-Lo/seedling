@@ -358,20 +358,6 @@ test('a real build ships a .gitignore that ignores the conflict side directory',
   }
 });
 
-test('a real build ships the whole skills/ tree into .claude/skills, including nested resources', () => {
-  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-  const root = mkdtempSync(path.join(os.tmpdir(), 'dist-build-skills-test-'));
-  const outDir = path.join(root, 'dist');
-  try {
-    buildDist({ sourceDir: repoRoot, outDir, manifest: MANIFEST });
-
-    assert.ok(existsSync(path.join(outDir, '.claude', 'skills', 'tdd', 'SKILL.md')));
-    assert.ok(existsSync(path.join(outDir, '.claude', 'skills', 'LICENSE')));
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
 test('a real build ships no file under docs/ except the adr and explainers stubs, and ships every Harness doc under .seed/agents/docs/', () => {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const root = mkdtempSync(path.join(os.tmpdir(), 'dist-build-docs-ownership-test-'));

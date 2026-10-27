@@ -27,7 +27,7 @@ function requireSection(file, heading) {
   return body;
 }
 
-const CODE_REVIEW = 'skills/code-review/SKILL.md';
+const CODE_REVIEW = '.claude/skills/seed/reference/review.md';
 
 test('code-review names four axes and reports each separately', () => {
   const body = requireSection(CODE_REVIEW, '## Axes');
@@ -61,29 +61,32 @@ test('each Spec and Architecture blocking candidate meets one refuting skeptic',
 });
 
 test('the Architecture brief reads the conventions, the Built sections, and the structural warnings', () => {
-  const body = read('skills/code-review/references/architecture-axis.md');
+  const body = read('.claude/skills/seed/reference/review.md');
   assert.match(body, /ARCHITECTURE\.md/);
   assert.match(body, /## Built/);
-  assert.match(body, /npm run seed:check-structure/);
+  assert.match(body, /seed\.mjs check-structure/);
   assert.match(body, /every unresolved structural warning.*blocking/i);
 });
 
 test('review sub-agents get pointers to codebase-design and code-comments, never pasted text', () => {
   const body = requireSection(CODE_REVIEW, '### 5\\. Spawn every axis, in parallel');
-  assert.match(body, /skills\/codebase-design\/SKILL\.md/);
-  assert.match(body, /skills\/code-comments\/SKILL\.md/);
+  assert.match(body, /codebase-design\.md/);
+  assert.match(body, /code-comments\.md/);
   assert.doesNotMatch(read(CODE_REVIEW), /pasted in full|full content of `skills\/code-/);
 });
 
-test('the tdd Skill says when property-based tests fit', () => {
-  const body = requireSection('skills/tdd/tests.md', '## Property-based tests');
+test('the testing method says when property-based tests fit', () => {
+  const body = requireSection(
+    '.claude/skills/seed/reference/testing.md',
+    '### Property-based tests',
+  );
   for (const fit of [/parser/, /frontmatter/, /invariant/]) {
     assert.match(body, fit);
   }
 });
 
 test('a Correctness reproducer waits outside the gate, marked so the runner reports it without failing', () => {
-  const body = read('skills/code-review/references/correctness-axis.md');
+  const body = read('.claude/skills/seed/reference/review.md');
   assert.match(body, /without failing the run/);
   assert.match(body, /`\{ todo \}` in `node:test`/);
   assert.match(body, /`xfail` in pytest/);
@@ -96,7 +99,7 @@ test('the review reads each Issue ledger entry: its Built section plus later com
   assert.match(body, /later commits carrying its `Ticket:` trailer/);
 });
 
-const FIX = 'skills/fix/SKILL.md';
+const FIX = '.claude/skills/seed/reference/fix.md';
 
 test('/fix removes a review reproducer marker as its RED step', () => {
   const body = requireSection(FIX, '## 4 — Failing test \\(RED\\)');

@@ -181,17 +181,122 @@ const RETIRED = {
   '.claude/hooks/lib/quality-gate-decision.mjs': 'harness',
   '.claude/hooks/lib/session-store.mjs': 'harness',
   'scripts/setup-steps.mjs': 'config',
+  // seed-bundle/03: the Skills became the /seed router and its references, which `sync`
+  // installs; the skills contract check became the bundle contract check.
+  'scripts/check-skills-contract.mjs': 'harness',
+  'scripts/lib/skills-contract.mjs': 'harness',
+  '.claude/skills/LICENSE': 'harness',
+  '.claude/skills/ask-matt/PHASE-BOUNDARIES.md': 'harness',
+  '.claude/skills/ask-matt/SKILL.md': 'harness',
+  '.claude/skills/ask-matt/agents/openai.yaml': 'harness',
+  '.claude/skills/clean-code/SKILL.md': 'harness',
+  '.claude/skills/clean-english/RULES.md': 'harness',
+  '.claude/skills/clean-english/SKILL.md': 'harness',
+  '.claude/skills/code-comments/SKILL.md': 'harness',
+  '.claude/skills/code-review/SKILL.md': 'harness',
+  '.claude/skills/code-review/agents/openai.yaml': 'harness',
+  '.claude/skills/code-review/references/architecture-axis.md': 'harness',
+  '.claude/skills/code-review/references/correctness-axis.md': 'harness',
+  '.claude/skills/codebase-design/DEEPENING.md': 'harness',
+  '.claude/skills/codebase-design/DESIGN-IT-TWICE.md': 'harness',
+  '.claude/skills/codebase-design/SKILL.md': 'harness',
+  '.claude/skills/codebase-design/agents/openai.yaml': 'harness',
+  '.claude/skills/create-readme/SKILL.md': 'harness',
+  '.claude/skills/diagnosing-bugs/SKILL.md': 'harness',
+  '.claude/skills/diagnosing-bugs/agents/openai.yaml': 'harness',
+  '.claude/skills/diagnosing-bugs/scripts/hitl-loop.template.sh': 'harness',
+  '.claude/skills/document-architecture/SKILL.md': 'harness',
+  '.claude/skills/document-architecture/TEMPLATE.md': 'harness',
+  '.claude/skills/domain-modeling/ADR-FORMAT.md': 'harness',
+  '.claude/skills/domain-modeling/CONTEXT-FORMAT.md': 'harness',
+  '.claude/skills/domain-modeling/SKILL.md': 'harness',
+  '.claude/skills/domain-modeling/agents/openai.yaml': 'harness',
+  '.claude/skills/explain/SKILL.md': 'harness',
+  '.claude/skills/explain/TEACHING-PRINCIPLES.md': 'harness',
+  '.claude/skills/explore-spec/SKILL.md': 'harness',
+  '.claude/skills/explore-spec/agents/openai.yaml': 'harness',
+  '.claude/skills/explore-spec/references/spec-template.md': 'harness',
+  '.claude/skills/explore-spec/references/ticket-template.md': 'harness',
+  '.claude/skills/fix/SKILL.md': 'harness',
+  '.claude/skills/grill-me/SKILL.md': 'harness',
+  '.claude/skills/grill-me/agents/openai.yaml': 'harness',
+  '.claude/skills/grill-with-docs/ADR-FORMAT.md': 'harness',
+  '.claude/skills/grill-with-docs/CONTEXT-FORMAT.md': 'harness',
+  '.claude/skills/grill-with-docs/SKILL.md': 'harness',
+  '.claude/skills/grill-with-docs/agents/openai.yaml': 'harness',
+  '.claude/skills/grilling/SKILL.md': 'harness',
+  '.claude/skills/grilling/agents/openai.yaml': 'harness',
+  '.claude/skills/handoff/SKILL.md': 'harness',
+  '.claude/skills/handoff/agents/openai.yaml': 'harness',
+  '.claude/skills/implement/SKILL.md': 'harness',
+  '.claude/skills/implement/agents/openai.yaml': 'harness',
+  '.claude/skills/improve-codebase-architecture/HTML-REPORT.md': 'harness',
+  '.claude/skills/improve-codebase-architecture/SKILL.md': 'harness',
+  '.claude/skills/improve-codebase-architecture/agents/openai.yaml': 'harness',
+  '.claude/skills/mcp-builder/LICENSE.txt': 'harness',
+  '.claude/skills/mcp-builder/SKILL.md': 'harness',
+  '.claude/skills/mcp-builder/reference/evaluation.md': 'harness',
+  '.claude/skills/mcp-builder/reference/mcp_best_practices.md': 'harness',
+  '.claude/skills/mcp-builder/reference/node_mcp_server.md': 'harness',
+  '.claude/skills/mcp-builder/reference/python_mcp_server.md': 'harness',
+  '.claude/skills/mcp-builder/scripts/connections.py': 'harness',
+  '.claude/skills/mcp-builder/scripts/evaluation.py': 'harness',
+  '.claude/skills/mcp-builder/scripts/example_evaluation.xml': 'harness',
+  '.claude/skills/mcp-builder/scripts/requirements.txt': 'harness',
+  '.claude/skills/pr-summary/SKILL.md': 'harness',
+  '.claude/skills/pr-summary/assets/PR-TEMPLATE.md': 'harness',
+  '.claude/skills/prototype/LOGIC.md': 'harness',
+  '.claude/skills/prototype/SKILL.md': 'harness',
+  '.claude/skills/prototype/UI.md': 'harness',
+  '.claude/skills/prototype/agents/openai.yaml': 'harness',
+  '.claude/skills/remember/SKILL.md': 'harness',
+  '.claude/skills/research/SKILL.md': 'harness',
+  '.claude/skills/research/agents/openai.yaml': 'harness',
+  '.claude/skills/resolving-merge-conflicts/SKILL.md': 'harness',
+  '.claude/skills/resolving-merge-conflicts/agents/openai.yaml': 'harness',
+  '.claude/skills/security-audit/SKILL.md': 'harness',
+  '.claude/skills/skill-reviewer-and-enhancer/SKILL.md': 'harness',
+  '.claude/skills/skill-reviewer-and-enhancer/assets/review-report-template.md': 'harness',
+  '.claude/skills/skill-reviewer-and-enhancer/references/anthropic-skill-standards.md': 'harness',
+  '.claude/skills/skill-reviewer-and-enhancer/scripts/apply-fixes.mjs': 'harness',
+  '.claude/skills/skill-reviewer-and-enhancer/scripts/validate-skill.mjs': 'harness',
+  '.claude/skills/spike/SKILL.md': 'harness',
+  '.claude/skills/spike/agents/openai.yaml': 'harness',
+  '.claude/skills/tdd/SKILL.md': 'harness',
+  '.claude/skills/tdd/agents/openai.yaml': 'harness',
+  '.claude/skills/tdd/mocking.md': 'harness',
+  '.claude/skills/tdd/tests.md': 'harness',
+  '.claude/skills/teach/GLOSSARY-FORMAT.md': 'harness',
+  '.claude/skills/teach/LEARNING-RECORD-FORMAT.md': 'harness',
+  '.claude/skills/teach/MISSION-FORMAT.md': 'harness',
+  '.claude/skills/teach/RESOURCES-FORMAT.md': 'harness',
+  '.claude/skills/teach/SKILL.md': 'harness',
+  '.claude/skills/teach/agents/openai.yaml': 'harness',
+  '.claude/skills/to-questionnaire/SKILL.md': 'harness',
+  '.claude/skills/to-questionnaire/agents/openai.yaml': 'harness',
+  '.claude/skills/to-spec/SKILL.md': 'harness',
+  '.claude/skills/to-spec/agents/openai.yaml': 'harness',
+  '.claude/skills/to-tickets/SKILL.md': 'harness',
+  '.claude/skills/to-tickets/agents/openai.yaml': 'harness',
+  '.claude/skills/triage/AGENT-BRIEF.md': 'harness',
+  '.claude/skills/triage/OUT-OF-SCOPE.md': 'harness',
+  '.claude/skills/triage/SKILL.md': 'harness',
+  '.claude/skills/triage/agents/openai.yaml': 'harness',
+  '.claude/skills/wayfinder/SKILL.md': 'harness',
+  '.claude/skills/wayfinder/agents/openai.yaml': 'harness',
+  '.claude/skills/wizard/SKILL.md': 'harness',
+  '.claude/skills/wizard/agents/openai.yaml': 'harness',
+  '.claude/skills/wizard/template.sh': 'harness',
+  '.claude/skills/write-a-skill/SKILL.md': 'harness',
+  '.claude/skills/writing-for-agents/SKILL-MECHANICS.md': 'harness',
+  '.claude/skills/writing-for-agents/SKILL.md': 'harness',
+  '.claude/skills/writing-for-agents/agents/openai.yaml': 'harness',
 };
 
 export const MANIFEST = {
   copy: [
     '.claude/settings.json',
     '.claude/launch.json',
-    'scripts/check-skills-contract.mjs',
-    'scripts/lib/skills-contract.mjs',
-    // skills-contract.mjs imports listFilesRecursive from dist-build.mjs, which in turn
-    // imports MANIFEST from dist-manifest.mjs at module scope -- both have to ship or the
-    // import chain dies at ERR_MODULE_NOT_FOUND on a consumer's first `node scripts/check-skills-contract.mjs`.
     'scripts/lib/dist-build.mjs',
     'scripts/lib/dist-manifest.mjs',
     'scripts/setup.mjs',
@@ -228,12 +333,9 @@ export const MANIFEST = {
     '.gitattributes',
   ],
 
-  // Directories shipped as a whole tree, one line each, rather than hand-listed file by
-  // file. Scoped to `skills/` only — see the module header above. `from` is this repo's own
-  // source location; `to` is where it lands in a consumer's tree — a consumer's Skills must
-  // land at `.claude/skills/` for Claude Code to discover them (see CONTEXT.md's Skill
-  // definition), which this repo's own `skills/` source location is not.
-  directories: [{ from: 'skills', to: '.claude/skills', class: 'harness' }],
+  // Directories shipped as a whole tree. Empty: the Skills that shipped here are now the Seed
+  // bundle, which `sync` installs.
+  directories: [],
 
   // Files under the tool/script/doc directories that scripts/lib/manifest-coverage.test.mjs
   // checks and that deliberately don't ship: each one either drives the build/apply
@@ -248,7 +350,6 @@ export const MANIFEST = {
     // one of these files as part of the git-dependency's full source checkout -- see ADR 0003.
     // scripts/run-consumer-tests.mjs (also excluded, below the dist-machinery block) is what
     // resolves and runs that suite from wherever it's invoked.
-    'scripts/lib/skills-contract.test.mjs',
     // Guards .seed/agents/docs/'s own relative links against seedling's own repo tree -- a
     // consumer's copy of these docs isn't laid out the same way, so the check has no meaning
     // there.
@@ -278,13 +379,6 @@ export const MANIFEST = {
     // it, and that script does reach a consumer's tree.
     'scripts/release.mjs',
     'scripts/lib/release.test.mjs',
-    // Mirrors skills/ into this repo's own .claude/skills/ so a session working on seedling
-    // itself can discover its Skills — a problem only seedling's own checkout has, since a
-    // consumer gets .claude/skills/ from the `directories` tier above at apply time instead.
-    // See docs/adr/0004-seedling-owns-skill-content.md.
-    'scripts/generate-claude-skills.mjs',
-    'scripts/lib/skills-mirror.mjs',
-    'scripts/lib/skills-mirror.test.mjs',
     'scripts/lib/dist-build.test.mjs',
     'scripts/lib/dist-apply.mjs',
     'scripts/lib/dist-apply.test.mjs',
@@ -328,6 +422,7 @@ export const MANIFEST = {
     'scripts/lib/batch-review-presence.test.mjs',
     'scripts/lib/implement-batch-presence.test.mjs',
     'scripts/lib/spike-presence.test.mjs',
+    'scripts/lib/retired-skill-names-presence.test.mjs',
     // Compares the manifest literal above against `formatStateFile`; both sides are
     // maintainer-side, and dist-manifest.mjs itself never ships.
     'scripts/lib/memory-state-stub-parity.test.mjs',

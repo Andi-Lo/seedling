@@ -15,7 +15,7 @@ const EXPECTED_MENTION = {
   lint: 'npm run lint',
   'issue frontmatter': 'seed.mjs validate',
   'memory log': 'seed.mjs validate-memory',
-  'skills contract': 'Skill-set contract check',
+  'bundle contract': 'seed.mjs check-bundle',
   'test:scripts': 'npm run test:scripts',
 };
 

@@ -10,6 +10,7 @@ export function builtInSteps() {
   return [
     { name: 'issue frontmatter', command: `node "${SEED_ENTRY}" validate` },
     { name: 'memory log', command: `node "${SEED_ENTRY}" validate-memory` },
+    { name: 'bundle contract', command: `node "${SEED_ENTRY}" check-bundle` },
   ];
 }
 

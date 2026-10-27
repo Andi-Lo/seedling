@@ -1,0 +1,128 @@
+/* eslint-disable */
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+
+const LINK = /\[[^\]]*\]\(([^)\s]+)\)/g;
+
+export function headingSlug(heading) {
+  return heading
+    .trim()
+    .toLowerCase()
+    .replace(/[`*_]/g, '')
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .replace(/\s/g, '-');
+}
+
+function withoutFences(text) {
+  return text.replace(/^```[\s\S]*?^```/gm, '');
+}
+
+function withoutCode(text) {
+  return withoutFences(text).replace(/`[^`\n]*`/g, '');
+}
+
+function anchorsOf(text) {
+  const seen = new Map();
+  const anchors = new Set();
+  for (const [, heading] of withoutFences(text).matchAll(/^#{1,6} (.+)$/gm)) {
+    const base = headingSlug(heading);
+    const count = seen.get(base) ?? 0;
+    anchors.add(count === 0 ? base : `${base}-${count}`);
+    seen.set(base, count + 1);
+  }
+  return anchors;
+}
+
+function tableRows(text, heading) {
+  const start = text.indexOf(`\n## ${heading}\n`);
+  if (start < 0) return [];
+  const end = text.indexOf('\n## ', start + 1);
+  return text
+    .slice(start, end < 0 ? undefined : end)
+    .split('\n')
+    .filter((line) => /^\|\s*`[^`]+`/.test(line))
+    .map((line) => {
+      const [, name] = line.match(/^\|\s*`([^`]+)`/);
+      const reference = line.match(/\]\(([^)]+)\)/)?.[1];
+      return { name, reference };
+    });
+}
+
+function frontmatterDescription(text) {
+  const frontmatter = text.startsWith('---\n') ? text.slice(4, text.indexOf('\n---', 4)) : '';
+  return frontmatter.match(/^description:\s*(.+)$/m)?.[1] ?? '';
+}
+
+function markdownFiles(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((name) => name.endsWith('.md') && statSync(path.join(dir, name)).isFile())
+    .map((name) => path.join(dir, name));
+}
+
+// The bundle's failure mode is a command that is present, invoked, and quietly broken, so every
+// problem is reported, not only the first.
+export function checkBundle(bundleDir) {
+  const problems = [];
+  const routerPath = path.join(bundleDir, 'SKILL.md');
+  if (!existsSync(routerPath)) return [`${routerPath}: missing`];
+  const router = readFileSync(routerPath, 'utf8');
+
+  if (!/\bremember\b/.test(frontmatterDescription(router))) {
+    problems.push("SKILL.md: the description does not name the remember command's job");
+  }
+
+  const commands = tableRows(router, 'Commands');
+  const methods = tableRows(router, 'Methods');
+  if (commands.length === 0) problems.push('SKILL.md: no command table under "## Commands"');
+
+  const listed = new Set();
+  for (const { name, reference } of [...commands, ...methods]) {
+    const expected = `reference/${name}.md`;
+    if (reference !== expected) {
+      problems.push(`SKILL.md: "${name}" must point at ${expected}, not ${reference ?? 'nothing'}`);
+    }
+    if (!existsSync(path.join(bundleDir, expected))) {
+      problems.push(`SKILL.md: "${name}" has no reference file ${expected}`);
+    }
+    listed.add(`${name}.md`);
+  }
+
+  const referenceDir = path.join(bundleDir, 'reference');
+  for (const file of markdownFiles(referenceDir)) {
+    if (!listed.has(path.basename(file))) {
+      problems.push(`reference/${path.basename(file)}: not listed in the router`);
+    }
+  }
+
+  const commandNames = new Set(commands.map((command) => command.name));
+  const documents = [
+    routerPath,
+    ...markdownFiles(referenceDir),
+    ...markdownFiles(path.join(bundleDir, 'docs')),
+  ];
+  for (const file of documents) {
+    const label = path.relative(bundleDir, file).split(path.sep).join('/');
+    const text = readFileSync(file, 'utf8');
+    for (const [, target] of withoutCode(text).matchAll(LINK)) {
+      if (/^[a-z]+:/i.test(target)) continue;
+      const [filePart, anchor] = target.split('#');
+      const resolved = filePart ? path.resolve(path.dirname(file), filePart) : file;
+      if (!existsSync(resolved)) {
+        problems.push(`${label}: link to ${target} does not resolve`);
+        continue;
+      }
+      if (
+        anchor &&
+        resolved.endsWith('.md') &&
+        !anchorsOf(readFileSync(resolved, 'utf8')).has(anchor)
+      ) {
+        problems.push(`${label}: link to ${target} names no heading in that file`);
+      }
+    }
+    for (const [, command] of text.matchAll(/`\/seed ([a-z-]+)/g)) {
+      if (!commandNames.has(command)) problems.push(`${label}: /seed ${command} is not a command`);
+    }
+  }
+  return problems;
+}

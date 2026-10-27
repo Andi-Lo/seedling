@@ -34,7 +34,7 @@ function markdownFilesUnder(relativeDir) {
     .map((entry) => path.join(relativeDir, entry));
 }
 
-const IMPLEMENT = 'skills/implement/SKILL.md';
+const IMPLEMENT = '.claude/skills/seed/reference/implement.md';
 
 test('/implement takes a spec, Issue paths, or numbers and works them in dependency order', () => {
   const body = requireSection(IMPLEMENT, '## Invocation');
@@ -62,7 +62,7 @@ test('/implement states one claim at a time and a Built section at every close',
   const body = requireSection(IMPLEMENT, '## Each Issue');
   assert.match(body, /one claim at a time/i);
   assert.match(body, /## Built/);
-  assert.match(body, /seed:close/);
+  assert.match(body, /seed\.mjs close/);
 });
 
 test('/implement reads each closed Issue ledger entry, Built section plus later trailer commits', () => {
@@ -83,10 +83,10 @@ test('the stop conditions name the area and the interface, and a new module insi
 
 test('/implement runs the Batch review once with architecture, and never asks to hand over', () => {
   const body = requireSection(IMPLEMENT, '## The Batch review');
-  assert.match(body, /`\/code-review <merge-base> architecture`/);
+  assert.match(body, /`\/seed review <merge-base> architecture`/);
   assert.match(body, /once/);
   assert.match(body, /blocking/);
-  assert.match(body, /`\/fix`/);
+  assert.match(body, /`\/seed fix`/);
   assert.doesNotMatch(read(IMPLEMENT), /ask me if you should hand over/i);
 });
 
@@ -115,7 +115,7 @@ test('/orchestrate is deleted and retired in the manifest', () => {
 
 test('no live Skill or doc mentions /orchestrate', () => {
   const liveDocs = [
-    ...markdownFilesUnder('skills'),
+    ...markdownFilesUnder('.claude/skills/seed'),
     ...markdownFilesUnder('.seed/agents/docs'),
     ...markdownFilesUnder('.claude/rules'),
     'README.md',
@@ -126,11 +126,14 @@ test('no live Skill or doc mentions /orchestrate', () => {
 });
 
 for (const template of [
-  'skills/to-spec/SKILL.md',
-  'skills/explore-spec/references/spec-template.md',
+  '.claude/skills/seed/reference/spec.md',
+  '.claude/skills/seed/reference/explore.md',
 ]) {
   test(`${template}'s Placement asks only for area, interface, and conventions`, () => {
-    const body = requireSection(template, '## Placement');
+    const body = requireSection(
+      template,
+      template.endsWith('spec.md') ? '## Placement' : '### Placement',
+    );
     assert.match(body, /\*\*Area\.\*\*/);
     assert.match(body, /\*\*Interface\.\*\*/);
     assert.match(body, /\*\*Conventions it follows\.\*\*/);
@@ -139,16 +142,16 @@ for (const template of [
 }
 
 test('/to-tickets writes Issues that name their slice and the spec sections they deliver', () => {
-  const markdown = read('skills/to-tickets/SKILL.md');
+  const markdown = read('.claude/skills/seed/reference/tickets.md');
   for (const template of ['local-ticket-template', 'issue-template']) {
     const body = new RegExp(`<${template}>([\\s\\S]*?)</${template}>`).exec(markdown)?.[1];
-    assert.ok(body, `skills/to-tickets/SKILL.md has no <${template}> block`);
+    assert.ok(body, `.claude/skills/seed/reference/tickets.md has no <${template}> block`);
     assert.match(body, /ames the slice and the spec sections it delivers/);
     assert.match(body, /only what the spec does not say/);
   }
 });
 
-for (const file of ['skills/ask-matt/SKILL.md', '.seed/agents/docs/WORKFLOW.md']) {
+for (const file of ['.claude/skills/seed/reference/help.md', '.seed/agents/docs/WORKFLOW.md']) {
   test(`${file} describes Batches and never says to /clear between Issues`, () => {
     const markdown = read(file);
     assert.match(markdown, /Batch/);
