@@ -79,8 +79,20 @@ export function isTracked(cwd, filePath) {
   }
 }
 
+function stagedDeletions(cwd) {
+  return new Set(
+    git(['diff', '--cached', '--name-only', '--no-renames', '--diff-filter=D'], cwd)
+      .split('\n')
+      .filter(Boolean),
+  );
+}
+
+// A path whose deletion is already staged (`git mv`, `git rm`, `git rm --cached`) is gone from
+// the index, and from disk or ignored, so `git add` rejects it -- and the index already holds it.
 export function stagePaths(cwd, paths) {
-  git(['add', '--', ...paths], cwd);
+  const alreadyStaged = stagedDeletions(cwd);
+  const pathsToAdd = paths.filter((filePath) => !alreadyStaged.has(filePath));
+  if (pathsToAdd.length > 0) git(['add', '--', ...pathsToAdd], cwd);
 }
 
 // Repo-relative paths (forward slashes) for everything dirty — staged, unstaged, or untracked.

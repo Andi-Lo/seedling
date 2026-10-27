@@ -97,6 +97,42 @@ test('seed-close stages a file deleted during the ticket as a deletion, not as w
   }
 });
 
+test('seed-close commits a git mv rename whose deletion is already staged (harness-hardening/53)', () => {
+  const repo = makeRepo();
+  try {
+    run('seed-start.mjs', [TICKET], repo);
+    git(['mv', 'README.md', 'GUIDE.md'], repo);
+    run('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
+
+    const changes = git(['show', '--no-renames', '--name-status', '--format=', 'HEAD'], repo);
+    assert.match(changes, /^D\tREADME\.md$/m);
+    assert.match(changes, /^A\tGUIDE\.md$/m);
+    assert.equal(git(['status', '--porcelain'], repo), '');
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close commits a git rm --cached of a file the repository then ignores (harness-hardening/53)', () => {
+  const repo = makeRepo();
+  try {
+    writeFileSync(path.join(repo, 'generated.json'), '{}\n');
+    git(['add', 'generated.json'], repo);
+    git(['commit', '-m', 'Track a generated file'], repo);
+
+    run('seed-start.mjs', [TICKET], repo);
+    git(['rm', '--cached', '--quiet', 'generated.json'], repo);
+    writeFileSync(path.join(repo, '.gitignore'), `${read(repo, '.gitignore')}/generated.json\n`);
+    run('seed-close.mjs', [TICKET, '-m', 'Do the thing'], repo);
+
+    const changes = git(['show', '--name-status', '--format=', 'HEAD'], repo);
+    assert.match(changes, /^D\tgenerated\.json$/m);
+    assert.match(changes, /^M\t\.gitignore$/m);
+  } finally {
+    cleanup(repo);
+  }
+});
+
 test('seed-close commits both the ticket file and spec.md when the feature directory is brand new at claim time (harness-hardening/42)', () => {
   const repo = makeRepo();
   try {
