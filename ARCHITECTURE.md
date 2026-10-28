@@ -108,7 +108,7 @@ Anything outside `.claude/skills/seed/` and the installer is maintainer-only by 
 v5 lands through the `seed-bundle` Issues, and the v4 paths stay until #07 retires the v4 distribution machinery: `scripts/` and `scripts/lib/`, and the manifest in `scripts/lib/dist-manifest.mjs`. Until then:
 
 - A new file goes where the v5 conventions above put it. A file for an area that has not moved yet joins that area's v4 home and moves with it.
-- `apply` no longer ships the tracker, the hooks, the Skills, the Harness docs, or the `seed:*` npm scripts: they run from the bundle, which `sync` installs.
+- `apply` ships v4 paths only. The tracker, the hooks, the Skills, the Harness docs and the `seed:*` npm scripts run from the bundle, which `sync` installs.
 - v4's ownership terms in [CONTEXT.md](CONTEXT.md) (**Ownership class**, **Collision**, **Base**, …) describe `apply`, which still installs v4 consumers.
 
 ## Key Decisions

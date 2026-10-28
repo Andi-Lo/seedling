@@ -1,6 +1,6 @@
 # Issue tracker: Local Markdown
 
-Issues and specs (you may know a spec as a PRD) for this repo live as markdown files under `.seed/`, which is a self-contained, drop-in bundle: `.seed/issues/` (the tracker data), `.claude/skills/seed/scripts/` (validate/index/new-issue tooling), and `.claude/skills/seed/scripts/ui/` (the local browser viewer) — copy the whole `.seed/` directory into another repo to bring the tracker with it.
+Issues and specs live as markdown files under `.seed/issues/`, committed with the code. `.seed/` holds data only: the tooling that reads and writes it is the Seed bundle, `.claude/skills/seed/`, and every command runs as `seed.mjs <command>` from the repository root.
 
 ## Conventions
 
