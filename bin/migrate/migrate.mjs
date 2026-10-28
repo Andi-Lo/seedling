@@ -157,7 +157,10 @@ function planDanglingReferences(targetDir, deletedFiles) {
     filesUnder(path.join(targetDir, root)).map((file) => `${root}/${file}`),
   ).filter(
     (file) =>
-      /\.(mjs|cjs|js|ts)$/.test(file) && !file.includes('node_modules/') && !deleted.has(file),
+      /\.(mjs|cjs|js|ts)$/.test(file) &&
+      !file.includes('node_modules/') &&
+      !deleted.has(file) &&
+      file !== GATE_STEPS_PATH,
   );
   const referencing = sources.filter((file) => {
     const text = readFileSync(path.join(targetDir, file), 'utf8');
