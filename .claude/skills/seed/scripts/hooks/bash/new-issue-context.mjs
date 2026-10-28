@@ -1,5 +1,5 @@
 /* eslint-disable */
-// PreToolUse Bash: quotes .claude/skills/seed/docs/issue-tracker.md's own seed-new-issue.mjs bullet back as
+// PreToolUse Bash: quotes the bundle's docs/issue-tracker.md `seed.mjs new-issue` bullet back as
 // additionalContext before a real invocation, rather than duplicating (and risking drift from)
 // the doc's text. `hooks/registry.mjs` runs it.
 // Matches only a real invocation -- a looser substring match also fires on a command that

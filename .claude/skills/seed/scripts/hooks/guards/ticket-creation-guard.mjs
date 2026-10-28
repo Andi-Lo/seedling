@@ -1,7 +1,6 @@
 /* eslint-disable */
 // PreToolUse Write: block creating a new ticket file directly instead of going through
-// seed-new-issue.mjs. Pure decision function — see `hooks/registry.mjs` for
-// the stdin/stdout CLI wrapper. `fileExists` is injected so the "file already exists" exemption
+// `seed.mjs new-issue`. Pure decision function; `hooks/registry.mjs` registers it. `fileExists` is injected so the "file already exists" exemption
 // (editing an existing ticket is fine) can be tested without touching real disk state.
 import { isTicketFilePath } from '../../tracker/tracker.mjs';
 

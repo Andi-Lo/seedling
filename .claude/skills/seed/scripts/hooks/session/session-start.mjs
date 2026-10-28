@@ -2,11 +2,9 @@
 // SessionStart: pure decision logic for whether the environment is ready to edit files in — the
 // required Node version, whether dependencies actually resolve, and whether the tree they resolve
 // against is the one this checkout's own branch declares. `hooks/registry.mjs`
-// injects the real probes and install-dependencies.mjs's installer. No import from
-// scripts/lib/setup.mjs: the bundle never imports from outside itself. That means meetsRequiredNodeVersion below is a second copy
-// of scripts/lib/setup.mjs's own version of it; scripts/lib/node-version-parity.test.mjs is what
-// keeps the two from silently drifting apart, the same way ticket-path-parity.test.mjs does for
-// paths.mjs vs. seed-tracker.mjs.
+// injects the real probes and install-dependencies.mjs's installer. The bundle never
+// imports from outside itself, so meetsRequiredNodeVersion below is a second copy of
+// scripts/lib/setup.mjs's; scripts/lib/node-version-parity.test.mjs keeps the two in step.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
