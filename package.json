@@ -20,7 +20,7 @@
     "test:scripts:consumer": "node node_modules/seedling/scripts/run-consumer-tests.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "eslint .",
+    "lint": "eslint . && eslint --quiet --no-inline-config .claude/skills/seed",
     "seed:new-issue": "node .claude/skills/seed/scripts/seed.mjs new-issue",
     "seed:draft": "node .claude/skills/seed/scripts/seed.mjs draft",
     "seed:validate": "node .claude/skills/seed/scripts/seed.mjs validate --strict",

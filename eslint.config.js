@@ -52,7 +52,7 @@ export default tseslint.config(
     files: ['.claude/skills/seed/scripts/ui/public/**/*.js'],
     extends: [js.configs.recommended],
     languageOptions: {
-      globals: globals.browser,
+      globals: { ...globals.browser, Prism: 'readonly' },
       sourceType: 'module',
     },
   },

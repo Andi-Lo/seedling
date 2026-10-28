@@ -77,7 +77,9 @@ async function lintWithProjectEslint(root, filePath) {
 function regenerateIndex(root) {
   try {
     writeIndex({ root });
-  } catch {}
+  } catch {
+    // Best effort: an unreadable tracker never fails the edit that triggered the regeneration.
+  }
 }
 
 function declaresPrettier(root) {

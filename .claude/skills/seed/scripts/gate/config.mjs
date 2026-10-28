@@ -38,7 +38,9 @@ export function readConsumerConfig(root) {
   try {
     parsed = JSON.parse(readFileSync(file, 'utf8'));
   } catch (error) {
-    throw new Error(`${CONSUMER_CONFIG_PATH} is not valid JSON: ${error.message}`);
+    throw new Error(`${CONSUMER_CONFIG_PATH} is not valid JSON: ${error.message}`, {
+      cause: error,
+    });
   }
   return mergeConsumerConfig(parsed);
 }
