@@ -1,4 +1,4 @@
-// Maintainer-side guard: bin/seedling.mjs's broken-import guard names a README heading by a
+// Maintainer-side guard: bin/apply.mjs's broken-import guard names a README heading by a
 // hand-typed quote (see ticket 28 — it drifted from "Updating" to the real "Updating later").
 // README.md's own headings are prose a maintainer can retitle freely; nothing else keeps the
 // quote honest.
@@ -10,11 +10,11 @@ import path from 'node:path';
 const repoRoot = path.resolve(import.meta.dirname, '..', '..');
 
 test('the broken-import guard quotes an actual README heading, verbatim', () => {
-  const bin = readFileSync(path.join(repoRoot, 'bin', 'seedling.mjs'), 'utf8');
+  const bin = readFileSync(path.join(repoRoot, 'bin', 'apply.mjs'), 'utf8');
   const readme = readFileSync(path.join(repoRoot, 'README.md'), 'utf8');
 
   const match = bin.match(/see "([^"]+)" in the seedling README/);
-  assert.ok(match, 'bin/seedling.mjs no longer quotes a README heading the way this test expects');
+  assert.ok(match, 'bin/apply.mjs no longer quotes a README heading the way this test expects');
 
   const escaped = match[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   assert.match(
