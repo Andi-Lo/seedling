@@ -78,7 +78,7 @@ const REPORT_SECTIONS = [
     note: (filePath, result) => {
       const sidePath = `${CONFLICT_DIR}/${filePath}`;
       const reason = result.conflictReason[filePath];
-      const nextStep = `see ${sidePath}, resolve there and re-apply, run "seedling apply --force ${filePath}" to take the incoming version, or "seedling apply --interactive" to decide with the diff in front of you`;
+      const nextStep = `see ${sidePath}, merge what you want into ${filePath}, then run "seedling apply --interactive" and answer r (resolved) so the next apply merges against this release — or run "seedling apply --force ${filePath}" to take the incoming version`;
       if (reason === 'unavailable')
         return `git merge-file could not be run (git not on PATH) — ${nextStep}`;
       if (reason === 'two-way')
@@ -91,6 +91,11 @@ const REPORT_SECTIONS = [
     field: 'resolved',
     outcome: 'overwrote',
     note: (filePath, result) => `resolved: ${result.resolutionLabel}`,
+  },
+  {
+    field: 'markedResolved',
+    outcome: 'resolved',
+    note: () => 'your hand merge kept — the next apply merges against this release',
   },
   { field: 'removed', outcome: 'removed' },
   {

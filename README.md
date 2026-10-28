@@ -110,7 +110,7 @@ Every file in the report gets exactly one line, starting with one of a fixed set
 
 `npx seedling diff <path>` shows what changed for a single shipped file — your copy against what seedling currently ships — without writing anything.
 
-A `conflict`, `collision`, or `kept` file stays that way until you say what to do with it: `npx seedling apply --force <path>` takes the incoming version of one named file, `--force` alone takes it for every remaining one, and `--interactive` stops at each and offers overwrite / keep / diff.
+A `conflict`, `collision`, or `kept` file stays that way until you say what to do with it: `npx seedling apply --force <path>` takes the incoming version of one named file, `--force` alone takes it for every remaining one, and `--interactive` stops at each and offers overwrite / keep / diff. For a `conflict` it also offers resolved: merge what you want from `.seedling/conflicts/<path>` into your file, run `--interactive`, and answer `r`. Your file stays as it is, and the next release merges against the version you just merged, so the same conflict doesn't come back. `keep` leaves the conflict open, and the next apply asks again.
 
 If your `CLAUDE.md` predates the move to `.claude/rules/seedling.md`, `apply` hints at it every run; `npx seedling migrate claude-md` removes seedling's old sections and leaves the rest of the file byte-for-byte, so the cleanup is a reviewable `git diff` rather than hand surgery.
 
