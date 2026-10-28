@@ -32,7 +32,7 @@ function hook(repo, event, payload = {}) {
       ...payload,
     }),
     encoding: 'utf8',
-    env: { ...process.env, CLAUDE_CODE_SESSION_ID: SESSION },
+    env: { ...process.env, CLAUDE_CODE_SESSION_ID: SESSION, CLAUDE_PROJECT_DIR: repo },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   return JSON.parse(output);

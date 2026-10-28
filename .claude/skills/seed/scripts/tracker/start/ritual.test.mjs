@@ -40,6 +40,7 @@ function runHook(repo, payload) {
   return JSON.parse(
     execFileSync('node', [seedEntry, 'hook', 'Stop'], {
       cwd: repo,
+      env: { ...process.env, CLAUDE_PROJECT_DIR: repo },
       input: JSON.stringify({ cwd: repo, ...payload }),
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'pipe'],

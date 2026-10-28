@@ -93,6 +93,7 @@ test('after merging two branches that each closed a different ticket, INDEX.md â
     const result = JSON.parse(
       execFileSync('node', [seedEntry, 'hook', 'PostToolUse'], {
         cwd: repo,
+        env: { ...process.env, CLAUDE_PROJECT_DIR: repo },
         input: JSON.stringify({
           cwd: repo,
           tool_name: 'Bash',
@@ -117,6 +118,7 @@ test('the hook is a no-op for a command that is not a merge/pull/rebase', () => 
     const result = JSON.parse(
       execFileSync('node', [seedEntry, 'hook', 'PostToolUse'], {
         cwd: repo,
+        env: { ...process.env, CLAUDE_PROJECT_DIR: repo },
         input: JSON.stringify({
           cwd: repo,
           tool_name: 'Bash',

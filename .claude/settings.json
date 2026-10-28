@@ -9,7 +9,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$(git rev-parse --show-toplevel)/.claude/skills/seed/scripts/seed.mjs\" hook SessionStart",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/skills/seed/scripts/seed.mjs\" hook SessionStart",
             "timeout": 600
           }
         ]
@@ -20,7 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$(git rev-parse --show-toplevel)/.claude/skills/seed/scripts/seed.mjs\" hook SubagentStart",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/skills/seed/scripts/seed.mjs\" hook SubagentStart",
             "timeout": 600
           }
         ]
@@ -31,7 +31,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$(git rev-parse --show-toplevel)/.claude/skills/seed/scripts/seed.mjs\" hook PreToolUse"
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/skills/seed/scripts/seed.mjs\" hook PreToolUse"
           }
         ]
       }
@@ -41,7 +41,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$(git rev-parse --show-toplevel)/.claude/skills/seed/scripts/seed.mjs\" hook PostToolUse"
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/skills/seed/scripts/seed.mjs\" hook PostToolUse"
           }
         ]
       }
@@ -51,7 +51,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$(git rev-parse --show-toplevel)/.claude/skills/seed/scripts/seed.mjs\" hook Stop",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/skills/seed/scripts/seed.mjs\" hook Stop",
             "timeout": 300
           }
         ]

@@ -27,6 +27,7 @@ function runHook(repo, filePath) {
   return JSON.parse(
     execFileSync('node', [seedEntry, 'hook', 'PostToolUse'], {
       cwd: repo,
+      env: { ...process.env, CLAUDE_PROJECT_DIR: repo },
       input: JSON.stringify({ cwd: repo, tool_name: 'Write', tool_input: { file_path: filePath } }),
       encoding: 'utf8',
     }),
