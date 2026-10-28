@@ -25,5 +25,12 @@ export function runGate(root, { executeStep = makeExecuteStep(root) } = {}) {
   } catch (error) {
     return { ok: false, stepName: 'consumer config', output: error.message };
   }
+  if (!Array.isArray(config.gate.steps)) {
+    return {
+      ok: false,
+      stepName: 'consumer config',
+      output: 'gate.steps in .seed/config.json is not a list',
+    };
+  }
   return runGateSteps(gateSteps(config), executeStep);
 }
