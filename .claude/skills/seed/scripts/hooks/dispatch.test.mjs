@@ -15,7 +15,7 @@ import {
   run,
   seedEntry,
   ticketFile,
-} from '../tracker/start/ritual-fixture.mjs';
+} from '../tracker/start/ritual-fixture.test.mjs';
 import { combineOutputs } from './dispatch.mjs';
 
 const projectNodeModules = path.dirname(

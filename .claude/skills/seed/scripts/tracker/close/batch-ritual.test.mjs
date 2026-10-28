@@ -16,7 +16,7 @@ import {
   runExpectingFailure,
   subjects,
   ticketFile,
-} from '../start/ritual-fixture.mjs';
+} from '../start/ritual-fixture.test.mjs';
 
 const SECOND_TICKET = '.seed/issues/demo/issues/02-the-next-thing.md';
 

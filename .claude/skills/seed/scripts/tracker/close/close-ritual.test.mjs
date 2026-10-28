@@ -18,7 +18,7 @@ import {
   runExpectingFailure,
   subjects,
   ticketFile,
-} from '../start/ritual-fixture.mjs';
+} from '../start/ritual-fixture.test.mjs';
 
 const NOW = '2026-08-27T00:00:00.000Z';
 
