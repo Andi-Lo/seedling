@@ -57,82 +57,77 @@ The Batch's start/close details live in [the tracker doc](.claude/skills/seed/do
 ### Prerequisites
 
 - Node.js 22+ (required by the tracker UI's live-reload, which relies on recursive `fs.watch` — reliable on Linux only from Node 22 onward)
+- git
 - [Claude Code](https://claude.com/claude-code)
 
-Use GitHub's **Use this template** button — it clones from seedling's `template` branch, which carries only the generic tooling (no seedling's own tickets, glossary, or README):
+### Adding seedling to a project
+
+Run `sync` from inside the repository, pinned to a release tag:
 
 ```bash
-git clone https://github.com/Andi-Lo/seedling.git my-project
-cd my-project
-npm run setup
+npx -y github:Andi-Lo/seedling#<vX.X.X> sync
 ```
 
-## Adding seedling to an existing project
+It works in any repository, with or without a `package.json`, and installs at the git root. Seedling is not a dependency: `sync` copies the **Seed bundle** into your repo and `npx` discards the package afterwards. Commit the result, so every worktree, cloud session and CI job runs the version the branch pins.
 
-Add seedling as a git-URL dependency pinned to a release tag, then run the apply script:
+`sync` writes four things, and replaces them wholesale on every run:
 
-```bash
-npm install --save-dev "seedling@github:Andi-Lo/seedling#<vX.X.X>"
-npx seedling apply
-```
+- `.claude/skills/seed/` — the bundle: the `/seed` Skill, its scripts, and the harness docs.
+- `.claude/rules/seedling.md` — seedling's own instructions, loaded at launch alongside your `CLAUDE.md`.
+- The **frozen hook block** in `.claude/settings.json` — one entry per hook event, running the bundle. Your own hooks stay where they are.
+- Nothing else. Seedling never writes your `package.json`, `.gitignore`, `CLAUDE.md`, or lint and format configuration.
 
-`npm install` just clones seedling's source tree into `node_modules/seedling` — no lifecycle script runs, so there's nothing for an install-script allowlist to gate. `npx seedling apply` builds a `dist/` containing only the generic tooling tier on the spot, from that source tree, into a scratch temp dir, then copies its files into your repo: creating anything missing, and merging seedling's `scripts`/`devDependencies` into your `package.json` without touching anything else in it (your own `name`, `dependencies`, and any scripts/deps seedling doesn't own are left alone). `npx seedling diff <path>` shows what changed for a single shipped file — your copy against what seedling currently ships — without writing anything.
+It also creates the paths that are yours, once, and never touches them again: `.seed/issues/`, `.seed/memory/`, `.seed/config.json` (your quality-gate steps and other settings), `.seed/.local/` (machine-local state, ignored by its own `.gitignore`), `.seed/.gitattributes`, `CONTEXT.md`, and `docs/adr/`.
 
 ### Updating later
 
-If your project predates the base store, run `npx seedling backfill-base <path...>` (or `--matching`) against the currently installed version, before running `npm install` for the new tag below — it records a base for marker-less legacy files so the next apply can merge them instead of leaving them stuck.
-
-The version marker lives at `.seedling/version`. A project whose marker still sits at the pre-migration root `.seedling-version` needs no action — the next apply moves it automatically.
-
-Bump the pinned tag in your `package.json` and re-run:
+Re-run `sync` with the new tag:
 
 ```bash
-npm install
-npx seedling apply
+npx -y github:Andi-Lo/seedling#<vX.X.X> sync
 ```
 
-Every file in the report gets exactly one line, starting with one of a fixed set of outcomes:
+The report has one line per path, starting with `wrote`, `created` or `removed`, or reads `Already up to date.` A `.claude/settings.json` that is not valid JSON stops the run before anything is written.
 
-- `created` / `updated` — a new file, or a harness-owned one that matched what you already had. Nothing to review.
-- `overwrote` — a harness-owned file you'd edited locally. The incoming version won; move your change upstream instead of re-applying it here.
-- `merged` — a shared file (`.gitignore`, the hook wiring) where your edit and seedling's touched different lines. A normal three-way merge — review with `git diff`.
-- `conflict` — a shared file where your edit and seedling's touched the same lines, or a legacy file with no recorded base. The merge markers land in a gitignored side directory instead of your tree, ready for your editor's merge view.
-- `collision` — a file already in your tree that seedling has never recorded, so it can't tell whether it's yours or seedling's own. Left untouched.
-- `kept` — a config file you own (lint config, `.nvmrc`, `.env.example`, `CONTEXT.md`, and the like). Seedling creates it once and never touches it again; shown only under `--dry-run` or `--interactive`.
-- `default-changed` — a `kept` file whose shipped default has moved since you got it. `npx seedling diff <path>` shows the change so you can pull it in by hand.
-- `repaired` — already current; just a stale version marker resynced.
-- `merged package.json` — the dedicated `scripts`/`devDependencies` key-merge.
-- `removed` — a harness-owned file seedling no longer ships, and you never edited it. Deleted.
-  Nothing to review.
-- `orphaned` — the same, but you had edited it. Left in place; the line names where the edit
-  belongs (the mirrored Project doc, or the config-class seam). `npx seedling apply --force <path>`
-  deletes it once you've moved the edit.
+Because `sync` replaces the bundle, don't edit it. Put project settings in `.seed/config.json`, project additions to a harness doc in `docs/agents/<name>.md` next to the bundle's `<name>.md`, and your instructions in `CLAUDE.md`.
 
-`npx seedling diff <path>` shows what changed for a single shipped file — your copy against what seedling currently ships — without writing anything.
+### Coming from v4
 
-A `conflict`, `collision`, or `kept` file stays that way until you say what to do with it: `npx seedling apply --force <path>` takes the incoming version of one named file, `--force` alone takes it for every remaining one, and `--interactive` stops at each and offers overwrite / keep / diff. For a `conflict` it also offers resolved: merge what you want from `.seedling/conflicts/<path>` into your file, run `--interactive`, and answer `r`. Your file stays as it is, and the next release merges against the version you just merged, so the same conflict doesn't come back. `keep` leaves the conflict open, and the next apply asks again.
+A project installed with `npx seedling apply` moves to v5 with `migrate`. It only plans by default:
 
-If your `CLAUDE.md` predates the move to `.claude/rules/seedling.md`, `apply` hints at it every run; `npx seedling migrate claude-md` removes seedling's old sections and leaves the rest of the file byte-for-byte, so the cleanup is a reviewable `git diff` rather than hand surgery.
+```bash
+npx -y github:Andi-Lo/seedling#<vX.X.X> migrate           # prints the plan, changes nothing
+npx -y github:Andi-Lo/seedling#<vX.X.X> migrate --write   # needs a clean git tree; applies it
+```
+
+`migrate` removes v4's harness files, rewrites `.claude/settings.json`, `.gitignore` and `package.json` where v4 wrote them, moves machine-local state into `.seed/.local/`, carries your quality-gate steps into `.seed/config.json`, and then runs `sync`. Each line of its report starts with one of:
+
+- `removed` — a v4 harness file you never edited. Deleted.
+- `orphaned` — a v4 file you had edited. Left in place for you to move or delete.
+- `handed-over` — a Skill v4 bundled that the bundle no longer ships. It stays in your project as yours.
+- `moved` / `edited` / `dropped` — local state relocated, a file you share with seedling updated, or a gate step the bundle now covers.
+- `review` — something `migrate` cannot decide for you, such as your own code that still imports a v4 file it removed, or devDependencies v4 added. Read each one.
+- `sync` / `warning` — what the closing `sync` wrote, and anything worth a second look.
+
+After `--write`, remove the `seedling` devDependency from your `package.json` if it is still there, and fix every `review` line.
 
 ## Structure
 
-Once installed it gives you this structure
+Once installed it gives you this structure:
 
 ```
 .
-├── .claude/settings.json   # hooks: format/lint on edit, lint+test gate on Stop
-├── .claude/rules/seedling.md  # seedling's own instructions, loaded at launch alongside CLAUDE.md
-├── CLAUDE.md               # a stub inviting your own instructions; seedling never rewrites it
-├── CONTEXT.md              # domain glossary (empty, ready for your domain wording)
-├── .seed/                  # The Issue Tracker
-│   ├── issues/             # the growing ground for tickets :)
-│   ├── INDEX.md            # an auto generated overview of your tickets
-├── docs/
-│   ├── adr/                # architecture decision records
-│   ├── adr/                # architecture decision records
-│   └── explainers/         # explainer documents generated by /explain
-├── scripts/                # build/apply/release tooling, tracker, plus tests
-└── skills/                 # the vendored agent Skill set, shipped as one tree
+├── .claude/
+│   ├── settings.json       # the frozen hook block, plus any hooks of your own
+│   ├── rules/seedling.md   # seedling's instructions, written by sync
+│   └── skills/seed/        # the Seed bundle: Skill, scripts, harness docs
+├── .seed/
+│   ├── config.json         # your gate steps and settings
+│   ├── issues/             # the Issue tracker: one folder per feature
+│   ├── memory/             # the agent-memory log
+│   └── .local/             # INDEX.md, sessions and caches; ignores itself
+├── CONTEXT.md              # domain glossary, ready for your domain wording
+└── docs/adr/               # architecture decision records
 ```
 
 ## Releasing
@@ -156,7 +151,7 @@ git push origin template
 
 ## Available scripts
 
-These are seedling's own maintainer-facing scripts — for the consumer-facing after `npx seedling apply` and can be found in `package.json`
+These are the scripts in seedling's own `package.json`. A consumer's `package.json` gets none; it reaches the same commands as `node .claude/skills/seed/scripts/seed.mjs <command>`.
 
 | Script                            | Description                                         |
 | --------------------------------- | --------------------------------------------------- |
@@ -170,7 +165,7 @@ These are seedling's own maintainer-facing scripts — for the consumer-facing a
 | `npm run seed:new-issue`          | Scaffolds a new issue file under `.seed/`           |
 | `npm run seed:draft`              | Captures a zero-decision Draft under `.seed/`       |
 | `npm run seed:validate`           | Validates issue frontmatter across `.seed/`         |
-| `npm run seed:index`              | Regenerates `.seed/INDEX.md`                        |
+| `npm run seed:index`              | Regenerates `.seed/.local/INDEX.md`                 |
 | `npm run seed:start`              | Claims a ticket and binds it to this session        |
 | `npm run seed:close`              | Verifies, closes, and commits a ticket              |
 | `npm run seed:check-structure`    | Warns about crowded or new folders on this branch   |
@@ -191,5 +186,6 @@ These are seedling's own maintainer-facing scripts — for the consumer-facing a
 - [.claude/skills/seed/docs/](.claude/skills/seed/docs/) — how the issue tracker, domain docs, and quality gates are meant to be used
 - [docs/explainers/](docs/explainers/) — human-facing explainer snapshots of shipped features, produced by `/explain`; the reference docs above stay authoritative
 - [docs/adr/](docs/adr/) — architecture decision records, added as decisions get made
-- [ADR 0001](docs/adr/0001-distribution-via-git-url-dependency.md) — why seedling ships as a git-URL dependency with a curated `dist/` and a manual apply script, instead of an npm registry package or a git submodule/subtree
+- [ADR 0010](docs/adr/0010-seedling-writes-only-paths-it-owns.md) — why seedling writes only paths it owns and replaces them wholesale on every `sync`, instead of merging into your files
+- [ADR 0011](docs/adr/0011-the-workflow-ships-as-one-seed-skill-bundle.md) — why the whole workflow ships as one committed Skill, the Seed bundle
 - [ADR 0004](docs/adr/0004-seedling-owns-skill-content.md) — why seedling vendors the Skill set itself rather than shipping just a mechanism for fetching it
