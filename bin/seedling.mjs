@@ -4,8 +4,10 @@ import { repoRoot } from '../.claude/skills/seed/scripts/tracker/git.mjs';
 import { formatReport, sync } from './sync.mjs';
 
 const [, , command, ...args] = process.argv;
+// `migrate claude-md` is v4's own command, which `apply.mjs` still serves.
+const V4_CLAUDE_MD_COMMAND = 'claude-md';
 const applyEntry = new URL('./apply.mjs', import.meta.url);
-const targetDir = repoRoot(process.cwd()) ?? process.cwd();
+const installRoot = () => repoRoot(process.cwd()) ?? process.cwd();
 
 async function run(task) {
   try {
@@ -17,15 +19,15 @@ async function run(task) {
 }
 
 if (command === 'sync') {
-  await run(() => console.log(formatReport(sync({ targetDir }))));
-} else if (command === 'migrate' && args[0] !== 'claude-md') {
+  await run(() => console.log(formatReport(sync({ targetDir: installRoot() }))));
+} else if (command === 'migrate' && args[0] !== V4_CLAUDE_MD_COMMAND) {
   await run(async () => {
     const { migrate } = await import('./migrate/migrate.mjs');
     const write = args.includes('--write');
-    const { report } = await migrate({ targetDir, write });
+    const { report } = await migrate({ targetDir: installRoot(), write });
     console.log(
       report.length === 0
-        ? 'Nothing to migrate: no v4 marker at .seedling/version.'
+        ? 'Nothing to migrate: this project has no v4 install.'
         : formatReport(report),
     );
     if (!write && report.length > 0)

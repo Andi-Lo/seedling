@@ -7,12 +7,15 @@ import {
   readdirSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sync } from '../sync.mjs';
 import {
+  CODE_CONFIG_PATHS,
+  CONFLICTS_DIRECTORY,
   DEPARTING_SKILLS,
   DEV_DEPENDENCIES,
   GATE_STEPS_PATH,
@@ -27,6 +30,13 @@ import {
   V4_MARKER_PATH,
 } from './v4.mjs';
 
+const CONSUMER_CONFIG = '.seed/config.json';
+const SETTINGS = '.claude/settings.json';
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const detectIndent = (raw) => raw.match(/^([ \t]+)"/m)?.[1] ?? '  ';
+
 const hashOf = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
 
 function readJsonFile(targetDir, file) {
@@ -37,60 +47,30 @@ function readJsonFile(targetDir, file) {
   }
 }
 
-function assertCleanTree(targetDir) {
+// The marker comes from the project, so a path in it must stay inside the project.
+function isInside(targetDir, file) {
+  const relative = path.relative(targetDir, path.resolve(targetDir, file));
+  return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
+}
+
+function uncommittedReason(targetDir) {
   let status;
   try {
     status = execFileSync('git', ['status', '--porcelain'], { cwd: targetDir, encoding: 'utf8' });
   } catch {
-    throw new Error(
-      'migrate --write needs a git repository, so its changes form one reviewable diff',
-    );
+    return 'migrate --write needs a git repository, so its changes form one reviewable diff';
   }
-  if (status.trim()) {
-    throw new Error('migrate --write refuses uncommitted changes: commit or stash them first');
-  }
+  return status.trim()
+    ? 'migrate --write refuses uncommitted changes: commit or stash them first'
+    : null;
 }
 
-function isClean(targetDir) {
-  try {
-    assertCleanTree(targetDir);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-// Harness files and Skills sort into those still matching the hash the marker recorded and those
-// edited since. A Skill is one unit: a single edited file keeps the whole Skill. `removed` names
-// what the report shows (files and whole Skills); `deleteFiles` is what leaves the disk, so a file
-// the consumer added inside a removed Skill survives.
-function classifyOwnedFiles(targetDir, marker) {
-  const matches = (file) => hashOf(path.join(targetDir, file)) === marker.files[file];
-  const owned = { removed: [], deleteFiles: [], orphaned: [], handedOver: [] };
-  const skills = new Map();
-
-  for (const file of Object.keys(marker.files)) {
-    if (SYNC_OWNED_PATHS.includes(file) || !existsSync(path.join(targetDir, file))) continue;
-    if (file.startsWith(`${SKILLS_DIRECTORY}/`)) {
-      const [name] = file.slice(SKILLS_DIRECTORY.length + 1).split('/');
-      skills.set(name, [...(skills.get(name) ?? []), file]);
-    } else if (marker.classes[file] === 'harness' || STALE_CONFIG_PATHS.includes(file)) {
-      if (matches(file)) {
-        owned.removed.push(file);
-        owned.deleteFiles.push(file);
-      } else owned.orphaned.push(file);
-    }
-  }
-
-  for (const [name, files] of skills) {
-    const skillPath = `${SKILLS_DIRECTORY}/${name}`;
-    if (DEPARTING_SKILLS.includes(name)) owned.handedOver.push(skillPath);
-    else if (files.every(matches)) {
-      owned.removed.push(skillPath);
-      owned.deleteFiles.push(...files);
-    } else owned.orphaned.push(skillPath);
-  }
-  return owned;
+function filesUnder(dir) {
+  if (!existsSync(dir)) return [];
+  if (!statSync(dir).isDirectory()) return [dir];
+  return readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) =>
+    entry.isFile(),
+  );
 }
 
 function pruneEmptyParents(targetDir, file) {
@@ -101,26 +81,182 @@ function pruneEmptyParents(targetDir, file) {
   }
 }
 
+// Each plan returns the report lines it contributes and the `apply` that makes them true.
+
+function planOwnedFiles(targetDir, marker) {
+  const matches = (file) => hashOf(path.join(targetDir, file)) === marker.files[file];
+  const removed = [];
+  const deleteFiles = [];
+  const orphaned = [];
+  const handedOver = [];
+  const skills = new Map();
+
+  const candidates = Object.keys(marker.files).filter(
+    (file) =>
+      isInside(targetDir, file) &&
+      !SYNC_OWNED_PATHS.includes(file) &&
+      existsSync(path.join(targetDir, file)),
+  );
+  for (const file of candidates) {
+    if (file.startsWith(`${SKILLS_DIRECTORY}/`)) {
+      const [name] = file.slice(SKILLS_DIRECTORY.length + 1).split('/');
+      skills.set(name, [...(skills.get(name) ?? []), file]);
+    } else if (marker.classes[file] === 'harness' || STALE_CONFIG_PATHS.includes(file)) {
+      if (matches(file)) {
+        removed.push({ outcome: 'removed', path: file });
+        deleteFiles.push(file);
+      } else orphaned.push(file);
+    }
+  }
+
+  // A Skill is one unit, and `deleteFiles` omits files the consumer added inside a removed one.
+  for (const [name, files] of skills) {
+    const skillPath = `${SKILLS_DIRECTORY}/${name}`;
+    if (DEPARTING_SKILLS.includes(name)) handedOver.push(skillPath);
+    else if (files.every(matches)) {
+      const present = filesUnder(path.join(targetDir, skillPath)).length;
+      removed.push({
+        outcome: 'removed',
+        path: skillPath,
+        ...(present > files.length && { note: 'files you added inside it stay' }),
+      });
+      deleteFiles.push(...files);
+    } else orphaned.push(skillPath);
+  }
+
+  return {
+    report: [
+      ...removed,
+      ...orphaned.map((file) => ({
+        outcome: 'orphaned',
+        path: file,
+        note: 'edited since v4 shipped it; left in place',
+      })),
+      ...handedOver.map((file) => ({
+        outcome: 'handed-over',
+        path: file,
+        note: 'not in the Seed bundle; yours to keep',
+      })),
+    ],
+    apply() {
+      for (const file of deleteFiles) {
+        rmSync(path.join(targetDir, file));
+        pruneEmptyParents(targetDir, file);
+      }
+    },
+  };
+}
+
+// An edited settings file in code stops having any effect once v4's reader is gone.
+function planCodeConfig(targetDir, marker) {
+  const edited = CODE_CONFIG_PATHS.filter(
+    (file) =>
+      existsSync(path.join(targetDir, file)) &&
+      hashOf(path.join(targetDir, file)) !== marker.files[file],
+  );
+  return {
+    report: edited.map((file) => ({
+      outcome: 'review',
+      path: file,
+      note: 'v5 reads these settings from .seed/config.json; move your values there',
+    })),
+    apply() {},
+  };
+}
+
+function planConflicts(targetDir) {
+  const dir = path.join(targetDir, CONFLICTS_DIRECTORY);
+  const files = filesUnder(dir);
+  return {
+    report:
+      files.length > 0
+        ? [
+            {
+              outcome: 'removed',
+              path: CONFLICTS_DIRECTORY,
+              note: `${files.length} unresolved v4 merge file(s) go with it`,
+            },
+          ]
+        : [],
+    apply() {},
+  };
+}
+
+function planLocalState(targetDir) {
+  const present = Object.entries(LOCAL_STATE_MOVES).filter(([from]) =>
+    existsSync(path.join(targetDir, from)),
+  );
+  const blocked = present.filter(([, to]) => existsSync(path.join(targetDir, to)));
+  const moves = present.filter((move) => !blocked.includes(move));
+  return {
+    report: [
+      ...moves.map(([from, to]) => ({ outcome: 'moved', path: from, note: `to ${to}` })),
+      ...blocked.map(([from, to]) => ({
+        outcome: 'review',
+        path: from,
+        note: `${to} exists, so this file stays`,
+      })),
+    ],
+    apply() {
+      for (const [from, to] of moves) {
+        mkdirSync(path.dirname(path.join(targetDir, to)), { recursive: true });
+        renameSync(path.join(targetDir, from), path.join(targetDir, to));
+      }
+    },
+  };
+}
+
+// Also reports `removedScripts`, which the gate plan needs to recognise steps that call them.
 function planPackageJson(targetDir) {
+  const nothing = { report: [], apply() {}, removedScripts: [] };
   const file = path.join(targetDir, 'package.json');
-  if (!existsSync(file)) return null;
-  const raw = readFileSync(file, 'utf8');
-  const pkg = JSON.parse(raw);
+  if (!existsSync(file)) return nothing;
+  const pkg = readJsonFile(targetDir, 'package.json');
   const removedScripts = Object.keys(SCRIPTS).filter((key) => pkg.scripts?.[key] === SCRIPTS[key]);
   const devDependencies = DEV_DEPENDENCIES.filter((name) => pkg.devDependencies?.[name]);
-  const indent = raw.match(/^([ \t]+)"/m)?.[1] ?? '  ';
+  const report = [];
+  if (removedScripts.length > 0) {
+    report.push({
+      outcome: 'edited',
+      path: 'package.json',
+      note: `removed scripts: ${removedScripts.join(', ')}`,
+    });
+  }
+  if (devDependencies.length > 0) {
+    report.push({
+      outcome: 'review',
+      path: `devDependencies: ${devDependencies.join(', ')}`,
+      note: 'v4 added these; v5 needs none of them, so drop any your own tooling does not use',
+    });
+  }
+  const editedScripts = Object.keys(SCRIPTS).filter(
+    (key) => pkg.scripts?.[key] !== undefined && !removedScripts.includes(key),
+  );
+  if (editedScripts.length > 0) {
+    report.push({
+      outcome: 'review',
+      path: `scripts: ${editedScripts.join(', ')}`,
+      note: 'edited since v4 wrote them, so they stay; they may run files migrate removed',
+    });
+  }
+  const indent = detectIndent(readFileSync(file, 'utf8'));
   for (const key of removedScripts) delete pkg.scripts[key];
   return {
+    report,
     removedScripts,
-    devDependencies,
-    content: removedScripts.length > 0 ? `${JSON.stringify(pkg, null, indent)}\n` : null,
+    apply() {
+      if (removedScripts.length > 0) {
+        writeFileSync(file, `${JSON.stringify(pkg, null, indent)}\n`);
+      }
+    },
   };
 }
 
 function planSettings(targetDir) {
-  const file = path.join(targetDir, '.claude/settings.json');
-  if (!existsSync(file)) return null;
-  const settings = readJsonFile(targetDir, '.claude/settings.json');
+  const file = path.join(targetDir, SETTINGS);
+  if (!existsSync(file)) return { report: [], apply() {} };
+  const settings = readJsonFile(targetDir, SETTINGS);
+  const indent = detectIndent(readFileSync(file, 'utf8'));
   let changed = false;
   for (const [event, entries] of Object.entries(settings.hooks ?? {})) {
     if (!Array.isArray(entries)) continue;
@@ -134,13 +270,17 @@ function planSettings(targetDir) {
     if (kept.length > 0) settings.hooks[event] = kept;
     else delete settings.hooks[event];
   }
-  return changed ? `${JSON.stringify(settings, null, 2)}\n` : null;
+  return {
+    report: changed ? [{ outcome: 'edited', path: SETTINGS, note: 'removed v4 hook entries' }] : [],
+    apply() {
+      if (changed) writeFileSync(file, `${JSON.stringify(settings, null, indent)}\n`);
+    },
+  };
 }
 
-// Drops the lines in GITIGNORE_LINES and the blank line that separated each from the next block.
 function planGitignore(targetDir) {
   const file = path.join(targetDir, '.gitignore');
-  if (!existsSync(file)) return null;
+  if (!existsSync(file)) return { report: [], apply() {} };
   const lines = readFileSync(file, 'utf8').split('\n');
   const kept = [];
   let previousDropped = false;
@@ -149,99 +289,96 @@ function planGitignore(targetDir) {
     if (!drop) kept.push(line);
     previousDropped = drop;
   }
-  return kept.length === lines.length ? null : kept.join('\n');
+  const changed = kept.length !== lines.length;
+  if (lines.at(-1) === '' && kept.at(-1) !== '') kept.push('');
+  return {
+    report: changed
+      ? [{ outcome: 'edited', path: '.gitignore', note: 'removed seedling tracker lines' }]
+      : [],
+    apply() {
+      if (changed) writeFileSync(file, kept.join('\n'));
+    },
+  };
 }
 
-// A step calls v4 seedling when its command names a file the marker records as harness, or runs a
-// package script this migration removes.
 async function planGateConfig(targetDir, marker, removedScripts) {
   const file = path.join(targetDir, GATE_STEPS_PATH);
-  if (!existsSync(file)) return null;
+  if (!existsSync(file)) return { report: [], apply() {} };
   const { GATE_STEPS: steps } = await import(pathToFileURL(file).href);
-  if (!Array.isArray(steps))
+  if (!Array.isArray(steps)) {
     throw new Error(`${GATE_STEPS_PATH} does not export a GATE_STEPS array`);
-  const harnessPaths = Object.keys(marker.files).filter(
-    (file) => marker.classes[file] === 'harness',
-  );
+  }
+  const harnessPaths = Object.keys(marker.files).filter((f) => marker.classes[f] === 'harness');
+  const runsScript = (command, key) =>
+    new RegExp(`(?:^|[\\s&;|])npm run ${escapeRegExp(key)}(?=$|[\\s&;|])`).test(command);
   const callsV4 = ({ command = '' }) =>
-    harnessPaths.some((file) => command.includes(file)) ||
-    removedScripts.some((key) => command.startsWith(`npm run ${key}`));
+    harnessPaths.some((harnessPath) => command.includes(harnessPath)) ||
+    removedScripts.some((key) => runsScript(command, key));
+  const kept = steps.filter((step) => !callsV4(step));
+  const configExists = existsSync(path.join(targetDir, CONSUMER_CONFIG));
   return {
-    kept: steps.filter((step) => !callsV4(step)),
-    dropped: steps.filter(callsV4),
+    report: [
+      configExists
+        ? {
+            outcome: 'orphaned',
+            path: GATE_STEPS_PATH,
+            note: `${CONSUMER_CONFIG} exists, so move your steps there by hand`,
+          }
+        : {
+            outcome: 'removed',
+            path: GATE_STEPS_PATH,
+            note: `${kept.length} step(s) go to ${CONSUMER_CONFIG}`,
+          },
+      ...steps.filter(callsV4).map((step) => ({
+        outcome: 'dropped',
+        path: `gate step "${step.name}"`,
+        note: step.command,
+      })),
+    ],
+    apply() {
+      if (configExists) return;
+      mkdirSync(path.join(targetDir, '.seed'), { recursive: true });
+      writeFileSync(
+        path.join(targetDir, CONSUMER_CONFIG),
+        `${JSON.stringify({ gate: { steps: kept } }, null, 2)}\n`,
+      );
+      rmSync(file);
+      pruneEmptyParents(targetDir, GATE_STEPS_PATH);
+    },
   };
 }
 
 /**
- * Moves the v4 consumer at `targetDir` to v5 and returns `{ report }`, one `{ outcome, path, note }`
- * entry per change. Without `write` it only plans: the tree is left as it was. With `write` it
- * throws, before changing anything, when the working tree has uncommitted changes. A project
- * without the v4 marker has nothing to migrate and gets an empty report.
+ * Moves the v4 consumer at `targetDir` to v5 and returns `{ report }`: one `{ outcome, path, note? }`
+ * entry per change, in plan order. A project without the v4 marker gets an empty report.
+ *
+ * Without `write` it only plans, and appends a `warning` line when `write` would refuse. With
+ * `write` it removes the unedited v4 files, rewrites `package.json`, `.claude/settings.json` and
+ * `.gitignore`, writes Consumer config, runs `sync` (whose report lines it appends), and deletes
+ * `.seedling/` last.
+ *
+ * Planning `import()`s the project's `quality-gate-steps.mjs`, so it runs that file's code, dry
+ * run included. Throws, before any change, when `write` finds uncommitted changes or no git
+ * repository; throws on a malformed JSON file or a gate steps file without a `GATE_STEPS` array.
  */
 export async function migrate({ targetDir, write = false }) {
-  const markerFile = path.join(targetDir, V4_MARKER_PATH);
-  if (!existsSync(markerFile)) return { report: [] };
-  if (write) assertCleanTree(targetDir);
+  if (!existsSync(path.join(targetDir, V4_MARKER_PATH))) return { report: [] };
+  const refusal = write ? uncommittedReason(targetDir) : null;
+  if (refusal) throw new Error(refusal);
 
   const marker = readJsonFile(targetDir, V4_MARKER_PATH);
-  const owned = classifyOwnedFiles(targetDir, marker);
   const packageJson = planPackageJson(targetDir);
-  const settings = planSettings(targetDir);
-  const gitignore = planGitignore(targetDir);
-  const gate = await planGateConfig(targetDir, marker, packageJson?.removedScripts ?? []);
-  const moves = Object.entries(LOCAL_STATE_MOVES).filter(([from]) =>
-    existsSync(path.join(targetDir, from)),
-  );
-  const configExists = existsSync(path.join(targetDir, '.seed/config.json'));
-
-  const report = [
-    ...owned.removed.map((file) => ({ outcome: 'removed', path: file })),
-    ...owned.orphaned.map((file) => ({
-      outcome: 'orphaned',
-      path: file,
-      note: 'edited since v4 shipped it; left in place',
-    })),
-    ...owned.handedOver.map((file) => ({
-      outcome: 'handed-over',
-      path: file,
-      note: 'no longer ships with seedling; it is yours now',
-    })),
-    ...moves.map(([from, to]) => ({ outcome: 'moved', path: from, note: `to ${to}` })),
+  const plans = [
+    planOwnedFiles(targetDir, marker),
+    planCodeConfig(targetDir, marker),
+    planConflicts(targetDir),
+    planLocalState(targetDir),
+    packageJson,
+    planSettings(targetDir),
+    planGitignore(targetDir),
+    await planGateConfig(targetDir, marker, packageJson.removedScripts),
   ];
-  if (packageJson?.content) {
-    report.push({
-      outcome: 'edited',
-      path: 'package.json',
-      note: `removed scripts: ${packageJson.removedScripts.join(', ')}`,
-    });
-  }
-  if (packageJson?.devDependencies.length) {
-    report.push({
-      outcome: 'kept',
-      path: `devDependencies: ${packageJson.devDependencies.join(', ')}`,
-      note: 'v4 added these; v5 needs none of them, so drop any your own tooling does not use',
-    });
-  }
-  if (settings)
-    report.push({
-      outcome: 'edited',
-      path: '.claude/settings.json',
-      note: 'removed v4 hook entries',
-    });
-  if (gitignore !== null)
-    report.push({ outcome: 'edited', path: '.gitignore', note: 'removed seedling tracker lines' });
-  if (gate) {
-    report.push({
-      outcome: 'removed',
-      path: GATE_STEPS_PATH,
-      note: configExists
-        ? '.seed/config.json exists, so your steps stay out of it'
-        : `${gate.kept.length} step(s) go to .seed/config.json`,
-    });
-    for (const step of gate.dropped) {
-      report.push({ outcome: 'dropped', path: `gate step "${step.name}"`, note: step.command });
-    }
-  }
+  const report = plans.flatMap((plan) => plan.report);
 
   if (!write) {
     report.push({
@@ -249,39 +386,12 @@ export async function migrate({ targetDir, write = false }) {
       path: V4_DIRECTORY,
       note: 'installs the Seed bundle, then removes .seedling/',
     });
-    if (!isClean(targetDir)) {
-      report.push({
-        outcome: 'warning',
-        path: 'working tree',
-        note: '--write refuses uncommitted changes',
-      });
-    }
+    const blocker = uncommittedReason(targetDir);
+    if (blocker) report.push({ outcome: 'warning', path: 'working tree', note: blocker });
     return { report };
   }
 
-  for (const file of owned.deleteFiles) {
-    rmSync(path.join(targetDir, file));
-    pruneEmptyParents(targetDir, file);
-  }
-  for (const [from, to] of moves) {
-    mkdirSync(path.dirname(path.join(targetDir, to)), { recursive: true });
-    renameSync(path.join(targetDir, from), path.join(targetDir, to));
-  }
-  if (packageJson?.content)
-    writeFileSync(path.join(targetDir, 'package.json'), packageJson.content);
-  if (settings) writeFileSync(path.join(targetDir, '.claude/settings.json'), settings);
-  if (gitignore !== null) writeFileSync(path.join(targetDir, '.gitignore'), gitignore);
-  if (gate) {
-    if (!configExists) {
-      mkdirSync(path.join(targetDir, '.seed'), { recursive: true });
-      writeFileSync(
-        path.join(targetDir, '.seed/config.json'),
-        `${JSON.stringify({ gate: { steps: gate.kept } }, null, 2)}\n`,
-      );
-    }
-    rmSync(path.join(targetDir, GATE_STEPS_PATH));
-    pruneEmptyParents(targetDir, GATE_STEPS_PATH);
-  }
+  for (const plan of plans) plan.apply();
   report.push(...sync({ targetDir }));
   rmSync(path.join(targetDir, V4_DIRECTORY), { recursive: true, force: true });
   return { report };

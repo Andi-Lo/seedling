@@ -17,7 +17,13 @@ import { migrate } from './migrate.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, 'v4.1.1-consumer.tgz');
 const BUNDLE = '.claude/skills/seed';
+const HOOK_EVENTS = 5;
 const sourceRoot = path.resolve(import.meta.dirname, '..', '..');
+
+function commitAll(dir, message) {
+  git(dir, 'add', '-A');
+  git(dir, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', message);
+}
 
 const git = (dir, ...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' });
 
@@ -28,18 +34,13 @@ function v4Consumer(customise = () => {}) {
   git(dir, 'init', '-q');
   customise(dir);
   git(dir, 'add', '-A');
-  git(dir, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'v4 consumer');
+  commitAll(dir, 'v4 consumer');
   return dir;
 }
 
 function withConsumer(customise, run) {
   const dir = v4Consumer(customise);
   return Promise.resolve(run(dir)).finally(() => rmSync(dir, { recursive: true, force: true }));
-}
-
-function commitAll(dir) {
-  git(dir, 'add', '-A');
-  git(dir, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'migrated');
 }
 
 function write(dir, file, content) {
@@ -109,37 +110,86 @@ test('--write deletes unedited harness files and keeps edited ones as Orphaned',
   );
 });
 
-test('a customised quality-gate-steps.mjs becomes Consumer config without seedling’s steps', async () => {
-  const stepsFile = '.claude/hooks/lib/quality-gate-steps.mjs';
-  const addTypecheck = editFile(stepsFile, (text) =>
+const GATE_STEPS_FILE = '.claude/hooks/lib/quality-gate-steps.mjs';
+const withGateStep = (step) =>
+  editFile(GATE_STEPS_FILE, (text) =>
     text.replace(
       "{ name: 'lint', command: 'npm run lint' },",
-      "{ name: 'lint', command: 'npm run lint' },\n  { name: 'typecheck', command: 'npm run typecheck' },",
+      `{ name: 'lint', command: 'npm run lint' },\n  ${JSON.stringify(step)},`,
     ),
   );
-  await withConsumer(addTypecheck, async (dir) => {
+const gateStepNames = (dir) => readJson(dir, '.seed/config.json').gate.steps.map((s) => s.name);
+
+test('a customised quality-gate-steps.mjs becomes Consumer config without seedling’s steps', async () => {
+  const typecheck = { name: 'typecheck', command: 'npm run typecheck' };
+  await withConsumer(withGateStep(typecheck), async (dir) => {
     await migrate({ targetDir: dir, write: true });
-    const { gate } = readJson(dir, '.seed/config.json');
-    assert.deepEqual(
-      gate.steps.map((step) => step.name),
-      ['lint', 'typecheck'],
-    );
-    assert.ok(!existsSync(path.join(dir, stepsFile)));
+    assert.deepEqual(gateStepNames(dir), ['lint', 'typecheck']);
+    assert.ok(!existsSync(path.join(dir, GATE_STEPS_FILE)));
   });
 });
 
 test('a gate step that runs the consumer’s own hook script stays', async () => {
-  const stepsFile = '.claude/hooks/lib/quality-gate-steps.mjs';
-  const addOwnStep = editFile(stepsFile, (text) =>
-    text.replace(
-      "{ name: 'lint', command: 'npm run lint' },",
-      "{ name: 'lint', command: 'npm run lint' },\n  { name: 'scan', command: 'node .claude/hooks/lib/my-scan.mjs' },",
-    ),
-  );
-  await withConsumer(addOwnStep, async (dir) => {
+  const scan = { name: 'scan', command: 'node .claude/hooks/lib/my-scan.mjs' };
+  await withConsumer(withGateStep(scan), async (dir) => {
     await migrate({ targetDir: dir, write: true });
-    const names = readJson(dir, '.seed/config.json').gate.steps.map((step) => step.name);
-    assert.deepEqual(names, ['lint', 'scan']);
+    assert.deepEqual(gateStepNames(dir), ['lint', 'scan']);
+  });
+});
+
+test('a gate step is dropped when it runs a removed script, matched as a whole word', async () => {
+  const customise = (dir) => {
+    withGateStep({ name: 'db', command: 'npm run setup:db' })(dir);
+    withGateStep({ name: 'chain', command: 'npm test && npm run seed:validate' })(dir);
+  };
+  await withConsumer(customise, async (dir) => {
+    await migrate({ targetDir: dir, write: true });
+    assert.deepEqual(gateStepNames(dir), ['lint', 'db']);
+  });
+});
+
+test('an existing Consumer config keeps the gate steps file for a hand move', async () => {
+  const customise = (dir) => write(dir, '.seed/config.json', '{"gate":{"steps":[]}}\n');
+  await withConsumer(customise, async (dir) => {
+    const { report } = await migrate({ targetDir: dir, write: true });
+    assert.ok(existsSync(path.join(dir, GATE_STEPS_FILE)));
+    assert.equal(read(dir, '.seed/config.json'), '{"gate":{"steps":[]}}\n');
+    assert.deepEqual(outcomes(report, 'orphaned'), [GATE_STEPS_FILE]);
+  });
+});
+
+test('the report flags what migrate cannot move for the consumer', async () => {
+  const customise = (dir) => {
+    editFile('scripts/setup-steps.mjs', (text) => `${text}\n// mine\n`)(dir);
+    write(dir, '.seedling/conflicts/CLAUDE.md', 'conflict\n');
+    write(dir, '.seed/.sessions.json', '{}\n');
+    write(dir, '.seed/.local/sessions.json', '{"kept":1}\n');
+  };
+  await withConsumer(customise, async (dir) => {
+    const { report } = await migrate({ targetDir: dir, write: true });
+    const reviewed = outcomes(report, 'review');
+    assert.ok(reviewed.includes('scripts/setup-steps.mjs'));
+    assert.ok(reviewed.includes('.seed/.sessions.json'));
+    assert.ok(outcomes(report, 'removed').includes('.seedling/conflicts'));
+    assert.equal(read(dir, '.seed/.local/sessions.json'), '{"kept":1}\n');
+    assert.ok(existsSync(path.join(dir, '.seed/.sessions.json')));
+  });
+});
+
+test('files keep their trailing newline and indentation', async () => {
+  const customise = (dir) => {
+    write(
+      dir,
+      '.gitignore',
+      `node_modules/\n${read(dir, '.gitignore').split('\n').slice(0, 3).join('\n')}\n`,
+    );
+    const settings = readJson(dir, '.claude/settings.json');
+    write(dir, '.claude/settings.json', `${JSON.stringify(settings, null, 4)}\n`);
+  };
+  await withConsumer(customise, async (dir) => {
+    await migrate({ targetDir: dir, write: true });
+    assert.ok(read(dir, '.gitignore').endsWith('\n'));
+    assert.match(read(dir, '.claude/settings.json'), /^ {4}"/m);
   });
 });
 
@@ -162,7 +212,7 @@ test('package.json loses only unchanged seedling scripts and keeps devDependenci
       'typecheck',
     ]);
     assert.deepEqual(after.devDependencies, before.devDependencies);
-    assert.ok(report.some((line) => line.outcome === 'kept' && /eslint/.test(line.path)));
+    assert.ok(report.some((line) => line.outcome === 'review' && /eslint/.test(line.path)));
   });
 });
 
@@ -185,7 +235,7 @@ test('settings.json holds the Frozen hook block and the consumer’s own hooks',
     assert.ok(commands.includes('node my-guard.mjs'));
     assert.deepEqual(settings.permissions, { allow: ['Bash(ls)'] });
     assert.ok(commands.every((command) => !command.includes('.claude/hooks/')));
-    assert.equal(commands.filter((command) => command.includes('seed.mjs')).length, 5);
+    assert.equal(commands.filter((command) => command.includes('seed.mjs')).length, HOOK_EVENTS);
   });
 });
 
@@ -260,7 +310,7 @@ test('the result matches a fresh sync, .seedling is gone, and a second run chang
       rmSync(fresh, { recursive: true, force: true });
     }
 
-    commitAll(dir);
+    commitAll(dir, 'migrated');
     const settled = snapshot(dir);
     const { report } = await migrate({ targetDir: dir, write: true });
     assert.deepEqual(snapshot(dir), settled);

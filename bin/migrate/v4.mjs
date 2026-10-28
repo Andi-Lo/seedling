@@ -1,5 +1,4 @@
-// Everything `migrate` knows about v4.1.1, the last v4 release. Nothing outside this file names a v4
-// path, script, hook, or Skill, so v6 deletes `bin/migrate/` in one move.
+// The v4.1.1 facts `migrate` acts on. v6 deletes `bin/migrate/` together with this file.
 
 export const V4_MARKER_PATH = '.seedling/version';
 export const V4_DIRECTORY = '.seedling';
@@ -12,7 +11,7 @@ export const STALE_CONFIG_PATHS = ['.seed/ui/public/data.json'];
 
 export const SKILLS_DIRECTORY = '.claude/skills';
 
-// These Skills no longer ship in the bundle but stay in the project, which owns them from here on.
+// Skills v4 bundled that the Seed bundle omits; each stays in the project as the consumer's own.
 export const DEPARTING_SKILLS = [
   'clean-code',
   'create-readme',
@@ -106,3 +105,11 @@ export const LOCAL_STATE_MOVES = {
 };
 
 export const GATE_STEPS_PATH = '.claude/hooks/lib/quality-gate-steps.mjs';
+
+// Settings v4 kept in consumer-owned code, which v5 reads from .seed/config.json.
+export const CODE_CONFIG_PATHS = [
+  '.claude/hooks/lib/comment-ratio-config.mjs',
+  'scripts/setup-steps.mjs',
+];
+
+export const CONFLICTS_DIRECTORY = '.seedling/conflicts';
