@@ -1,7 +1,8 @@
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -22,19 +23,34 @@ const sourceRoot = path.resolve(import.meta.dirname, '..', '..');
 
 function commitAll(dir, message) {
   git(dir, 'add', '-A');
-  git(dir, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', message);
+  git(
+    dir,
+    '-c',
+    'user.name=t',
+    '-c',
+    'user.email=t@t',
+    'commit',
+    '-q',
+    '--allow-empty',
+    '-m',
+    message,
+  );
 }
 
 const git = (dir, ...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' });
 
-// A v4 consumer: `apply` from v4.1.1 into an empty project, committed so the tree starts clean.
+// `apply` from v4.1.1 into an empty project, committed once; each test works on a copy.
+const template = mkdtempSync(path.join(tmpdir(), 'seedling-migrate-template-'));
+execFileSync('tar', ['-xzf', FIXTURE, '-C', template]);
+git(template, 'init', '-q');
+commitAll(template, 'v4 consumer');
+after(() => rmSync(template, { recursive: true, force: true }));
+
 function v4Consumer(customise = () => {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'seedling-migrate-'));
-  execFileSync('tar', ['-xzf', FIXTURE, '-C', dir]);
-  git(dir, 'init', '-q');
+  cpSync(template, dir, { recursive: true });
   customise(dir);
-  git(dir, 'add', '-A');
-  commitAll(dir, 'v4 consumer');
+  commitAll(dir, 'customised');
   return dir;
 }
 
