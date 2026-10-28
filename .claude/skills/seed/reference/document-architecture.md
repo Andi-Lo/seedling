@@ -18,7 +18,7 @@ If none of these hold, say so — a good README may already be enough.
 ## Step 2: Scope it
 
 - One system = one doc. Default to a single `docs/ARCHITECTURE.md` at the repo root.
-- Multi-context repos (a `CONTEXT-MAP.md` at the root, per the [grill-with-docs](grill.md) convention): write one root-level overview that names and links each context's concerns. Only give a context its own architecture doc if its architecture is genuinely independent (own deployment, own datastore, own team).
+- Multi-context repos (a `CONTEXT-MAP.md` at the root, per the [grill](grill.md) convention): write one root-level overview that names and links each context's concerns. Only give a context its own architecture doc if its architecture is genuinely independent (own deployment, own datastore, own team).
 - Don't create separate documents per stakeholder — use a reading-path note inside the one doc instead (see template).
 
 ## Step 3: Gather facts, don't invent them

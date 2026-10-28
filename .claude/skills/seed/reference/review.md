@@ -4,10 +4,10 @@ The issue tracker is documented in `.claude/skills/seed/docs/issue-tracker.md`.
 
 ## Axes
 
-- **Correctness** — does the code do what it means to? A bug hunt: edge cases, error paths, races, broken invariants. Brief: `references/correctness-axis.md`.
+- **Correctness** — does the code do what it means to? A bug hunt: edge cases, error paths, races, broken invariants. Brief: [Correctness axis](#correctness-axis).
 - **Spec** — does the code faithfully implement the spec and the Issues it was built from?
 - **Standards** — does the code follow this repo's documented standards, the smell baseline, and the code-comments rules?
-- **Architecture** — does the change follow `ARCHITECTURE.md`'s structural conventions, what the Built sections say was built, and the structural check? Brief: `references/architecture-axis.md`. Opt-in for a standalone review (§2); a Batch always runs it.
+- **Architecture** — does the change follow `ARCHITECTURE.md`'s structural conventions, what the Built sections say was built, and the structural check? Brief: [Architecture axis](#architecture-axis). Opt-in for a standalone review (§2); a Batch always runs it.
 
 ## Severity
 

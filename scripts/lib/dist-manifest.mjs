@@ -5,8 +5,7 @@
  * and .seed/issues/apply-ownership/spec.md for the ownership classes below.
  *
  * Manifest registration: adding a file under `.claude/rules/`, `scripts/`, or `.seed/memory/`?
- * Register
- * it here as part of the same change -- `copy` ships it to consumer projects, `exclude` records
+ * Register it here as part of the same change -- `copy` ships it to consumer projects, `exclude` records
  * why it stays here. A `copy` entry also needs an ownership class (`harness`, `config`, or
  * `merge` -- see `.seed/issues/apply-ownership/spec.md`); it defaults to `harness`, so only a
  * consumer-owned or shared file needs an explicit override via `CONFIG_OVERRIDES`/
@@ -22,10 +21,9 @@
  * fails the build if a file there is in neither list, so a forgotten entry is a red test
  * instead of a silent no-op.
  *
- * `directories` ships a whole tree as one line instead of hand-listing every file in it --
- * scoped to `skills/` only (see docs/adr/0004-seedling-owns-skill-content.md), because the
- * likeliest failure there is "a Skill ships whose SKILL.md links to a file that didn't come
- * with it": present, invoked, quietly broken. Every other tier stays an explicit list.
+ * `directories` ships a whole tree as one line instead of hand-listing every file in it. It is
+ * empty: the Skills that shipped through it are the Seed bundle, which `sync` installs. Every
+ * tier is an explicit list.
  *
  * `classes` says who owns each shipped path (see CONTEXT.md's Ownership class entry):
  * `harness` (seedling-owned), `config` (consumer-owned), `merge` (both, three-way merged),
@@ -55,11 +53,9 @@
  * to fill with manifest-held content, and a build-time transform keeps one real source file per
  * path instead of two copies (one here, one on disk) that could drift against each other.
  */
-// The directories where a hand-listed flat tier is the shipping mechanism -- as opposed to
-// `skills/`, which ships wholesale through the `directories` tier and so has no omission
-// footgun to close here. Two checks read this list: manifest-coverage.test.mjs, which fails
-// when a tracked file here reaches neither `copy` nor `exclude`, and manifest-doc-parity.test.mjs,
-// which fails when one of these directories goes unnamed in CLAUDE.md's statement of the rule.
+// The directories where a hand-listed flat tier is the shipping mechanism. manifest-coverage.test.mjs
+// fails when a tracked file here reaches neither `copy` nor `exclude`, and manifest-doc-parity.test.mjs
+// fails when one of these directories goes unnamed in this file's own registration rule above.
 export const MONITORED_DIRECTORIES = ['.claude/rules', 'scripts', '.seed/memory'];
 
 // Copy-tier paths whose class is `config`, not the tier's `harness` default.
