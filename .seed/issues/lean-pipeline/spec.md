@@ -4,12 +4,14 @@ State: effort
 
 ## Problem
 
-The spec lane costs more than it returns, in two ways. Specs run 3,000–5,000 words, and
+The spec lane costs more than it returns, in three ways. Specs run 3,000–5,000 words, and
 `/to-spec`'s template drives most of it: its "extremely extensive" user-story list is 46% of the
 batch-workflow spec. And every ticket is written in full before ticket 01 teaches anything, so
-ticket 02 is already a stale prediction; drafty's markdown tickets 07–15 are all behaviour found by
-typing, and #15 removed what #06 built. Meanwhile 134 of drafty's 309 non-merge commits bypass the
-tracker entirely, because feel-tuning work has no lane of its own.
+ticket 02 is already a stale prediction; One example of a consumer project of seedling named "Drafty" shows this in real tickets. Ticket 07 to 15 where all behaviour findings, and #15 removed what #06 built due to knew insights into the problem or how the behavior did not match the users expectations. Meanwhile 134 of drafty's 309 non-merge commits bypass the
+tracker entirely, because fast paced, low risk feel-tuning work has no lane of its own. And the
+Batch review weighs the wrong things at unknown cost: a code-comment finding blocks a landing while
+a design smell is only advisory, every axis takes the spec as truth so a wrong spec passes all
+four, and nothing records whether its blocking findings held or bugs still got through.
 
 ## Decisions
 
@@ -25,9 +27,10 @@ tracker entirely, because feel-tuning work has no lane of its own.
   a D1 decision appears. _Harvest_ when the behaviour settles: a test pins the rule, and a
   `--status done` ticket records it if it is worth a line in the PR. Distinct from `/fix`, which
   means "does not work as intended". Because feel is judged by trying, so the record should
-  describe what was learned, not what was guessed.
+  describe what was learned, not what was guessed. This way clear decisions would still find a way as a record in the issue tracker feel based tinkering can happen without a whole spec ceremony.
 - **D4 — Some areas never take the fast lane.** Persistence, file formats, and shared interfaces
-  are listed in **Consumer config**. A behaviour still unsettled after about five iterations is
+  are listed in the project's **Consumer config**: `.seed/config.json`, the per-project seedling
+  settings file that v5 introduces (seed-bundle #02, not yet built). A behaviour still unsettled after about five iterations is
   promoted to the spec lane. Because a long iteration means a decision is hiding.
 - **D5 — A spec is a decision record.** Sections: Problem (one paragraph), Decisions (`D1…Dn`, one
   line plus a _because_ each, an ADR link for anything hard to reverse), Seams and Placement, Out
@@ -49,7 +52,16 @@ tracker entirely, because feel-tuning work has no lane of its own.
   Standards moves to lint and ast-grep, and code-comment findings become advisory unless a tool
   flags them. Architecture folds into the structural check. A fast-lane branch gets one
   Correctness-only pass at the PR. Because a style finding should not outrank a design one.
-- **D9 — Most text-contract tests go.** Keep the few that guard a load-bearing rule; behaviour, if
+- **D9 — The review asks one question the spec cannot answer for it.** _Is there a simpler or
+  smaller version that meets the same need?_ Advisory, with the smaller version sketched. Because
+  every other axis checks against the spec, so a wrong or bloated spec passes all of them.
+- **D10 — Every Batch records what its review cost and caught.** Time, tokens, blocking findings
+  that held after the skeptic, and bugs found after merge that the review missed. Because without
+  these numbers no one can tell whether four axes and their skeptics pay for themselves.
+- **D11 — Every rule names the failure that caused it.** A workflow rule cites that failure, and
+  each model upgrade re-checks whether the failure still happens; a rule whose failure is gone is
+  deleted. Because ADR 0012 shows rules outliving the model limits they compensated for.
+- **D12 — Most text-contract tests go.** Keep the few that guard a load-bearing rule; behaviour, if
   anything, is checked by evals. Because pinning prose turns every doc edit into a code change.
 
 ## Seams and Placement
@@ -73,13 +85,13 @@ tracker entirely, because feel-tuning work has no lane of its own.
 
 ## Open
 
-- Which of D1–D9 the user does not want, or wants changed.
+- Which of D1–D12 the user does not want, or wants changed.
 - Whether this lands before the `seed-bundle` Batch or after it; D5–D8 rewrite Skill text that
   seed-bundle moves.
 - D7 contradicts **Spec** in `CONTEXT.md` ("immutable once written"); the glossary entry and
   `tracker-internals.md` change with it, and D7 is likely an ADR.
-- Measuring: per Batch, time, tokens, blocking findings that held, and bugs after merge. Where the
-  numbers live.
+- Where D10's numbers live, and how a bug after merge is traced back to the Batch that missed it.
+- Where D11's failure citations live: beside each rule, or in one register.
 
 ## Tickets
 
@@ -89,6 +101,8 @@ Titles only, per D6; the riskiest first.
 2. Tickets roll: titles at cut, bodies at claim
 3. A spec is living until its Batch merges
 4. `/iterate` runs the fast lane with its trailers and two exits
-5. Consumer config lists the areas the fast lane never touches
-6. The Batch review weights Correctness and Spec
-7. Most text-contract tests retire
+5. `.seed/config.json` lists the areas the fast lane never touches
+6. The Batch review weights Correctness and Spec, and asks for the simpler version
+7. Every Batch records what its review cost and caught
+8. Every workflow rule names the failure that caused it
+9. Most text-contract tests retire
