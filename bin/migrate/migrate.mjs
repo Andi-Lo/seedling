@@ -32,6 +32,7 @@ import {
 
 const CONSUMER_CONFIG = '.seed/config.json';
 const SETTINGS = '.claude/settings.json';
+const SCAN_ROOTS = ['.claude/hooks', 'scripts', '.seed/scripts', '.seed/ui'];
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -67,10 +68,10 @@ function uncommittedReason(targetDir) {
 
 function filesUnder(dir) {
   if (!existsSync(dir)) return [];
-  if (!statSync(dir).isDirectory()) return [dir];
-  return readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) =>
-    entry.isFile(),
-  );
+  if (!statSync(dir).isDirectory()) return [path.basename(dir)];
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)));
 }
 
 function pruneEmptyParents(targetDir, file) {
@@ -138,6 +139,7 @@ function planOwnedFiles(targetDir, marker) {
         note: 'not in the Seed bundle; yours to keep',
       })),
     ],
+    deleteFiles,
     apply() {
       for (const file of deleteFiles) {
         rmSync(path.join(targetDir, file));
@@ -145,6 +147,38 @@ function planOwnedFiles(targetDir, marker) {
       }
     },
   };
+}
+
+// Consumer code that imports a v4 module this migration deletes stops loading.
+function planDanglingReferences(targetDir, deletedFiles) {
+  const deleted = new Set(deletedFiles);
+  const names = deletedFiles.filter((file) => file.endsWith('.mjs')).map((f) => path.basename(f));
+  const sources = SCAN_ROOTS.flatMap((root) =>
+    filesUnder(path.join(targetDir, root)).map((file) => `${root}/${file}`),
+  ).filter(
+    (file) =>
+      /\.(mjs|cjs|js|ts)$/.test(file) && !file.includes('node_modules/') && !deleted.has(file),
+  );
+  const referencing = sources.filter((file) => {
+    const text = readFileSync(path.join(targetDir, file), 'utf8');
+    return names.some((name) => text.includes(`/${name}`) || text.includes(`'${name}'`));
+  });
+  const tests = referencing.filter((file) => /\.test\.[mc]?[jt]s$/.test(file));
+  const report = referencing
+    .filter((file) => !tests.includes(file))
+    .map((file) => ({
+      outcome: 'review',
+      path: file,
+      note: 'names a v4 file this migration removes; update it to the Seed bundle',
+    }));
+  if (tests.length > 0) {
+    report.push({
+      outcome: 'review',
+      path: `${tests.length} test file(s), e.g. ${tests[0]}`,
+      note: 'they test v4 files this migration removes',
+    });
+  }
+  return { report, apply() {} };
 }
 
 // An edited settings file in code stops having any effect once v4's reader is gone.
@@ -378,6 +412,7 @@ export async function migrate({ targetDir, write = false }) {
     planGitignore(targetDir),
     await planGateConfig(targetDir, marker, packageJson.removedScripts),
   ];
+  plans.push(planDanglingReferences(targetDir, plans[0].deleteFiles));
   const report = plans.flatMap((plan) => plan.report);
 
   if (!write) {

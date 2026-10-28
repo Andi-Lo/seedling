@@ -176,6 +176,21 @@ test('the report flags what migrate cannot move for the consumer', async () => {
   });
 });
 
+test('consumer code that imports a removed v4 module is flagged', async () => {
+  const customise = (dir) => {
+    write(dir, '.claude/hooks/my-gate.mjs', "import './lib/run-quality-gate.mjs';\n");
+    write(dir, '.claude/hooks/lib/my-gate.test.mjs', "import '../env-block.mjs';\n");
+    write(dir, '.claude/hooks/unrelated.mjs', "import './lib/mine.mjs';\n");
+  };
+  await withConsumer(customise, async (dir) => {
+    const { report } = await migrate({ targetDir: dir, write: false });
+    const reviewed = outcomes(report, 'review');
+    assert.ok(reviewed.includes('.claude/hooks/my-gate.mjs'));
+    assert.ok(!reviewed.includes('.claude/hooks/unrelated.mjs'));
+    assert.ok(reviewed.some((entry) => /^1 test file/.test(entry)));
+  });
+});
+
 test('files keep their trailing newline and indentation', async () => {
   const customise = (dir) => {
     write(
