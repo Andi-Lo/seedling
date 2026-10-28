@@ -2,7 +2,7 @@
 
 A **Batch** is the Issues one worktree's branch carries to one PR (ADR 0012). This skill works one in this session: one start gate, then each Issue in dependency order, then one review over the whole diff, then land or stop.
 
-The tracker and its ritual are documented in `.seed/agents/docs/issue-tracker.md`.
+The tracker and its ritual are documented in `.claude/skills/seed/docs/issue-tracker.md`.
 
 ## Invocation
 
@@ -39,13 +39,13 @@ One claim at a time: `seed:start` refuses a second claim while the session's cur
 1. Announce it: `▶️ Starting #<N> <title>`.
 2. Claim it: `seed.mjs start <issue path>`.
 3. Build it at the seams the spec names, holding every test to [testing](testing.md). Run single test files as you go. Every code comment follows [code-comments](code-comments.md).
-4. Run the gate before closing: the repo's format, lint, and test commands (`.claude/rules/` and `.seed/agents/docs/quality-gate-hooks.md` name them).
-5. Tick every acceptance criterion the work satisfies, and write the Issue's `## Built` section in the format `.seed/agents/docs/issue-tracker.md` gives: each file created with the convention it follows, the entry points and seams added, any Issue split off or added with its number, and any placement decision with its reason.
+4. Run the gate before closing: the repo's format, lint, and test commands (`.claude/rules/` and `.claude/skills/seed/docs/quality-gate-hooks.md` name them).
+5. Tick every acceptance criterion the work satisfies, and write the Issue's `## Built` section in the format `.claude/skills/seed/docs/issue-tracker.md` gives: each file created with the convention it follows, the entry points and seams added, any Issue split off or added with its number, and any placement decision with its reason.
 6. Weigh whether the Issue left a lesson worth keeping — costly, non-derivable, actionable, recurring. A repo-wide fact belongs in `CONTEXT.md`, a hard decision in an ADR, a granular trap or recipe in `/seed remember`.
 7. Close it: `seed.mjs close <issue path>`. Read the structural warnings it prints; restructure now if the Issue caused one, or carry it to the review.
 8. Post one line and continue: `✅ #<N> <title> — done. Continuing with #<M> <next title>.` A close on another terminal status swaps `✅` for `⚠️` and names the status. No `/clear` between Issues.
 
-An Issue's ledger entry is its `## Built` section plus the later commits carrying its `Ticket:` trailer — a closed Issue's Built section stays as it was at close, so a post-close `/seed fix` shows up only in those commits (`.seed/agents/docs/issue-tracker.md`). Before claiming each Issue, read the ledger entries of the Issues closed before it. The entries, in close order, are the Batch's ledger. When the context runs long, continue in a fresh session on the same worktree: re-invoke `/seed implement` with the same arguments; it reads the ledger and resumes at the first open Issue.
+An Issue's ledger entry is its `## Built` section plus the later commits carrying its `Ticket:` trailer — a closed Issue's Built section stays as it was at close, so a post-close `/seed fix` shows up only in those commits (`.claude/skills/seed/docs/issue-tracker.md`). Before claiming each Issue, read the ledger entries of the Issues closed before it. The entries, in close order, are the Batch's ledger. When the context runs long, continue in a fresh session on the same worktree: re-invoke `/seed implement` with the same arguments; it reads the ledger and resumes at the first open Issue.
 
 A finding that would exist without the spec follows the findings rule in `.claude/rules/seedling.md`: collect it for the end report, or stop if it blocks the Batch.
 

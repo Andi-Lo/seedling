@@ -1,5 +1,5 @@
 /* eslint-disable */
-// The session-to-ticket binding claimed via `seed.mjs start`. See .seed/agents/docs/issue-tracker.md.
+// The session-to-ticket binding claimed via `seed.mjs start`. See .claude/skills/seed/docs/issue-tracker.md.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { isResolvedStatus } from '../tracker.mjs';

@@ -3,14 +3,14 @@
 `.seed/memory/log.jsonl` is a per-project, append-only event log of lessons past sessions paid
 for — a mistake, a dead-end, a repo gotcha, a working recipe. `seed:start` prints a digest of the
 log — the claimed ticket's `feature`, plus every repo-global lesson. The feature ships off
-(`inactive`); `npm run seed:memory-state` drives the four-state lifecycle
+(`inactive`); `seed.mjs memory-state` drives the four-state lifecycle
 (`inactive`/`active`/`paused`/`local`). "Ships off" is enforced at build time rather than
 assumed: `.seed/memory/state.json` is a manifest **stub**, so a consumer receives `inactive`
 no matter what state seedling's own tree is in, and the log itself never ships at all. Your own
 choice survives upgrades — `dist-apply` sees a marker you have changed as locally edited and
 leaves it alone. The full design lives in
 `.seed/issues/agent-memory/spec.md`; this page covers what's built — the schema, the secret
-guardrail, validation, the `/remember` write path, the `seed:start` digest, and the
+guardrail, validation, the `/seed remember` write path, the `seed:start` digest, and the
 leak-remediation runbook.
 
 ## Schema
@@ -31,7 +31,7 @@ an explicit `tombstone`, never a guessed-at-write-time date.
 validated, committed, and then shown to nobody. The reserved value `"*"` means **repo-global** — a
 lesson that surfaces in every ticket's digest rather than one feature's. It can't collide with a
 real slug, since `*` is not a legal directory name. The bar for using it lives in
-`skills/remember/SKILL.md` ("Which feature?"), not in the schema: _would this still be true in a
+`/seed remember` (`reference/remember.md`) ("Which feature?"), not in the schema: _would this still be true in a
 repo that never had this feature?_
 
 A `supersede`/`tombstone`'s `supersedes` value is checked only for shape (a non-empty string), not
@@ -55,7 +55,7 @@ at commit-time review, the same as it would for any other file in this repo. Fou
   `/`-separated file paths never form one long candidate token in the first place.
 
 See `.claude/skills/seed/scripts/memory/log/log-validation.mjs` for the implementation — `scanForSecrets`,
-`guardrailScanText`, and the full detector list, importable by both the `/remember` write path
+`guardrailScanText`, and the full detector list, importable by both the `/seed remember` write path
 and the `Stop`-gate validator below, so there's exactly one guardrail to reason about.
 
 On a hit, the line is invalid with a reason **naming which detector fired** — never the matched
@@ -71,12 +71,12 @@ For a confirmed false positive (never for a real secret):
   target record's `id`, not by the matched text, so the allowlist file itself never has to hold a
   false-positive-shaped string. Missing, malformed, or oddly-shaped content is read as "nothing
   allowlisted" (never an error) — the same tolerant-parse convention
-  `seed-memory-state.mjs`'s `parseStateFile` uses.
+  `seed.mjs memory-state`'s `parseStateFile` uses.
 
-## Validation: `seed-validate-memory.mjs`
+## Validation: `seed.mjs validate-memory`
 
 One of the `Stop` gate's built-in checks — see
-`.seed/agents/docs/quality-gate-hooks.md`. No-ops (exit 0, quiet) when `.seed/memory/log.jsonl` doesn't
+`.claude/skills/seed/docs/quality-gate-hooks.md`. No-ops (exit 0, quiet) when `.seed/memory/log.jsonl` doesn't
 exist.
 
 Validates **only the lines newly appended since the last commit**, not the whole file: it diffs
@@ -90,12 +90,12 @@ the whole file.
 Run the validator by hand with:
 
 ```bash
-npm run seed:validate-memory   # reads the log off disk — no stdin needed
+seed.mjs validate-memory   # reads the log off disk — no stdin needed
 ```
 
 ## Leak remediation
 
-If a real credential ever lands in `log.jsonl` (bypassing both the `/remember` pre-write scan and
+If a real credential ever lands in `log.jsonl` (bypassing both the `/seed remember` pre-write scan and
 this gate — a manual edit, another tool), this is a break-glass runbook, not automated tooling:
 
 1. **Rotate the credential immediately.** This is the actual fix; nothing below is a substitute
@@ -117,39 +117,39 @@ this gate — a manual edit, another tool), this is a break-glass runbook, not a
 A full history rewrite (`git filter-repo`/BFG) is a separate ops runbook item, for when the
 credential also needs scrubbing from git history itself; this feature ships no tooling for it.
 
-## Writing: `/remember`
+## Writing: `/seed remember`
 
-`skills/remember/SKILL.md` is the log's **single write path** — invoked by an agent's own
+`/seed remember` (`reference/remember.md`) is the log's **single write path** — invoked by an agent's own
 judgment when a lesson seems worth keeping, never unattended and never as a routine step of every
 close. The skill owns the judgment side: the capture-worthiness test, routing to
 `CONTEXT.md`/ADR when the fact belongs there instead, and choosing the entry's type.
 
 Nudges sit at two kinds of seam, and they ask different questions. A **close-out nudge** fires
-where a Skill says the work is done — `/implement` before `seed:close`, `/fix` step 6 after a
+where a Skill says the work is done — `/seed implement` before `seed:close`, `/seed fix` step 6 after a
 verified fix — and asks the full four-part test. A **stop-point nudge** fires where a Skill says to
-stop, abandon, or escalate (`/fix`'s guardrails today) and asks only what is still open there: the
+stop, abandon, or escalate (`/seed fix`'s guardrails today) and asks only what is still open there: the
 stop already settled that the work was costly, so it asks whether the trace is non-derivable and
 could recur. The eligible types narrow with it — a stop has no confirmed correction, so it offers
 `dead-end` and `gotcha`, while `recipe` and a corrective `mistake` wait for close-out where the fix
-is verified. Both are guidance carried in Skill text, not enforcement: `seed-remember.mjs` receives
+is verified. Both are guidance carried in Skill text, not enforcement: `seed.mjs remember` receives
 an entry with no notion of what prompted the call.
 
 The backing script enforces the rest regardless of caller:
 
 ```bash
-npm run seed:remember -- --file <path-to-entry.json>
+seed.mjs remember --file <path-to-entry.json>
 ```
 
 - Append order: resolve state (refuse on `paused`/`inactive`) → guardrail scan (runs even in
   `local`) → schema-shape check → append. A guardrail hit blocks the write before anything
   touches disk.
 - The entry travels as a JSON file (`--file`), never as command-line arguments — the same
-  Windows newline-truncation trap `seed-close.mjs`'s `--note-file` exists for.
+  Windows newline-truncation trap `seed.mjs close`'s `--note-file` exists for.
 - `id` and `ts` are script-generated; any `id`/`ts` in the input file is ignored.
 
 ## Reading: the `seed:start` digest
 
-`seed-start.mjs` prints a digest of prior lessons — the claimed ticket's feature, plus every
+`seed.mjs start` prints a digest of prior lessons — the claimed ticket's feature, plus every
 repo-global one — immediately after its `pipeline:` line, every time a ticket is claimed. It is the
 feature's only automatic read surface (no standalone query skill in this version). State-gated: nothing prints when the state is `inactive`
 (the default), or when `.seed/memory/log.jsonl` doesn't exist yet. `paused` and `local` both still
@@ -158,7 +158,7 @@ read normally — `paused` only freezes _appends_, not reads.
 The digest:
 
 - Filters the log to lessons whose `feature` exactly matches the claimed ticket's feature slug
-  (parsed from the ticket path the same way `seed-start.mjs`/`seed-tracker.mjs` already do), plus
+  (parsed from the ticket path the same way `seed.mjs start`/`seed-tracker.mjs` already do), plus
   every repo-global (`"*"`) lesson, which surfaces in all of them. A global entry is rendered
   `[repo-global <type>]` so a reader can tell it apart from the claimed feature's own.
 - Reads a lesson with no `feature` field at all as repo-global too, on the same footing as `"*"`.
@@ -178,7 +178,7 @@ The digest:
   polices validity on write, so the read path only has to survive a line that got past it some
   other way.
 - Prints a one-line hint once the rendered digest crosses roughly 200 lines or 25KB: condense
-  the log by superseding or tombstoning stale lessons via `/remember`.
+  the log by superseding or tombstoning stale lessons via `/seed remember`.
 
 See `.claude/skills/seed/scripts/memory/digest.mjs` for the implementation (`buildDigest`,
 `formatDigest`).

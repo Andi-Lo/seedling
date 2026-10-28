@@ -2,6 +2,8 @@
 
 `/seed` with no argument shows this flow map. `/seed help <question>` reads the question against it and names the one command to run, with the reason in a line; when two fit, name the main-flow one first and say when the other wins.
 
+For the tutorial behind this map, link seedling's README at the installed tag: read the tag from `.claude/skills/seed/VERSION` and point at `https://github.com/Andi-Lo/seedling/blob/<tag>/README.md#how-the-workflow-runs`.
+
 A **flow** is a path through the commands. Most paths run along one **main flow**, and two **on-ramps** merge onto it. Everything else is standalone, or a vocabulary layer that runs underneath.
 
 ## The main flow: idea → ship
@@ -19,7 +21,7 @@ The route most work travels. You have an idea and want it built.
    - **`/seed prototype`** to answer the question with throwaway code,
    - **`/seed handoff`** back what you learned, and reference it from the original idea thread.
 3. **Branch — is this a multi-session build?**
-   - **Yes** → **`/seed spec`** (turn the thread into a spec), then **`/seed tickets`** to split it into tracer-bullet tickets, each declaring its **blocking edges**. On a local tracker that's one file per ticket under the tracker doc's issues layout (see `.seed/agents/docs/issue-tracker.md`); on a real tracker the edges become native blocking links. Then **`/seed implement <spec-path>`** works the tickets as one **Batch**, in one session: one **start gate** to confirm the order, the area, the stop conditions and whether to land, then each ticket from claim to close in dependency order, then one review per Batch before the PR.
+   - **Yes** → **`/seed spec`** (turn the thread into a spec), then **`/seed tickets`** to split it into tracer-bullet tickets, each declaring its **blocking edges**. On a local tracker that's one file per ticket under the tracker doc's issues layout (see `.claude/skills/seed/docs/issue-tracker.md`); on a real tracker the edges become native blocking links. Then **`/seed implement <spec-path>`** works the tickets as one **Batch**, in one session: one **start gate** to confirm the order, the area, the stop conditions and whether to land, then each ticket from claim to close in dependency order, then one review per Batch before the PR.
    - **No** → **`/seed implement`** right here, in the same context window — a single ticket is a Batch of one.
 
    Either way, **`/seed implement`** builds each ticket at the spec's seams, holding its tests to **[testing](testing.md)**, and ends with **`/seed review`**, a four-axis review (Correctness, Spec, Standards, Architecture) of the whole Batch's diff, fixing its blocking findings through **`/seed fix`**. Load **[testing](testing.md)** on its own when the question is what makes a test worth keeping, and reach for **`/seed review`** on its own whenever you want to review a branch or PR against a fixed point.
@@ -75,7 +77,7 @@ Off the main flow entirely.
 
 ## Precondition
 
-The issue tracker, triage labels, and doc layout the commands assume are documented in `.seed/agents/docs/issue-tracker.md` and `.seed/agents/docs/triage-labels.md`. Custom issue trackers also work — point the commands at an equivalent doc.
+The issue tracker, triage labels, and doc layout the commands assume are documented in `.claude/skills/seed/docs/issue-tracker.md` and `.claude/skills/seed/docs/triage-labels.md`. Custom issue trackers also work — point the commands at an equivalent doc.
 
 ## The phase-boundary tree
 

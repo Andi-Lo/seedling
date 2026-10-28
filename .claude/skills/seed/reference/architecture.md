@@ -1,11 +1,12 @@
 # Improve Codebase Architecture
 
-Surface architectural friction and propose **deepening opportunities** — refactors that turn shallow modules into deep ones. The aim is testability and AI-navigability.
+Surface architectural friction on two fronts: **deepening opportunities** — refactors that turn shallow modules into deep ones — and **placement drift** — files that sit where the project's own conventions say they should not. The aim is testability and AI-navigability.
 
 This command is _informed_ by the project's domain model and built on a shared design vocabulary:
 
 - Run the [codebase-design](codebase-design.md) method for the architecture vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and its principles (the deletion test, "the interface is the test surface", "one adapter = hypothetical seam, two = real"). Use these terms exactly in every suggestion — don't drift into "component," "service," "API," or "boundary."
 - The domain language in `CONTEXT.md` gives names to good seams; ADRs in `docs/adr/` record decisions this command should not re-litigate.
+- `ARCHITECTURE.md`'s Structural Conventions — written by the [document-architecture](document-architecture.md) method — say how each area groups its files and when a folder must split. Placement drift is measured against them, never against a taste of your own. No conventions written? Say so in the report, and recommend writing them before judging placement.
 
 ## Process
 
@@ -28,13 +29,21 @@ Then spawn a sub-agent to walk the codebase. Don't follow rigid heuristics — e
 
 Apply the **deletion test** to anything you suspect is shallow: would deleting it concentrate complexity, or just move it? A "yes, concentrates" is the signal you want.
 
+In the same walk, survey **placement drift** against the Structural Conventions:
+
+- **Files outside their area** — a module whose concern belongs to another area's row.
+- **Flat dumps** — a folder past its convention's limit that has not grouped its files by sub-concern. `seed.mjs check-structure` reports the counts on a branch; here, look at the whole tree.
+- **Junk drawers** — a folder named after a kind of file (`utils/`, `helpers/`, `lib/`, `misc/`) or holding unrelated concerns, where the conventions group by feature.
+
 ### 2. Present candidates as an HTML report
 
 Write a self-contained HTML file to the OS temp directory so nothing lands in the repo. Resolve the temp dir from `$TMPDIR`, falling back to `/tmp` (or `%TEMP%` on Windows), and write to `<tmpdir>/architecture-review-<timestamp>.html` so each run gets a fresh file. Open it for the user — `xdg-open <path>` on Linux, `open <path>` on macOS, `start <path>` on Windows — and tell them the absolute path.
 
 The report uses **Tailwind via CDN** for layout and styling, and **Mermaid via CDN** for diagrams where a graph/flow/sequence reliably communicates the structure. Mix Mermaid with hand-crafted CSS/SVG visuals — use Mermaid when relationships are graph-shaped (call graphs, dependencies, sequences), and hand-built divs/SVG when you want something more editorial (mass diagrams, cross-sections, collapse animations). Each candidate gets a **before/after visualisation**. Be visual.
 
-For each candidate, render a card with:
+Placement drift gets its own section of the report, beside the deepening candidates: one row per finding, naming the files, the convention row it breaks (quoted), and the move that restores it. Deepening and placement often share a cause — when a flat dump is also a shallow module, say so on both.
+
+For each deepening candidate, render a card with:
 
 - **Files** — which files/modules are involved
 - **Problem** — why the current architecture is causing friction

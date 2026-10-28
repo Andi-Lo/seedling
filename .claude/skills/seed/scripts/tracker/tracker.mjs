@@ -310,7 +310,7 @@ function countAcCheckboxes(body) {
 // Compares a ticket's `Status:` against its `## Acceptance criteria` checkboxes (`problem`) and,
 // for `done`, against a non-empty `## Built` section (`builtMissing`). Returns null if the file has
 // no parseable frontmatter. `hasAcSection: false` covers wayfinder-shaped tickets (which use
-// `## Answer` instead, per .seed/agents/docs/issue-tracker.md) — no boxes to count there.
+// `## Answer` instead, per .claude/skills/seed/docs/issue-tracker.md) — no boxes to count there.
 export function checkTicketAcStatus(content) {
   const parsed = parseFrontmatter(content);
   if (!parsed) return null;

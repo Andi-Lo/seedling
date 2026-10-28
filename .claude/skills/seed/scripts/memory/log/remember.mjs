@@ -10,7 +10,7 @@
 //
 // Entry input arrives as a JSON file (`--file <path>`), never as command-line arguments: `npm run
 // <script> -- <args>` mangles a multi-word value at the shell layer and truncates silently at the
-// first newline on Windows -- the exact trap .seed/agents/docs/issue-tracker.md documents for
+// first newline on Windows -- the exact trap .claude/skills/seed/docs/issue-tracker.md documents for
 // `seed-close.mjs`'s `--note-file`, and a real memory entry's `content` routinely has both.
 import { existsSync, mkdirSync, readFileSync, appendFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';

@@ -1,6 +1,6 @@
 Review of the diff between `HEAD` and a fixed point, on four axes, each run by its own parallel sub-agent so they don't pollute each other's context. This skill then challenges the blocking candidates and reports every axis under its own heading.
 
-The issue tracker is documented in `.seed/agents/docs/issue-tracker.md`.
+The issue tracker is documented in `.claude/skills/seed/docs/issue-tracker.md`.
 
 ## Axes
 
@@ -42,7 +42,7 @@ The review reads committed work only. While the sub-agents run, the caller leave
 
 Look for the originating spec, in this order:
 
-1. `Ticket:` trailers and Issue references in the commit messages — every Issue the range touches, plus the spec beside them (`.seed/issues/<feature-slug>/spec.md`, per `.seed/agents/docs/issue-tracker.md`).
+1. `Ticket:` trailers and Issue references in the commit messages — every Issue the range touches, plus the spec beside them (`.seed/issues/<feature-slug>/spec.md`, per `.claude/skills/seed/docs/issue-tracker.md`).
 2. A path the user passed as an argument.
 3. A spec file matching the branch name or feature.
 4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Spec** sub-agent skips and reports "no spec available".

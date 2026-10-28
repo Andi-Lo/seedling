@@ -29,7 +29,7 @@ Paths in a reference are relative to `reference/`. The commands write `seed.mjs 
 | `remember`     | [remember.md](reference/remember.md)         | Records one lesson, or one correction, in the memory log.                |
 | `spike`        | [spike.md](reference/spike.md)               | Builds an idea unattended on its own branch, then keeps or discards it.  |
 | `explain`      | [explain.md](reference/explain.md)           | Writes a learning document about a branch or a subsystem.                |
-| `architecture` | [architecture.md](reference/architecture.md) | Surveys the codebase for deepening opportunities.                        |
+| `architecture` | [architecture.md](reference/architecture.md) | Surveys deepening opportunities and placement drift.                     |
 
 ## Methods
 
@@ -46,6 +46,16 @@ Commands load these; load one directly when its subject is the question.
 | `clean-english`         | [clean-english.md](reference/clean-english.md)                 |
 | `document-architecture` | [document-architecture.md](reference/document-architecture.md) |
 
+## Context handling
+
+Both rules here come from the **smart zone** — the window inside which the model still reasons sharply.
+
+**Grill through tickets: one unbroken window.** The spec needs the grilling verbatim, and the tickets need the spec's reasoning verbatim; every compaction turns a primary source into a lossy summary. Keep `/seed grill`, `/seed spec`, and `/seed tickets` inside a single window. Nearing the smart zone early? `/compact` at a phase boundary, never mid-phase.
+
+**Implement: one window per Batch.** A Batch keeps its session across tickets, so ticket 2 is built by the session that built ticket 1 and the spec is read once. The Built sections, committed with each ticket, are the ledger: when the window runs long, a fresh session on the same worktree re-invokes `/seed implement` and resumes at the first open ticket.
+
+Every other boundary is a five-option tree — continue, `/clear`, `/seed handoff`, subagent, `/compact`, in that order — written up in [the phase-boundary tree](reference/help.md#the-phase-boundary-tree). The two rules above are its most common answers, precomputed.
+
 ## The tracker
 
 - **Where it lives.** A Feature is a folder `.seed/issues/<feature-slug>/` holding `spec.md` and `issues/NN-<slug>.md`, one file per Issue. The files are the tracker; there is no GitHub issue to find or close. Local state (session bindings, the gate cache, the generated `INDEX.md`) lives in `.seed/.local/`, which ignores itself.
@@ -53,4 +63,4 @@ Commands load these; load one directly when its subject is the question.
 - **Creating an Issue** is `seed.mjs new-issue <feature-slug> "<title>"`, never a direct write.
 - **The start/close ritual.** Work on an Issue opens with `seed.mjs start <issue path>`, which claims it for this session, and ends with `seed.mjs close <issue path>`, which checks every acceptance criterion is ticked and a `## Built` section is written, runs the quality gate, and commits the work with a `Ticket:` trailer. One claim at a time per session.
 
-The tracker's full rules live in `.seed/agents/docs/issue-tracker.md`.
+The tracker's full rules live in `.claude/skills/seed/docs/issue-tracker.md`.

@@ -9,6 +9,49 @@ place for domain documentation to live.
 - Guardrails and prebuild hooks
 - Smarter tooling that save tokens
 
+## How the workflow runs
+
+Work is tracked as markdown files in `.seed/`, committed with the code. An idea is **grilled** into a spec, the spec is cut into **Issues**, and the Issue files land on master, so open work is visible before any branch exists. You then branch into a **git worktree**, and `/seed implement` works the Issues as one **Batch** in one session: one start gate, then each Issue in dependency order — `seed.mjs start` claims it, the session builds it, `seed.mjs close` runs the gate and writes the commit with a `Ticket:` trailer, the only link between a commit and its reason. One review covers the whole Batch before the branch goes up as a PR.
+
+```mermaid
+flowchart LR
+    A["<b>grill</b><br/>/seed grill<br/>then /seed spec<br/><i>idea → spec.md</i>"]
+    B["<b>tickets</b><br/>/seed tickets<br/><i>spec → NN-slug.md, on master</i>"]
+    C["<b>implement</b><br/>/seed implement<br/><i>one Issue → working code</i>"]
+    D["<b>close</b><br/>seed.mjs close<br/><i>gate → commit + trailer</i>"]
+    E["<b>PR</b><br/><i>one review per Batch,<br/>then merge</i>"]
+    A --> B --> C --> D --> E
+    D -.->|"next Issue,<br/>same session"| C
+```
+
+- **grill** — `/seed grill` interviews you about the idea against `CONTEXT.md` and the ADRs, then `/seed spec` writes the spec. Not sure of the domain yet? `/seed explore` drafts a spec for you to react to; `/seed spike` builds the idea unattended so you can judge the result instead.
+- **tickets** — `/seed tickets` cuts the spec into tracer-bullet Issues, each declaring what blocks it.
+- **implement** — in a worktree, `/seed implement <spec>` shows one start gate, then claims, builds and closes each Issue in dependency order.
+- **close** — `seed.mjs close` checks every acceptance criterion and the Built section, runs the gate, and commits. After the last Issue, `/seed review` reviews the Batch's diff on four axes and `/seed fix` fixes each blocking finding.
+
+Grill, spec and tickets are conversations: the agent asks, you decide. Keep them in one window. Implement and close are the agent working, you reviewing.
+
+| You want to…                                        | Reach for                                               |
+| --------------------------------------------------- | ------------------------------------------------------- |
+| Sharpen a vague idea                                | `/seed grill`                                           |
+| Draft a first-cut spec before you know the domain   | `/seed explore`                                         |
+| Build an idea unattended and judge the result       | `/seed spike <idea>`                                    |
+| Answer a design question that needs runnable code   | `/seed prototype`, bridged by `/seed handoff`           |
+| Turn a settled conversation into a spec             | `/seed spec`                                            |
+| Turn a spec into Issues                             | `/seed tickets`                                         |
+| See everything outstanding                          | `.seed/.local/INDEX.md`, or `seed.mjs ui`               |
+| Work a spec's Issues as one Batch                   | `/seed implement <spec-path>`, in a worktree off master |
+| Work just some Issues, or one                       | `/seed implement #N #M`, or Issue paths                 |
+| Record something you found but aren't fixing now    | a `seed.mjs new-issue` receipt, then move on            |
+| Fix something that doesn't work as intended         | `/seed fix "<bug description>"`, pre- or post-close     |
+| Review a branch or PR                               | `/seed review <fixed point>`                            |
+| Keep a lesson the next session shouldn't re-pay for | `/seed remember`, once memory is active                 |
+| Abandon an Issue                                    | `seed.mjs close <path> --status wontfix`                |
+| Handle incoming bugs and requests you didn't write  | `/seed triage`                                          |
+| Find the right command for anything else            | `/seed help <question>`                                 |
+
+The Batch's start/close details live in [the tracker doc](.claude/skills/seed/docs/issue-tracker.md), the findings rule in [`/seed fix`](.claude/skills/seed/reference/fix.md#the-findings-fork), and context handling in [the router](.claude/skills/seed/SKILL.md#context-handling).
+
 ## Getting started
 
 ### Prerequisites
@@ -138,14 +181,14 @@ These are seedling's own maintainer-facing scripts — for the consumer-facing a
 | `npm run build`                   | Builds `dist/` from the manifest                    |
 | `npm run release`                 | Tags the next major/minor/patch release             |
 | `npm run release:template-branch` | Rebuilds the `template` branch from a fresh `dist/` |
-| `npm run skills:sync`             | Regenerates `.claude/skills/` from `skills/`        |
 
 ## Documentation
 
-- [.seed/agents/docs/WORKFLOW.md](.seed/agents/docs/WORKFLOW.md) — the tutorial: the four phases, the commands, and the findings rule. Start here.
+- [How the workflow runs](#how-the-workflow-runs) — the tutorial above: the four phases and which command to reach for. Start here.
+- [.claude/skills/seed/SKILL.md](.claude/skills/seed/SKILL.md) — the `/seed` router, its command table, and the shared tracker conventions
 - [ARCHITECTURE.md](ARCHITECTURE.md) — the v5 layout and the structural conventions a Batch review checks placement against
 - [.claude/rules/seedling.md](.claude/rules/seedling.md) — seedling's own instructions, loaded at launch alongside `CLAUDE.md`
-- [.seed/agents/docs/](.seed/agents/docs/) — how the issue tracker, domain docs, and quality gates are meant to be used
+- [.claude/skills/seed/docs/](.claude/skills/seed/docs/) — how the issue tracker, domain docs, and quality gates are meant to be used
 - [docs/explainers/](docs/explainers/) — human-facing explainer snapshots of shipped features, produced by `/explain`; the reference docs above stay authoritative
 - [docs/adr/](docs/adr/) — architecture decision records, added as decisions get made
 - [ADR 0001](docs/adr/0001-distribution-via-git-url-dependency.md) — why seedling ships as a git-URL dependency with a curated `dist/` and a manual apply script, instead of an npm registry package or a git submodule/subtree

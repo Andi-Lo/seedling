@@ -4,8 +4,8 @@
  * See docs/adr/0001-distribution-via-git-url-dependency.md and .seed/issues/dist-distribution/spec.md,
  * and .seed/issues/apply-ownership/spec.md for the ownership classes below.
  *
- * Manifest registration: adding a file under `.claude/rules/`, `.seed/agents/docs/`,
- * `scripts/`, or `.seed/memory/`? Register
+ * Manifest registration: adding a file under `.claude/rules/`, `scripts/`, or `.seed/memory/`?
+ * Register
  * it here as part of the same change -- `copy` ships it to consumer projects, `exclude` records
  * why it stays here. A `copy` entry also needs an ownership class (`harness`, `config`, or
  * `merge` -- see `.seed/issues/apply-ownership/spec.md`); it defaults to `harness`, so only a
@@ -60,12 +60,7 @@
 // footgun to close here. Two checks read this list: manifest-coverage.test.mjs, which fails
 // when a tracked file here reaches neither `copy` nor `exclude`, and manifest-doc-parity.test.mjs,
 // which fails when one of these directories goes unnamed in CLAUDE.md's statement of the rule.
-export const MONITORED_DIRECTORIES = [
-  '.claude/rules',
-  '.seed/agents/docs',
-  'scripts',
-  '.seed/memory',
-];
+export const MONITORED_DIRECTORIES = ['.claude/rules', 'scripts', '.seed/memory'];
 
 // Copy-tier paths whose class is `config`, not the tier's `harness` default.
 const CONFIG_OVERRIDES = [
@@ -291,6 +286,18 @@ const RETIRED = {
   '.claude/skills/writing-for-agents/SKILL-MECHANICS.md': 'harness',
   '.claude/skills/writing-for-agents/SKILL.md': 'harness',
   '.claude/skills/writing-for-agents/agents/openai.yaml': 'harness',
+  // seed-bundle/04: the Harness docs moved into the Seed bundle's docs/; WORKFLOW.md split into
+  // the README, the router, the tracker doc, and /seed fix.
+  '.seed/agents/docs/WORKFLOW.md': 'harness',
+  '.seed/agents/docs/domain.md': 'harness',
+  '.seed/agents/docs/issue-tracker.md': 'harness',
+  '.seed/agents/docs/tracker-internals.md': 'harness',
+  '.seed/agents/docs/wayfinding.md': 'harness',
+  '.seed/agents/docs/memory.md': 'harness',
+  '.seed/agents/docs/quality-gate-hooks.md': 'harness',
+  '.seed/agents/docs/triage-labels.md': 'harness',
+  '.seed/agents/docs/writing.md': 'harness',
+  '.seed/agents/docs/README.md': 'harness',
 };
 
 export const MANIFEST = {
@@ -311,20 +318,10 @@ export const MANIFEST = {
     'scripts/lib/release.mjs',
     'CLAUDE.md',
     '.claude/rules/seedling.md',
-    '.seed/agents/docs/WORKFLOW.md',
-    '.seed/agents/docs/domain.md',
-    '.seed/agents/docs/issue-tracker.md',
-    '.seed/agents/docs/tracker-internals.md',
-    '.seed/agents/docs/wayfinding.md',
-    '.seed/agents/docs/memory.md',
-    '.seed/agents/docs/quality-gate-hooks.md',
-    '.seed/agents/docs/triage-labels.md',
-    '.seed/agents/docs/writing.md',
     // Ships the explainer shelf's convention doc (see the `docs/explainers/.gitkeep` stub
     // below for how the shelf itself gets created in a consumer's tree) -- the shipped
     // `/explain` skill offers the shelf only where it exists, and points at this doc for the
     // convention.
-    '.seed/agents/docs/README.md',
     'eslint.config.js',
     '.prettierrc.json',
     '.prettierignore',
@@ -350,10 +347,6 @@ export const MANIFEST = {
     // one of these files as part of the git-dependency's full source checkout -- see ADR 0003.
     // scripts/run-consumer-tests.mjs (also excluded, below the dist-machinery block) is what
     // resolves and runs that suite from wherever it's invoked.
-    // Guards .seed/agents/docs/'s own relative links against seedling's own repo tree -- a
-    // consumer's copy of these docs isn't laid out the same way, so the check has no meaning
-    // there.
-    'scripts/lib/harness-doc-links-coverage.test.mjs',
     'scripts/lib/setup.test.mjs',
     'scripts/lib/reap.test.mjs',
     'scripts/lib/sync-default-branch.test.mjs',
@@ -423,6 +416,7 @@ export const MANIFEST = {
     'scripts/lib/implement-batch-presence.test.mjs',
     'scripts/lib/spike-presence.test.mjs',
     'scripts/lib/retired-skill-names-presence.test.mjs',
+    'scripts/lib/rules-drift-parity.test.mjs',
     // Compares the manifest literal above against `formatStateFile`; both sides are
     // maintainer-side, and dist-manifest.mjs itself never ships.
     'scripts/lib/memory-state-stub-parity.test.mjs',
@@ -465,11 +459,11 @@ export const MANIFEST = {
 
 ## Language
 
-_No terms defined yet — see \`.seed/agents/docs/domain.md\` and the \`/domain-modeling\` skill._
+_No terms defined yet — see \`.claude/skills/seed/docs/domain.md\` and the \`domain-modeling\` method._
 `,
     'docs/adr/.gitkeep': '',
     // Creates the explainer shelf in a consumer's tree from the first apply -- see
-    // `.seed/agents/docs/README.md`, shipped above, for the shelf's convention.
+    // `.claude/skills/seed/docs/explainers.md` for the shelf's convention.
     'docs/explainers/.gitkeep': '',
     '.seed/issues/.gitkeep': '',
     // The feature ships off. Copying this verbatim would hand a consumer whatever state

@@ -1,6 +1,6 @@
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user — just synthesize what you already know.
 
-The issue tracker and triage label vocabulary are documented in `.seed/agents/docs/issue-tracker.md` and `.seed/agents/docs/triage-labels.md`.
+The issue tracker and triage label vocabulary are documented in `.claude/skills/seed/docs/issue-tracker.md` and `.claude/skills/seed/docs/triage-labels.md`.
 
 ## Process
 

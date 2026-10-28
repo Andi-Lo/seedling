@@ -9,6 +9,7 @@ import path from 'node:path';
 const bundle = path.resolve(import.meta.dirname, '..', '..', '.claude', 'skills', 'seed');
 const documents = [
   path.join(bundle, 'SKILL.md'),
+  ...readdirSync(path.join(bundle, 'docs')).map((name) => path.join(bundle, 'docs', name)),
   ...readdirSync(path.join(bundle, 'reference')).map((name) =>
     path.join(bundle, 'reference', name),
   ),
@@ -56,7 +57,8 @@ const RETIRED_SKILLS = [
   'explain',
 ];
 const SLASH_INVOCATION = new RegExp(`(^|[\\s(\`*])/(${RETIRED_SKILLS.join('|')})(?![\\w-])`, 'm');
-const V4_TRACKER = /npm run seed:|\.seed\/scripts\/|\.seed\/ui\/|skills\/[a-z-]+\/SKILL\.md/;
+const V4_TRACKER =
+  /npm run seed:|\.seed\/scripts\/|\.seed\/ui\/|skills\/(?!seed\/)[a-z-]+\/SKILL\.md/;
 
 test('no bundle document invokes a Skill by its old /<skill> name', () => {
   const offenders = documents.filter((file) => SLASH_INVOCATION.test(readFileSync(file, 'utf8')));
@@ -72,4 +74,11 @@ test('no bundle document calls the tracker or a Skill by its v4 path', () => {
     offenders.map((file) => path.relative(bundle, file)),
     [],
   );
+});
+
+test('/seed help links the README at the tag in the bundle VERSION file', () => {
+  const help = readFileSync(path.join(bundle, 'reference', 'help.md'), 'utf8');
+  assert.match(help, /\.claude\/skills\/seed\/VERSION/);
+  assert.match(help, /github\.com\/Andi-Lo\/seedling\/blob\/<tag>\/README\.md/);
+  assert.match(readFileSync(path.join(bundle, 'VERSION'), 'utf8'), /^v\d+\.\d+\.\d+\n$/);
 });

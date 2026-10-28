@@ -116,7 +116,6 @@ test('/orchestrate is deleted and retired in the manifest', () => {
 test('no live Skill or doc mentions /orchestrate', () => {
   const liveDocs = [
     ...markdownFilesUnder('.claude/skills/seed'),
-    ...markdownFilesUnder('.seed/agents/docs'),
     ...markdownFilesUnder('.claude/rules'),
     'README.md',
     'CONTEXT.md',
@@ -151,7 +150,7 @@ test('/to-tickets writes Issues that name their slice and the spec sections they
   }
 });
 
-for (const file of ['.claude/skills/seed/reference/help.md', '.seed/agents/docs/WORKFLOW.md']) {
+for (const file of ['.claude/skills/seed/reference/help.md', 'README.md']) {
   test(`${file} describes Batches and never says to /clear between Issues`, () => {
     const markdown = read(file);
     assert.match(markdown, /Batch/);
@@ -160,3 +159,17 @@ for (const file of ['.claude/skills/seed/reference/help.md', '.seed/agents/docs/
     assert.doesNotMatch(markdown, /\/clear`?(ing)?( context)? between/);
   });
 }
+
+test('WORKFLOW.md is gone and no live doc names it', () => {
+  assert.equal(existsSync(path.join(repoRoot, '.seed', 'agents', 'docs', 'WORKFLOW.md')), false);
+  const liveDocs = [
+    ...markdownFilesUnder('.claude/skills/seed'),
+    '.claude/rules/seedling.md',
+    'README.md',
+    'ARCHITECTURE.md',
+  ];
+  assert.deepEqual(
+    liveDocs.filter((file) => /WORKFLOW\.md/.test(read(file))),
+    [],
+  );
+});

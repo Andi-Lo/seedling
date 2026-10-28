@@ -19,6 +19,7 @@ const COMMANDS = {
   hook: 'hooks/hook.mjs',
   'check-structure': 'gate/structure/check-structure.mjs',
   'check-bundle': 'gate/contract/check-bundle.mjs',
+  rules: 'instructions/write-rules.mjs',
 };
 
 const USAGE = `usage: seed.mjs <command> [args]\ncommands: ${Object.keys(COMMANDS).join(', ')}`;

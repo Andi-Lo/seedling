@@ -4,7 +4,7 @@ A **Spike** takes an idea from one sentence to working code without asking you a
 
 Reach for `/seed explore` instead when you want a draft spec to grill before anything is built. A Spike skips the grill, which is acceptable only because its result is judged and its branch can be thrown away.
 
-The tracker is documented in `.seed/agents/docs/issue-tracker.md`.
+The tracker is documented in `.claude/skills/seed/docs/issue-tracker.md`.
 
 ## Run
 

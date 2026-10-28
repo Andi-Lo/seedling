@@ -379,26 +379,6 @@ test('a real build ships no file under docs/ except the adr and explainers stubs
     assert.deepEqual(shippedUnderDocs, ['docs/adr/.gitkeep', 'docs/explainers/.gitkeep']);
     assert.equal(ownershipClass(MANIFEST, 'docs/adr/.gitkeep'), 'config');
     assert.equal(ownershipClass(MANIFEST, 'docs/explainers/.gitkeep'), 'config');
-
-    for (const name of [
-      'WORKFLOW.md',
-      'domain.md',
-      'issue-tracker.md',
-      'tracker-internals.md',
-      'wayfinding.md',
-      'memory.md',
-      'quality-gate-hooks.md',
-      'triage-labels.md',
-      'writing.md',
-      'README.md',
-    ]) {
-      const shippedPath = `.seed/agents/docs/${name}`;
-      assert.ok(
-        existsSync(path.join(outDir, '.seed', 'agents', 'docs', name)),
-        `expected ${shippedPath} to ship`,
-      );
-      assert.equal(ownershipClass(MANIFEST, shippedPath), 'harness');
-    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -527,7 +507,7 @@ test('the real manifest classifies package.json as the package class', () => {
 });
 
 test('the real manifest classifies a harness path, a config path, and a merge path correctly', () => {
-  assert.equal(ownershipClass(MANIFEST, '.seed/agents/docs/domain.md'), 'harness');
+  assert.equal(ownershipClass(MANIFEST, '.claude/rules/seedling.md'), 'harness');
   assert.equal(ownershipClass(MANIFEST, 'CLAUDE.md'), 'config');
   assert.equal(ownershipClass(MANIFEST, '.gitignore'), 'merge');
 });

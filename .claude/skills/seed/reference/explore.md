@@ -2,12 +2,12 @@
 
 `/seed grill` assumes you already know enough to be interviewed sharply. This skill is for the moment before that's true: you have an idea, but not the domain knowledge to answer questions about it yet. Instead of interviewing you, it goes and finds out — a background agent explores the codebase and existing docs, weighs a few implementation approaches, and comes back with a first-cut draft grounded in what it found. You react to that draft instead of starting from nothing.
 
-It writes at two tiers, matching the tracker's own hierarchy (`.seed/agents/docs/issue-tracker.md`):
+It writes at two tiers, matching the tracker's own hierarchy (`.claude/skills/seed/docs/issue-tracker.md`):
 
 - **Spec tier** — a whole feature, new or existing: `.seed/issues/<slug>/spec.md`.
 - **Ticket tier** — one ticket, subordinate to a feature that already has a spec: `.seed/issues/<slug>/issues/NN-<ticket-slug>.md`. For when the idea is naturally a small addition to work already spec'd, not a reason to plan a whole feature over again.
 
-The issue tracker conventions this writes into are documented in `.seed/agents/docs/issue-tracker.md`; the domain docs it reads are documented in `.seed/agents/docs/domain.md`.
+The issue tracker conventions this writes into are documented in `.claude/skills/seed/docs/issue-tracker.md`; the domain docs it reads are documented in `.claude/skills/seed/docs/domain.md`.
 
 ## Process
 
@@ -15,7 +15,7 @@ The issue tracker conventions this writes into are documented in `.seed/agents/d
 
 Pick the tier first — spec or ticket — from how the idea was described. If it's not obvious, ask.
 
-- **Spec tier**: pick a short kebab-case feature slug (matching `.seed/agents/docs/issue-tracker.md`'s one-feature-per-directory convention). If `.seed/issues/<slug>/` already exists, say so and ask whether to pick a different slug or extend that feature.
+- **Spec tier**: pick a short kebab-case feature slug (matching `.claude/skills/seed/docs/issue-tracker.md`'s one-feature-per-directory convention). If `.seed/issues/<slug>/` already exists, say so and ask whether to pick a different slug or extend that feature.
 - **Ticket tier**: the named feature must already have `.seed/issues/<slug>/spec.md`. A ticket with no spec to sit under isn't a sub-tier of anything — it's a fresh feature wearing a ticket's clothes. If the feature doesn't exist yet, say so and recommend spec tier instead.
 
 This is the only thing worth blocking on before handoff; everything else is the agent's job to go find out, not yours to decide up front.
@@ -32,7 +32,7 @@ You are drafting a first-cut {{spec for a feature idea / ticket for an addition 
 **Tier:** <spec | ticket>
 **Feature slug:** <slug>
 
-1. **Read domain context first.** `CONTEXT.md` (or `CONTEXT-MAP.md` plus the relevant per-context `CONTEXT.md`) and any `docs/adr/` records that touch this area, per `.seed/agents/docs/domain.md`. Use the project's existing vocabulary throughout — don't invent synonyms for terms the glossary already names. **Ticket tier only:** also read `.seed/issues/<slug>/spec.md` in full, and every existing file under `.seed/issues/<slug>/issues/` — the ticket must fit that spec's `## Approach` and respect its `## Out of Scope`. If the idea actually falls inside that Out of Scope, don't draft around it silently — say so as the first line of your report back; that's a conflict for the user to resolve, not yours to paper over.
+1. **Read domain context first.** `CONTEXT.md` (or `CONTEXT-MAP.md` plus the relevant per-context `CONTEXT.md`) and any `docs/adr/` records that touch this area, per `.claude/skills/seed/docs/domain.md`. Use the project's existing vocabulary throughout — don't invent synonyms for terms the glossary already names. **Ticket tier only:** also read `.seed/issues/<slug>/spec.md` in full, and every existing file under `.seed/issues/<slug>/issues/` — the ticket must fit that spec's `## Approach` and respect its `## Out of Scope`. If the idea actually falls inside that Out of Scope, don't draft around it silently — say so as the first line of your report back; that's a conflict for the user to resolve, not yours to paper over.
 
 2. **Explore before assuming.** Find entry points, similar existing features, and the modules this idea would touch. Ground everything you write in what you actually found — a real file, a real symbol, a real pattern — not a generic guess. If the area is genuinely greenfield, say so rather than inventing structure that isn't there. Note how the repo already groups code — by feature or by kind — so the placement question in step 5 has ground to stand on.
 
@@ -42,7 +42,7 @@ You are drafting a first-cut {{spec for a feature idea / ticket for an addition 
 
 5. **Write the draft.**
    - **Spec tier:** read [explore](explore.md#spec-draft-template) for the exact shape, then write to `.seed/issues/<slug>/spec.md` matching it. In the Placement section, name the feature's area and interface and the conventions it follows, grounded in what you found in step 2; don't predict folders or a module list.
-   - **Ticket tier:** read [explore](explore.md#ticket-draft-template) for the exact shape. List `.seed/issues/<slug>/issues/` and pick the next unused `NN`. Set `Blocked by:` from the sibling tickets you read in step 1 — name any that genuinely gate this one, "none" only if you checked and found none do; don't leave it defaulted without checking. If this new ticket is itself a late prerequisite for an existing sibling, don't hand-edit that sibling here — flag it in your report-back (step 7) so the human applies `seed:new-issue --blocks` (`.seed/agents/docs/issue-tracker.md`). Set `Status: needs-triage` if any Open Questions remain, `Status: ready-for-agent` if none do — the same fully-specified-or-not distinction `.seed/agents/docs/triage-labels.md` uses everywhere else. Write to `.seed/issues/<slug>/issues/<NN>-<ticket-slug>.md`.
+   - **Ticket tier:** read [explore](explore.md#ticket-draft-template) for the exact shape. List `.seed/issues/<slug>/issues/` and pick the next unused `NN`. Set `Blocked by:` from the sibling tickets you read in step 1 — name any that genuinely gate this one, "none" only if you checked and found none do; don't leave it defaulted without checking. If this new ticket is itself a late prerequisite for an existing sibling, don't hand-edit that sibling here — flag it in your report-back (step 7) so the human applies `seed:new-issue --blocks` (`.claude/skills/seed/docs/issue-tracker.md`). Set `Status: needs-triage` if any Open Questions remain, `Status: ready-for-agent` if none do — the same fully-specified-or-not distinction `.claude/skills/seed/docs/triage-labels.md` uses everywhere else. Write to `.seed/issues/<slug>/issues/<NN>-<ticket-slug>.md`.
 
    Either way, do not commit the draft — it's for the user to react to, not a finished artifact.
 

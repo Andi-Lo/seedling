@@ -107,7 +107,7 @@ function main() {
   const featureDir = path.join('.seed', 'issues', featureSlug);
   if (!existsSync(featureDir)) {
     console.error(
-      `${featureDir} does not exist — create the feature's spec.md first (see .seed/agents/docs/issue-tracker.md).`,
+      `${featureDir} does not exist — create the feature's spec.md first (see .claude/skills/seed/docs/issue-tracker.md).`,
     );
     process.exitCode = 1;
     return;

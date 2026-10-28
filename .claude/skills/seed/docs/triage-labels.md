@@ -10,11 +10,11 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 | `ready-for-human`          | `ready-for-human`    | Requires human implementation                                                                                                                                               |
 | `wontfix`                  | `wontfix`            | Will not be actioned                                                                                                                                                        |
 | _(none — repo-specific)_   | `done`               | Work complete and verified; not a triage role, but the terminal `Status:` value once an implementation ticket is finished                                                   |
-| _(none — repo-specific)_   | `resolved`           | Terminal `Status:` for a research/decision ticket (`Type: research`/`decide`, see `wayfinding.md`) — the question was answered, not code shipped.                           |
+| _(none — repo-specific)_   | `resolved`           | Terminal `Status:` for a research/decision ticket (`Type: research`) — the question was answered, not code shipped.                                                         |
 | _(none — repo-specific)_   | `superseded`         | Work will not proceed under this ticket; replaced by a newer ticket that covers the same goal differently. Pair with a `Superseded by: NN` line near the top of the ticket. |
-| _(none — repo-specific)_   | `claimed`            | Wayfinder-only: a decision ticket has been picked up and is being worked, but isn't `resolved` yet. See `wayfinding.md`.                                                    |
+| _(none — repo-specific)_   | `claimed`            | The ticket has been claimed with `seed.mjs start` and is being worked.                                                                                                      |
 
-A freshly-charted, unclaimed wayfinder ticket doesn't get its own status — it starts at the ordinary `needs-triage` or `ready-for-agent` role above, chosen by the ticket's `Type:` line (HITL types default to `needs-triage`, `research` defaults to `ready-for-agent`). See `wayfinding.md` for the full rule.
+A typed ticket from `seed.mjs new-issue --type` starts at the ordinary `needs-triage` or `ready-for-agent` role above: `research` defaults to `ready-for-agent`, every other type to `needs-triage`.
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 

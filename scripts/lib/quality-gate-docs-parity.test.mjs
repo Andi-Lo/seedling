@@ -2,8 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { readConsumerConfig } from '../../.claude/skills/seed/scripts/gate/config.mjs';
-import { gateSteps } from '../../.claude/skills/seed/scripts/gate/run-gate.mjs';
+import { builtInSteps } from '../../.claude/skills/seed/scripts/gate/run-gate.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '..', '..');
 const seedlingRulesPath = path.join(repoRoot, '.claude', 'rules', 'seedling.md');
@@ -12,16 +11,14 @@ const seedlingRulesPath = path.join(repoRoot, '.claude', 'rules', 'seedling.md')
 // this maps each step to the substring its "Code quality gates" section should contain -- forcing
 // an intentional doc update whenever a step is added or renamed.
 const EXPECTED_MENTION = {
-  lint: 'npm run lint',
   'issue frontmatter': 'seed.mjs validate',
   'memory log': 'seed.mjs validate-memory',
   'bundle contract': 'seed.mjs check-bundle',
-  'test:scripts': 'npm run test:scripts',
 };
 
-test("seedling.md's Code quality gates section names every Stop gate step", () => {
+test('the generated rules file names every built-in gate step', () => {
   const seedlingRules = readFileSync(seedlingRulesPath, 'utf8');
-  for (const step of gateSteps(readConsumerConfig(repoRoot))) {
+  for (const step of builtInSteps()) {
     const mention = EXPECTED_MENTION[step.name];
     assert.ok(
       mention,

@@ -1,6 +1,6 @@
 # /seed fix — the gap between implement and done
 
-Something that was just built doesn't behave as intended, or the work uncovered a problem nearby. `/seed fix` resolves **one defect per invocation** at its root cause and lands the recording where the findings fork (`.claude/rules/seedling.md`, `.seed/agents/docs/WORKFLOW.md`) says it belongs — without a fresh grill → spec → tickets round and without inventing tracker machinery.
+Something that was just built doesn't behave as intended, or the work uncovered a problem nearby. `/seed fix` resolves **one defect per invocation** at its root cause and lands the recording where the findings fork (`.claude/rules/seedling.md`, and [the findings fork](#the-findings-fork) below) says it belongs — without a fresh grill → spec → tickets round and without inventing tracker machinery.
 
 ```
 /seed fix "annotation persistence drops fields between save and reload"
@@ -74,7 +74,7 @@ A root-cause trace is exactly the kind of dead-end or gotcha memory exists for �
 
 Then commit per the step-2 route: mid-ticket folds (no separate commit); a post-close own-work fix gets its own commit with the originating ticket's trailer; a receipt closes through `seed.mjs close <ticket path>`; an escape-valve fix is a plain small commit.
 
-A post-close commit is part of that ticket's ledger entry, because its `## Built` section stays as it was at close (`.seed/agents/docs/issue-tracker.md`). So its commit body states what the fix changed in Built terms: each file it created with the convention it follows, and each entry point, seam, or rule it added or changed. A fix that changed none of these says so in one line.
+A post-close commit is part of that ticket's ledger entry, because its `## Built` section stays as it was at close (`.claude/skills/seed/docs/issue-tracker.md`). So its commit body states what the fix changed in Built terms: each file it created with the convention it follows, and each entry point, seam, or rule it added or changed. A fix that changed none of these says so in one line.
 
 ## Guardrails — stop instead of grinding
 
@@ -93,3 +93,45 @@ Where a stop lands:
 Either way, the trace may be worth more than the routing: weigh whether it is non-derivable and could recur, and `/seed remember` it as a `dead-end` or `gotcha` if so — a `recipe` or a corrective `mistake` needs a confirmed correction, which a stop does not have.
 
 These triggers guard tractability, not size. There is no line ceiling and no lane to bail to: the counterfactual already routed the recording, and a big-but-understood fix is still this skill's job.
+
+## The findings fork
+
+The part that otherwise gets re-argued every session.
+
+Mid-ticket, something looks wrong — a bug in untouched code, a stale comment, a test passing by luck. Six questions compete: in scope, fix or defer, which commit, which branch, which PR, recorded where. One question answers them all:
+
+> **Would this problem still exist if this ticket had never been written?**
+
+```mermaid
+flowchart TD
+    F["something turns up"] --> Q{"would it exist if this<br/>ticket had never been written?"}
+    Q -->|"No — I caused it"| A["fix it in this ticket<br/><i>open nothing</i>"]
+    Q -->|"Yes — it predates me"| T{"worth a line in the<br/>PR description?"}
+    T -->|no| Z["just fix it<br/><i>no ticket</i>"]
+    T -->|yes| N["seed.mjs new-issue"]
+    N --> P{"fix it now?"}
+    P -->|yes| C["fix on this branch,<br/>seed.mjs close it<br/><i>own commit, own trailer</i>"]
+    P -->|no| L["leave it ready-for-agent<br/><i>move on</i>"]
+```
+
+_The findings fork. The test is counterfactual, not size-based — a two-line fix and a two-day fix sort the same way._
+
+**No — this ticket caused it.** A shortcoming of the delivery. Fix it here; that's ordinary code review. Open nothing.
+
+**Yes — it predates the ticket.** Give it its own ticket, then choose freely: fix it now on the same branch and `seed.mjs close` it (own commit, own trailer), or leave it `ready-for-agent` and move on. Both are correct. This is the one case where a ticket is born on a branch — it merges into the tracker with the rest.
+
+What fails in practice is the recording, not the fixing. So the ticket comes first, the fix-or-defer choice second.
+
+**A receipt, not a cycle.** Two script calls on the branch the agent is already on: `seed.mjs new-issue` for the receipt, the fix, `seed.mjs close` for the stamp. Same branch, same PR, no review round, no fresh grill → spec → tickets loop.
+
+**The escape valve.** Not worth a line in the PR description? Then it needs no ticket. A typo in a comment is not a finding.
+
+**Never append to the ticket you're on.** A finding is not an amendment to what found it. Never to a closed one either — `seed.mjs close` enforces that.
+
+### This command runs the fork
+
+The fork above is a rule; `/seed fix "<bug description>"` is its executable form — one defect per invocation, invoked on the branch any time between implement and the PR's merge. It reproduces the symptom, pins the root cause, asks the counterfactual, writes the failing test, fixes at the source, proves the original symptom gone, and applies the recording above. Guardrails stop it — into a `ready-for-agent` receipt for a pre-existing bug, or a report-and-revert for a shortcoming of the just-built work — when the root cause won't pin, two attempts have failed, or the fix demands design decisions. It never guesses and never loops.
+
+**The fork outlives the close.** Post-close, "fix it in this ticket" has no open ticket to fold into — and closing is one-way. The fix gets its **own commit stamped with the originating ticket's `Ticket:` trailer**: nothing says one commit per ticket, the closed ticket _is_ the reason the fix exists, and `git log` keeps answering "why does this code exist". The ticket file itself stays untouched. `/seed fix` infers the ticket from the newest trailer on the branch and announces it before committing — on a multi-ticket branch, that announcement is your veto point.
+
+**The Batch review runs this fork too.** Its blocking findings go through `/seed fix` exactly as described above: same counterfactual test, same trailer convention. The only difference is timing: findings surface once, after every ticket in the Batch has closed.

@@ -33,7 +33,7 @@ function main() {
     console.error(
       `${filePath}: Status is "${result.status}" but there is no ## Built section. Before closing ` +
         'done, list each file the ticket created with the convention it follows, plus entry ' +
-        'points and seams added (format: .seed/agents/docs/issue-tracker.md).',
+        'points and seams added (format: .claude/skills/seed/docs/issue-tracker.md).',
     );
     process.exitCode = 1;
   }

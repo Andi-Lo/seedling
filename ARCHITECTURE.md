@@ -71,13 +71,13 @@ The limits — how many files a branch may add to one folder, and which folders 
 
 ### The Seed bundle
 
-| Area                   | Holds                                                                                                                        | Grouped by                                                  | When it grows                                                                                                                   |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `.claude/skills/seed/` | `SKILL.md` (the router and the shared tracker conventions), `VERSION`, the vendored Skills' `LICENSE`, and the folders below | Fixed shape from ADR 0011                                   | Nothing else goes at this level.                                                                                                |
-| `reference/`           | One file per **Seed command** and one per method the commands load, each named after it                                      | Flat, one file per command or method                        | Stays flat by design: the router's command table is its index. It needs an exemption with that reason once it passes the limit. |
-| `docs/`                | The Harness docs, one file per topic                                                                                         | Flat, by topic                                              | Stays flat: a consumer's Project doc is found by mirroring the filename at `docs/agents/<name>.md`.                             |
-| `scripts/`             | `seed.mjs`, the one entry point, and one folder per feature                                                                  | By feature: `tracker/`, `memory/`, `gate/`, `hooks/`, `ui/` | A new feature gets its own folder beside these. No folder groups by location or kind, such as `lib/` or `utils/`.               |
-| `scripts/<feature>/`   | That feature's code, its tests beside it as `*.test.mjs`, and its vendored libraries (`ui/` only)                            | By module, test beside module                               | Past the limit, group by sub-concern (for example `tracker/close/`), named after the concern, never after a kind of file.       |
+| Area                   | Holds                                                                                                                        | Grouped by                                                                   | When it grows                                                                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `.claude/skills/seed/` | `SKILL.md` (the router and the shared tracker conventions), `VERSION`, the vendored Skills' `LICENSE`, and the folders below | Fixed shape from ADR 0011                                                    | Nothing else goes at this level.                                                                                                |
+| `reference/`           | One file per **Seed command** and one per method the commands load, each named after it                                      | Flat, one file per command or method                                         | Stays flat by design: the router's command table is its index. It needs an exemption with that reason once it passes the limit. |
+| `docs/`                | The Harness docs, one file per topic                                                                                         | Flat, by topic                                                               | Stays flat: a consumer's Project doc is found by mirroring the filename at `docs/agents/<name>.md`.                             |
+| `scripts/`             | `seed.mjs`, the one entry point, and one folder per feature                                                                  | By feature: `tracker/`, `memory/`, `gate/`, `hooks/`, `ui/`, `instructions/` | A new feature gets its own folder beside these. No folder groups by location or kind, such as `lib/` or `utils/`.               |
+| `scripts/<feature>/`   | That feature's code, its tests beside it as `*.test.mjs`, and its vendored libraries (`ui/` only)                            | By module, test beside module                                                | Past the limit, group by sub-concern (for example `tracker/close/`), named after the concern, never after a kind of file.       |
 
 Every code file in the bundle starts with an `eslint-disable` header. Nothing in it depends on a third-party runtime package, and code resolves the repository root from the working directory, not from its own file location. `sync` copies the bundle without its `*.test.mjs` files.
 
@@ -105,10 +105,10 @@ Anything outside `.claude/skills/seed/` and the installer is maintainer-only by 
 
 ## Transition note
 
-v5 lands through the `seed-bundle` Issues, and the v4 paths stay until #07 retires the v4 distribution machinery: `scripts/` and `scripts/lib/`, `.seed/agents/docs/`, and the manifest in `scripts/lib/dist-manifest.mjs`. Until then:
+v5 lands through the `seed-bundle` Issues, and the v4 paths stay until #07 retires the v4 distribution machinery: `scripts/` and `scripts/lib/`, and the manifest in `scripts/lib/dist-manifest.mjs`. Until then:
 
 - A new file goes where the v5 conventions above put it. A file for an area that has not moved yet joins that area's v4 home and moves with it.
-- `apply` no longer ships the tracker, the hooks, the Skills, or the `seed:*` npm scripts: they run from the bundle, which `sync` installs.
+- `apply` no longer ships the tracker, the hooks, the Skills, the Harness docs, or the `seed:*` npm scripts: they run from the bundle, which `sync` installs.
 - v4's ownership terms in [CONTEXT.md](CONTEXT.md) (**Ownership class**, **Collision**, **Base**, …) describe `apply`, which still installs v4 consumers.
 
 ## Key Decisions

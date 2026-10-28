@@ -24,6 +24,10 @@
       {
         "glob": ".claude/skills/seed/reference",
         "reason": "One file per Seed command or method, flat by design: the router's command table is its index (ARCHITECTURE.md)."
+      },
+      {
+        "glob": ".claude/skills/seed/docs",
+        "reason": "One file per Harness doc topic, flat by design: a Project doc is found by mirroring its filename at docs/agents/<name>.md (ARCHITECTURE.md)."
       }
     ]
   }
