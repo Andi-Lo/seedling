@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* eslint-disable */
-// The agent-memory log's single write path's I/O shim — invoked by the `skills/remember/SKILL.md`
-// skill, never called by the log's own tooling. Thin on purpose: every decision here (schema shape,
+// The agent-memory log's single write path's I/O shim — invoked by `/seed remember`
+// (`reference/remember.md`), never called by the log's own tooling. Thin on purpose: every decision here (schema shape,
 // guardrail detectors) is imported from ticket 11's pure module
 // (`.claude/skills/seed/scripts/memory/log/log-validation.mjs`) and ticket 10's pure module
 // (`.claude/skills/seed/scripts/memory/state.mjs`) — this file only sequences them and does the actual
@@ -11,7 +11,7 @@
 // Entry input arrives as a JSON file (`--file <path>`), never as command-line arguments: `npm run
 // <script> -- <args>` mangles a multi-word value at the shell layer and truncates silently at the
 // first newline on Windows -- the exact trap .claude/skills/seed/docs/issue-tracker.md documents for
-// `seed-close.mjs`'s `--note-file`, and a real memory entry's `content` routinely has both.
+// `seed.mjs close`'s `--note-file`, and a real memory entry's `content` routinely has both.
 import { existsSync, mkdirSync, readFileSync, appendFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';

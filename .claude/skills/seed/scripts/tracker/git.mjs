@@ -1,5 +1,5 @@
 /* eslint-disable */
-// Git plumbing for `seed-close.mjs`: staging, committing, and the one commit-message shape this
+// Git plumbing for `seed.mjs close`: staging, committing, and the one commit-message shape this
 // repo's closures use. Every call takes an explicit `cwd` (the repo root) so pathspecs mean the
 // same thing no matter which directory the command was invoked from.
 import { execFileSync } from 'node:child_process';
@@ -34,9 +34,7 @@ export function defaultBranch(cwd) {
 
 // `git worktree list --porcelain` prints one blank-line-separated stanza per worktree, each a
 // `key value` line per field; the first stanza is always the main worktree. Duplicated from
-// scripts/lib/reap.mjs rather than imported — `.seed/` ships as an independently copyable bundle
-// (see .claude/skills/seed/docs/issue-tracker.md's opening line), and scripts/ does not, so the two can't share
-// an import across that boundary any more than seed-session.mjs and foreign-claim.mjs can.
+// scripts/lib/reap.mjs rather than imported: the bundle never imports from outside itself.
 export function listWorktrees(cwd) {
   const output = git(['worktree', 'list', '--porcelain'], cwd);
   const entries = [];

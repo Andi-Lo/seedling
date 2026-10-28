@@ -21,14 +21,14 @@ Four surfaces share one data file, `.seed/memory/log.jsonl` — one JSON record 
 - **Read** (`seed:start`): the digest filters the log to the claimed ticket's feature, applies `supersede`/`tombstone` corrections so only the current form of a lesson surfaces, dedups by `id`, and sorts newest-first — file order is never trusted, because the log merges with git's built-in `union` driver, which scrambles line order instead of ever conflicting.
 - **Enforcement** (`seed:validate-memory` on the Stop gate): re-validates newly appended lines on the same rail that runs lint and tests, so a secret that bypassed the skill is still caught locally.
 
-Each concern is a pure module in `.claude/skills/seed/scripts/` with `node:test` coverage; the CLIs stay thin I/O shims — the same lib/shim split the tracker scripts already use.
+Each concern is a pure module in `.seed/scripts/lib/` with `node:test` coverage; the CLIs stay thin I/O shims — the same lib/shim split the tracker scripts already use.
 
 ## Key files
 
-- `.claude/skills/seed/scripts/memory/state.mjs` — transition table, state reader
-- `.claude/skills/seed/scripts/memory/log/log-validation.mjs` — schema rules + secret detectors
-- `.claude/skills/seed/scripts/memory/digest.mjs` — digest build (filter, correct, dedup, sort)
-- `.claude/skills/seed/scripts/memory/log/remember.mjs` — the one write path
+- `.seed/scripts/lib/seed-memory-state.mjs` — transition table, state reader
+- `.seed/scripts/lib/seed-memory-validate.mjs` — schema rules + secret detectors
+- `.seed/scripts/lib/seed-memory-digest.mjs` — digest build (filter, correct, dedup, sort)
+- `.seed/scripts/seed-remember.mjs` — the one write path
 - `docs/agents/memory.md` — schema reference, guardrail scope, leak-remediation runbook
 - `skills/remember/SKILL.md` — capture-worthiness test and authoring guidance
 

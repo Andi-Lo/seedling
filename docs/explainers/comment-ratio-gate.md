@@ -28,7 +28,7 @@ Three pieces, the same split every hook in this repo uses:
 
 **Re-read from disk, not from the tool input.** An essay split across two Edit calls would pass each edit in isolation. Reading the file after the edit lands catches the whole run.
 
-**Why a sweep test.** The test suite runs the scanner over every `.mjs` under `.claude/` and `.claude/skills/seed/scripts/` and asserts the exact set that blocks. That set is five pre-existing essays, listed in harness-hardening ticket 49, kept as evidence rather than exempted. It also means any future comment that trips the rule fails the suite, not just the live hook.
+**Why a sweep test.** The test suite runs the scanner over every `.mjs` under `.claude/` and `.seed/scripts/` and asserts the exact set that blocks. That set is five pre-existing essays, listed in harness-hardening ticket 49, kept as evidence rather than exempted. It also means any future comment that trips the rule fails the suite, not just the live hook.
 
 ## Key files
 
