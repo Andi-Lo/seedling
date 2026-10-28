@@ -5,7 +5,7 @@ import { planSeedNewIssueContext } from './new-issue-context.mjs';
 
 const DOC_TEXT = [
   'intro line',
-  '- `npm run seed:new-issue -- <feature-slug> <title>` scaffolds a new issue. Omitting `--type` scaffolds one shape; passing it scaffolds another.',
+  '- `seed.mjs new-issue <feature-slug> <title>` scaffolds a new issue. Omitting `--type` scaffolds one shape; passing it scaffolds another.',
   'trailing line',
 ].join('\n');
 
@@ -15,7 +15,7 @@ test('injects the doc bullet for a direct script invocation', () => {
     DOC_TEXT,
   );
   assert.equal(plan.inject, true);
-  assert.match(plan.context, /npm run seed:new-issue/);
+  assert.match(plan.context, /seed\.mjs new-issue/);
 });
 
 test('injects the doc bullet for the npm script form', () => {

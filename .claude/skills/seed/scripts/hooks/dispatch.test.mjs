@@ -103,19 +103,18 @@ test('PreToolUse trims a noisy test command, keeping the rest of the tool input'
     assert.equal(decision.hookSpecificOutput.updatedInput.description, 'Run tests');
   }));
 
-test('PreToolUse quotes the tracker doc back for a new-issue invocation', () =>
+test("PreToolUse quotes the bundle's own tracker doc back for a new-issue invocation", () =>
   withRepo((repo) => {
-    const docDir = path.join(repo, '.seed', 'agents', 'docs');
-    mkdirSync(docDir, { recursive: true });
-    writeFileSync(
-      path.join(docDir, 'issue-tracker.md'),
-      '- `npm run seed:new-issue -- <feature-slug> "<title>"` creates the next numbered Issue.\n',
-    );
-    const decision = hookTwice(repo, 'PreToolUse', {
-      tool_name: 'Bash',
-      tool_input: { command: 'npm run seed:new-issue -- demo "Another thing"' },
-    });
-    assert.match(decision.hookSpecificOutput.additionalContext, /seed:new-issue/);
+    for (const command of [
+      'node .claude/skills/seed/scripts/seed.mjs new-issue demo "Another thing"',
+      'npm run seed:new-issue -- demo "Another thing"',
+    ]) {
+      const decision = hookTwice(repo, 'PreToolUse', {
+        tool_name: 'Bash',
+        tool_input: { command },
+      });
+      assert.match(decision.hookSpecificOutput.additionalContext, /^- `seed\.mjs new-issue/);
+    }
   }));
 
 test('PreToolUse passes a tool no seedling hook matches', () =>

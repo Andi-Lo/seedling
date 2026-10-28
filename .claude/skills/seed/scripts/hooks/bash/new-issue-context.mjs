@@ -5,7 +5,7 @@
 // Matches only a real invocation -- a looser substring match also fires on a command that
 // merely mentions the name (a commit message, a `grep`), reproduced against this diff's own commit.
 const SEED_NEW_ISSUE_INVOCATION = /\bseed\.mjs\s+new-issue\b|\bnpm run seed:new-issue\b/;
-const DOC_BULLET = /^- `npm run seed:new-issue.*$/m;
+const DOC_BULLET = /^- `seed\.mjs new-issue.*$/m;
 
 export function planSeedNewIssueContext(command, docText) {
   if (!command || !SEED_NEW_ISSUE_INVOCATION.test(command)) return { inject: false };

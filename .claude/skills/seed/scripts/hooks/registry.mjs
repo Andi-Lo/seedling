@@ -171,7 +171,7 @@ export const HOOKS = [
     events: ['PreToolUse'],
     tools: /^Bash$/,
     run: (event) => {
-      const docPath = path.join(event.root, '.seed', 'agents', 'docs', 'issue-tracker.md');
+      const docPath = path.join(import.meta.dirname, '..', '..', 'docs', 'issue-tracker.md');
       const docText = existsSync(docPath) ? readFileSync(docPath, 'utf8') : null;
       const plan = planSeedNewIssueContext(event.toolInput.command, docText);
       return plan.inject
