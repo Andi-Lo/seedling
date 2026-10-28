@@ -16,6 +16,10 @@ export const DEFAULT_CONFIG = {
         glob: '.seed/issues/**',
         reason: "Tracker data, not code: a feature's tickets accumulate in one folder by design.",
       },
+      {
+        glob: '.claude/skills/seed/**',
+        reason: 'The Seed bundle is replaced wholesale by sync; its folders are not the project’s.',
+      },
     ],
   },
 };

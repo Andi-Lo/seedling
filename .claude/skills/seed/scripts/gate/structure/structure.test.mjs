@@ -7,6 +7,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { DEFAULT_CONFIG } from '../config.mjs';
+import { structuralWarnings } from './structure.mjs';
 
 const seedEntry = path.resolve(import.meta.dirname, '..', '..', 'seed.mjs');
 const CONFIG_PATH = '.seed/config.json';
@@ -168,4 +170,14 @@ test('an exemption without a reason silences nothing and is itself reported', ()
     assert.match(output, /structure warning: infra\/ is a new top-level folder/);
     assert.match(output, /structure warning: the exemption for infra\/\*\* gives no reason/);
   });
+});
+
+test('the default exemptions cover the Seed bundle in a consumer', () => {
+  const addedFiles = Array.from({ length: 9 }, (_, n) => `.claude/skills/seed/docs/doc-${n}.md`);
+  const warnings = structuralWarnings({
+    addedFiles,
+    defaultBranchTopLevel: ['.claude'],
+    config: DEFAULT_CONFIG.structure,
+  });
+  assert.deepEqual(warnings, []);
 });

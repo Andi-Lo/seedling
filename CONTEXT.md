@@ -176,6 +176,6 @@ _Avoid_: Gate steps file — the file holds more than gate steps, and `quality-g
 ## Relationships (v5 distribution)
 
 - A **Seed bundle** holds exactly one reference per **Seed command**.
-- **Sync** writes the **Seed bundle**, the two generated instruction files, and the **Frozen hook block**; it creates missing consumer paths, **Consumer config** included, once and never writes them again.
+- **Sync** writes the **Seed bundle**, the generated Claude rules file, and the **Frozen hook block**; it creates missing consumer paths, **Consumer config** included, once and never writes them again.
 - The **Frozen hook block** is the only **Shared file** seedling writes.
 - **Removed** and **Orphaned** outlive `apply`: v5's one-off `migrate` command uses them to retire a v4 consumer's harness files.
