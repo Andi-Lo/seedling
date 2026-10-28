@@ -413,6 +413,7 @@ export const MANIFEST = {
     'scripts/lib/spike-presence.test.mjs',
     'scripts/lib/retired-skill-names-presence.test.mjs',
     'scripts/lib/rules-drift-parity.test.mjs',
+    'scripts/lib/frozen-hook-block-parity.test.mjs',
     // Compares the manifest literal above against `formatStateFile`; both sides are
     // maintainer-side, and dist-manifest.mjs itself never ships.
     'scripts/lib/memory-state-stub-parity.test.mjs',
