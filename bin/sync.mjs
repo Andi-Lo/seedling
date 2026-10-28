@@ -203,9 +203,14 @@ export function sync({ sourceRoot = packageRoot, targetDir }) {
   return report;
 }
 
-/** Renders a `sync` report as one aligned line per path, or `Already up to date.` when empty. */
+/** Renders a `sync` or `migrate` report as one aligned line per path, with an entry's `note` in parentheses, or `Already up to date.` when empty. */
 export function formatReport(report) {
   if (report.length === 0) return 'Already up to date.';
   const width = Math.max(...report.map(({ outcome }) => outcome.length));
-  return report.map(({ outcome, path: file }) => `${outcome.padEnd(width)} ${file}`).join('\n');
+  return report
+    .map(
+      ({ outcome, path: file, note }) =>
+        `${outcome.padEnd(width)} ${file}${note ? `  (${note})` : ''}`,
+    )
+    .join('\n');
 }

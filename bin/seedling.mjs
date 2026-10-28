@@ -3,19 +3,37 @@ import { existsSync } from 'node:fs';
 import { repoRoot } from '../.claude/skills/seed/scripts/tracker/git.mjs';
 import { formatReport, sync } from './sync.mjs';
 
-const [, , command] = process.argv;
+const [, , command, ...args] = process.argv;
 const applyEntry = new URL('./apply.mjs', import.meta.url);
+const targetDir = repoRoot(process.cwd()) ?? process.cwd();
 
-if (command === 'sync') {
+async function run(task) {
   try {
-    console.log(formatReport(sync({ targetDir: repoRoot(process.cwd()) ?? process.cwd() })));
+    await task();
   } catch (error) {
     console.error(`error: ${error.message}`);
     process.exitCode = 1;
   }
+}
+
+if (command === 'sync') {
+  await run(() => console.log(formatReport(sync({ targetDir }))));
+} else if (command === 'migrate' && args[0] !== 'claude-md') {
+  await run(async () => {
+    const { migrate } = await import('./migrate/migrate.mjs');
+    const write = args.includes('--write');
+    const { report } = await migrate({ targetDir, write });
+    console.log(
+      report.length === 0
+        ? 'Nothing to migrate: no v4 marker at .seedling/version.'
+        : formatReport(report),
+    );
+    if (!write && report.length > 0)
+      console.log('\nDry run: nothing changed. Re-run with --write to apply.');
+  });
 } else if (existsSync(applyEntry)) {
   await import(applyEntry.href);
 } else {
-  console.error('Usage: seedling sync');
+  console.error('Usage: seedling sync | seedling migrate [--write]');
   process.exitCode = 1;
 }
