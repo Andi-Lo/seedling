@@ -1073,7 +1073,7 @@ test('applyFromSource works against the real repo tree, exercising the real MANI
   }
 });
 
-test('applyFromSource never flags a customized quality-gate-steps.mjs as a broken import (ticket 28)', () => {
+test('applyFromSource never flags a customized config-class module as a broken import (ticket 28)', () => {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const root = mkdtempSync(path.join(os.tmpdir(), 'apply-from-source-gate-steps-test-'));
   const targetDir = path.join(root, 'target');
@@ -1081,28 +1081,20 @@ test('applyFromSource never flags a customized quality-gate-steps.mjs as a broke
   try {
     applyFromSource({ packageRoot: repoRoot, targetDir, ref: 'v1.0.0' });
 
-    // The consumer does exactly what quality-gate-steps.mjs's own header comment invites.
     writeFileSync(
-      path.join(targetDir, '.claude', 'hooks', 'lib', 'quality-gate-steps.mjs'),
-      "export const GATE_STEPS = [{ name: 'typecheck', command: 'npm run typecheck' }];\n",
+      path.join(targetDir, 'eslint.config.js'),
+      "import local from './eslint.local.mjs';\nexport default [local];\n",
     );
 
     const plan = applyFromSource({ packageRoot: repoRoot, targetDir, ref: 'v1.0.1' });
 
-    // quality-gate-steps.mjs is config-class — the consumer's file, kept exactly as they
-    // left it, never a stale source for the broken-import guard.
-    assert.ok(plan.kept.includes('.claude/hooks/lib/quality-gate-steps.mjs'));
+    // eslint.config.js is config-class — the consumer's file, kept exactly as they left it,
+    // never a stale source for the broken-import guard.
+    assert.ok(plan.kept.includes('eslint.config.js'));
     assert.deepEqual(plan.brokenImports, []);
     assert.equal(
-      readFileSync(
-        path.join(targetDir, '.claude', 'hooks', 'lib', 'quality-gate-steps.mjs'),
-        'utf8',
-      ),
-      "export const GATE_STEPS = [{ name: 'typecheck', command: 'npm run typecheck' }];\n",
-    );
-    assert.equal(
-      existsSync(path.join(targetDir, '.claude', 'hooks', 'lib', 'quality-gate-steps.test.mjs')),
-      false,
+      readFileSync(path.join(targetDir, 'eslint.config.js'), 'utf8'),
+      "import local from './eslint.local.mjs';\nexport default [local];\n",
     );
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -1128,22 +1120,6 @@ test('applyDist still refreshes ref/appliedAt via one write when nothing was app
     assert.equal(second.ref, 'v1.0.1');
     assert.notEqual(second.appliedAt, first.appliedAt);
     assert.deepEqual(second.files, {});
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test('applyFromSource lands the Skill set at .claude/skills in the target repo, discoverable by Claude Code', () => {
-  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-  const root = mkdtempSync(path.join(os.tmpdir(), 'apply-from-source-skills-test-'));
-  const targetDir = path.join(root, 'target');
-  mkdirSync(targetDir, { recursive: true });
-  try {
-    applyFromSource({ packageRoot: repoRoot, targetDir, ref: 'v1.0.0' });
-
-    assert.equal(existsSync(path.join(targetDir, '.claude', 'skills', 'tdd', 'SKILL.md')), true);
-    assert.equal(existsSync(path.join(targetDir, '.claude', 'skills', 'LICENSE')), true);
-    assert.equal(existsSync(path.join(targetDir, 'skills')), false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -2112,11 +2088,10 @@ test('applyFromSource against the real repo tree reports only updated/repaired o
     assert.deepEqual(secondPlan.toMerge, []);
     assert.deepEqual(secondPlan.defaultChanged, []);
     assert.ok(secondPlan.toUpdate.length + secondPlan.toRepair.length > 0);
-    // The memory state marker and the tracker UI's data.json are config-class: once
-    // present, a default (non-dry-run) apply reports them only via `kept`, never as
-    // drift — this is what removes them from the report entirely on an everyday run.
+    // The memory state marker is config-class: once present, a default (non-dry-run) apply
+    // reports it only via `kept`, never as drift — this is what removes it from the report
+    // entirely on an everyday run.
     assert.ok(secondPlan.kept.includes('.seed/memory/state.json'));
-    assert.ok(secondPlan.kept.includes('.seed/ui/public/data.json'));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -18,13 +18,10 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 test('every hook, tracker, UI, and consumer-script test file on disk is included in the consumer suite', () => {
   const files = new Set(consumerTestFiles(repoRoot));
 
-  // quality-gate-steps.test.mjs (hooks), the dist machinery, and the maintainer-only checks named
-  // by convention (scripts/lib) are the exceptions -- see consumer-test-suite.mjs for why
+  // The dist machinery and the maintainer-only checks named by convention (scripts/lib) are the
+  // exceptions -- see consumer-test-suite.mjs for why
   // asserting them against node_modules/seedling would test the wrong tree.
   const knownExceptions = {
-    '.claude/hooks/lib': new Set(['quality-gate-steps.test.mjs']),
-    '.seed/scripts/lib': new Set(),
-    '.seed/ui': new Set(),
     'scripts/lib': SCRIPTS_LIB_EXCLUDES,
   };
 
@@ -69,7 +66,7 @@ test("running the consumer suite from a directory that is not seedling's checkou
   // stand-in (a plain file copy, no .git of its own -- exactly what npm's git-dependency install
   // leaves behind). It lives in this repo's own node_modules (rather than an unrelated os.tmpdir())
   // so that walking up parent directories to resolve prettier/eslint (as
-  // .claude/hooks/format-and-index.mjs's `import('prettier')` does) lands on an already-installed
+  // the format hook's `import('prettier')` does) lands on an already-installed
   // node_modules the same way it would from inside a consumer's real node_modules/seedling.
   // node_modules also keeps it invisible to repo-wide walks running in parallel tests, which would
   // otherwise trip over it appearing and vanishing. cwd is this repo's own root: in real life
@@ -78,7 +75,7 @@ test("running the consumer suite from a directory that is not seedling's checkou
   // *package* needs no .git, not that nothing involved anywhere has one.
   const packageDir = mkdtempSync(path.join(repoRoot, 'node_modules', '.consumer-suite-test-'));
   try {
-    for (const dir of ['scripts', '.claude/hooks', '.seed/scripts', '.seed/ui', 'skills']) {
+    for (const dir of ['scripts', '.claude/skills/seed']) {
       copyTree(path.join(repoRoot, dir), path.join(packageDir, dir));
     }
 
@@ -114,7 +111,7 @@ const CONVENTION = 'end its name in -presence, -parity, -coverage, or -nudge';
 test('a scripts/lib test named by the maintainer-only convention stays out of the consumer suite without a list entry', () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'consumer-suite-names-'));
   try {
-    for (const dir of ['.claude/hooks/lib', '.seed/scripts/lib', '.seed/ui', 'scripts/lib']) {
+    for (const dir of ['.claude/skills/seed/scripts', 'scripts/lib']) {
       mkdirSync(path.join(root, dir), { recursive: true });
     }
     for (const name of [
@@ -200,4 +197,14 @@ test("readsSeedlingDocs ignores a scratch repository's README.md in a test that 
   const scratchWrite = "writeFileSync(path.join(tmpRepo, 'README.md'), '');";
   assert.equal(readsSeedlingDocs(`${checkoutRoot}${scratchWrite}`), false);
   assert.equal(readsSeedlingDocs(`${checkoutRoot}${scratchWrite}read('CONTEXT.md');`), true);
+});
+
+test('every test in the Seed bundle is included in the consumer suite', () => {
+  const files = new Set(consumerTestFiles(repoRoot));
+  const bundleScripts = path.join(repoRoot, '.claude', 'skills', 'seed', 'scripts');
+  const bundleTests = readdirSync(bundleScripts, { recursive: true })
+    .filter((name) => name.endsWith('.test.mjs'))
+    .map((name) => path.join(bundleScripts, name));
+  assert.ok(bundleTests.length > 0);
+  for (const testFile of bundleTests) assert.ok(files.has(testFile), testFile);
 });

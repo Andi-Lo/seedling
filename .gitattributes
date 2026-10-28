@@ -1,17 +1,9 @@
 # Normalize all text files to LF in the repo and on checkout, regardless of
 # each contributor's local core.autocrlf — this repo is worked on from both
 # macOS and Windows, and CRLF checkouts break tools that assume LF (e.g. the
-# `.seed/` frontmatter parser in .seed/scripts/lib/seed-tracker.mjs) and
+# `.seed/` frontmatter parser) and
 # cause noisy whole-line diffs from Prettier (which always writes LF).
 * text=auto eol=lf
-
-# The agent-memory log (.seed/memory/log.jsonl) is append-only, and two branches both appending
-# is the common case, not the exception (parallel worktrees on the same repo). `union` keeps
-# both sides' lines instead of leaving conflict markers, so a merge never needs manual
-# reconciliation — the read path never trusts file order, so the resulting scrambled order is
-# fine. Glob-scoped (not one filename) so a future rotated archive segment inherits it too. See
-# .seed/issues/agent-memory/spec.md "Storage & merge".
-.seed/memory/*.jsonl merge=union
 
 # Explicitly binary, so git never attempts line-ending conversion on these.
 *.png binary
@@ -23,3 +15,4 @@
 *.woff2 binary
 *.ttf binary
 *.eot binary
+*.tgz binary

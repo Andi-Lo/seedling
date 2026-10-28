@@ -16,7 +16,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 
 const NUDGE_SITES = [
   {
-    skill: 'skills/fix/SKILL.md',
+    skill: '.claude/skills/seed/reference/fix.md',
     heading: '## Guardrails — stop instead of grinding',
   },
 ];
@@ -36,7 +36,7 @@ for (const { skill, heading } of NUDGE_SITES) {
 
     assert.notEqual(body, null, `${skill} no longer has a section titled "${heading}"`);
     assert.ok(
-      body.includes('/remember'),
+      body.includes('/seed remember'),
       `${skill}'s "${heading}" section no longer nudges toward /remember — if the section was ` +
         'rewritten, re-place the nudge rather than deleting this test',
     );

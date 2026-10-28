@@ -1,14 +1,12 @@
-// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to scripts/setup-steps.mjs.
+// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to .seed/config.json.
 // Pure logic for `scripts/setup.mjs` (`npm run setup`): the Node-version gate, the install steps
-// it runs, and the seam that appends the consumer's own `SETUP_STEPS` (scripts/setup-steps.mjs,
-// the `GATE_STEPS` pattern — see that file's header and dist-manifest.mjs) after them. Split out
-// so all of it can be unit tested without actually spawning `npm install`, importing a real
-// consumer module, or depending on the real `process.version`/`.nvmrc` of the machine running
+// it runs, and the seam that appends the consumer's own steps (`setup.steps` in .seed/config.json)
+// after them. Split out so all of it can be unit tested without spawning `npm install`, reading a
+// real consumer file, or depending on the real `process.version`/`.nvmrc` of the machine running
 // the tests.
-import { spawnSync as defaultSpawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { execFileSync, spawnSync as defaultSpawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { repoRoot as defaultRepoRoot } from '../../.seed/scripts/lib/seed-git.mjs';
 
 function parseMajorVersion(version) {
   const match = /^v?(\d+)/.exec(version);
@@ -44,7 +42,7 @@ export function installSteps(repoRoot) {
 }
 
 // The full ordered run: seedling's own install steps first, then the consumer's
-// (scripts/setup-steps.mjs's `SETUP_STEPS`, already loaded by `loadConsumerSteps`), in that
+// (`setup.steps` from .seed/config.json, already loaded by `loadConsumerSteps`), in that
 // order — see .seed/issues/consumer-ownership/spec.md's Seams section. `scripts/setup.mjs` just
 // runs what this returns; it never assembles the order itself.
 export function setupSteps(repoRoot, { consumerSteps = [] } = {}) {
@@ -55,8 +53,7 @@ export function runSteps(steps, { spawnSync = defaultSpawnSync } = {}) {
   for (const step of steps) {
     console.log(`${step.label}...`);
     // `shell: true` is needed on Windows, where `npm` resolves to a `.cmd` shim Node can't
-    // spawn directly (see .claude/hooks/format-and-index.mjs's own comment on the same
-    // constraint). ADR 0002 rejects `shell: true` for hook scripts specifically because a hook
+    // spawn directly. ADR 0002 rejects `shell: true` for hook scripts specifically because a hook
     // shells out with an attacker-influenceable file path; `installSteps` above only ever
     // produces the fixed `npm install` invocation, never a value derived from tool input, so
     // there is no equivalent injection surface here.
@@ -71,7 +68,19 @@ export function runSteps(steps, { spawnSync = defaultSpawnSync } = {}) {
   }
 }
 
-// Resolves from the working directory (via .seed/scripts/lib/seed-git.mjs's repoRoot), never from
+function defaultRepoRoot(cwd) {
+  try {
+    return execFileSync('git', ['rev-parse', '--show-toplevel'], {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return null;
+  }
+}
+
+// Resolves from the working directory, never from
 // import.meta.url -- that breaks once harness-node-modules relocates this file into
 // node_modules/seedling, while the working directory is still the consumer's tree either way.
 // Falls back to cwd when repoRoot returns null (outside a git repo).
@@ -79,28 +88,29 @@ export function resolveConsumerRoot(cwd, { repoRoot = defaultRepoRoot } = {}) {
   return repoRoot(cwd) ?? cwd;
 }
 
-// Dynamically imports the consumer's `scripts/setup-steps.mjs` and returns its `SETUP_STEPS`
-// list. A missing file, an import error, or a module that doesn't export an array are all the
-// same failure from setup's point of view: `{ ok: false, steps: [] }`, with one line reported
-// naming the path setup looked for. The caller decides what a failure means for the exit code;
-// this function's only job is to degrade loudly and hand back an empty list either way, so
-// seedling's own steps are never blocked by a broken consumer seam.
+// Reads the consumer's own setup steps from `setup.steps` in .seed/config.json. A missing file or
+// key means none; unreadable JSON or a non-array is a failure reported by path, and setup still
+// runs seedling's own steps.
 export async function loadConsumerSteps(
   consumerRoot,
   {
-    importModule = (specifier) => import(specifier),
+    readFile = (filePath) => readFileSync(filePath, 'utf8'),
     reportError = (message) => console.error(message),
   } = {},
 ) {
-  const modulePath = path.join(consumerRoot, 'scripts', 'setup-steps.mjs');
+  const configPath = path.join(consumerRoot, '.seed', 'config.json');
+  let raw;
   try {
-    const loaded = await importModule(pathToFileURL(modulePath).href);
-    if (!Array.isArray(loaded.SETUP_STEPS)) {
-      throw new Error('does not export a SETUP_STEPS array');
-    }
-    return { ok: true, steps: loaded.SETUP_STEPS };
+    raw = readFile(configPath);
+  } catch {
+    return { ok: true, steps: [] };
+  }
+  try {
+    const steps = JSON.parse(raw)?.setup?.steps ?? [];
+    if (!Array.isArray(steps)) throw new Error('setup.steps is not an array');
+    return { ok: true, steps };
   } catch (error) {
-    reportError(`Could not load consumer setup steps from ${modulePath}: ${error.message}`);
+    reportError(`Could not load consumer setup steps from ${configPath}: ${error.message}`);
     return { ok: false, steps: [] };
   }
 }

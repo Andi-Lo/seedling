@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 // exception to creating tickets on the agent's own judgement, and the Built section's format.
 // Each is anchored to its section, so moving a rule out of the section an agent reads fails here.
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const ISSUE_TRACKER = '.seed/agents/docs/issue-tracker.md';
+const ISSUE_TRACKER = '.claude/skills/seed/docs/issue-tracker.md';
 
 function sectionBody(markdown, heading) {
   const match = new RegExp(`^${heading}$`, 'm').exec(markdown);

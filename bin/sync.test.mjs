@@ -1,0 +1,347 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { renderClaudeRules } from '../.claude/skills/seed/scripts/instructions/rules.mjs';
+import { formatReport, sync } from './sync.mjs';
+
+const sourceRoot = path.resolve(import.meta.dirname, '..');
+const BUNDLE = '.claude/skills/seed';
+const OWNED = [BUNDLE, '.claude/rules/seedling.md', '.claude/settings.json'];
+
+function scratch(files = {}) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'seedling-sync-'));
+  for (const [file, content] of Object.entries(files)) write(dir, file, content);
+  return dir;
+}
+
+function write(dir, file, content) {
+  mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+  writeFileSync(path.join(dir, file), content);
+}
+
+function read(dir, file) {
+  return readFileSync(path.join(dir, file), 'utf8');
+}
+
+function snapshot(dir, prefix = '') {
+  const files = {};
+  for (const entry of readdirSync(path.join(dir, prefix), { withFileTypes: true })) {
+    const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) Object.assign(files, snapshot(dir, relative));
+    else files[relative] = readFileSync(path.join(dir, relative), 'utf8');
+  }
+  return files;
+}
+
+function withScratch(files, run) {
+  const dir = scratch(files);
+  try {
+    return run(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const bundleOf = (dir) =>
+  Object.fromEntries(
+    Object.entries(snapshot(dir, BUNDLE)).map(([file, content]) => [
+      file.slice(BUNDLE.length + 1),
+      content,
+    ]),
+  );
+
+const sourceBundle = () =>
+  Object.fromEntries(
+    Object.entries(bundleOf(sourceRoot)).filter(([file]) => !file.endsWith('.test.mjs')),
+  );
+
+const hookCommands = (settings, event) =>
+  settings.hooks[event].flatMap((entry) => entry.hooks.map((hook) => hook.command));
+
+test('an empty target gets the bundle minus its tests, the rules file, and the hook block', () => {
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir });
+    const installed = bundleOf(dir);
+    const expected = sourceBundle();
+    assert.deepEqual(Object.keys(installed).sort(), Object.keys(expected).sort());
+    for (const file of Object.keys(expected)) assert.equal(installed[file], expected[file], file);
+    assert.equal(read(dir, `${BUNDLE}/VERSION`), read(sourceRoot, `${BUNDLE}/VERSION`));
+    assert.equal(
+      read(dir, '.claude/rules/seedling.md'),
+      renderClaudeRules(read(sourceRoot, `${BUNDLE}/docs/instructions.md`)),
+    );
+  });
+});
+
+test('the hook block equals the Frozen hook block of seedling’s own settings', () => {
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir });
+    assert.deepEqual(
+      JSON.parse(read(dir, '.claude/settings.json')).hooks,
+      JSON.parse(read(sourceRoot, '.claude/settings.json')).hooks,
+    );
+  });
+});
+
+test('missing consumer paths are created with their starting content', () => {
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir });
+    const files = snapshot(dir);
+    assert.equal(files['.seed/issues/.gitkeep'], '');
+    assert.equal(files['.seed/memory/.gitkeep'], '');
+    assert.equal(files['docs/adr/.gitkeep'], '');
+    assert.deepEqual(JSON.parse(files['.seed/config.json']), { gate: { steps: [] } });
+    assert.equal(files['.seed/.local/.gitignore'], '*\n');
+    assert.equal(files['.seed/.gitattributes'], read(sourceRoot, '.seed/.gitattributes'));
+    assert.match(files['CONTEXT.md'], /^# Project/);
+  });
+});
+
+test('an existing Node project keeps every file seedling does not own', () => {
+  const project = {
+    'package.json': '{\n  "name": "app",\n  "scripts": { "test": "vitest" }\n}\n',
+    '.gitignore': 'node_modules\n',
+    '.nvmrc': '22\n',
+    'CLAUDE.md': '# Mine\n',
+    'AGENTS.md': '# Agents\n',
+    'src/index.js': 'export {};\n',
+  };
+  withScratch(project, (dir) => {
+    const before = snapshot(dir);
+    const report = sync({ sourceRoot, targetDir: dir });
+    const after = snapshot(dir);
+    for (const [file, content] of Object.entries(project)) assert.equal(after[file], content, file);
+    const written = new Set(report.map((line) => line.path));
+    for (const file of Object.keys(after)) {
+      if (file in before && !OWNED.some((o) => file === o || file.startsWith(`${o}/`))) {
+        assert.equal(after[file], before[file], file);
+      } else if (!(file in before)) {
+        assert.ok(written.has(file), `${file} is not reported`);
+      }
+    }
+  });
+});
+
+test('a project without package.json installs the same way', () => {
+  withScratch({ 'main.py': 'print(1)\n' }, (dir) => {
+    sync({ sourceRoot, targetDir: dir });
+    assert.equal(read(dir, 'main.py'), 'print(1)\n');
+    assert.equal(read(dir, `${BUNDLE}/VERSION`), read(sourceRoot, `${BUNDLE}/VERSION`));
+  });
+});
+
+test('a project with its own Skills and hooks keeps them', () => {
+  const own = {
+    '.claude/skills/mine/SKILL.md': '# mine\n',
+    '.claude/settings.json': `${JSON.stringify(
+      {
+        permissions: { allow: ['Bash(ls)'] },
+        hooks: {
+          PreToolUse: [
+            { matcher: 'Bash', hooks: [{ type: 'command', command: 'node my-guard.mjs' }] },
+          ],
+          UserPromptSubmit: [{ hooks: [{ type: 'command', command: 'node my-prompt.mjs' }] }],
+        },
+      },
+      null,
+      2,
+    )}\n`,
+  };
+  withScratch(own, (dir) => {
+    sync({ sourceRoot, targetDir: dir });
+    assert.equal(read(dir, '.claude/skills/mine/SKILL.md'), '# mine\n');
+    const settings = JSON.parse(read(dir, '.claude/settings.json'));
+    assert.deepEqual(settings.permissions, { allow: ['Bash(ls)'] });
+    assert.ok(hookCommands(settings, 'PreToolUse').includes('node my-guard.mjs'));
+    assert.deepEqual(hookCommands(settings, 'UserPromptSubmit'), ['node my-prompt.mjs']);
+    for (const event of Object.keys(JSON.parse(read(sourceRoot, '.claude/settings.json')).hooks)) {
+      const ours = hookCommands(settings, event).filter((c) => c.includes('seed.mjs'));
+      assert.equal(ours.length, 1, `${event} carries exactly one seedling entry`);
+    }
+  });
+});
+
+test('a stale seedling hook entry is replaced, not duplicated', () => {
+  const stale = {
+    hooks: {
+      Stop: [
+        {
+          hooks: [
+            {
+              type: 'command',
+              command:
+                'node "${CLAUDE_PROJECT_DIR:-.}/.claude/skills/seed/scripts/seed.mjs" hook Stop',
+              timeout: 1,
+            },
+            { type: 'command', command: 'node my-stop.mjs' },
+          ],
+        },
+      ],
+    },
+  };
+  withScratch({ '.claude/settings.json': JSON.stringify(stale) }, (dir) => {
+    sync({ sourceRoot, targetDir: dir });
+    const settings = JSON.parse(read(dir, '.claude/settings.json'));
+    const commands = hookCommands(settings, 'Stop');
+    assert.equal(commands.filter((c) => c.includes('seed.mjs')).length, 1);
+    assert.ok(commands.includes('node my-stop.mjs'));
+    const ours = settings.hooks.Stop.flatMap((e) => e.hooks).find((h) =>
+      h.command.includes('seed.mjs'),
+    );
+    assert.equal(ours.timeout, 300);
+  });
+});
+
+test('an entry without a hooks array survives and a malformed settings file stops the sync', () => {
+  const odd = { hooks: { PreToolUse: [{ command: 'weird' }, { hooks: [] }] } };
+  withScratch({ '.claude/settings.json': JSON.stringify(odd) }, (dir) => {
+    sync({ sourceRoot, targetDir: dir });
+    const entries = JSON.parse(read(dir, '.claude/settings.json')).hooks.PreToolUse;
+    assert.deepEqual(entries.slice(1), odd.hooks.PreToolUse);
+  });
+  for (const malformed of ['null', '{"hooks":{"Stop":{}}}', '{"hooks":[]}']) {
+    withScratch({ '.claude/settings.json': malformed }, (dir) => {
+      const before = snapshot(dir);
+      assert.throws(() => sync({ sourceRoot, targetDir: dir }), /settings\.json/);
+      assert.deepEqual(snapshot(dir), before);
+    });
+  }
+});
+
+test('an invalid settings.json stops the sync before anything is written', () => {
+  withScratch({ '.claude/settings.json': '{ nope' }, (dir) => {
+    const before = snapshot(dir);
+    assert.throws(() => sync({ sourceRoot, targetDir: dir }), /settings\.json/);
+    assert.deepEqual(snapshot(dir), before);
+  });
+});
+
+test('existing consumer paths are left byte for byte unchanged', () => {
+  const consumer = {
+    '.seed/config.json': '{"gate":{"steps":[{"name":"lint","command":"npm run lint"}]}}',
+    'CONTEXT.md': '# Mine\n',
+    '.seed/.gitattributes': 'mine\n',
+    '.seed/.local/.gitignore': 'mine\n',
+    '.seed/issues/feature/spec.md': 'spec\n',
+    'docs/adr/0001-x.md': 'adr\n',
+  };
+  withScratch(consumer, (dir) => {
+    sync({ sourceRoot, targetDir: dir });
+    const after = snapshot(dir);
+    for (const [file, content] of Object.entries(consumer))
+      assert.equal(after[file], content, file);
+    assert.ok(!('.seed/issues/.gitkeep' in after), 'an existing directory gets no .gitkeep');
+    assert.ok(!('docs/adr/.gitkeep' in after));
+  });
+});
+
+test('a second sync changes nothing and reports nothing', () => {
+  withScratch({ 'package.json': '{}\n' }, (dir) => {
+    const first = sync({ sourceRoot, targetDir: dir });
+    assert.ok(first.length > 0);
+    const before = snapshot(dir);
+    assert.deepEqual(sync({ sourceRoot, targetDir: dir }), []);
+    assert.deepEqual(snapshot(dir), before);
+  });
+});
+
+test('an update replaces edited and removes stale bundle files', () => {
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir });
+    const expected = sourceBundle();
+    const edited = Object.keys(expected).find((file) => file.endsWith('.md'));
+    write(dir, `${BUNDLE}/${edited}`, 'edited\n');
+    write(dir, `${BUNDLE}/scripts/retired.mjs`, 'old\n');
+    const report = sync({ sourceRoot, targetDir: dir });
+    assert.deepEqual(
+      report.map((line) => `${line.outcome} ${line.path}`).sort(),
+      [`wrote ${BUNDLE}/${edited}`, `removed ${BUNDLE}/scripts/retired.mjs`].sort(),
+    );
+    assert.deepEqual(bundleOf(dir), expected);
+  });
+});
+
+test('the report holds one line per path written or created', () => {
+  withScratch({}, (dir) => {
+    const report = sync({ sourceRoot, targetDir: dir });
+    const paths = report.map((line) => line.path);
+    assert.equal(new Set(paths).size, paths.length);
+    assert.ok(paths.includes('.claude/rules/seedling.md'));
+    assert.ok(paths.includes('.claude/settings.json'));
+    assert.ok(paths.includes('.seed/config.json'));
+    const lines = formatReport(report).split('\n');
+    assert.equal(lines.length, report.length);
+    assert.match(lines[0], /^(wrote|created|removed) {1,}\S/);
+    assert.equal(formatReport([]), 'Already up to date.');
+  });
+});
+
+test('syncing seedling’s own repository skips the bundle and writes the rules and hook block', () => {
+  const root = scratch();
+  try {
+    cpSync(path.join(sourceRoot, BUNDLE), path.join(root, BUNDLE), { recursive: true });
+    const before = snapshot(root, BUNDLE);
+    sync({ sourceRoot: root, targetDir: root });
+    assert.deepEqual(snapshot(root, BUNDLE), before, 'the bundle, tests included, is untouched');
+    assert.ok(read(root, '.claude/rules/seedling.md').includes('Seedling instructions'));
+    assert.ok(JSON.parse(read(root, '.claude/settings.json')).hooks.Stop);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the package version is the bundle version', () => {
+  const pkg = JSON.parse(read(sourceRoot, 'package.json'));
+  assert.equal(`v${pkg.version}`, read(sourceRoot, `${BUNDLE}/VERSION`).trim());
+});
+
+test('the package ships only the bin entry and the bundle, with no lifecycle script', () => {
+  const pkg = JSON.parse(read(sourceRoot, 'package.json'));
+  const lifecycle = ['preinstall', 'install', 'postinstall', 'prepare', 'prepublish', 'prepack'];
+  assert.deepEqual(
+    lifecycle.filter((name) => name in (pkg.scripts ?? {})),
+    [],
+  );
+  const [{ files }] = JSON.parse(
+    execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
+      cwd: sourceRoot,
+      encoding: 'utf8',
+    }),
+  );
+  const shipped = files.map((file) => file.path);
+  const stray = shipped.filter(
+    (file) =>
+      file !== 'package.json' &&
+      !file.startsWith(`${BUNDLE}/`) &&
+      !file.startsWith('bin/') &&
+      !/^(LICEN[CS]E|README)/i.test(file),
+  );
+  assert.deepEqual(stray, []);
+  assert.ok(shipped.includes('bin/seedling.mjs'));
+  assert.ok(shipped.includes('bin/sync.mjs'));
+  assert.ok(!shipped.some((file) => file.startsWith('bin/') && file.endsWith('.test.mjs')));
+  assert.ok(shipped.includes(`${BUNDLE}/scripts/seed.mjs`));
+});
+
+test('the command installs at the git root when run from a subdirectory', () => {
+  withScratch({ 'sub/.keep': '' }, (dir) => {
+    execFileSync('git', ['init', '-q'], { cwd: dir });
+    execFileSync('node', [path.join(sourceRoot, 'bin', 'seedling.mjs'), 'sync'], {
+      cwd: path.join(dir, 'sub'),
+    });
+    assert.ok(existsSync(path.join(dir, BUNDLE, 'VERSION')));
+    assert.ok(!existsSync(path.join(dir, 'sub', '.claude')));
+  });
+});

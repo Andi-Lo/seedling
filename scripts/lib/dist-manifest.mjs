@@ -4,9 +4,8 @@
  * See docs/adr/0001-distribution-via-git-url-dependency.md and .seed/issues/dist-distribution/spec.md,
  * and .seed/issues/apply-ownership/spec.md for the ownership classes below.
  *
- * Manifest registration: adding a file under `.claude/hooks/`, `.claude/rules/`,
- * `.seed/agents/docs/`, `scripts/`, `.seed/scripts/`, `.seed/ui/`, or `.seed/memory/`? Register
- * it here as part of the same change -- `copy` ships it to consumer projects, `exclude` records
+ * Manifest registration: adding a file under `.claude/rules/`, `scripts/`, or `.seed/memory/`?
+ * Register it here as part of the same change -- `copy` ships it to consumer projects, `exclude` records
  * why it stays here. A `copy` entry also needs an ownership class (`harness`, `config`, or
  * `merge` -- see `.seed/issues/apply-ownership/spec.md`); it defaults to `harness`, so only a
  * consumer-owned or shared file needs an explicit override via `CONFIG_OVERRIDES`/
@@ -22,10 +21,9 @@
  * fails the build if a file there is in neither list, so a forgotten entry is a red test
  * instead of a silent no-op.
  *
- * `directories` ships a whole tree as one line instead of hand-listing every file in it --
- * scoped to `skills/` only (see docs/adr/0004-seedling-owns-skill-content.md), because the
- * likeliest failure there is "a Skill ships whose SKILL.md links to a file that didn't come
- * with it": present, invoked, quietly broken. Every other tier stays an explicit list.
+ * `directories` ships a whole tree as one line instead of hand-listing every file in it. It is
+ * empty: the Skills that shipped through it are the Seed bundle, which `sync` installs. Every
+ * tier is an explicit list.
  *
  * `classes` says who owns each shipped path (see CONTEXT.md's Ownership class entry):
  * `harness` (seedling-owned), `config` (consumer-owned), `merge` (both, three-way merged),
@@ -55,20 +53,10 @@
  * to fill with manifest-held content, and a build-time transform keeps one real source file per
  * path instead of two copies (one here, one on disk) that could drift against each other.
  */
-// The directories where a hand-listed flat tier is the shipping mechanism -- as opposed to
-// `skills/`, which ships wholesale through the `directories` tier and so has no omission
-// footgun to close here. Two checks read this list: manifest-coverage.test.mjs, which fails
-// when a tracked file here reaches neither `copy` nor `exclude`, and manifest-doc-parity.test.mjs,
-// which fails when one of these directories goes unnamed in CLAUDE.md's statement of the rule.
-export const MONITORED_DIRECTORIES = [
-  '.claude/hooks',
-  '.claude/rules',
-  '.seed/agents/docs',
-  'scripts',
-  '.seed/scripts',
-  '.seed/ui',
-  '.seed/memory',
-];
+// The directories where a hand-listed flat tier is the shipping mechanism. manifest-coverage.test.mjs
+// fails when a tracked file here reaches neither `copy` nor `exclude`, and manifest-doc-parity.test.mjs
+// fails when one of these directories goes unnamed in this file's own registration rule above.
+export const MONITORED_DIRECTORIES = ['.claude/rules', 'scripts', '.seed/memory'];
 
 // Copy-tier paths whose class is `config`, not the tier's `harness` default.
 const CONFIG_OVERRIDES = [
@@ -78,10 +66,6 @@ const CONFIG_OVERRIDES = [
   '.env.example',
   '.gitattributes',
   '.claude/launch.json',
-  '.claude/hooks/lib/quality-gate-steps.mjs',
-  'scripts/setup-steps.mjs',
-  '.claude/hooks/lib/comment-ratio-config.mjs',
-  '.seed/scripts/lib/seed-structure-config.mjs',
   'CLAUDE.md',
 ];
 
@@ -117,51 +101,205 @@ const RETIRED = {
   // batch-workflow/04: /orchestrate folded into /implement (ADR 0012).
   '.claude/skills/orchestrate/SKILL.md': 'harness',
   '.claude/skills/orchestrate/references/planning.md': 'harness',
+  // seed-bundle/01: the tracker moved into the Seed bundle at .claude/skills/seed/scripts/.
+  '.seed/scripts/seed-index.mjs': 'harness',
+  '.seed/scripts/seed-new-issue.mjs': 'harness',
+  '.seed/scripts/seed-draft.mjs': 'harness',
+  '.seed/scripts/seed-validate-issues.mjs': 'harness',
+  '.seed/scripts/seed-check-ticket.mjs': 'harness',
+  '.seed/scripts/seed-check-ticket-hook.mjs': 'harness',
+  '.seed/scripts/seed-start.mjs': 'harness',
+  '.seed/scripts/seed-close.mjs': 'harness',
+  '.seed/scripts/seed-session-hook.mjs': 'harness',
+  '.seed/scripts/lib/seed-tracker.mjs': 'harness',
+  '.seed/scripts/lib/seed-index.mjs': 'harness',
+  '.seed/scripts/lib/seed-session.mjs': 'harness',
+  '.seed/scripts/lib/seed-close.mjs': 'harness',
+  '.seed/scripts/lib/seed-git.mjs': 'harness',
+  '.seed/scripts/lib/seed-start.mjs': 'harness',
+  '.seed/scripts/lib/seed-ticket.mjs': 'harness',
+  '.seed/scripts/seed-check-structure.mjs': 'harness',
+  '.seed/scripts/lib/seed-structure.mjs': 'harness',
+  '.seed/scripts/lib/seed-structure-config.mjs': 'config',
+  '.seed/scripts/seed-memory-state.mjs': 'harness',
+  '.seed/scripts/lib/seed-memory-state.mjs': 'harness',
+  '.seed/scripts/seed-validate-memory.mjs': 'harness',
+  '.seed/scripts/lib/seed-memory-validate.mjs': 'harness',
+  '.seed/scripts/lib/seed-memory-digest.mjs': 'harness',
+  '.seed/scripts/seed-remember.mjs': 'harness',
+  '.seed/ui/generator.mjs': 'harness',
+  '.seed/ui/server.mjs': 'harness',
+  '.seed/ui/public/app.js': 'harness',
+  '.seed/ui/public/logic.js': 'harness',
+  '.seed/ui/public/localStorage.js': 'harness',
+  '.seed/ui/public/style.css': 'harness',
+  '.seed/ui/public/index.html': 'harness',
+  '.seed/ui/public/data.json': 'config',
+  // seed-bundle/02: hooks and the gate run through `seed.mjs hook <Event>`; gate and setup
+  // settings moved into .seed/config.json.
+  '.claude/hooks/env-block.mjs': 'harness',
+  '.claude/hooks/comment-ratio-gate.mjs': 'harness',
+  '.claude/hooks/lib/comment-ratio-config.mjs': 'config',
+  '.claude/hooks/ticket-creation-guard.mjs': 'harness',
+  '.claude/hooks/format-and-index.mjs': 'harness',
+  '.claude/hooks/bash-noise-trim.mjs': 'harness',
+  '.claude/hooks/seed-new-issue-context.mjs': 'harness',
+  '.claude/hooks/unbounded-find-guard.mjs': 'harness',
+  '.claude/hooks/report-gate-failure.mjs': 'harness',
+  '.claude/hooks/session-start.mjs': 'harness',
+  '.claude/hooks/subagent-start.mjs': 'harness',
+  '.claude/hooks/regen-index-after-merge.mjs': 'harness',
+  '.claude/hooks/lib/read-stdin.mjs': 'harness',
+  '.claude/hooks/lib/paths.mjs': 'harness',
+  '.claude/hooks/lib/env-block.mjs': 'harness',
+  '.claude/hooks/lib/comment-ratio.mjs': 'harness',
+  '.claude/hooks/lib/ticket-creation-guard.mjs': 'harness',
+  '.claude/hooks/lib/format-and-index.mjs': 'harness',
+  '.claude/hooks/lib/bash-noise-trim.mjs': 'harness',
+  '.claude/hooks/lib/seed-new-issue-context.mjs': 'harness',
+  '.claude/hooks/lib/unbounded-find-guard.mjs': 'harness',
+  '.claude/hooks/lib/report-gate-failure.mjs': 'harness',
+  '.claude/hooks/lib/session-start.mjs': 'harness',
+  '.claude/hooks/lib/install-dependencies.mjs': 'harness',
+  '.claude/hooks/lib/regen-index-after-merge.mjs': 'harness',
+  '.claude/hooks/lib/regen-index.mjs': 'harness',
+  '.claude/hooks/run-quality-gate.mjs': 'harness',
+  '.claude/hooks/lib/quality-gate-runner.mjs': 'harness',
+  '.claude/hooks/lib/quality-gate-steps.mjs': 'config',
+  '.claude/hooks/lib/quality-gate-executor.mjs': 'harness',
+  '.claude/hooks/lib/gate-step-cache.mjs': 'harness',
+  '.claude/hooks/lib/foreign-claim.mjs': 'harness',
+  '.claude/hooks/lib/quality-gate-decision.mjs': 'harness',
+  '.claude/hooks/lib/session-store.mjs': 'harness',
+  'scripts/setup-steps.mjs': 'config',
+  // seed-bundle/03: the Skills became the /seed router and its references, which `sync`
+  // installs; the skills contract check became the bundle contract check.
+  'scripts/check-skills-contract.mjs': 'harness',
+  'scripts/lib/skills-contract.mjs': 'harness',
+  '.claude/skills/LICENSE': 'harness',
+  '.claude/skills/ask-matt/PHASE-BOUNDARIES.md': 'harness',
+  '.claude/skills/ask-matt/SKILL.md': 'harness',
+  '.claude/skills/ask-matt/agents/openai.yaml': 'harness',
+  '.claude/skills/clean-code/SKILL.md': 'harness',
+  '.claude/skills/clean-english/RULES.md': 'harness',
+  '.claude/skills/clean-english/SKILL.md': 'harness',
+  '.claude/skills/code-comments/SKILL.md': 'harness',
+  '.claude/skills/code-review/SKILL.md': 'harness',
+  '.claude/skills/code-review/agents/openai.yaml': 'harness',
+  '.claude/skills/code-review/references/architecture-axis.md': 'harness',
+  '.claude/skills/code-review/references/correctness-axis.md': 'harness',
+  '.claude/skills/codebase-design/DEEPENING.md': 'harness',
+  '.claude/skills/codebase-design/DESIGN-IT-TWICE.md': 'harness',
+  '.claude/skills/codebase-design/SKILL.md': 'harness',
+  '.claude/skills/codebase-design/agents/openai.yaml': 'harness',
+  '.claude/skills/create-readme/SKILL.md': 'harness',
+  '.claude/skills/diagnosing-bugs/SKILL.md': 'harness',
+  '.claude/skills/diagnosing-bugs/agents/openai.yaml': 'harness',
+  '.claude/skills/diagnosing-bugs/scripts/hitl-loop.template.sh': 'harness',
+  '.claude/skills/document-architecture/SKILL.md': 'harness',
+  '.claude/skills/document-architecture/TEMPLATE.md': 'harness',
+  '.claude/skills/domain-modeling/ADR-FORMAT.md': 'harness',
+  '.claude/skills/domain-modeling/CONTEXT-FORMAT.md': 'harness',
+  '.claude/skills/domain-modeling/SKILL.md': 'harness',
+  '.claude/skills/domain-modeling/agents/openai.yaml': 'harness',
+  '.claude/skills/explain/SKILL.md': 'harness',
+  '.claude/skills/explain/TEACHING-PRINCIPLES.md': 'harness',
+  '.claude/skills/explore-spec/SKILL.md': 'harness',
+  '.claude/skills/explore-spec/agents/openai.yaml': 'harness',
+  '.claude/skills/explore-spec/references/spec-template.md': 'harness',
+  '.claude/skills/explore-spec/references/ticket-template.md': 'harness',
+  '.claude/skills/fix/SKILL.md': 'harness',
+  '.claude/skills/grill-me/SKILL.md': 'harness',
+  '.claude/skills/grill-me/agents/openai.yaml': 'harness',
+  '.claude/skills/grill-with-docs/ADR-FORMAT.md': 'harness',
+  '.claude/skills/grill-with-docs/CONTEXT-FORMAT.md': 'harness',
+  '.claude/skills/grill-with-docs/SKILL.md': 'harness',
+  '.claude/skills/grill-with-docs/agents/openai.yaml': 'harness',
+  '.claude/skills/grilling/SKILL.md': 'harness',
+  '.claude/skills/grilling/agents/openai.yaml': 'harness',
+  '.claude/skills/handoff/SKILL.md': 'harness',
+  '.claude/skills/handoff/agents/openai.yaml': 'harness',
+  '.claude/skills/implement/SKILL.md': 'harness',
+  '.claude/skills/implement/agents/openai.yaml': 'harness',
+  '.claude/skills/improve-codebase-architecture/HTML-REPORT.md': 'harness',
+  '.claude/skills/improve-codebase-architecture/SKILL.md': 'harness',
+  '.claude/skills/improve-codebase-architecture/agents/openai.yaml': 'harness',
+  '.claude/skills/mcp-builder/LICENSE.txt': 'harness',
+  '.claude/skills/mcp-builder/SKILL.md': 'harness',
+  '.claude/skills/mcp-builder/reference/evaluation.md': 'harness',
+  '.claude/skills/mcp-builder/reference/mcp_best_practices.md': 'harness',
+  '.claude/skills/mcp-builder/reference/node_mcp_server.md': 'harness',
+  '.claude/skills/mcp-builder/reference/python_mcp_server.md': 'harness',
+  '.claude/skills/mcp-builder/scripts/connections.py': 'harness',
+  '.claude/skills/mcp-builder/scripts/evaluation.py': 'harness',
+  '.claude/skills/mcp-builder/scripts/example_evaluation.xml': 'harness',
+  '.claude/skills/mcp-builder/scripts/requirements.txt': 'harness',
+  '.claude/skills/pr-summary/SKILL.md': 'harness',
+  '.claude/skills/pr-summary/assets/PR-TEMPLATE.md': 'harness',
+  '.claude/skills/prototype/LOGIC.md': 'harness',
+  '.claude/skills/prototype/SKILL.md': 'harness',
+  '.claude/skills/prototype/UI.md': 'harness',
+  '.claude/skills/prototype/agents/openai.yaml': 'harness',
+  '.claude/skills/remember/SKILL.md': 'harness',
+  '.claude/skills/research/SKILL.md': 'harness',
+  '.claude/skills/research/agents/openai.yaml': 'harness',
+  '.claude/skills/resolving-merge-conflicts/SKILL.md': 'harness',
+  '.claude/skills/resolving-merge-conflicts/agents/openai.yaml': 'harness',
+  '.claude/skills/security-audit/SKILL.md': 'harness',
+  '.claude/skills/skill-reviewer-and-enhancer/SKILL.md': 'harness',
+  '.claude/skills/skill-reviewer-and-enhancer/assets/review-report-template.md': 'harness',
+  '.claude/skills/skill-reviewer-and-enhancer/references/anthropic-skill-standards.md': 'harness',
+  '.claude/skills/skill-reviewer-and-enhancer/scripts/apply-fixes.mjs': 'harness',
+  '.claude/skills/skill-reviewer-and-enhancer/scripts/validate-skill.mjs': 'harness',
+  '.claude/skills/spike/SKILL.md': 'harness',
+  '.claude/skills/spike/agents/openai.yaml': 'harness',
+  '.claude/skills/tdd/SKILL.md': 'harness',
+  '.claude/skills/tdd/agents/openai.yaml': 'harness',
+  '.claude/skills/tdd/mocking.md': 'harness',
+  '.claude/skills/tdd/tests.md': 'harness',
+  '.claude/skills/teach/GLOSSARY-FORMAT.md': 'harness',
+  '.claude/skills/teach/LEARNING-RECORD-FORMAT.md': 'harness',
+  '.claude/skills/teach/MISSION-FORMAT.md': 'harness',
+  '.claude/skills/teach/RESOURCES-FORMAT.md': 'harness',
+  '.claude/skills/teach/SKILL.md': 'harness',
+  '.claude/skills/teach/agents/openai.yaml': 'harness',
+  '.claude/skills/to-questionnaire/SKILL.md': 'harness',
+  '.claude/skills/to-questionnaire/agents/openai.yaml': 'harness',
+  '.claude/skills/to-spec/SKILL.md': 'harness',
+  '.claude/skills/to-spec/agents/openai.yaml': 'harness',
+  '.claude/skills/to-tickets/SKILL.md': 'harness',
+  '.claude/skills/to-tickets/agents/openai.yaml': 'harness',
+  '.claude/skills/triage/AGENT-BRIEF.md': 'harness',
+  '.claude/skills/triage/OUT-OF-SCOPE.md': 'harness',
+  '.claude/skills/triage/SKILL.md': 'harness',
+  '.claude/skills/triage/agents/openai.yaml': 'harness',
+  '.claude/skills/wayfinder/SKILL.md': 'harness',
+  '.claude/skills/wayfinder/agents/openai.yaml': 'harness',
+  '.claude/skills/wizard/SKILL.md': 'harness',
+  '.claude/skills/wizard/agents/openai.yaml': 'harness',
+  '.claude/skills/wizard/template.sh': 'harness',
+  '.claude/skills/write-a-skill/SKILL.md': 'harness',
+  '.claude/skills/writing-for-agents/SKILL-MECHANICS.md': 'harness',
+  '.claude/skills/writing-for-agents/SKILL.md': 'harness',
+  '.claude/skills/writing-for-agents/agents/openai.yaml': 'harness',
+  // seed-bundle/04: the Harness docs moved into the Seed bundle's docs/; WORKFLOW.md split into
+  // the README, the router, the tracker doc, and /seed fix.
+  '.seed/agents/docs/WORKFLOW.md': 'harness',
+  '.seed/agents/docs/domain.md': 'harness',
+  '.seed/agents/docs/issue-tracker.md': 'harness',
+  '.seed/agents/docs/tracker-internals.md': 'harness',
+  '.seed/agents/docs/wayfinding.md': 'harness',
+  '.seed/agents/docs/memory.md': 'harness',
+  '.seed/agents/docs/quality-gate-hooks.md': 'harness',
+  '.seed/agents/docs/triage-labels.md': 'harness',
+  '.seed/agents/docs/writing.md': 'harness',
+  '.seed/agents/docs/README.md': 'harness',
 };
 
 export const MANIFEST = {
   copy: [
     '.claude/settings.json',
     '.claude/launch.json',
-    '.claude/hooks/env-block.mjs',
-    '.claude/hooks/comment-ratio-gate.mjs',
-    '.claude/hooks/lib/comment-ratio-config.mjs',
-    '.claude/hooks/ticket-creation-guard.mjs',
-    '.claude/hooks/format-and-index.mjs',
-    '.claude/hooks/bash-noise-trim.mjs',
-    '.claude/hooks/seed-new-issue-context.mjs',
-    '.claude/hooks/unbounded-find-guard.mjs',
-    '.claude/hooks/report-gate-failure.mjs',
-    '.claude/hooks/session-start.mjs',
-    '.claude/hooks/subagent-start.mjs',
-    '.claude/hooks/regen-index-after-merge.mjs',
-    '.claude/hooks/lib/read-stdin.mjs',
-    '.claude/hooks/lib/paths.mjs',
-    '.claude/hooks/lib/env-block.mjs',
-    '.claude/hooks/lib/comment-ratio.mjs',
-    '.claude/hooks/lib/ticket-creation-guard.mjs',
-    '.claude/hooks/lib/format-and-index.mjs',
-    '.claude/hooks/lib/bash-noise-trim.mjs',
-    '.claude/hooks/lib/seed-new-issue-context.mjs',
-    '.claude/hooks/lib/unbounded-find-guard.mjs',
-    '.claude/hooks/lib/report-gate-failure.mjs',
-    '.claude/hooks/lib/session-start.mjs',
-    '.claude/hooks/lib/install-dependencies.mjs',
-    '.claude/hooks/lib/regen-index-after-merge.mjs',
-    '.claude/hooks/lib/regen-index.mjs',
-    '.claude/hooks/run-quality-gate.mjs',
-    '.claude/hooks/lib/quality-gate-runner.mjs',
-    '.claude/hooks/lib/quality-gate-steps.mjs',
-    '.claude/hooks/lib/quality-gate-executor.mjs',
-    '.claude/hooks/lib/gate-step-cache.mjs',
-    '.claude/hooks/lib/foreign-claim.mjs',
-    '.claude/hooks/lib/quality-gate-decision.mjs',
-    '.claude/hooks/lib/session-store.mjs',
-    'scripts/check-skills-contract.mjs',
-    'scripts/lib/skills-contract.mjs',
-    // skills-contract.mjs imports listFilesRecursive from dist-build.mjs, which in turn
-    // imports MANIFEST from dist-manifest.mjs at module scope -- both have to ship or the
-    // import chain dies at ERR_MODULE_NOT_FOUND on a consumer's first `node scripts/check-skills-contract.mjs`.
     'scripts/lib/dist-build.mjs',
     'scripts/lib/dist-manifest.mjs',
     'scripts/setup.mjs',
@@ -174,60 +312,12 @@ export const MANIFEST = {
     // exclude-tier comment on scripts/release.mjs for why the release-tagging CLI/test stay
     // maintainer-only while this lib module now ships.
     'scripts/lib/release.mjs',
-    // The config-class seam for project setup steps (see docs/adr/0009's Consequences and
-    // .seed/issues/consumer-ownership/spec.md's "SETUP_STEPS is the GATE_STEPS pattern") --
-    // ships from this one source file the way `.claude/hooks/lib/quality-gate-steps.mjs` does,
-    // write-once via `CONFIG_OVERRIDES` (below), rather than as a second copy held in the
-    // `stub` tier that has to be kept byte-identical by hand.
-    'scripts/setup-steps.mjs',
     'CLAUDE.md',
     '.claude/rules/seedling.md',
-    '.seed/agents/docs/WORKFLOW.md',
-    '.seed/agents/docs/domain.md',
-    '.seed/agents/docs/issue-tracker.md',
-    '.seed/agents/docs/tracker-internals.md',
-    '.seed/agents/docs/wayfinding.md',
-    '.seed/agents/docs/memory.md',
-    '.seed/agents/docs/quality-gate-hooks.md',
-    '.seed/agents/docs/triage-labels.md',
-    '.seed/agents/docs/writing.md',
     // Ships the explainer shelf's convention doc (see the `docs/explainers/.gitkeep` stub
     // below for how the shelf itself gets created in a consumer's tree) -- the shipped
     // `/explain` skill offers the shelf only where it exists, and points at this doc for the
     // convention.
-    '.seed/agents/docs/README.md',
-    '.seed/scripts/seed-index.mjs',
-    '.seed/scripts/seed-new-issue.mjs',
-    '.seed/scripts/seed-draft.mjs',
-    '.seed/scripts/seed-validate-issues.mjs',
-    '.seed/scripts/seed-check-ticket.mjs',
-    '.seed/scripts/seed-check-ticket-hook.mjs',
-    '.seed/scripts/seed-start.mjs',
-    '.seed/scripts/seed-close.mjs',
-    '.seed/scripts/seed-session-hook.mjs',
-    '.seed/scripts/lib/seed-tracker.mjs',
-    '.seed/scripts/lib/seed-index.mjs',
-    '.seed/scripts/lib/seed-session.mjs',
-    '.seed/scripts/lib/seed-close.mjs',
-    '.seed/scripts/lib/seed-git.mjs',
-    '.seed/scripts/lib/seed-start.mjs',
-    '.seed/scripts/lib/seed-ticket.mjs',
-    '.seed/scripts/seed-check-structure.mjs',
-    '.seed/scripts/lib/seed-structure.mjs',
-    '.seed/scripts/lib/seed-structure-config.mjs',
-    '.seed/scripts/seed-memory-state.mjs',
-    '.seed/scripts/lib/seed-memory-state.mjs',
-    '.seed/scripts/seed-validate-memory.mjs',
-    '.seed/scripts/lib/seed-memory-validate.mjs',
-    '.seed/scripts/lib/seed-memory-digest.mjs',
-    '.seed/scripts/seed-remember.mjs',
-    '.seed/ui/generator.mjs',
-    '.seed/ui/server.mjs',
-    '.seed/ui/public/app.js',
-    '.seed/ui/public/logic.js',
-    '.seed/ui/public/localStorage.js',
-    '.seed/ui/public/style.css',
-    '.seed/ui/public/index.html',
     'eslint.config.js',
     '.prettierrc.json',
     '.prettierignore',
@@ -236,12 +326,9 @@ export const MANIFEST = {
     '.gitattributes',
   ],
 
-  // Directories shipped as a whole tree, one line each, rather than hand-listed file by
-  // file. Scoped to `skills/` only — see the module header above. `from` is this repo's own
-  // source location; `to` is where it lands in a consumer's tree — a consumer's Skills must
-  // land at `.claude/skills/` for Claude Code to discover them (see CONTEXT.md's Skill
-  // definition), which this repo's own `skills/` source location is not.
-  directories: [{ from: 'skills', to: '.claude/skills', class: 'harness' }],
+  // Directories shipped as a whole tree. Empty: the Skills that shipped here are now the Seed
+  // bundle, which `sync` installs.
+  directories: [],
 
   // Files under the tool/script/doc directories that scripts/lib/manifest-coverage.test.mjs
   // checks and that deliberately don't ship: each one either drives the build/apply
@@ -256,48 +343,9 @@ export const MANIFEST = {
     // one of these files as part of the git-dependency's full source checkout -- see ADR 0003.
     // scripts/run-consumer-tests.mjs (also excluded, below the dist-machinery block) is what
     // resolves and runs that suite from wherever it's invoked.
-    '.claude/hooks/lib/paths.test.mjs',
-    '.claude/hooks/lib/env-block.test.mjs',
-    '.claude/hooks/lib/comment-ratio.test.mjs',
-    '.claude/hooks/lib/ticket-creation-guard.test.mjs',
-    '.claude/hooks/lib/format-and-index.test.mjs',
-    '.claude/hooks/lib/bash-noise-trim.test.mjs',
-    '.claude/hooks/lib/seed-new-issue-context.test.mjs',
-    '.claude/hooks/lib/unbounded-find-guard.test.mjs',
-    '.claude/hooks/lib/report-gate-failure.test.mjs',
-    '.claude/hooks/lib/session-start.test.mjs',
-    '.claude/hooks/lib/install-dependencies.test.mjs',
-    '.claude/hooks/lib/regen-index-after-merge.test.mjs',
-    '.claude/hooks/lib/quality-gate-runner.test.mjs',
-    '.claude/hooks/lib/quality-gate-executor.test.mjs',
-    '.claude/hooks/lib/gate-step-cache.test.mjs',
-    '.claude/hooks/lib/foreign-claim.test.mjs',
-    '.claude/hooks/lib/quality-gate-decision.test.mjs',
-    'scripts/lib/skills-contract.test.mjs',
-    // Guards .seed/agents/docs/'s own relative links against seedling's own repo tree -- a
-    // consumer's copy of these docs isn't laid out the same way, so the check has no meaning
-    // there.
-    'scripts/lib/harness-doc-links-coverage.test.mjs',
     'scripts/lib/setup.test.mjs',
     'scripts/lib/reap.test.mjs',
     'scripts/lib/sync-default-branch.test.mjs',
-    '.seed/scripts/lib/seed-tracker.test.mjs',
-    '.seed/scripts/lib/seed-index.test.mjs',
-    '.seed/scripts/lib/seed-new-issue.test.mjs',
-    '.seed/scripts/lib/seed-draft.test.mjs',
-    '.seed/scripts/lib/seed-check-ticket.test.mjs',
-    '.seed/scripts/lib/seed-check-ticket-hook.test.mjs',
-    '.seed/scripts/lib/seed-session.test.mjs',
-    '.seed/scripts/lib/seed-git.test.mjs',
-    '.seed/scripts/lib/seed-ritual.test.mjs',
-    '.seed/scripts/lib/seed-ritual-fixture.mjs',
-    '.seed/scripts/lib/seed-batch-ritual.test.mjs',
-    '.seed/scripts/lib/seed-close-ritual.test.mjs',
-    '.seed/scripts/lib/seed-structure.test.mjs',
-    '.seed/scripts/lib/seed-memory-state.test.mjs',
-    '.seed/scripts/lib/seed-memory-validate.test.mjs',
-    '.seed/scripts/lib/seed-memory-digest.test.mjs',
-    '.seed/ui/logic.test.mjs',
     // The reporter test:scripts passes as `--test-reporter=<path>` is only ever resolved from
     // node_modules/seedling, where its caller (scripts/run-consumer-tests.mjs) lives, so a
     // copy in the consumer's tree would be one more merge surface with nothing reading it.
@@ -320,13 +368,6 @@ export const MANIFEST = {
     // it, and that script does reach a consumer's tree.
     'scripts/release.mjs',
     'scripts/lib/release.test.mjs',
-    // Mirrors skills/ into this repo's own .claude/skills/ so a session working on seedling
-    // itself can discover its Skills — a problem only seedling's own checkout has, since a
-    // consumer gets .claude/skills/ from the `directories` tier above at apply time instead.
-    // See docs/adr/0004-seedling-owns-skill-content.md.
-    'scripts/generate-claude-skills.mjs',
-    'scripts/lib/skills-mirror.mjs',
-    'scripts/lib/skills-mirror.test.mjs',
     'scripts/lib/dist-build.test.mjs',
     'scripts/lib/dist-apply.mjs',
     'scripts/lib/dist-apply.test.mjs',
@@ -370,6 +411,9 @@ export const MANIFEST = {
     'scripts/lib/batch-review-presence.test.mjs',
     'scripts/lib/implement-batch-presence.test.mjs',
     'scripts/lib/spike-presence.test.mjs',
+    'scripts/lib/retired-skill-names-presence.test.mjs',
+    'scripts/lib/rules-drift-parity.test.mjs',
+    'scripts/lib/frozen-hook-block-parity.test.mjs',
     // Compares the manifest literal above against `formatStateFile`; both sides are
     // maintainer-side, and dist-manifest.mjs itself never ships.
     'scripts/lib/memory-state-stub-parity.test.mjs',
@@ -382,7 +426,6 @@ export const MANIFEST = {
     // Asserts a fixed step shape against quality-gate-steps.mjs, which ships as the consumer's
     // own reconfiguration surface and gets edited per-project -- a customized copy would fail a
     // test it never wrote, and apply's broken-import guard (ticket 25) would then flag every apply.
-    '.claude/hooks/lib/quality-gate-steps.test.mjs',
     // Explainers are per-repo prose — this one snapshots seedling's own agent-memory branch
     // and references seedling's own tickets. Only the shelf's README above ships; a
     // consumer's explainers are their own.
@@ -413,14 +456,13 @@ export const MANIFEST = {
 
 ## Language
 
-_No terms defined yet — see \`.seed/agents/docs/domain.md\` and the \`/domain-modeling\` skill._
+_No terms defined yet — see \`.claude/skills/seed/docs/domain.md\` and the \`domain-modeling\` method._
 `,
     'docs/adr/.gitkeep': '',
     // Creates the explainer shelf in a consumer's tree from the first apply -- see
-    // `.seed/agents/docs/README.md`, shipped above, for the shelf's convention.
+    // `.claude/skills/seed/docs/explainers.md` for the shelf's convention.
     'docs/explainers/.gitkeep': '',
     '.seed/issues/.gitkeep': '',
-    '.seed/ui/public/data.json': '[]\n',
     // The feature ships off. Copying this verbatim would hand a consumer whatever state
     // seedling's own tree is in -- `active`, while this repo dogfoods it -- making the opt-in
     // on their behalf. Byte-identical to `formatStateFile('inactive')`, which
@@ -489,17 +531,6 @@ yarn-error.log*
     'format',
     'format:check',
     'lint',
-    'seed:new-issue',
-    'seed:draft',
-    'seed:validate',
-    'seed:index',
-    'seed:ui',
-    'seed:start',
-    'seed:close',
-    'seed:check-structure',
-    'seed:memory-state',
-    'seed:validate-memory',
-    'seed:remember',
   ],
 };
 
@@ -525,7 +556,7 @@ MANIFEST.classes = {
 // author, and any future stamp all read the same source instead of each inventing wording.
 // `harness`'s string is a prefix, not a complete line: it stops right before the "project
 // changes go to" clause the file's own author fills in, naming the config-class seam
-// (`.claude/hooks/lib/quality-gate-steps.mjs`, `scripts/setup-steps.mjs`) or the mirrored
+// (`.seed/config.json`) or the mirrored
 // Project doc a change to this file's behavior belongs in instead -- a file's own author joins
 // the two pieces by hand, and scripts/lib/ownership-header-parity.test.mjs checks the result.
 export const OWNERSHIP_HEADERS = {

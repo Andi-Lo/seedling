@@ -1,0 +1,34 @@
+{
+  "gate": {
+    "steps": [
+      {
+        "name": "lint",
+        "command": "npm run lint"
+      },
+      {
+        "name": "test:scripts",
+        "command": "npm run test:scripts",
+        "skipIfUnchanged": true
+      }
+    ]
+  },
+  "commentRatio": {
+    "exemptFiles": ["eslint.config.js"]
+  },
+  "structure": {
+    "exempt": [
+      {
+        "glob": ".seed/issues/**",
+        "reason": "Tracker data, not code: a feature's tickets accumulate in one folder by design."
+      },
+      {
+        "glob": ".claude/skills/seed/reference",
+        "reason": "One file per Seed command or method, flat by design: the router's command table is its index (ARCHITECTURE.md)."
+      },
+      {
+        "glob": ".claude/skills/seed/docs",
+        "reason": "One file per Harness doc topic, flat by design: a Project doc is found by mirroring its filename at docs/agents/<name>.md (ARCHITECTURE.md)."
+      }
+    ]
+  }
+}

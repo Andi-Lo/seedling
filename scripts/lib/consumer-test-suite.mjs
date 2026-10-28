@@ -45,11 +45,6 @@ export function readsSeedlingDocs(testSource) {
   return SEEDLING_DOC_PATH.test(withoutScratchJoins);
 }
 
-// quality-gate-steps.mjs is the consumer's own reconfiguration surface (edited per-project, never
-// shipped -- see its header and the matching MANIFEST.exclude). Its test would only exercise
-// seedling's unedited copy from node_modules/seedling, saying nothing about the consumer's config.
-const HOOKS_LIB_EXCLUDES = new Set(['quality-gate-steps.test.mjs']);
-
 function testFilesIn(dir, isExcluded = () => false) {
   return readdirSync(dir)
     .filter((name) => name.endsWith('.test.mjs') && !isExcluded(name))
@@ -57,22 +52,25 @@ function testFilesIn(dir, isExcluded = () => false) {
     .map((name) => path.join(dir, name));
 }
 
+function bundleTestFiles(dir) {
+  return readdirSync(dir, { recursive: true })
+    .filter((name) => name.endsWith('.test.mjs'))
+    .sort()
+    .map((name) => path.join(dir, name));
+}
+
 /**
  * The consumer-facing test suite (see .seed/issues/apply-ownership/issues/09-*.md): hook,
- * tracker, UI, and consumer-script tests -- every `.claude/hooks/lib`, `.seed/scripts/lib`,
- * `.seed/ui`, and `scripts/lib` test file, minus the dist build/apply machinery and the
+ * tracker, UI, and consumer-script tests -- every test in the Seed bundle's `scripts/` and every
+ * `scripts/lib` test, minus the dist build/apply machinery and the
  * maintainer-only checks named by convention above. `repoRoot` is the package root that contains
- * those four directories -- seedling's own checkout when run there, or node_modules/seedling
+ * those directories -- seedling's own checkout when run there, or node_modules/seedling
  * when run from an installed copy (see scripts/run-consumer-tests.mjs, which resolves it from
  * its own file location either way).
  */
 export function consumerTestFiles(repoRoot) {
   return [
-    ...testFilesIn(path.join(repoRoot, '.claude', 'hooks', 'lib'), (name) =>
-      HOOKS_LIB_EXCLUDES.has(name),
-    ),
-    ...testFilesIn(path.join(repoRoot, '.seed', 'scripts', 'lib')),
-    ...testFilesIn(path.join(repoRoot, '.seed', 'ui')),
+    ...bundleTestFiles(path.join(repoRoot, '.claude', 'skills', 'seed', 'scripts')),
     ...testFilesIn(
       path.join(repoRoot, 'scripts', 'lib'),
       (name) => SCRIPTS_LIB_EXCLUDES.has(name) || isMaintainerOnlyByName(name),
