@@ -14,6 +14,43 @@ test('parseAnswer accepts the letter or the full word, case-insensitively', () =
   assert.equal(parseAnswer('KEEP'), 'keep');
   assert.equal(parseAnswer('d'), 'diff');
   assert.equal(parseAnswer('  diff  '), 'diff');
+  assert.equal(parseAnswer('r'), 'resolved');
+  assert.equal(parseAnswer('Resolved'), 'resolved');
+});
+
+test('promptResolve offers resolved for a conflict entry and returns it on r', async () => {
+  const answers = ['r', 'k'];
+  const asked = [];
+  const choice = await promptResolve(
+    { path: 'a.md', outcome: 'conflict' },
+    {
+      ask: async (prompt) => {
+        asked.push(prompt);
+        return answers.shift();
+      },
+      printDiff: () => {},
+    },
+  );
+  assert.equal(choice, 'resolved');
+  assert.match(asked[0], /\[r\]esolved/);
+});
+
+test('promptResolve re-asks on r for a non-conflict entry, without offering resolved', async () => {
+  const answers = ['r', 'k'];
+  const asked = [];
+  const choice = await promptResolve(
+    { path: 'hook.mjs', outcome: 'collision' },
+    {
+      ask: async (prompt) => {
+        asked.push(prompt);
+        return answers.shift();
+      },
+      printDiff: () => {},
+    },
+  );
+  assert.equal(choice, 'keep');
+  assert.equal(asked.length, 2);
+  assert.doesNotMatch(asked[0], /resolved/);
 });
 
 test('parseAnswer returns null for anything else', () => {

@@ -427,7 +427,10 @@ export function mergePackageJson(targetPackageJson, distFragment, mergeKeys) {
  * `applyDist` returns the plan synchronously. A path resolved to
  * `'overwrite'` is written and recorded exactly like an `updated` file — marker hash and
  * base blob against the incoming content — and moves from its original plan field into
- * `plan.resolved`; `'keep'` leaves the path (and its plan field) untouched.
+ * `plan.resolved`; `'keep'` leaves the path (and its plan field) untouched. `'resolved'`,
+ * accepted for a `conflict` entry only, means the consumer merged it by hand: the file is left
+ * alone, the incoming content is recorded as its marker hash and base blob, and the path moves
+ * from `plan.conflict` to `plan.markedResolved`.
  * @typedef {{
  *   path: string,
  *   class: string,
@@ -436,7 +439,8 @@ export function mergePackageJson(targetPackageJson, distFragment, mergeKeys) {
  *   incomingContent: Buffer,
  *   baseContent?: Buffer,
  * }} UnresolvedEntry
- * @typedef {(entry: UnresolvedEntry) => ('overwrite' | 'keep') | Promise<'overwrite' | 'keep'>} Resolver
+ * @typedef {'overwrite' | 'keep' | 'resolved'} Resolution
+ * @typedef {(entry: UnresolvedEntry) => Resolution | Promise<Resolution>} Resolver
  */
 
 /**
@@ -444,7 +448,7 @@ export function mergePackageJson(targetPackageJson, distFragment, mergeKeys) {
  * class against the version marker and base store, writes what may be written (unless
  * `dryRun`), records marker hashes, ownership classes, and base blobs, and returns the plan —
  * one path list per report outcome (`toCreate`, `toUpdate`, `toRepair`, `toOverwrite`,
- * `toMerge`, `conflict`, `collision`, `kept`, `resolved`, `defaultChanged`, `removed`,
+ * `toMerge`, `conflict`, `collision`, `kept`, `resolved`, `markedResolved`, `defaultChanged`, `removed`,
  * `orphaned`) plus `orphanedMessage`, `hints`, `brokenImports`, `mergePackageJson`, and
  * `mergeEngineUnavailable`. Synchronous without `resolve`; with one, returns a Promise of the
  * plan after the resolution pass.
@@ -678,6 +682,7 @@ export function applyDist({
   // Paths a `resolve` callback sent to incoming — always present, empty when no resolver
   // ran, so a caller never has to branch on whether one was supplied.
   plan.resolved = [];
+  plan.markedResolved = [];
 
   // Everything from here down reads `plan.conflict`/`plan.collision`/`plan.kept` — final
   // once the resolution pass below (if any) has moved resolved paths out of them — so the
@@ -823,6 +828,12 @@ export function applyDist({
       record(filePath, content);
     }
 
+    // A conflict the consumer merged by hand keeps their file and records the incoming side as
+    // its base, so the next release merges only what changed upstream since this one.
+    for (const filePath of plan.markedResolved) {
+      record(filePath, readFileSync(path.join(distDir, filePath)));
+    }
+
     if (plan.mergePackageJson) {
       const distFragment = JSON.parse(readFileSync(path.join(distDir, 'package.json'), 'utf8'));
       const targetPackageJsonPath = path.join(targetDir, 'package.json');
@@ -878,12 +889,24 @@ export function applyDist({
           : {}),
       };
       const decision = await resolve(entry);
-      if (decision !== 'overwrite' && decision !== 'keep') {
+      if (!['overwrite', 'keep', 'resolved'].includes(decision)) {
         throw new Error(
-          `resolve() must return 'overwrite' or 'keep' for ${filePath}, got: ${JSON.stringify(decision)}`,
+          `resolve() must return 'overwrite', 'keep' or 'resolved' for ${filePath}, got: ${JSON.stringify(decision)}`,
+        );
+      }
+      if (decision === 'resolved' && outcome !== 'conflict') {
+        throw new Error(
+          `resolve() answered 'resolved' for ${filePath}, but only a conflict can be marked resolved — it is a ${outcome}`,
         );
       }
       if (decision === 'overwrite') plan.resolved.push(filePath);
+      if (decision === 'resolved') plan.markedResolved.push(filePath);
+    }
+
+    if (plan.markedResolved.length > 0) {
+      const markedSet = new Set(plan.markedResolved);
+      plan.conflict = plan.conflict.filter((filePath) => !markedSet.has(filePath));
+      for (const filePath of plan.markedResolved) delete plan.conflictReason[filePath];
     }
 
     if (plan.resolved.length > 0) {
