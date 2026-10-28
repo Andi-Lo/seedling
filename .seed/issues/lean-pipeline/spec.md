@@ -98,7 +98,7 @@ four, and nothing records whether its blocking findings held or bugs still got t
 Titles only, per D6; the riskiest first.
 
 1. Specs are decision records with a word budget
-2. Tickets roll: titles at cut, bodies at claim
+2. Tickets roll, titles at cut and bodies at claim
 3. A spec is living until its Batch merges
 4. `/iterate` runs the fast lane with its trailers and two exits
 5. `.seed/config.json` lists the areas the fast lane never touches
@@ -106,3 +106,4 @@ Titles only, per D6; the riskiest first.
 7. Every Batch records what its review cost and caught
 8. Every workflow rule names the failure that caused it
 9. Most text-contract tests retire
+10. v6 ships as beta tags and is trialled in drafty before a stable tag
