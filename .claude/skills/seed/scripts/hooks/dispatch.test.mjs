@@ -217,6 +217,24 @@ test('Stop blocks on a failing consumer step from .seed/config.json, after the b
     assert.match(hook(repo, 'Stop', {}).reason, /issue frontmatter/);
   }));
 
+test('Stop skips a failing step that runs only at close, and blocks on one that runs at stop', () =>
+  withRepo((repo) => {
+    const failing = 'node -e "process.exit(3)"';
+    const configure = (on) =>
+      writeFileSync(
+        path.join(repo, '.seed', 'config.json'),
+        JSON.stringify({ gate: { steps: [{ name: 'slow tests', command: failing, on }] } }),
+      );
+
+    configure(['close']);
+    assert.deepEqual(hook(repo, 'Stop', {}), {});
+
+    configure(['stop']);
+    const decision = hook(repo, 'Stop', {});
+    assert.equal(decision.decision, 'block');
+    assert.match(decision.reason, /slow tests/);
+  }));
+
 test('an unknown event exits non-zero', () =>
   withRepo((repo) => {
     assert.throws(() => hook(repo, 'Teardown'));

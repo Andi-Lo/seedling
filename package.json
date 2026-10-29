@@ -26,6 +26,7 @@
     "release:template-branch": "node scripts/release-template-branch.mjs",
     "test:scripts": "node --test --test-concurrency=2 --test-timeout=90000 --test-reporter=./scripts/lib/quiet-test-reporter.mjs bin/*.test.mjs bin/*/*.test.mjs scripts/lib/*.test.mjs .claude/skills/seed/scripts/*.test.mjs .claude/skills/seed/scripts/*/*.test.mjs .claude/skills/seed/scripts/*/*/*.test.mjs",
     "test:scripts:own": "node --test --test-concurrency=2 --test-timeout=90000 --test-reporter=./node_modules/seedling/scripts/lib/quiet-test-reporter.mjs bin/*.test.mjs bin/*/*.test.mjs scripts/lib/*.test.mjs .claude/skills/seed/scripts/*.test.mjs .claude/skills/seed/scripts/*/*.test.mjs .claude/skills/seed/scripts/*/*/*.test.mjs",
+    "test:scripts:installed": "node scripts/test-installed.mjs",
     "test:scripts:consumer": "node node_modules/seedling/scripts/run-consumer-tests.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

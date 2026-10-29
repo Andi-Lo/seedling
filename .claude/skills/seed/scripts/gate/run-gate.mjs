@@ -18,7 +18,29 @@ export function gateSteps(config) {
   return [...builtInSteps(), ...config.gate.steps];
 }
 
-export function runGate(root, { executeStep = makeExecuteStep(root) } = {}) {
+const MOMENTS = ['stop', 'close'];
+
+function runsAt(step, moment) {
+  return moment === undefined || step.on === undefined || step.on.includes(moment);
+}
+
+function momentsError({ name, on }) {
+  if (on === undefined) return null;
+  if (Array.isArray(on) && on.length > 0 && on.every((moment) => MOMENTS.includes(moment))) {
+    return null;
+  }
+  return `gate step "${name}" in .seed/config.json: "on" must be a non-empty list of "stop" and "close"`;
+}
+
+/**
+ * Runs the built-in checks, then the consumer's gate steps from `.seed/config.json`, stopping at
+ * the first failure.
+ *
+ * `moment` is `'stop'` or `'close'`. A step whose `on` list names other moments is skipped; a step
+ * without `on`, and every built-in check, runs at both. Without a `moment`, every step runs. A
+ * malformed `on` fails the gate as a `consumer config` error naming the step, at either moment.
+ */
+export function runGate(root, { moment, executeStep = makeExecuteStep(root) } = {}) {
   let config;
   try {
     config = readConsumerConfig(root);
@@ -32,5 +54,10 @@ export function runGate(root, { executeStep = makeExecuteStep(root) } = {}) {
       output: 'gate.steps in .seed/config.json is not a list',
     };
   }
-  return runGateSteps(gateSteps(config), executeStep);
+  const invalid = config.gate.steps.map(momentsError).find(Boolean);
+  if (invalid) return { ok: false, stepName: 'consumer config', output: invalid };
+  return runGateSteps(
+    gateSteps(config).filter((step) => runsAt(step, moment)),
+    executeStep,
+  );
 }

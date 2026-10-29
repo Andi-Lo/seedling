@@ -578,3 +578,40 @@ test('seed-close refuses to commit, and restores the Status, when a gate step fa
     cleanup(repo);
   }
 });
+
+function configureFailingStep(repo, on) {
+  writeFileSync(
+    path.join(repo, '.seed', 'config.json'),
+    JSON.stringify({
+      gate: { steps: [{ name: 'always fails', command: 'node -e "process.exit(1)"', on }] },
+    }),
+  );
+  git(['add', '-A'], repo);
+  git(['commit', '-m', 'Add a failing gate step'], repo);
+  run('start', [TICKET], repo);
+}
+
+test('seed-close runs a failing step that runs at close', () => {
+  const repo = makeRepo();
+  try {
+    configureFailingStep(repo, ['close']);
+
+    assert.match(runExpectingFailure('close', [TICKET], repo), /gate step "always fails" failed/);
+    assert.match(read(repo, TICKET), /^Status: claimed$/m);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close skips a failing step that runs only at stop', () => {
+  const repo = makeRepo();
+  try {
+    configureFailingStep(repo, ['stop']);
+
+    run('close', [TICKET], repo);
+
+    assert.match(read(repo, TICKET), /^Status: done$/m);
+  } finally {
+    cleanup(repo);
+  }
+});

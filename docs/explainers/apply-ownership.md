@@ -50,7 +50,7 @@ Run from the branch checkout. Each step mirrors an acceptance criterion.
 5. Edit `.gitignore` on lines seedling also changes and apply. It reports `conflict`, the tree holds no markers, and `.seedling/conflicts/.gitignore` holds the blend. `seedling apply --force .gitignore` takes the incoming version; `--interactive` prompts with overwrite, keep, or diff.
 6. In a consumer whose marker lacks an entry for an unchanged file, run `seedling backfill-base --matching`, then apply a version that changes other lines of that file. It reports `merged` where it reported `conflict` before.
 7. In a consumer whose `CLAUDE.md` still has seedling's sections, apply prints one hint. `seedling migrate claude-md` removes those sections and leaves the rest byte-identical; run it again and it reports nothing to do.
-8. Copy the package to a directory with no `.git` and run `node scripts/run-consumer-tests.mjs` there. It passes.
+8. Run `npm run test:scripts:installed`. It copies the package to a directory with no `.git` and runs `node scripts/run-consumer-tests.mjs` there. It passes. `npm run release` runs the same check before it tags.
 
 Verify the rules file live: start a new Claude Code session in this repo and confirm the instructions from `.claude/rules/seedling.md` are in effect. That check cannot run from inside a session, so ticket 10 left it to you.
 
