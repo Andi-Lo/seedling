@@ -67,7 +67,7 @@ test("the project's loader hands a worktree session to the worktree's own bundle
       ],
       {
         cwd: worktree,
-        env: { ...process.env, CLAUDE_PROJECT_DIR: project },
+        env: { ...process.env, CLAUDE_PROJECT_DIR: project, SEED_HOOK_HANDED_OFF: '' },
         input: JSON.stringify({ cwd: worktree, tool_name: 'Read', tool_input: {} }),
         encoding: 'utf8',
       },
