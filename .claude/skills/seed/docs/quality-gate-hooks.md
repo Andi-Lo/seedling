@@ -39,7 +39,7 @@ A step is `{ "name", "command", "skipIfUnchanged"?, "on"? }`. On a failure the h
 
 The one exception: a subagent can work inside its parent session's worktree, so its half-finished work can fail the parent's gate. When `.seed/.local/sessions.json` holds a **live foreign claim** — another session's binding with no `closedAt` — the failure is reported once as a `systemMessage` naming that ticket instead of blocking.
 
-A step's `on` list names the moments it runs at: `"stop"` for this hook, `"close"` for `seed.mjs close`. A step without `on` runs at both, as do the built-in checks. A slow step with `"on": ["close"]` runs once per ticket and not at the end of every turn. An empty list or a moment other than `stop` and `close` fails the gate as a consumer config error that names the step.
+A step's `on` list names the moments it runs at: `"stop"` for this hook, `"close"` for `seed.mjs close`. A step without `on` runs at both, as do the built-in checks. Give a slow step `"on": ["close"]` and it runs once per ticket, not at the end of every turn. An `on` that is not a non-empty list of `"stop"` and `"close"` fails the gate as a consumer config error that names the step.
 
 A step with `skipIfUnchanged: true` is skipped when the tree matches the last time it passed in this worktree: the signature is `HEAD` plus a hash of `git status --porcelain --untracked-files=all`, cached in `.seed/.local/gate-cache.json`. Any commit, stage or edit invalidates it, and a git error always re-runs the step.
 

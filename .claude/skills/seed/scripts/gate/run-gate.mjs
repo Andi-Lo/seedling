@@ -20,21 +20,26 @@ export function gateSteps(config) {
 
 const MOMENTS = ['stop', 'close'];
 
-// A step names the moments it runs at in `on`; one without it runs at both. A caller that names no
-// moment gets every step.
 function runsAt(step, moment) {
   return moment === undefined || step.on === undefined || step.on.includes(moment);
 }
 
-function momentsError(step) {
-  const { on } = step ?? {};
+function momentsError({ name, on }) {
   if (on === undefined) return null;
   if (Array.isArray(on) && on.length > 0 && on.every((moment) => MOMENTS.includes(moment))) {
     return null;
   }
-  return `gate step "${step?.name}" in .seed/config.json has an "on" that is not a non-empty list of ${MOMENTS.join(' and ')}`;
+  return `gate step "${name}" in .seed/config.json: "on" must be a non-empty list of "stop" and "close"`;
 }
 
+/**
+ * Runs the built-in checks, then the consumer's gate steps from `.seed/config.json`, stopping at
+ * the first failure.
+ *
+ * `moment` is `'stop'` or `'close'`. A step whose `on` list names other moments is skipped; a step
+ * without `on`, and every built-in check, runs at both. Without a `moment`, every step runs. A
+ * malformed `on` fails the gate as a `consumer config` error naming the step, at either moment.
+ */
 export function runGate(root, { moment, executeStep = makeExecuteStep(root) } = {}) {
   let config;
   try {
