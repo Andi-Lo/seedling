@@ -6,4 +6,4 @@ import path from 'node:path';
 import { runInstalledPackageCheck } from './lib/installed-package-check.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-process.exitCode = runInstalledPackageCheck(repoRoot);
+process.exitCode = await runInstalledPackageCheck(repoRoot);

@@ -11,7 +11,7 @@ import { runInstalledPackageCheck } from './lib/installed-package-check.mjs';
 import { releaseRepo } from './lib/release-flow.mjs';
 import { BUMP_TYPES } from './lib/release.mjs';
 
-function main() {
+async function main() {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const [bumpType, message] = process.argv.slice(2);
 
@@ -21,7 +21,7 @@ function main() {
     return;
   }
 
-  const result = releaseRepo({
+  const result = await releaseRepo({
     repoRoot,
     bumpType,
     message,
@@ -39,4 +39,4 @@ function main() {
   console.log(`  git push origin ${result.tag}`);
 }
 
-main();
+await main();

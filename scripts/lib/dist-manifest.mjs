@@ -374,6 +374,7 @@ export const MANIFEST = {
     'scripts/lib/release-flow.mjs',
     'scripts/lib/release-flow.test.mjs',
     'scripts/lib/installed-package-check.mjs',
+    'scripts/lib/installed-package-check.test.mjs',
     'scripts/test-installed.mjs',
     'scripts/lib/dist-build.test.mjs',
     'scripts/lib/dist-apply.mjs',

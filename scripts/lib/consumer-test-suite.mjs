@@ -20,6 +20,7 @@ export const SCRIPTS_LIB_EXCLUDES = new Set([
   'dist-apply.test.mjs',
   'dist-build.test.mjs',
   'force-resolver.test.mjs',
+  'installed-package-check.test.mjs',
   'interactive-resolver.test.mjs',
   'release-flow.test.mjs',
   'release.test.mjs',

@@ -1,6 +1,7 @@
 // The checks and the tagging step behind `npm run release`. Every refusal returns before
 // `createAnnotatedTag`, so a refused release leaves the tag list unchanged and the next run
-// computes the same version. `checkInstalled` returns the installed-package check's exit status.
+// computes the same version. `checkInstalled` resolves to the installed-package check's exit
+// status.
 import { currentBranch } from './reap.mjs';
 import {
   bumpVersion,
@@ -10,7 +11,7 @@ import {
   latestVersion,
 } from './release.mjs';
 
-export function releaseRepo({ repoRoot, bumpType, message, checkInstalled }) {
+export async function releaseRepo({ repoRoot, bumpType, message, checkInstalled }) {
   const branch = currentBranch(repoRoot);
   if (branch !== 'master') {
     return refusal(`Refusing to release from branch "${branch}" -- switch to master first.`);
@@ -18,7 +19,7 @@ export function releaseRepo({ repoRoot, bumpType, message, checkInstalled }) {
   if (!isWorkingTreeClean(repoRoot)) {
     return refusal('Refusing to release with a dirty working tree -- commit or stash first.');
   }
-  if (checkInstalled() !== 0) {
+  if ((await checkInstalled()) !== 0) {
     return refusal(
       'Refusing to release: the installed-package check failed (npm run test:scripts:installed).',
     );
