@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { copyTree } from './dist-build.mjs';
 import { releaseRepo } from './release-flow.mjs';
 
 function git(args, cwd) {
@@ -91,4 +92,44 @@ test('a release from another branch or a dirty tree refuses before running the c
     assert.equal(checks, 0);
     assert.deepEqual(tags(repo), ['v1.0.0']);
   });
+});
+
+const seedlingRoot = path.resolve(import.meta.dirname, '..', '..');
+
+// Runs `release.mjs` from a copy of seedling's scripts committed to a scratch repository, with a
+// stub consumer-suite runner whose exit status stands in for the installed-package check.
+function runReleaseCli(runnerStatus) {
+  return withRepo((repo) => {
+    copyTree(path.join(seedlingRoot, 'scripts'), path.join(repo, 'scripts'));
+    writeFileSync(
+      path.join(repo, 'scripts', 'run-consumer-tests.mjs'),
+      `process.exit(${runnerStatus});\n`,
+    );
+    mkdirSync(path.join(repo, '.claude', 'skills', 'seed'), { recursive: true });
+    writeFileSync(path.join(repo, '.claude', 'skills', 'seed', 'x.txt'), 'x');
+    git(['add', '-A'], repo);
+    git(['commit', '-q', '-m', 'scripts'], repo);
+
+    const result = spawnSync(
+      process.execPath,
+      [path.join(repo, 'scripts', 'release.mjs'), 'patch', 'fix'],
+      { cwd: repo, encoding: 'utf8' },
+    );
+    return { status: result.status, stderr: result.stderr, tags: tags(repo) };
+  });
+}
+
+test('the release command refuses and tags nothing when the installed-package check fails', async () => {
+  const result = await runReleaseCli(1);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /installed-package check failed/);
+  assert.deepEqual(result.tags, ['v1.0.0']);
+});
+
+test('the release command tags once the installed-package check passes', async () => {
+  const result = await runReleaseCli(0);
+
+  assert.equal(result.status, 0);
+  assert.deepEqual(result.tags, ['v1.0.0', 'v1.0.1']);
 });
