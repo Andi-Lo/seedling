@@ -6,18 +6,65 @@ import os from 'node:os';
 import path from 'node:path';
 import { runGate } from './run-gate.mjs';
 
-test('a gate.steps that is not an array fails the gate as a consumer config error', () => {
+function withConfig(config, body) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'seed-gate-'));
   try {
     mkdirSync(path.join(root, '.seed'));
-    writeFileSync(
-      path.join(root, '.seed', 'config.json'),
-      JSON.stringify({ gate: { steps: { name: 'tests', command: 'npm test' } } }),
-    );
+    writeFileSync(path.join(root, '.seed', 'config.json'), JSON.stringify(config));
+    return body(root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test('a gate.steps that is not an array fails the gate as a consumer config error', () => {
+  withConfig({ gate: { steps: { name: 'tests', command: 'npm test' } } }, (root) => {
     const result = runGate(root, { executeStep: () => ({ ok: true }) });
     assert.equal(result.ok, false);
     assert.equal(result.stepName, 'consumer config');
-  } finally {
-    rmSync(root, { recursive: true, force: true });
+  });
+});
+
+function stepsRunAt(moment, steps) {
+  return withConfig({ gate: { steps } }, (root) => {
+    const handed = [];
+    const result = runGate(root, {
+      moment,
+      executeStep: (step) => {
+        handed.push(step.name);
+        return { ok: true };
+      },
+    });
+    assert.equal(result.ok, true);
+    return handed.filter((name) => steps.some((step) => step.name === name));
+  });
+}
+
+const GATE_STEPS = [
+  { name: 'slow', command: 'x', on: ['close'] },
+  { name: 'quick', command: 'x', on: ['stop'] },
+  { name: 'always', command: 'x' },
+  { name: 'both', command: 'x', on: ['stop', 'close'] },
+];
+
+test('a step with an on list runs only at the moments it names', () => {
+  assert.deepEqual(stepsRunAt('stop', GATE_STEPS), ['quick', 'always', 'both']);
+  assert.deepEqual(stepsRunAt('close', GATE_STEPS), ['slow', 'always', 'both']);
+});
+
+test('every step runs when the caller names no moment', () => {
+  assert.deepEqual(stepsRunAt(undefined, GATE_STEPS), ['slow', 'quick', 'always', 'both']);
+});
+
+test('an on list with an unknown or no moment fails the gate as a consumer config error naming the step', () => {
+  for (const on of [['nightly'], [], 'close']) {
+    for (const moment of ['stop', 'close']) {
+      withConfig({ gate: { steps: [{ name: 'slow', command: 'x', on }] } }, (root) => {
+        const result = runGate(root, { moment, executeStep: () => ({ ok: true }) });
+        assert.equal(result.ok, false);
+        assert.equal(result.stepName, 'consumer config');
+        assert.match(result.output, /"slow"/);
+      });
+    }
   }
 });

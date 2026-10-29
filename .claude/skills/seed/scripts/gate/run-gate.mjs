@@ -18,7 +18,24 @@ export function gateSteps(config) {
   return [...builtInSteps(), ...config.gate.steps];
 }
 
-export function runGate(root, { executeStep = makeExecuteStep(root) } = {}) {
+const MOMENTS = ['stop', 'close'];
+
+// A step names the moments it runs at in `on`; one without it runs at both. A caller that names no
+// moment gets every step.
+function runsAt(step, moment) {
+  return moment === undefined || step.on === undefined || step.on.includes(moment);
+}
+
+function momentsError(step) {
+  const { on } = step ?? {};
+  if (on === undefined) return null;
+  if (Array.isArray(on) && on.length > 0 && on.every((moment) => MOMENTS.includes(moment))) {
+    return null;
+  }
+  return `gate step "${step?.name}" in .seed/config.json has an "on" that is not a non-empty list of ${MOMENTS.join(' and ')}`;
+}
+
+export function runGate(root, { moment, executeStep = makeExecuteStep(root) } = {}) {
   let config;
   try {
     config = readConsumerConfig(root);
@@ -32,5 +49,10 @@ export function runGate(root, { executeStep = makeExecuteStep(root) } = {}) {
       output: 'gate.steps in .seed/config.json is not a list',
     };
   }
-  return runGateSteps(gateSteps(config), executeStep);
+  const invalid = config.gate.steps.map(momentsError).find(Boolean);
+  if (invalid) return { ok: false, stepName: 'consumer config', output: invalid };
+  return runGateSteps(
+    gateSteps(config).filter((step) => runsAt(step, moment)),
+    executeStep,
+  );
 }

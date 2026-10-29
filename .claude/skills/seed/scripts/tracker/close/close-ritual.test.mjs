@@ -578,3 +578,42 @@ test('seed-close refuses to commit, and restores the Status, when a gate step fa
     cleanup(repo);
   }
 });
+
+test('seed-close runs a step that runs at close, and skips one that runs only at stop', () => {
+  const repo = makeRepo();
+  try {
+    const failing = 'node -e "process.exit(1)"';
+    const configure = (name, on) => {
+      writeFileSync(
+        path.join(repo, '.seed', 'config.json'),
+        JSON.stringify({ gate: { steps: [{ name, command: failing, on }] } }),
+      );
+      git(['add', '-A'], repo);
+      git(['commit', '-m', `Configure ${name}`], repo);
+    };
+    configure('quick only', ['stop']);
+    run('start', [TICKET], repo);
+    run('close', [TICKET], repo);
+    assert.match(read(repo, TICKET), /^Status: done$/m);
+  } finally {
+    cleanup(repo);
+  }
+
+  const second = makeRepo();
+  try {
+    writeFileSync(
+      path.join(second, '.seed', 'config.json'),
+      JSON.stringify({
+        gate: {
+          steps: [{ name: 'slow only', command: 'node -e "process.exit(1)"', on: ['close'] }],
+        },
+      }),
+    );
+    git(['add', '-A'], second);
+    git(['commit', '-m', 'Configure slow only'], second);
+    run('start', [TICKET], second);
+    assert.match(runExpectingFailure('close', [TICKET], second), /gate step "slow only" failed/);
+  } finally {
+    cleanup(second);
+  }
+});

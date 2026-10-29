@@ -35,9 +35,11 @@ skills contract    node scripts/check-skills-contract.mjs                    (se
 test:scripts       npm run test:scripts                                      (seedling's config)
 ```
 
-A step is `{ "name", "command", "skipIfUnchanged"? }`. On a failure the hook returns `{"decision": "block", "reason": "<that step's own output>"}`, carrying only the failing step's output. This is the enforcement: `.claude/rules/seedling.md` alone is guidance an agent could ignore.
+A step is `{ "name", "command", "skipIfUnchanged"?, "on"? }`. On a failure the hook returns `{"decision": "block", "reason": "<that step's own output>"}`, carrying only the failing step's output. This is the enforcement: `.claude/rules/seedling.md` alone is guidance an agent could ignore.
 
 The one exception: a subagent can work inside its parent session's worktree, so its half-finished work can fail the parent's gate. When `.seed/.local/sessions.json` holds a **live foreign claim** — another session's binding with no `closedAt` — the failure is reported once as a `systemMessage` naming that ticket instead of blocking.
+
+A step's `on` list names the moments it runs at: `"stop"` for this hook, `"close"` for `seed.mjs close`. A step without `on` runs at both, as do the built-in checks. A slow step with `"on": ["close"]` runs once per ticket and not at the end of every turn. An empty list or a moment other than `stop` and `close` fails the gate as a consumer config error that names the step.
 
 A step with `skipIfUnchanged: true` is skipped when the tree matches the last time it passed in this worktree: the signature is `HEAD` plus a hash of `git status --porcelain --untracked-files=all`, cached in `.seed/.local/gate-cache.json`. Any commit, stage or edit invalidates it, and a git error always re-runs the step.
 
@@ -84,7 +86,7 @@ Follow up with a real tool call against a disposable path: the pipe proves the h
 
 Settings live in `.seed/config.json`, and every key it omits takes the bundle's default:
 
-- `gate.steps` — the consumer's gate steps, run after the built-in checks.
+- `gate.steps` — the consumer's gate steps, run after the built-in checks. Each step may carry `on`, a list of `"stop"` and `"close"`, to run at only those moments.
 - `commentRatio` — `minRunLines` (default 6), `ratio` (default 3), `exemptFiles` (repo-relative paths).
 - `setup.steps` — steps `npm run setup` runs after `npm install`, each `{ "label", "command", "args", "cwd" }`.
 - `structure` — the structural check's `defaultLimit` (default 7), `folderLimits`, and `exempt` globs, each with a `reason`.

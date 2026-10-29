@@ -248,7 +248,7 @@ export const HOOKS = [
     name: 'Stop gate',
     events: ['Stop'],
     run: (event) => {
-      const result = runGate(event.root);
+      const result = runGate(event.root, { moment: 'stop' });
       if (result.ok) return null;
       const store = readSessionStore(path.join(event.root, SESSION_STORE_PATH));
       return buildGateDecision({ result, sessionId: event.sessionId, store });

@@ -138,7 +138,7 @@ function main() {
     return fail(`${ticket}: not closed — the ticket check above refused it.`);
   }
 
-  const gate = runGate(root);
+  const gate = runGate(root, { moment: 'close' });
   if (!gate.ok) {
     writeFileSync(absolute, original);
     if (gate.output) console.error(gate.output.trim());

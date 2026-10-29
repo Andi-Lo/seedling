@@ -237,6 +237,29 @@ test('makeExecuteStep re-runs a skipIfUnchanged step once the tree changes', () 
   }
 });
 
+test('makeExecuteStep still skips an unchanged step that also carries an on list', () => {
+  const repo = makeRepo();
+  try {
+    const markerPath = path.join(repo, 'marker.txt');
+    writeFileSync(markerPath, '');
+    const step = {
+      name: 'test:scripts',
+      command: markerCommand(markerPath),
+      skipIfUnchanged: true,
+      on: ['close'],
+    };
+    const executeStep = makeExecuteStep(repo);
+
+    executeStep(step);
+    const result = executeStep(step);
+
+    assert.equal(result.skipped, true);
+    assert.equal(readFileSync(markerPath, 'utf8'), 'x');
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
 test('makeExecuteStep never skips a step that did not opt into skipIfUnchanged', () => {
   const repo = makeRepo();
   try {
