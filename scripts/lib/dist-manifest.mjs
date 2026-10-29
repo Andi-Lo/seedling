@@ -368,6 +368,13 @@ export const MANIFEST = {
     // it, and that script does reach a consumer's tree.
     'scripts/release.mjs',
     'scripts/lib/release.test.mjs',
+    // The release's own steps: the checks around the tag, and the installed-package check that
+    // `npm run release` and `npm run test:scripts:installed` run. Both only make sense in
+    // seedling's checkout.
+    'scripts/lib/release-flow.mjs',
+    'scripts/lib/release-flow.test.mjs',
+    'scripts/lib/installed-package-check.mjs',
+    'scripts/test-installed.mjs',
     'scripts/lib/dist-build.test.mjs',
     'scripts/lib/dist-apply.mjs',
     'scripts/lib/dist-apply.test.mjs',
@@ -421,14 +428,7 @@ export const MANIFEST = {
     // README.md never ships either (see the entry above), so this parity check has nothing to
     // check in a consumer's tree.
     'scripts/lib/readme-heading-parity.test.mjs',
-    // A one-off investigation note tied to this repo's own tickets 22/23, not template
-    // documentation a consumer project would want.
-    // Asserts a fixed step shape against quality-gate-steps.mjs, which ships as the consumer's
-    // own reconfiguration surface and gets edited per-project -- a customized copy would fail a
-    // test it never wrote, and apply's broken-import guard (ticket 25) would then flag every apply.
-    // Explainers are per-repo prose — this one snapshots seedling's own agent-memory branch
-    // and references seedling's own tickets. Only the shelf's README above ships; a
-    // consumer's explainers are their own.
+    // Explainers are per-repo prose: this one snapshots seedling's own agent-memory branch.
     'docs/explainers/agent-memory.md',
     // Same reasoning: snapshots seedling's own apply-ownership branch and ticket history.
     'docs/explainers/apply-ownership.md',

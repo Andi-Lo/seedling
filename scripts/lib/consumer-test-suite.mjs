@@ -21,6 +21,7 @@ export const SCRIPTS_LIB_EXCLUDES = new Set([
   'dist-build.test.mjs',
   'force-resolver.test.mjs',
   'interactive-resolver.test.mjs',
+  'release-flow.test.mjs',
   'release.test.mjs',
   'skills-mirror.test.mjs',
   'unified-diff.test.mjs',

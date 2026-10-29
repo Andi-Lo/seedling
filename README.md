@@ -140,7 +140,7 @@ npm run release -- <patch> "<what changed>"
 git push origin <the tag it printed>
 ```
 
-`npm run release` takes `major`, `minor`, or `patch` and a required message. Review the tag, then push it.
+`npm run release` takes `major`, `minor`, or `patch` and a required message. Before it tags, it runs `npm run test:scripts:installed`: a copy of the package with no `.git` must pass its own consumer suite. A failing check or a refusal creates no tag, so the next run computes the same version. Review the tag, then push it.
 
 If the change should also reach fresh `git clone`s via GitHub's **Use this template** button, rebuild the `template` branch from the same tag and push it:
 
@@ -162,6 +162,7 @@ These are the scripts in seedling's own `package.json`. A consumer's `package.js
 | `npm run format:check`            | Checks formatting without writing                   |
 | `npm run lint`                    | Lints with ESLint                                   |
 | `npm run test:scripts`            | Runs the test suite for `scripts/`                  |
+| `npm run test:scripts:installed`  | Runs the consumer suite from a copy with no `.git`  |
 | `npm run seed:new-issue`          | Scaffolds a new issue file under `.seed/`           |
 | `npm run seed:draft`              | Captures a zero-decision Draft under `.seed/`       |
 | `npm run seed:validate`           | Validates issue frontmatter across `.seed/`         |
