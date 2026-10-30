@@ -58,7 +58,7 @@ The Batch's start/close details live in [the tracker doc](.claude/skills/seed/do
 
 - Node.js 22+ (required by the tracker UI's live-reload, which relies on recursive `fs.watch` — reliable on Linux only from Node 22 onward)
 - git
-- [Claude Code](https://claude.com/claude-code)
+- A Host: [Claude Code](https://claude.com/claude-code), GitHub Copilot, or [pi](https://github.com/earendil-works/pi). Pi also requires Bash for Seedling's shell commands.
 
 ### Adding seedling to a project
 
@@ -70,14 +70,41 @@ npx -y github:Andi-Lo/seedling#<vX.X.X> sync
 
 It works in any repository, with or without a `package.json`, and installs at the git root. Seedling is not a dependency: `sync` copies the **Seed bundle** into your repo and `npx` discards the package afterwards. Commit the result, so every worktree, cloud session and CI job runs the version the branch pins.
 
-`sync` writes four things, and replaces them wholesale on every run:
+With no flag, `sync` selects Claude Code, as does `sync --claude`. It replaces these Seedling-owned paths on every run:
 
 - `.claude/skills/seed/` — the bundle: the `/seed` Skill, its scripts, and the harness docs.
 - `.claude/rules/seedling.md` — seedling's own instructions, loaded at launch alongside your `CLAUDE.md`.
-- The **frozen hook block** in `.claude/settings.json` — one entry per hook event, running the bundle. Your own hooks stay where they are.
-- Nothing else. Seedling never writes your `package.json`, `.gitignore`, `CLAUDE.md`, or lint and format configuration.
+- The **Frozen hook block** in `.claude/settings.json` — one entry per hook event, running the bundle. Your own hooks stay where they are.
+
+Seedling leaves your `package.json`, `.gitignore`, `CLAUDE.md`, `AGENTS.md`, and lint and format configuration alone.
 
 It also creates the paths that are yours, once, and never touches them again: `.seed/issues/`, `.seed/memory/`, `.seed/config.json` (your quality-gate steps and other settings), `.seed/.local/` (machine-local state, ignored by its own `.gitignore`), `.seed/.gitattributes`, `CONTEXT.md`, and `docs/adr/`.
+
+### Using pi
+
+Select the pi Host when you install or update:
+
+```bash
+npx -y github:Andi-Lo/seedling#<vX.X.X> sync --pi
+```
+
+This writes only these Seedling-owned paths under `.pi/`:
+
+- `.pi/skills/seed/` — the Seed bundle, with its paths rewritten for pi and its release tag in `VERSION`.
+- `.pi/APPEND_SYSTEM.md` — the always-on rules, generated from the same source as the Claude rules.
+- `.pi/extensions/seed/index.js` — the entry that loads the Host shim from the bundle.
+
+Keep your additions outside those paths. Sync preserves your other pi extensions and settings; a pi-only run writes nothing under `.claude/`. Treat `.pi/APPEND_SYSTEM.md` as Seedling-owned: sync replaces the whole file. Put your own instructions in `AGENTS.md`.
+
+Trust the project resources when pi asks. After an update, wait until the session is idle and run `/reload`, or start a new pi terminal. The shim has been smoke-tested with pi 1.4.0; the release checklist checks the installed version's API.
+
+In the interactive terminal, `/seed <command>` runs the workflow. Type `/seed ` to see Seed commands with descriptions, or `/seed re` to filter them. Press Tab to request completions. `/skill:seed <command>` also works. In print, JSON, and RPC modes, an input transform expands `/seed` to `/skill:seed` without registering an interactive command.
+
+Pi supplies the model and credentials you select; Seedling chooses neither. The Host shim runs the existing hook dispatcher for guards, post-edit checks, session setup, and the Stop gate. A failing Stop gate requests at most two continuations per user turn, then prints the failing output and lets pi settle. `seed.mjs close` still refuses work that fails the gate.
+
+Seedling requires no subagent extension. If your Host has subagents, the workflow can delegate; otherwise it works inline and runs review axes sequentially. On a Host without hooks, the rules and scripts still enforce the workflow. No hook check is duplicated in `start` or `close`.
+
+To install both Hosts, use `sync --claude --pi`. Their copies share `.seed/` tracker data and use distinct session identities. Re-running the same command with the same tag changes nothing. Use `node .pi/skills/seed/scripts/seed.mjs <command>` for direct CLI calls from a pi installation.
 
 ### Updating later
 
@@ -87,7 +114,9 @@ Re-run `sync` with the new tag:
 npx -y github:Andi-Lo/seedling#<vX.X.X> sync
 ```
 
-The report has one line per path, starting with `wrote`, `created` or `removed`, or reads `Already up to date.` A `.claude/settings.json` that is not valid JSON stops the run before anything is written.
+Use the same host flags you installed with: `--pi`, `--claude`, or both. With no flag, only the Claude installation updates.
+
+The report names each host's paths, starting with `wrote`, `created` or `removed`, or reads `Already up to date.` When Claude is selected, a `.claude/settings.json` that is not valid JSON stops the run before anything is written.
 
 Because `sync` replaces the bundle, don't edit it. Put project settings in `.seed/config.json`, project additions to a harness doc in `docs/agents/<name>.md` next to the bundle's `<name>.md`, and your instructions in `CLAUDE.md`.
 
@@ -113,7 +142,7 @@ After `--write`, remove the `seedling` devDependency from your `package.json` if
 
 ## Structure
 
-Once installed it gives you this structure:
+A Claude installation gives you this structure. A pi installation substitutes the `.pi/` paths listed in [Using pi](#using-pi); `.seed/` and the domain docs are shared.
 
 ```
 .
@@ -133,6 +162,16 @@ Once installed it gives you this structure:
 ## Releasing
 
 Every change consumers should receive needs a tagged release — there's no continuous propagation.
+
+### Release checklist
+
+- Run `npm run lint` and `npm run test:scripts`.
+- Install the candidate into a scratch Git repository with `node /path/to/seedling/bin/seedling.mjs sync --pi`; run it twice and confirm the second run reports `Already up to date.`
+- Start a real pi session in that repository and trust its project resources. Record the pi version and confirm the always-on rules load. Check `/seed` discovery, described subcommand completions, `/seed help`, and `/skill:seed help`.
+- Exercise the shim in that scratch session: confirm a `.env` write is blocked and Bash reports matching `SEED_SESSION_ID` and `PI_SESSION_ID`. Add an intentionally failing gate step to the scratch `.seed/config.json`; confirm at most two Stop continuations and visible failure output. Confirm `seed.mjs close` refuses the failing gate, then remove the temporary step.
+- Smoke-test `/seed help` and `/skill:seed help` in print and JSON modes. Use a configured provider or a scripted localhost provider; record the result before tagging. Pi's extension API can change independently of Seedling.
+
+### Tag and publish
 
 ```bash
 # <major | minor | patch>

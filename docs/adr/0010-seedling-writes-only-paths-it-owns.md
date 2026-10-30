@@ -47,17 +47,45 @@ close` stays the real gate ([ADR 0007](0007-a-rule-that-must-hold-everywhere-liv
   has no `node_modules`, so `npx seedling` either resolves the parent checkout's copy or downloads
   an unrelated `seedling` package from the public registry. It also keeps the `package.json`
   scripts merge.
-- **Ship as a Claude Code plugin or an agent plugin** — deferred to after v5 (draft 03). Claude
-  Code and Copilot both install the plugin format, but that means two plugin systems moving fast:
-  VS Code marks hooks preview and marketplaces experimental, and an organization can disable
-  plugins outright. Files committed to the repo need no install that a policy can block.
-- **Port the harness to pi** — rejected. It changes the host, not the distribution problem, and
-  trades one lock-in for another while Copilot is the tool at work.
+- **Ship as a separately installed plugin or pi package** — outside the committed-file
+  distribution channel. Claude Code and Copilot expose plugin systems that move independently of
+  Seedling, and an organization can disable plugins outright. Pi's Host shim ships as source in
+  the repository, loaded after project trust; no registry package or separate plugin install is
+  required.
+- **Support pi as a Host through committed files** — chosen for model and subscription choice.
+  `sync --pi` installs the same Seed bundle and a Host shim. This selects the Host without
+  changing the ownership rule or requiring a package registry. See the amendment below.
 - **A separate hook file per tool**, each guarded to run only in its own tool — rejected. Copilot
   already reads `.claude/settings.json`, so a second file double-fires, and telling the tools apart
   depends on environment variables neither documents as stable.
 - **Keep the `template` branch** — rejected. It is a second distribution path to release and test,
   it assumes a Node project, and it ships configuration the consumer owns.
+
+## Pi Host amendment — 2026-10-30
+
+Sync selects Hosts through `--claude` and `--pi`; no flag selects Claude Code. Both flags install
+both Hosts. A pi-only run writes no `.claude/` files. It writes these Seedling-owned paths:
+
+- `.pi/skills/seed/` — the same source bundle, with paths rewritten at the copy boundary and tests
+  omitted. Its `VERSION` records the release tag.
+- `.pi/APPEND_SYSTEM.md` — the always-on rules generated from the same short source as the Claude
+  and Copilot instruction files. Sync replaces this whole file.
+- `.pi/extensions/seed/index.js` — the plain JavaScript entry that loads the bundle's Host shim.
+
+Other pi settings, extensions, `AGENTS.md`, and `CLAUDE.md` remain the consumer's. The tracker data
+under `.seed/` belongs to the repository and is shared between Hosts. The shim sets the host-neutral
+`SEED_SESSION_ID` for Bash and dispatcher calls so each pi session holds its own claim.
+
+The Host shim translates pi events into the existing dispatcher's payloads and translates its
+answers back. It keeps hook checks in one place. On a Host without hooks, the rules and scripts
+carry the workflow; `seed.mjs close` runs the real gate. No hook check is re-implemented in tracker
+`start` or `close`. On a Host without subagents, the workflow runs inline and reviews the axes
+sequentially. Seedling requires no third-party pi package.
+
+The shim and its discovered entry ship as committed JavaScript source, without TypeScript or a
+build step ([ADR 0011](0011-the-workflow-ships-as-one-seed-skill-bundle.md)). Project trust remains
+necessary: a policy that blocks pi extensions also blocks the shim. Supporting that policy is
+outside this channel's scope.
 
 ## Consequences
 
