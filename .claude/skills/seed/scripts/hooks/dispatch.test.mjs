@@ -189,7 +189,11 @@ test("the format hook uses the project's own Prettier, and does nothing without 
       path.join(repo, 'package.json'),
       JSON.stringify({ devDependencies: { prettier: '*' } }),
     );
-    symlinkSync(projectNodeModules, path.join(repo, 'node_modules'), 'dir');
+    symlinkSync(
+      projectNodeModules,
+      path.join(repo, 'node_modules'),
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
     hookTwice(repo, 'PostToolUse', payload);
     assert.equal(readFileSync(file, 'utf8'), 'export const x = { a: 1 };\n');
   }));

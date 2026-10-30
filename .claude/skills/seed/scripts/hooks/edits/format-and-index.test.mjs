@@ -20,7 +20,11 @@ function withProjectPrettier(repo) {
     path.join(repo, 'package.json'),
     JSON.stringify({ devDependencies: { prettier: '*' } }),
   );
-  symlinkSync(projectNodeModules, path.join(repo, 'node_modules'), 'dir');
+  symlinkSync(
+    projectNodeModules,
+    path.join(repo, 'node_modules'),
+    process.platform === 'win32' ? 'junction' : 'dir',
+  );
 }
 
 function runHook(repo, filePath) {

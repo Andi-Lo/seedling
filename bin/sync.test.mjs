@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import {
   cpSync,
   existsSync,
@@ -317,7 +317,7 @@ test('the package ships only the bin entry and the bundle, with no lifecycle scr
     [],
   );
   const [{ files }] = JSON.parse(
-    execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
+    execSync('npm pack --dry-run --json --ignore-scripts', {
       cwd: sourceRoot,
       encoding: 'utf8',
     }),

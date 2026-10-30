@@ -31,7 +31,7 @@ test('an unreadable config file names itself', () => {
   try {
     mkdirSync(path.join(root, '.seed'));
     writeFileSync(path.join(root, '.seed', 'config.json'), '{ nope');
-    assert.throws(() => readConsumerConfig(root), /\.seed\/config\.json is not valid JSON/);
+    assert.throws(() => readConsumerConfig(root), /\.seed[\\/]config\.json is not valid JSON/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

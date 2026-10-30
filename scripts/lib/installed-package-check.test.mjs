@@ -13,7 +13,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runInstalledPackageCheck } from './installed-package-check.mjs';
 
 const checkModule = path.join(
@@ -60,20 +60,41 @@ test('an interrupted installed-package check stops its child and leaves no copy'
     "writeFileSync('child.pid', String(process.pid));\n" +
     'setTimeout(() => {}, 5000);\n';
   await withPackage(runner, async (root) => {
-    const driver = `import { runInstalledPackageCheck } from ${JSON.stringify(checkModule)}; process.exitCode = await runInstalledPackageCheck(${JSON.stringify(root)}, { stdio: 'ignore' });`;
+    const driver = `import { runInstalledPackageCheck } from ${JSON.stringify(pathToFileURL(checkModule).href)};
+process.on('message', () => process.emit('SIGTERM', 'SIGTERM'));
+process.exitCode = await runInstalledPackageCheck(${JSON.stringify(root)}, { stdio: 'ignore' });`;
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
     const parent = spawn(process.execPath, ['--input-type=module', '-e', driver], {
-      stdio: 'ignore',
+      env,
+      stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
     });
+    let stderr = '';
+    parent.stderr.on('data', (chunk) => {
+      stderr += chunk;
+    });
+    const exited = new Promise((resolve) =>
+      parent.once('close', (code, signal) => resolve({ code, signal })),
+    );
     const pidFile = path.join(root, 'child.pid');
     for (let i = 0; i < 50 && !existsSync(pidFile); i++) {
       await new Promise((r) => setTimeout(r, 100));
     }
-    const childPid = Number(readFileSync(pidFile, 'utf8'));
-    const exited = new Promise((resolve) => parent.on('exit', (code, signal) => resolve(signal)));
-    parent.kill('SIGTERM');
+    try {
+      assert.ok(existsSync(pidFile), `the consumer suite never started: ${stderr}`);
+      const childPid = Number(readFileSync(pidFile, 'utf8'));
+      // Windows kill() terminates without delivering signal handlers; IPC exercises the handler there.
+      if (process.platform === 'win32') parent.send('interrupt');
+      else parent.kill('SIGTERM');
 
-    assert.equal(await exited, 'SIGTERM');
-    assert.deepEqual(copies(root), []);
-    assert.throws(() => process.kill(childPid, 0), { code: 'ESRCH' });
+      const result = await exited;
+      if (process.platform === 'win32') assert.equal(result.code, 1, stderr);
+      else assert.equal(result.signal, 'SIGTERM', stderr);
+      assert.deepEqual(copies(root), []);
+      assert.throws(() => process.kill(childPid, 0), { code: 'ESRCH' });
+    } finally {
+      if (parent.exitCode === null && parent.signalCode === null) parent.kill();
+      await exited;
+    }
   });
 });
