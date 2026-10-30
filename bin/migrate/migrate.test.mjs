@@ -41,7 +41,7 @@ const git = (dir, ...args) => execFileSync('git', args, { cwd: dir, encoding: 'u
 
 // `apply` from v4.1.1 into an empty project, committed once; each test works on a copy.
 const template = mkdtempSync(path.join(tmpdir(), 'seedling-migrate-template-'));
-execFileSync('tar', ['-xzf', FIXTURE, '-C', template]);
+execFileSync('tar', ['-xzf', '-', '-C', template], { input: readFileSync(FIXTURE) });
 git(template, 'init', '-q');
 commitAll(template, 'v4 consumer');
 after(() => rmSync(template, { recursive: true, force: true }));

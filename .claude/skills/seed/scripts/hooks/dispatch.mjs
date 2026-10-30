@@ -1,6 +1,7 @@
 /* eslint-disable */
 import { repoRoot } from '../tracker/git.mjs';
-import { hooksFor, resolveSessionIdFrom } from './registry.mjs';
+import { resolveSessionId } from '../tracker/session/session.mjs';
+import { hooksFor } from './registry.mjs';
 
 export const HOOK_EVENTS = ['SessionStart', 'SubagentStart', 'PreToolUse', 'PostToolUse', 'Stop'];
 
@@ -11,7 +12,7 @@ export function toHookEvent(name, payload, env = process.env) {
     root: repoRoot(cwd) ?? cwd,
     toolName: payload.tool_name ?? '',
     toolInput: payload.tool_input ?? {},
-    sessionId: resolveSessionIdFrom(payload, env),
+    sessionId: resolveSessionId(env, payload.session_id),
     env,
   };
 }

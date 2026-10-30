@@ -70,6 +70,55 @@ test('another session holding an open claim does not count as this session’s c
   }
 });
 
+test('ritual fixtures isolate their sessions from the hosting Pi process', () => {
+  const repo = makeRepo();
+  const inherited = process.env.SEED_SESSION_ID;
+  try {
+    process.env.SEED_SESSION_ID = 'hosting-pi-session';
+    addSecondTicket(repo);
+    run('start', [TICKET], repo);
+    run('start', [SECOND_TICKET], repo, { env: { SEED_SESSION_ID: 'explicit-pi-session' } });
+    assert.equal(boundTicket(repo), TICKET);
+    assert.equal(boundTicket(repo, 'explicit-pi-session'), SECOND_TICKET);
+    const store = JSON.parse(read(repo, '.seed/.local/sessions.json'));
+    assert.equal(store.sessions['hosting-pi-session'], undefined);
+  } finally {
+    if (inherited === undefined) delete process.env.SEED_SESSION_ID;
+    else process.env.SEED_SESSION_ID = inherited;
+    cleanup(repo);
+  }
+});
+
+test('SEED_SESSION_ID keys the claim ahead of the Claude session, so two ids hold two claims', () => {
+  const repo = makeRepo();
+  try {
+    addSecondTicket(repo);
+    run('start', [TICKET], repo, { env: { SEED_SESSION_ID: 'pi-one' } });
+    run('start', [SECOND_TICKET], repo, { env: { SEED_SESSION_ID: 'pi-two' } });
+    assert.equal(boundTicket(repo, 'pi-one'), TICKET);
+    assert.equal(boundTicket(repo, 'pi-two'), SECOND_TICKET);
+
+    const output = runExpectingFailure('start', [SECOND_TICKET], repo, {
+      env: { SEED_SESSION_ID: 'pi-one' },
+    });
+    assert.match(output, new RegExp(TICKET));
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('close under a SEED_SESSION_ID commits the ticket that session claimed', () => {
+  const repo = makeRepo();
+  try {
+    run('start', [TICKET], repo, { env: { SEED_SESSION_ID: 'pi-one' } });
+    run('close', [TICKET], repo, { env: { SEED_SESSION_ID: 'pi-one' } });
+    assert.match(read(repo, TICKET), /Status: done/);
+    assert.match(subjects(repo)[0], /Do the thing/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
 test('start, close, and start-the-next run in one session, each close committing only its own work', () => {
   const repo = makeRepo();
   try {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import {
   cpSync,
   existsSync,
@@ -13,11 +13,14 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { renderClaudeRules } from '../.claude/skills/seed/scripts/instructions/rules.mjs';
-import { formatReport, sync } from './sync.mjs';
+import { renderRules } from '../.claude/skills/seed/scripts/instructions/rules.mjs';
+import { formatReport, parseHostFlags, sync } from './sync.mjs';
 
 const sourceRoot = path.resolve(import.meta.dirname, '..');
 const BUNDLE = '.claude/skills/seed';
+const PI_BUNDLE = '.pi/skills/seed';
+const PI_RULES = '.pi/APPEND_SYSTEM.md';
+const PI_SHIM = '.pi/extensions/seed/index.js';
 const OWNED = [BUNDLE, '.claude/rules/seedling.md', '.claude/settings.json'];
 
 function scratch(files = {}) {
@@ -54,10 +57,10 @@ function withScratch(files, run) {
   }
 }
 
-const bundleOf = (dir) =>
+const bundleOf = (dir, bundle = BUNDLE) =>
   Object.fromEntries(
-    Object.entries(snapshot(dir, BUNDLE)).map(([file, content]) => [
-      file.slice(BUNDLE.length + 1),
+    Object.entries(snapshot(dir, bundle)).map(([file, content]) => [
+      file.slice(bundle.length + 1),
       content,
     ]),
   );
@@ -80,7 +83,7 @@ test('an empty target gets the bundle minus its tests, the rules file, and the h
     assert.equal(read(dir, `${BUNDLE}/VERSION`), read(sourceRoot, `${BUNDLE}/VERSION`));
     assert.equal(
       read(dir, '.claude/rules/seedling.md'),
-      renderClaudeRules(read(sourceRoot, `${BUNDLE}/docs/instructions.md`)),
+      renderRules(read(sourceRoot, `${BUNDLE}/docs/instructions.md`)),
     );
   });
 });
@@ -315,7 +318,7 @@ test('the package ships only the bin entry and the bundle, with no lifecycle scr
     [],
   );
   const [{ files }] = JSON.parse(
-    execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
+    execSync('npm pack --dry-run --json --ignore-scripts', {
       cwd: sourceRoot,
       encoding: 'utf8',
     }),
@@ -333,6 +336,199 @@ test('the package ships only the bin entry and the bundle, with no lifecycle scr
   assert.ok(shipped.includes('bin/sync.mjs'));
   assert.ok(!shipped.some((file) => file.startsWith('bin/') && file.endsWith('.test.mjs')));
   assert.ok(shipped.includes(`${BUNDLE}/scripts/seed.mjs`));
+});
+
+const underPrefix = (tree, prefix) =>
+  Object.keys(tree).filter((file) => file === prefix || file.startsWith(`${prefix}/`));
+
+test('host flags pick the hosts, and no flag means --claude', () => {
+  assert.deepEqual(parseHostFlags([]), ['claude']);
+  assert.deepEqual(parseHostFlags(['--claude']), ['claude']);
+  assert.deepEqual(parseHostFlags(['--pi']), ['pi']);
+  assert.deepEqual(parseHostFlags(['--claude', '--pi']), ['claude', 'pi']);
+  assert.deepEqual(parseHostFlags(['--pi', '--claude', '--pi']), ['pi', 'claude']);
+});
+
+test('an unknown flag or argument is refused with the valid flags named', () => {
+  for (const args of [['--cursor'], ['--pi', '--bogus'], ['pi']]) {
+    assert.throws(() => parseHostFlags(args), /--claude.*--pi/, args.join(' '));
+  }
+});
+
+test('--claude writes the tree no flag writes, and nothing under .pi', () => {
+  const plain = withScratch({ 'package.json': '{}\n' }, (dir) => {
+    sync({ sourceRoot, targetDir: dir });
+    return snapshot(dir);
+  });
+  withScratch({ 'package.json': '{}\n' }, (dir) => {
+    sync({ sourceRoot, targetDir: dir, hosts: ['claude'] });
+    assert.deepEqual(snapshot(dir), plain);
+    assert.deepEqual(underPrefix(plain, '.pi'), []);
+  });
+});
+
+const consumerPaths = () =>
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir });
+    return Object.keys(snapshot(dir)).filter((file) => !file.startsWith('.claude/'));
+  });
+
+test('--pi writes exactly the pi bundle copy, the rules file, the shim entry, and the shared consumer paths', () => {
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir, hosts: ['pi'] });
+    const bundle = Object.keys(sourceBundle()).map((file) => `${PI_BUNDLE}/${file}`);
+    assert.deepEqual(
+      Object.keys(snapshot(dir)).sort(),
+      [...bundle, PI_RULES, PI_SHIM, ...consumerPaths()].sort(),
+    );
+    assert.equal(read(dir, `${PI_BUNDLE}/VERSION`), read(sourceRoot, `${BUNDLE}/VERSION`));
+  });
+});
+
+test('the discovered pi entry loads the bundle shim and an update restores it', () => {
+  withScratch({}, (dir) => {
+    const report = sync({ sourceRoot, targetDir: dir, hosts: ['pi'] });
+    assert.match(
+      read(dir, PI_SHIM),
+      /import \{ createBashTool \} from '@earendil-works\/pi-coding-agent'/,
+    );
+    assert.match(read(dir, PI_SHIM), /from '\.\.\/\.\.\/skills\/seed\/scripts\/pi\/shim\.mjs'/);
+    assert.match(read(dir, PI_SHIM), /registerShim\(pi, \{ createBashTool \}\)/);
+    assert.ok(existsSync(path.join(dir, PI_BUNDLE, 'scripts/pi/shim.mjs')));
+    assert.ok(report.some((line) => line.path === PI_SHIM));
+    write(dir, PI_SHIM, 'edited');
+    assert.deepEqual(sync({ sourceRoot, targetDir: dir, hosts: ['pi'] }), [
+      { outcome: 'wrote', path: PI_SHIM },
+    ]);
+    assert.deepEqual(sync({ sourceRoot, targetDir: dir, hosts: ['pi'] }), []);
+  });
+});
+
+test('the pi copy leaves out seedling’s test files', () => {
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir, hosts: ['pi'] });
+    assert.deepEqual(
+      Object.keys(snapshot(dir, PI_BUNDLE)).filter((file) => file.endsWith('.test.mjs')),
+      [],
+    );
+  });
+});
+
+test('--claude --pi writes both hosts, and the pi rewrite leaves the .claude copy as the source', () => {
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir, hosts: ['claude', 'pi'] });
+    assert.deepEqual(bundleOf(dir), sourceBundle());
+    assert.deepEqual(
+      Object.keys(bundleOf(dir, PI_BUNDLE)).sort(),
+      Object.keys(sourceBundle()).sort(),
+    );
+    assert.ok('.claude/settings.json' in snapshot(dir));
+    assert.ok(PI_RULES in snapshot(dir));
+  });
+});
+
+test('a --pi-only install names no .claude path in any file', () => {
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir, hosts: ['pi'] });
+    const strays = Object.entries(snapshot(dir))
+      .filter(([, content]) => content.includes('.claude'))
+      .map(([file]) => file);
+    assert.deepEqual(strays, []);
+  });
+});
+
+test('the pi rewrite leaves every file that names no .claude path as the source has it', () => {
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir, hosts: ['pi'] });
+    const installed = bundleOf(dir, PI_BUNDLE);
+    for (const [file, content] of Object.entries(sourceBundle())) {
+      if (!content.includes('.claude')) assert.equal(installed[file], content, file);
+    }
+  });
+});
+
+test('the pi copy points bundle paths at .pi/skills/seed, in docs and in code', () => {
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir, hosts: ['pi'] });
+    const installed = bundleOf(dir, PI_BUNDLE);
+    assert.match(installed['reference/implement.md'], /\.pi\/skills\/seed\/docs\//);
+    assert.match(installed['scripts/hooks/hook.mjs'], /\.pi\/skills\/seed/);
+  });
+});
+
+test('the pi rules file is the rules the Claude file carries, with pi paths', () => {
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir, hosts: ['claude', 'pi'] });
+    const claude = read(dir, '.claude/rules/seedling.md');
+    assert.equal(read(dir, PI_RULES), claude.replaceAll('.claude/skills/seed', '.pi/skills/seed'));
+    assert.match(read(dir, PI_RULES), /node \.pi\/skills\/seed\/scripts\/seed\.mjs start/);
+  });
+});
+
+test('--pi leaves the consumer’s own .pi files and instruction files alone, and a second run changes nothing', () => {
+  const own = {
+    '.pi/settings.json': '{"theme":"dark"}\n',
+    '.pi/extensions/mine.ts': 'export default {};\n',
+    '.pi/skills/mine/SKILL.md': '# mine\n',
+    'AGENTS.md': '# Agents\n',
+    'CLAUDE.md': '# Mine\n',
+  };
+  withScratch(own, (dir) => {
+    const first = sync({ sourceRoot, targetDir: dir, hosts: ['pi'] });
+    const files = snapshot(dir);
+    for (const [file, content] of Object.entries(own)) assert.equal(files[file], content, file);
+    assert.ok(first.length > 0);
+    assert.deepEqual(sync({ sourceRoot, targetDir: dir, hosts: ['pi'] }), []);
+    assert.deepEqual(snapshot(dir), files);
+  });
+});
+
+test('a pi update replaces the bundle copy wholesale and reports the pi paths', () => {
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir, hosts: ['pi'] });
+    const expected = bundleOf(dir, PI_BUNDLE);
+    const edited = Object.keys(expected).find((file) => file.endsWith('.md'));
+    write(dir, `${PI_BUNDLE}/${edited}`, 'edited\n');
+    write(dir, `${PI_BUNDLE}/scripts/retired.mjs`, 'old\n');
+    write(dir, PI_RULES, 'edited\n');
+    const report = sync({ sourceRoot, targetDir: dir, hosts: ['pi'] });
+    assert.deepEqual(
+      report.map((line) => `${line.outcome} ${line.path}`).sort(),
+      [
+        `wrote ${PI_BUNDLE}/${edited}`,
+        `removed ${PI_BUNDLE}/scripts/retired.mjs`,
+        `wrote ${PI_RULES}`,
+      ].sort(),
+    );
+    assert.deepEqual(bundleOf(dir, PI_BUNDLE), expected);
+  });
+});
+
+test('the command takes host flags, and an unknown flag writes nothing', () => {
+  const entry = path.join(sourceRoot, 'bin', 'seedling.mjs');
+  withScratch({ 'a.txt': 'a\n' }, (dir) => {
+    execFileSync('git', ['init', '-q'], { cwd: dir });
+    execFileSync('node', [entry, 'sync', '--pi'], { cwd: dir });
+    assert.ok(existsSync(path.join(dir, PI_BUNDLE, 'VERSION')));
+    assert.ok(!existsSync(path.join(dir, '.claude')));
+  });
+  withScratch({ 'a.txt': 'a\n' }, (dir) => {
+    execFileSync('git', ['init', '-q'], { cwd: dir });
+    const before = snapshot(dir);
+    let failure;
+    try {
+      execFileSync('node', [entry, 'sync', '--bogus'], { cwd: dir, stdio: 'pipe' });
+    } catch (error) {
+      failure = error;
+    }
+    assert.ok(failure, 'the command fails');
+    assert.notEqual(failure.status, 0);
+    assert.match(String(failure.stderr), /--claude.*--pi/);
+    assert.deepEqual(
+      Object.keys(snapshot(dir)).filter((file) => !file.startsWith('.git/')),
+      Object.keys(before).filter((file) => !file.startsWith('.git/')),
+    );
+  });
 });
 
 test('the command installs at the git root when run from a subdirectory', () => {

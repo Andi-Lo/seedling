@@ -18,11 +18,24 @@ export function formatPipeline(currentPhase) {
   );
 }
 
-// Claude Code passes the same session id to Bash tool calls and to hooks as `session_id`, which
-// is what lets `seed-start` and the `Stop` gate agree on which session is which. Outside Claude
-// Code there is no session id, so everything shares one well-known key.
-export function resolveSessionId(env) {
-  return env.CLAUDE_CODE_SESSION_ID || env.CLAUDE_SESSION_ID || 'local';
+/**
+ * Names the session a command or hook call belongs to, so `seed-start` and the `Stop` gate agree
+ * on which session is which.
+ *
+ * The first of these that is set wins: `SEED_SESSION_ID`, which a host without Claude Code's
+ * variables exports to the Bash tool and to every hook call; `payloadSessionId`, the `session_id`
+ * of a hook payload, which names the session directly and so outranks variables a child process
+ * inherited; `CLAUDE_CODE_SESSION_ID`; `CLAUDE_SESSION_ID`. Commands run from the Bash tool pass
+ * no payload. With none set, every caller shares the key `'local'`.
+ */
+export function resolveSessionId(env, payloadSessionId) {
+  return (
+    env.SEED_SESSION_ID ||
+    payloadSessionId ||
+    env.CLAUDE_CODE_SESSION_ID ||
+    env.CLAUDE_SESSION_ID ||
+    'local'
+  );
 }
 
 function withSession(store, sessionId, record) {

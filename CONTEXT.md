@@ -151,7 +151,7 @@ _Avoid_: Progress log, ledger file — there is no separate file; the ledger is 
 Decided in ADR 0010 and ADR 0011 for v5; the ownership terms above describe v4's `apply` until v5 ships.
 
 **Seed bundle**:
-The `.claude/skills/seed/` directory — the `/seed` Skill's router, Seed command references, Harness docs, and code — owned by seedling and replaced wholesale on every **Sync**.
+The directory holding the `/seed` Skill's router, Seed command references, Harness docs, and code, owned by seedling and replaced wholesale on every **Sync**. Its source lives at `.claude/skills/seed/`; each **Host** receives a copy at its own skill path.
 _Avoid_: Plugin, package, dist — each names a delivery mechanism v5 does not use.
 
 **Seed command**:
@@ -161,6 +161,14 @@ _Avoid_: Skill — in v5 the bundle is the one shipped Skill, and its commands a
 **Shared file**:
 A path that both seedling and the consumer would write. Seedling writes none, except the **Frozen hook block**.
 _Avoid_: Merge file — merging is what v5 stops doing.
+
+**Host**:
+An agent harness that runs the Seedling workflow, such as Claude Code, GitHub Copilot, or pi.
+_Avoid_: Provider, model — those name the services and models a Host uses, not the harness.
+
+**Host shim**:
+The adapter between a **Host**'s events and the **Seed bundle**'s hook dispatcher. Pi uses a Host shim; Claude Code and Copilot use the **Frozen hook block**.
+_Avoid_: Plugin — a Host shim names the adapter's role, not its distribution channel.
 
 **Frozen hook block**:
 Seedling's entries in `.claude/settings.json`, one per hook event, each dispatching into the **Seed bundle**, with content that stays the same across releases.
@@ -176,6 +184,7 @@ _Avoid_: Gate steps file — the file holds more than gate steps, and `quality-g
 ## Relationships (v5 distribution)
 
 - A **Seed bundle** holds exactly one reference per **Seed command**.
-- **Sync** writes the **Seed bundle**, the generated Claude rules file, and the **Frozen hook block**; it creates missing consumer paths, **Consumer config** included, once and never writes them again.
+- **Sync** writes each selected **Host**'s **Seed bundle** and generated rules, plus its **Host shim** or the **Frozen hook block**. It creates missing consumer paths, **Consumer config** included, once and never writes them again.
+- A **Host shim** and the **Frozen hook block** connect different **Hosts** to the same hook dispatcher; neither defines a second implementation of its checks.
 - The **Frozen hook block** is the only **Shared file** seedling writes.
 - **Removed** and **Orphaned** outlive `apply`: v5's one-off `migrate` command uses them to retire a v4 consumer's harness files.

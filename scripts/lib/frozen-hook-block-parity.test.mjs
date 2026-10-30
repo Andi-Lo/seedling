@@ -24,7 +24,7 @@ const commandOf = (event) => settings.hooks[event][0].hooks[0].command;
 // Claude Code runs a hook command in the session's current directory, which follows an agent's cd.
 function runPreToolUse(cwd, toolInput) {
   const result = spawnSync(commandOf('PreToolUse'), {
-    shell: true,
+    shell: 'bash',
     cwd,
     env: { ...process.env, CLAUDE_PROJECT_DIR: checkout },
     input: JSON.stringify({ cwd, tool_name: 'Edit', tool_input: toolInput }),

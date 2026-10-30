@@ -44,6 +44,22 @@ test('resolveSessionId falls back to CLAUDE_SESSION_ID, then to "local"', () => 
   assert.equal(resolveSessionId({}), 'local');
 });
 
+test('resolveSessionId prefers SEED_SESSION_ID over every host id', () => {
+  assert.equal(
+    resolveSessionId(
+      { SEED_SESSION_ID: 'seed', CLAUDE_CODE_SESSION_ID: 'abc', CLAUDE_SESSION_ID: 'def' },
+      'payload',
+    ),
+    'seed',
+  );
+});
+
+test('resolveSessionId takes a payload session id ahead of the Claude variables and before "local"', () => {
+  assert.equal(resolveSessionId({ CLAUDE_CODE_SESSION_ID: 'abc' }, 'payload'), 'payload');
+  assert.equal(resolveSessionId({}, 'payload'), 'payload');
+  assert.equal(resolveSessionId({ SEED_SESSION_ID: '' }, undefined), 'local');
+});
+
 test('bindSession records the ticket, claim time, and drops a prior nudge marker', () => {
   const store = { sessions: { s1: { nudgedAt: NOW, updatedAt: NOW } } };
   const next = bindSession(store, { sessionId: 's1', ticket: 'a.md', now: NOW });

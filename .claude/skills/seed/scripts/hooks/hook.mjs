@@ -6,7 +6,8 @@ import { repoRoot } from '../tracker/git.mjs';
 import { HOOK_EVENTS, dispatch } from './dispatch.mjs';
 import { hookCheckout } from './trust.mjs';
 
-const BUNDLE_ENTRY = path.join('.claude', 'skills', 'seed', 'scripts', 'seed.mjs');
+// The bundle path stays one literal, so `seedling sync` can rewrite it in another host's copy.
+const BUNDLE_ENTRY = path.join('.claude/skills/seed', 'scripts', 'seed.mjs');
 const HANDED_OFF = 'SEED_HOOK_HANDED_OFF';
 
 function readPayload() {

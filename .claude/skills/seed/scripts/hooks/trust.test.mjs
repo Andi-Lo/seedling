@@ -39,8 +39,8 @@ test("hookCheckout trusts a worktree of the loader's repository and nothing else
   const loose = scratch('seed-trust-loose-');
   try {
     git(['init', '-q'], foreign);
-    assert.equal(hookCheckout(path.join(worktree, '.claude'), project), worktree);
-    assert.equal(hookCheckout(project, project), project);
+    assert.equal(path.resolve(hookCheckout(path.join(worktree, '.claude'), project)), worktree);
+    assert.equal(path.resolve(hookCheckout(project, project)), project);
     assert.equal(hookCheckout(foreign, project), project);
     assert.equal(hookCheckout(loose, project), project);
     assert.equal(hookCheckout(undefined, project), project);

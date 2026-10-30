@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -120,6 +121,7 @@ for (const [where, enter] of Object.entries(LOCATIONS)) {
       env: { ...process.env, PORT: String(port) },
       stdio: 'ignore',
     });
+    const closed = once(child, 'close');
     try {
       const data = await (await waitForServer(`http://localhost:${port}/data.json`, child)).json();
       assert.deepEqual(
@@ -132,6 +134,7 @@ for (const [where, enter] of Object.entries(LOCATIONS)) {
       assert.equal(git(['status', '--porcelain', '--', '.seed'], cwd), '');
     } finally {
       child.kill();
+      await closed;
       if (cwd !== repo) cleanup(cwd);
       cleanup(repo);
     }
