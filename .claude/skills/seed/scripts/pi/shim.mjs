@@ -1,5 +1,6 @@
 /* eslint-disable */
 import { runHook as dispatchHook } from './run-hook.mjs';
+import { registerSeedCommand } from './commands/discovery.mjs';
 import {
   aliasInput,
   buildPayload,
@@ -50,6 +51,9 @@ export function registerShim(pi, { createBashTool, runHook = dispatchHook }) {
       forced = 0;
       sessionContext = undefined;
       callContexts.clear();
+      registerSeedCommand(pi, ctx.mode, () => {
+        forced = 0;
+      });
       const output = interpretSessionStart(await hook('SessionStart', event, ctx));
       sessionContext = output.context;
       notify(ctx, output.notice);

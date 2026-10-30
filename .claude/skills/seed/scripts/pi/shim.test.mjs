@@ -12,6 +12,8 @@ function fixture(t, runHook = async () => ({})) {
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const handlers = new Map();
   const tools = [];
+  const commands = new Map();
+  const messages = [];
   const notices = [];
   const calls = [];
   const ctx = {
@@ -25,6 +27,8 @@ function fixture(t, runHook = async () => ({})) {
   const pi = {
     on: (event, handler) => handlers.set(event, handler),
     registerTool: (tool) => tools.push(tool),
+    registerCommand: (name, command) => commands.set(name, command),
+    sendUserMessage: (...args) => messages.push(args),
   };
   registerShim(pi, {
     createBashTool: (root, options) => {
@@ -46,6 +50,8 @@ function fixture(t, runHook = async () => ({})) {
     ctx,
     handlers,
     tools,
+    commands,
+    messages,
     notices,
     calls,
     cwd,
@@ -225,6 +231,36 @@ test('passing gates, aborted runs, and throwing hooks never force a continuation
     ['agent_before_settle', { outcome: 'completed' }],
   ])
     assert.equal(await broken.emit(name, event), undefined);
+});
+
+test('session startup exposes the native command only in TUI mode and invocation resets the Stop cap', async (t) => {
+  const f = fixture(t, async (name) =>
+    name === 'Stop' ? { decision: 'block', reason: 'gate failed' } : {},
+  );
+  f.ctx.mode = 'tui';
+  await f.emit('session_start', { reason: 'startup' });
+  const command = f.commands.get('seed');
+  assert.deepEqual(
+    command.getArgumentCompletions('re').map((item) => item.value),
+    ['research', 'review', 'remember'],
+  );
+  await f.emit('agent_before_settle', { outcome: 'completed' });
+  await f.emit('agent_before_settle', { outcome: 'completed' });
+  await command.handler('review master');
+  assert.equal((await f.emit('agent_before_settle', { outcome: 'completed' })).continue, true);
+  assert.deepEqual(f.messages, [
+    ['/skill:seed review master', { expandPromptTemplates: true, deliverAs: 'followUp' }],
+  ]);
+  for (const mode of ['print', 'json', 'rpc']) {
+    const headless = fixture(t);
+    headless.ctx.mode = mode;
+    await headless.emit('session_start', { reason: 'startup' });
+    assert.equal(headless.commands.size, 0);
+    assert.deepEqual(await headless.emit('input', { text: '/seed help', source: 'rpc' }), {
+      action: 'transform',
+      text: '/skill:seed help',
+    });
+  }
 });
 
 test('/seed requests Pi skill expansion through input; native spelling is untouched', async (t) => {
