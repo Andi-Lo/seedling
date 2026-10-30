@@ -51,6 +51,7 @@ const HOSTS = {
       [' (`.claude/worktrees/<slug>/`)', ''],
     ],
     writesHookBlock: false,
+    extensionPath: '.pi/extensions/seed/index.js',
   },
 };
 const DEFAULT_HOSTS = ['claude'];
@@ -265,6 +266,18 @@ export function sync({ sourceRoot = packageRoot, targetDir, hosts = DEFAULT_HOST
   for (const host of selected) {
     if (!isSelf(sourceRoot, targetDir, host)) syncBundle(sourceRoot, targetDir, host, report);
     syncRules(sourceRoot, targetDir, host, report);
+    if (host.extensionPath) {
+      const relative = path.posix.relative(
+        path.posix.dirname(host.extensionPath),
+        `${host.bundlePath}/scripts/pi/shim.mjs`,
+      );
+      const content = `import { createBashTool } from '@earendil-works/pi-coding-agent';\nimport { registerShim } from '${relative}';\n\nexport default function seed(pi) {\n  registerShim(pi, { createBashTool });\n}\n`;
+      const file = path.join(targetDir, host.extensionPath);
+      if (readIfPresent(file)?.toString('utf8') !== content) {
+        writeFileMakingDirs(file, content);
+        report.push({ outcome: 'wrote', path: host.extensionPath });
+      }
+    }
   }
   if (settings) syncHookBlock(targetDir, settings, report);
   createConsumerPaths(targetDir, selected[0].bundlePath, report);

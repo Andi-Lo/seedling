@@ -20,6 +20,7 @@ const sourceRoot = path.resolve(import.meta.dirname, '..');
 const BUNDLE = '.claude/skills/seed';
 const PI_BUNDLE = '.pi/skills/seed';
 const PI_RULES = '.pi/APPEND_SYSTEM.md';
+const PI_SHIM = '.pi/extensions/seed/index.js';
 const OWNED = [BUNDLE, '.claude/rules/seedling.md', '.claude/settings.json'];
 
 function scratch(files = {}) {
@@ -372,15 +373,34 @@ const consumerPaths = () =>
     return Object.keys(snapshot(dir)).filter((file) => !file.startsWith('.claude/'));
   });
 
-test('--pi writes exactly the pi bundle copy, the rules file, and the shared consumer paths', () => {
+test('--pi writes exactly the pi bundle copy, the rules file, the shim entry, and the shared consumer paths', () => {
   withScratch({}, (dir) => {
     sync({ sourceRoot, targetDir: dir, hosts: ['pi'] });
     const bundle = Object.keys(sourceBundle()).map((file) => `${PI_BUNDLE}/${file}`);
     assert.deepEqual(
       Object.keys(snapshot(dir)).sort(),
-      [...bundle, PI_RULES, ...consumerPaths()].sort(),
+      [...bundle, PI_RULES, PI_SHIM, ...consumerPaths()].sort(),
     );
     assert.equal(read(dir, `${PI_BUNDLE}/VERSION`), read(sourceRoot, `${BUNDLE}/VERSION`));
+  });
+});
+
+test('the discovered pi entry loads the bundle shim and an update restores it', () => {
+  withScratch({}, (dir) => {
+    const report = sync({ sourceRoot, targetDir: dir, hosts: ['pi'] });
+    assert.match(
+      read(dir, PI_SHIM),
+      /import \{ createBashTool \} from '@earendil-works\/pi-coding-agent'/,
+    );
+    assert.match(read(dir, PI_SHIM), /from '\.\.\/\.\.\/skills\/seed\/scripts\/pi\/shim\.mjs'/);
+    assert.match(read(dir, PI_SHIM), /registerShim\(pi, \{ createBashTool \}\)/);
+    assert.ok(existsSync(path.join(dir, PI_BUNDLE, 'scripts/pi/shim.mjs')));
+    assert.ok(report.some((line) => line.path === PI_SHIM));
+    write(dir, PI_SHIM, 'edited');
+    assert.deepEqual(sync({ sourceRoot, targetDir: dir, hosts: ['pi'] }), [
+      { outcome: 'wrote', path: PI_SHIM },
+    ]);
+    assert.deepEqual(sync({ sourceRoot, targetDir: dir, hosts: ['pi'] }), []);
   });
 });
 

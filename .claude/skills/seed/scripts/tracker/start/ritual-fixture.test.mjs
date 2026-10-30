@@ -60,6 +60,7 @@ export function run(
   { session = SESSION, allowMainWorktree = true, env = {} } = {},
 ) {
   const fullEnv = { ...process.env, CLAUDE_CODE_SESSION_ID: session };
+  delete fullEnv.SEED_SESSION_ID;
   if (allowMainWorktree) fullEnv[ALLOW_MAIN_WORKTREE_ENV] = '1';
   else delete fullEnv[ALLOW_MAIN_WORKTREE_ENV];
   Object.assign(fullEnv, env);
