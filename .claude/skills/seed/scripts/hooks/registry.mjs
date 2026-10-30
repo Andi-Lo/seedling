@@ -12,7 +12,6 @@ import {
   SESSION_STORE_PATH,
   buildSessionWarning,
   readSessionStore,
-  resolveSessionId,
 } from '../tracker/session/session.mjs';
 import { ticketStatusReader } from '../tracker/ticket.mjs';
 import { isTicketFilePath } from '../tracker/tracker.mjs';
@@ -273,8 +272,4 @@ export function hooksFor(event) {
   return HOOKS.filter(
     (hook) => hook.events.includes(event.name) && (!hook.tools || hook.tools.test(event.toolName)),
   );
-}
-
-export function resolveSessionIdFrom(payload, env) {
-  return resolveSessionId(env, payload.session_id);
 }

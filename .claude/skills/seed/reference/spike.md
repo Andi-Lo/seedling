@@ -8,7 +8,7 @@ The tracker is documented in `.claude/skills/seed/docs/issue-tracker.md`.
 
 ## Run
 
-1. **Worktree and branch.** Pick a short kebab-case slug for the idea and create a worktree and branch `claude/spike-<slug>` off the default branch — `EnterWorktree` inside Claude Code, `git worktree add <path> -b claude/spike-<slug>` otherwise. Everything below happens there. Wherever a step below delegates, delegate where the host has subagents; otherwise do the work inline, in sequence.
+1. **Worktree and branch.** Pick a short kebab-case slug for the idea and create a worktree and branch `claude/spike-<slug>` off the default branch — `EnterWorktree` inside Claude Code, `git worktree add <path> -b claude/spike-<slug>` otherwise. Everything below happens there. A step below that delegates does so where the host has subagents, and otherwise runs inline, in sequence.
 2. **Explore.** Follow `/seed explore`'s agent brief at the spec tier: read `CONTEXT.md` and the ADRs, explore the codebase before assuming, weigh two or three approaches, and pick one.
 3. **Spec.** Write `.seed/issues/<slug>/spec.md` in `/seed explore`'s spec template, with one extra section, `## Decided without you`: every design choice the Spike made that a grill would have put to you — the choice, the alternatives, and the reason, one bullet each. An Open Question is answered there instead of left open. Commit the spec.
 4. **Issues.** Cut the spec into Issues by `/seed tickets`' slicing rules, skipping its quiz, and publish each with `seed.mjs new-issue`. Commit them.

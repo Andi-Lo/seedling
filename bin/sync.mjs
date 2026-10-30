@@ -11,7 +11,7 @@ import path from 'node:path';
 import { HOOK_EVENTS } from '../.claude/skills/seed/scripts/hooks/dispatch.mjs';
 import {
   CLAUDE_RULES_PATH,
-  renderClaudeRules,
+  renderRules,
 } from '../.claude/skills/seed/scripts/instructions/rules.mjs';
 
 const packageRoot = path.resolve(import.meta.dirname, '..');
@@ -22,23 +22,39 @@ const HOOK_COMMAND_PREFIX = `node "\${CLAUDE_PROJECT_DIR:-.}/${BUNDLE_PATH}/scri
 const HOOK_TIMEOUTS = { SessionStart: 600, SubagentStart: 600, Stop: 300 };
 const SKIPPED_BUNDLE_FILES = /(\.test\.mjs|^\.DS_Store)$/;
 
+const PI_BUNDLE_PATH = '.pi/skills/seed';
+const PI_RULES_PATH = '.pi/APPEND_SYSTEM.md';
+const HOOK_REGISTRATION = "the host's hook registration";
+
 // The source tree is the Claude copy. Another host's copy is the same bundle with each entry of
-// `rewrites` substituted, in order, at the copy boundary. A substitution reaches only a path
-// written as one literal, so bundle code never builds `.claude/skills/seed` from segments.
+// `rewrites` substituted, in order. A substitution reaches only a path written as one literal, so
+// bundle code never builds one of these paths from segments.
 const HOSTS = {
-  claude: { bundlePath: BUNDLE_PATH, rulesPath: CLAUDE_RULES_PATH, rewrites: [] },
+  claude: {
+    bundlePath: BUNDLE_PATH,
+    rulesPath: CLAUDE_RULES_PATH,
+    rewrites: [],
+    writesHookBlock: true,
+  },
   pi: {
-    bundlePath: '.pi/skills/seed',
-    rulesPath: '.pi/APPEND_SYSTEM.md',
+    bundlePath: PI_BUNDLE_PATH,
+    rulesPath: PI_RULES_PATH,
     rewrites: [
-      [BUNDLE_PATH, '.pi/skills/seed'],
-      [CLAUDE_RULES_PATH, '.pi/APPEND_SYSTEM.md'],
-      ['.claude/rules/', '.pi/APPEND_SYSTEM.md'],
-      [SETTINGS_PATH, '.pi/settings.json'],
+      [BUNDLE_PATH, PI_BUNDLE_PATH],
+      [CLAUDE_RULES_PATH, PI_RULES_PATH],
+      // Prose also names the rules directory; pi reads one rules file.
+      ['.claude/rules/', PI_RULES_PATH],
+      // Pi registers hooks through its shim, not a settings file, so the prose names the role.
+      [`\`${SETTINGS_PATH}\``, HOOK_REGISTRATION],
+      [SETTINGS_PATH, HOOK_REGISTRATION],
+      // Claude Code's worktree directory has no pi counterpart.
+      [' (`.claude/worktrees/<slug>/`)', ''],
     ],
+    writesHookBlock: false,
   },
 };
 const DEFAULT_HOSTS = ['claude'];
+export const HOST_FLAGS = Object.keys(HOSTS).map((host) => `--${host}`);
 
 const MEMORY_LOG_ATTRIBUTES = `# The memory log is append-only and two branches appending at once is the common case. \`union\`
 # keeps both sides' lines instead of conflict markers; the read path never trusts file order. The
@@ -46,21 +62,21 @@ const MEMORY_LOG_ATTRIBUTES = `# The memory log is append-only and two branches 
 memory/*.jsonl merge=union
 `;
 
-const CONTEXT_STUB = `# Project
+const contextStub = (bundlePath) => `# Project
 
 ## Language
 
-_No terms defined yet — see \`${BUNDLE_PATH}/docs/domain.md\` and the \`domain-modeling\` method._
+_No terms defined yet — see \`${bundlePath}/docs/domain.md\` and the \`domain-modeling\` method._
 `;
 
 // Git tracks no empty directory, so each of these is created with a .gitkeep.
 const CONSUMER_DIRECTORIES = ['.seed/issues', '.seed/memory', 'docs/adr'];
-const CONSUMER_FILES = {
+const consumerFiles = (bundlePath) => ({
   '.seed/config.json': `${JSON.stringify({ gate: { steps: [] } }, null, 2)}\n`,
   '.seed/.local/.gitignore': '*\n',
   '.seed/.gitattributes': MEMORY_LOG_ATTRIBUTES,
-  'CONTEXT.md': CONTEXT_STUB,
-};
+  'CONTEXT.md': contextStub(bundlePath),
+});
 
 function frozenHookEntries() {
   return Object.fromEntries(
@@ -83,7 +99,7 @@ function readIfPresent(file) {
   return existsSync(file) ? readFileSync(file) : null;
 }
 
-function rewritten(content, rewrites) {
+function withRewrites(content, rewrites) {
   if (!content.includes('.claude')) return content;
   const text = rewrites.reduce((acc, [from, to]) => acc.replaceAll(from, to), content.toString());
   return Buffer.from(text);
@@ -93,7 +109,7 @@ function bundleFiles(sourceRoot, rewrites) {
   const bundle = path.join(sourceRoot, BUNDLE_PATH);
   return listFiles(bundle)
     .filter((file) => !SKIPPED_BUNDLE_FILES.test(path.basename(file)))
-    .map((file) => [file, rewritten(readFileSync(path.join(bundle, file)), rewrites)]);
+    .map((file) => [file, withRewrites(readFileSync(path.join(bundle, file)), rewrites)]);
 }
 
 function pruneEmptyDirectories(dir) {
@@ -137,7 +153,7 @@ function syncRules(sourceRoot, targetDir, host, report) {
     path.join(sourceRoot, BUNDLE_PATH, 'docs', 'instructions.md'),
     'utf8',
   );
-  const rendered = rewritten(Buffer.from(renderClaudeRules(source)), host.rewrites).toString();
+  const rendered = withRewrites(Buffer.from(renderRules(source)), host.rewrites).toString();
   const file = path.join(targetDir, host.rulesPath);
   if (readIfPresent(file)?.toString('utf8') === rendered) return;
   writeFileMakingDirs(file, rendered);
@@ -194,23 +210,18 @@ function syncHookBlock(targetDir, plan, report) {
   report.push({ outcome: plan.exists ? 'wrote' : 'created', path: SETTINGS_PATH });
 }
 
-function createConsumerPaths(targetDir, report) {
+function createConsumerPaths(targetDir, bundlePath, report) {
   for (const directory of CONSUMER_DIRECTORIES) {
     if (existsSync(path.join(targetDir, directory))) continue;
     writeFileMakingDirs(path.join(targetDir, directory, '.gitkeep'), '');
     report.push({ outcome: 'created', path: `${directory}/.gitkeep` });
   }
-  for (const [file, content] of Object.entries(CONSUMER_FILES)) {
+  for (const [file, content] of Object.entries(consumerFiles(bundlePath))) {
     if (existsSync(path.join(targetDir, file))) continue;
     writeFileMakingDirs(path.join(targetDir, file), content);
     report.push({ outcome: 'created', path: file });
   }
 }
-
-const validFlags = () =>
-  Object.keys(HOSTS)
-    .map((host) => `--${host}`)
-    .join(', ');
 
 /**
  * Reads the host flags of `seedling sync` into host names, in the order given and without
@@ -220,7 +231,7 @@ export function parseHostFlags(args) {
   const hosts = args.map((arg) => {
     const host = arg.startsWith('--') ? arg.slice(2) : '';
     if (!Object.hasOwn(HOSTS, host)) {
-      throw new Error(`unknown argument ${arg}; the valid flags are ${validFlags()}`);
+      throw new Error(`unknown argument ${arg}; the valid flags are ${HOST_FLAGS.join(', ')}`);
     }
     return host;
   });
@@ -232,27 +243,31 @@ export function parseHostFlags(args) {
  * default) and returns one `{ outcome, path }` entry per path `wrote`, `created`, or `removed`; an
  * empty array means the project was already current.
  *
- * For each of `hosts` it replaces that host's bundle copy and rules file. The Claude host also
- * replaces seedling's hook entries. Missing consumer paths are created without ever rewriting
+ * `hosts` names the hosts to install, `claude` and `pi`; it defaults to `['claude']`. For each it
+ * replaces that host's bundle copy and rules file. Only `claude` also replaces seedling's hook
+ * entries in `.claude/settings.json`. Missing consumer paths are created without ever rewriting
  * them. A bundle copy is skipped when `targetDir` already holds the source bundle itself. Throws
- * before writing anything on an unknown host, or when `.claude/settings.json` is not valid JSON
- * or has a shape the hook block cannot merge into.
+ * before writing anything on an unknown host, or, for `claude`, when `.claude/settings.json` is
+ * not valid JSON or has a shape the hook block cannot merge into.
  */
 export function sync({ sourceRoot = packageRoot, targetDir, hosts = DEFAULT_HOSTS }) {
   const unknown = hosts.find((host) => !Object.hasOwn(HOSTS, host));
   if (unknown !== undefined) {
-    throw new Error(`unknown host ${unknown}; the valid flags are ${validFlags()}`);
+    throw new Error(
+      `unknown host ${unknown}; the valid hosts are ${Object.keys(HOSTS).join(', ')}`,
+    );
   }
-  const names = [...new Set(hosts)];
-  const settings = names.includes('claude') ? planSettings(targetDir) : null;
+  const selected = [...new Set(hosts.length > 0 ? hosts : DEFAULT_HOSTS)].map(
+    (name) => HOSTS[name],
+  );
+  const settings = selected.some((host) => host.writesHookBlock) ? planSettings(targetDir) : null;
   const report = [];
-  for (const name of names) {
-    const host = HOSTS[name];
+  for (const host of selected) {
     if (!isSelf(sourceRoot, targetDir, host)) syncBundle(sourceRoot, targetDir, host, report);
     syncRules(sourceRoot, targetDir, host, report);
   }
   if (settings) syncHookBlock(targetDir, settings, report);
-  createConsumerPaths(targetDir, report);
+  createConsumerPaths(targetDir, selected[0].bundlePath, report);
   return report;
 }
 

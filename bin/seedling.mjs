@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { existsSync } from 'node:fs';
 import { repoRoot } from '../.claude/skills/seed/scripts/tracker/git.mjs';
-import { formatReport, parseHostFlags, sync } from './sync.mjs';
+import { HOST_FLAGS, formatReport, parseHostFlags, sync } from './sync.mjs';
 
 const [, , command, ...args] = process.argv;
 // `migrate claude-md` is v4's own command, which `apply.mjs` still serves.
@@ -38,6 +38,6 @@ if (command === 'sync') {
 } else if (existsSync(applyEntry)) {
   await import(applyEntry.href);
 } else {
-  console.error('Usage: seedling sync [--claude] [--pi] | seedling migrate [--write]');
+  console.error(`Usage: seedling sync [${HOST_FLAGS.join('] [')}] | seedling migrate [--write]`);
   process.exitCode = 1;
 }

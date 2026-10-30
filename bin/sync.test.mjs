@@ -13,7 +13,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { renderClaudeRules } from '../.claude/skills/seed/scripts/instructions/rules.mjs';
+import { renderRules } from '../.claude/skills/seed/scripts/instructions/rules.mjs';
 import { formatReport, parseHostFlags, sync } from './sync.mjs';
 
 const sourceRoot = path.resolve(import.meta.dirname, '..');
@@ -82,7 +82,7 @@ test('an empty target gets the bundle minus its tests, the rules file, and the h
     assert.equal(read(dir, `${BUNDLE}/VERSION`), read(sourceRoot, `${BUNDLE}/VERSION`));
     assert.equal(
       read(dir, '.claude/rules/seedling.md'),
-      renderClaudeRules(read(sourceRoot, `${BUNDLE}/docs/instructions.md`)),
+      renderRules(read(sourceRoot, `${BUNDLE}/docs/instructions.md`)),
     );
   });
 });
@@ -366,20 +366,21 @@ test('--claude writes the tree no flag writes, and nothing under .pi', () => {
   });
 });
 
-test('--pi writes the bundle copy, the rules file, and the shared consumer paths, and nothing under .claude', () => {
+const consumerPaths = () =>
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir });
+    return Object.keys(snapshot(dir)).filter((file) => !file.startsWith('.claude/'));
+  });
+
+test('--pi writes exactly the pi bundle copy, the rules file, and the shared consumer paths', () => {
   withScratch({}, (dir) => {
     sync({ sourceRoot, targetDir: dir, hosts: ['pi'] });
-    const files = snapshot(dir);
-    assert.deepEqual(underPrefix(files, '.claude'), []);
+    const bundle = Object.keys(sourceBundle()).map((file) => `${PI_BUNDLE}/${file}`);
     assert.deepEqual(
-      Object.keys(bundleOf(dir, PI_BUNDLE)).sort(),
-      Object.keys(sourceBundle()).sort(),
+      Object.keys(snapshot(dir)).sort(),
+      [...bundle, PI_RULES, ...consumerPaths()].sort(),
     );
     assert.equal(read(dir, `${PI_BUNDLE}/VERSION`), read(sourceRoot, `${BUNDLE}/VERSION`));
-    assert.ok(PI_RULES in files);
-    assert.ok('.seed/config.json' in files);
-    assert.ok('CONTEXT.md' in files);
-    assert.ok('docs/adr/.gitkeep' in files);
   });
 });
 
@@ -406,19 +407,30 @@ test('--claude --pi writes both hosts, and the pi rewrite leaves the .claude cop
   });
 });
 
-test('the pi copy names no .claude path and points every bundle path at .pi/skills/seed', () => {
+test('a --pi-only install names no .claude path in any file', () => {
   withScratch({}, (dir) => {
     sync({ sourceRoot, targetDir: dir, hosts: ['pi'] });
-    const source = sourceBundle();
-    const installed = bundleOf(dir, PI_BUNDLE);
-    const strays = Object.entries(installed)
+    const strays = Object.entries(snapshot(dir))
       .filter(([, content]) => content.includes('.claude'))
       .map(([file]) => file);
     assert.deepEqual(strays, []);
-    assert.ok(read(dir, PI_RULES).length > 0 && !read(dir, PI_RULES).includes('.claude'));
-    for (const [file, content] of Object.entries(source)) {
+  });
+});
+
+test('the pi rewrite leaves every file that names no .claude path as the source has it', () => {
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir, hosts: ['pi'] });
+    const installed = bundleOf(dir, PI_BUNDLE);
+    for (const [file, content] of Object.entries(sourceBundle())) {
       if (!content.includes('.claude')) assert.equal(installed[file], content, file);
     }
+  });
+});
+
+test('the pi copy points bundle paths at .pi/skills/seed, in docs and in code', () => {
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir, hosts: ['pi'] });
+    const installed = bundleOf(dir, PI_BUNDLE);
     assert.match(installed['reference/implement.md'], /\.pi\/skills\/seed\/docs\//);
     assert.match(installed['scripts/hooks/hook.mjs'], /\.pi\/skills\/seed/);
   });

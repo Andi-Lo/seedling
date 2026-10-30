@@ -7,7 +7,7 @@ import path from 'node:path';
 import {
   CLAUDE_RULES_PATH,
   INSTRUCTION_SOURCE,
-  renderClaudeRules,
+  renderRules,
   writeClaudeRules,
 } from './rules.mjs';
 
@@ -27,7 +27,7 @@ test('the instruction source names no Claude-specific surface, so a second instr
 });
 
 test('the Claude rules file is the source under a generated-file note', () => {
-  const rendered = renderClaudeRules(source);
+  const rendered = renderRules(source);
   assert.match(rendered, /^<!-- Generated from .*instructions\.md/);
   assert.ok(rendered.endsWith(`${source.trim()}\n`));
 });
@@ -38,7 +38,7 @@ test('writeClaudeRules writes .claude/rules/seedling.md under the given root', (
     writeClaudeRules(root, '# Rules\n');
     assert.equal(
       readFileSync(path.join(root, CLAUDE_RULES_PATH), 'utf8'),
-      renderClaudeRules('# Rules\n'),
+      renderRules('# Rules\n'),
     );
   } finally {
     rmSync(root, { recursive: true, force: true });

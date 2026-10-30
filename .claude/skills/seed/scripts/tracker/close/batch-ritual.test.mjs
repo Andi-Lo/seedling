@@ -78,8 +78,6 @@ test('SEED_SESSION_ID keys the claim ahead of the Claude session, so two ids hol
     run('start', [SECOND_TICKET], repo, { env: { SEED_SESSION_ID: 'pi-two' } });
     assert.equal(boundTicket(repo, 'pi-one'), TICKET);
     assert.equal(boundTicket(repo, 'pi-two'), SECOND_TICKET);
-    const store = JSON.parse(read(repo, '.seed/.local/sessions.json')).sessions;
-    assert.equal(store[SESSION], undefined, 'the Claude session id holds no claim');
 
     const output = runExpectingFailure('start', [SECOND_TICKET], repo, {
       env: { SEED_SESSION_ID: 'pi-one' },

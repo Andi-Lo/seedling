@@ -419,6 +419,7 @@ export const MANIFEST = {
     'scripts/lib/batch-review-presence.test.mjs',
     'scripts/lib/implement-batch-presence.test.mjs',
     'scripts/lib/spike-presence.test.mjs',
+    'scripts/lib/subagent-fallback-presence.test.mjs',
     'scripts/lib/retired-skill-names-presence.test.mjs',
     'scripts/lib/rules-drift-parity.test.mjs',
     'scripts/lib/frozen-hook-block-parity.test.mjs',
