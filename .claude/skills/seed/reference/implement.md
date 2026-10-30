@@ -73,11 +73,11 @@ Anything that would exist without the spec is a finding, not re-planning: it nee
 
 ## Delegation
 
-The main session builds, so what one Issue built informs the next. Delegate only noisy work — broad searches, large reads, wide mechanical changes — or a large self-contained Issue. Give a delegated agent pointers, not prose: the Issue path, the Batch's one-sentence goal, and the earlier ledger entries (Built sections plus their later trailer commits). Run parallel work only in separate worktrees on disjoint areas. Pin no model; delegated agents inherit the session's.
+The main session builds, so what one Issue built informs the next. Delegate only noisy work — broad searches, large reads, wide mechanical changes — or a large self-contained Issue, and only where the host has subagents; otherwise do that work inline, in sequence. Give a delegated agent pointers, not prose: the Issue path, the Batch's one-sentence goal, and the earlier ledger entries (Built sections plus their later trailer commits). Run parallel work only in separate worktrees on disjoint areas. Pin no model; delegated agents inherit the session's.
 
 ## The Batch review
 
-Once every Issue in the Batch is terminal, post `🔎 Batch review` and run `/seed review <merge-base> architecture` once over the whole diff, where `<merge-base>` is the branch's merge-base with the default branch. Leave the working tree alone while its sub-agents run.
+Once every Issue in the Batch is terminal, post `🔎 Batch review` and run `/seed review <merge-base> architecture` once over the whole diff, where `<merge-base>` is the branch's merge-base with the default branch. Leave the working tree alone while its axes run.
 
 - Fix every **blocking** finding through `/seed fix`, one invocation per finding. A Correctness finding's reproducer is `/seed fix`'s failing test.
 - Resolve every structural warning — by restructuring, or by an exemption with a reason in the structural check's configuration.

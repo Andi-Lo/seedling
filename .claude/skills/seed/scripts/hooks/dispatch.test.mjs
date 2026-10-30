@@ -22,7 +22,7 @@ const projectNodeModules = path.dirname(
   path.dirname(createRequire(import.meta.url).resolve('prettier/package.json')),
 );
 
-function hook(repo, event, payload = {}) {
+function hook(repo, event, payload = {}, env = {}) {
   const output = execFileSync('node', [seedEntry, 'hook', event], {
     cwd: repo,
     input: JSON.stringify({
@@ -32,7 +32,7 @@ function hook(repo, event, payload = {}) {
       ...payload,
     }),
     encoding: 'utf8',
-    env: { ...process.env, CLAUDE_CODE_SESSION_ID: SESSION, CLAUDE_PROJECT_DIR: repo },
+    env: { ...process.env, CLAUDE_CODE_SESSION_ID: SESSION, CLAUDE_PROJECT_DIR: repo, ...env },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   return JSON.parse(output);
@@ -199,6 +199,14 @@ test('Stop passes with only the built-in checks, and reminds while the bound tic
     assert.deepEqual(hookTwice(repo, 'Stop', {}), {});
     run('start', [TICKET], repo);
     assert.match(hookTwice(repo, 'Stop', {}).systemMessage, /still open/);
+  }));
+
+test('a hook reads the session SEED_SESSION_ID names, ahead of the payload and the Claude session', () =>
+  withRepo((repo) => {
+    run('start', [TICKET], repo, { env: { SEED_SESSION_ID: 'pi-one' } });
+    const asPi = { SEED_SESSION_ID: 'pi-one' };
+    assert.match(hook(repo, 'Stop', { session_id: 'other' }, asPi).systemMessage, /still open/);
+    assert.deepEqual(hook(repo, 'Stop', { session_id: 'other' }), {});
   }));
 
 test('Stop blocks on a failing consumer step from .seed/config.json, after the built-in checks', () =>

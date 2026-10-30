@@ -276,5 +276,5 @@ export function hooksFor(event) {
 }
 
 export function resolveSessionIdFrom(payload, env) {
-  return payload.session_id ?? resolveSessionId(env);
+  return resolveSessionId(env, payload.session_id);
 }

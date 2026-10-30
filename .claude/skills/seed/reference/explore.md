@@ -22,7 +22,7 @@ This is the only thing worth blocking on before handoff; everything else is the 
 
 ### 2. Hand off to a background agent
 
-Spin up a **background agent** (`general-purpose` — it needs `Write`, unlike a read-only `Explore` agent) so you keep working while it explores. Give it the brief below verbatim, filling in the idea, the tier, and the slug.
+Where the host has subagents, spin up a **background agent** (`general-purpose` — it needs `Write`, unlike a read-only `Explore` agent) so you keep working while it explores. Give it the brief below verbatim, filling in the idea, the tier, and the slug. Otherwise follow the brief yourself, inline, in sequence, and report back to the user in step 3's terms.
 
 <agent-brief>
 

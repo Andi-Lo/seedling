@@ -9,7 +9,7 @@ export const INSTRUCTION_SOURCE = path.join(
   'docs',
   'instructions.md',
 );
-export const CLAUDE_RULES_PATH = path.join('.claude', 'rules', 'seedling.md');
+export const CLAUDE_RULES_PATH = '.claude/rules/seedling.md';
 
 const GENERATED_NOTE =
   '<!-- Generated from .claude/skills/seed/docs/instructions.md by `seed.mjs rules`. Edit the source, not this file. -->';

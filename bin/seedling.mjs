@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { existsSync } from 'node:fs';
 import { repoRoot } from '../.claude/skills/seed/scripts/tracker/git.mjs';
-import { formatReport, sync } from './sync.mjs';
+import { formatReport, parseHostFlags, sync } from './sync.mjs';
 
 const [, , command, ...args] = process.argv;
 // `migrate claude-md` is v4's own command, which `apply.mjs` still serves.
@@ -19,7 +19,9 @@ async function run(task) {
 }
 
 if (command === 'sync') {
-  await run(() => console.log(formatReport(sync({ targetDir: installRoot() }))));
+  await run(() =>
+    console.log(formatReport(sync({ targetDir: installRoot(), hosts: parseHostFlags(args) }))),
+  );
 } else if (command === 'migrate' && args[0] !== V4_CLAUDE_MD_COMMAND) {
   await run(async () => {
     const { migrate } = await import('./migrate/migrate.mjs');
@@ -36,6 +38,6 @@ if (command === 'sync') {
 } else if (existsSync(applyEntry)) {
   await import(applyEntry.href);
 } else {
-  console.error('Usage: seedling sync | seedling migrate [--write]');
+  console.error('Usage: seedling sync [--claude] [--pi] | seedling migrate [--write]');
   process.exitCode = 1;
 }

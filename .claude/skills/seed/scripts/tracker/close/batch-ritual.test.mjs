@@ -70,6 +70,38 @@ test('another session holding an open claim does not count as this session’s c
   }
 });
 
+test('SEED_SESSION_ID keys the claim ahead of the Claude session, so two ids hold two claims', () => {
+  const repo = makeRepo();
+  try {
+    addSecondTicket(repo);
+    run('start', [TICKET], repo, { env: { SEED_SESSION_ID: 'pi-one' } });
+    run('start', [SECOND_TICKET], repo, { env: { SEED_SESSION_ID: 'pi-two' } });
+    assert.equal(boundTicket(repo, 'pi-one'), TICKET);
+    assert.equal(boundTicket(repo, 'pi-two'), SECOND_TICKET);
+    const store = JSON.parse(read(repo, '.seed/.local/sessions.json')).sessions;
+    assert.equal(store[SESSION], undefined, 'the Claude session id holds no claim');
+
+    const output = runExpectingFailure('start', [SECOND_TICKET], repo, {
+      env: { SEED_SESSION_ID: 'pi-one' },
+    });
+    assert.match(output, new RegExp(TICKET));
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('close under a SEED_SESSION_ID commits the ticket that session claimed', () => {
+  const repo = makeRepo();
+  try {
+    run('start', [TICKET], repo, { env: { SEED_SESSION_ID: 'pi-one' } });
+    run('close', [TICKET], repo, { env: { SEED_SESSION_ID: 'pi-one' } });
+    assert.match(read(repo, TICKET), /Status: done/);
+    assert.match(subjects(repo)[0], /Do the thing/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
 test('start, close, and start-the-next run in one session, each close committing only its own work', () => {
   const repo = makeRepo();
   try {

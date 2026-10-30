@@ -1,4 +1,4 @@
-Review of the diff between `HEAD` and a fixed point, on four axes, each run by its own parallel sub-agent so they don't pollute each other's context. This skill then challenges the blocking candidates and reports every axis under its own heading.
+Review of the diff between `HEAD` and a fixed point, on four axes, each run by its own parallel sub-agent where the host has subagents, so they don't pollute each other's context. Where it has none, the session runs the four sequential passes itself, as step 5 describes. This skill then challenges the blocking candidates and reports every axis under its own heading.
 
 The issue tracker is documented in `.claude/skills/seed/docs/issue-tracker.md`.
 
@@ -32,7 +32,7 @@ Capture the diff command once: `git diff <fixed-point>...HEAD` (three-dot, so th
 
 Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here — not inside parallel sub-agents.
 
-The review reads committed work only. While the sub-agents run, the caller leaves the working tree alone: an edit made mid-review shows up in some axes' reads and not others.
+The review reads committed work only. While the axes run, the caller leaves the working tree alone: an edit made mid-review shows up in some axes' reads and not others.
 
 ### 2. Architecture: on for a Batch, opt-in otherwise
 
@@ -89,9 +89,11 @@ Every sub-agent gets the diff command, the commit list, and the brief below. Giv
 
 Sub-agents inherit the session's model; never pin one.
 
+Where the host has no subagents, run the axes inline, in sequence, as four sequential passes in this session (three without Architecture), in the order above. Each pass starts from its own brief and reads only the files that brief points at. Write its findings down before the next pass begins, so one axis's reading does not colour the next.
+
 ### 6. Challenge blocking candidates
 
-A Spec or Architecture blocking finding is a claim about what a document means, and a reviewer can misread it. Before reporting one as blocking, give it to one skeptic — a fresh sub-agent with the finding, its quoted evidence, the diff command, and the brief: "Try to refute this finding. Read the quoted source and the code it points at. Reply `stands` or `refuted`, with one sentence of reason." A refuted finding is reported as advisory, carrying the skeptic's reason. Run the skeptics in parallel.
+A Spec or Architecture blocking finding is a claim about what a document means, and a reviewer can misread it. Before reporting one as blocking, give it to one skeptic — a fresh sub-agent with the finding, its quoted evidence, the diff command, and the brief: "Try to refute this finding. Read the quoted source and the code it points at. Reply `stands` or `refuted`, with one sentence of reason." A refuted finding is reported as advisory, carrying the skeptic's reason. Run the skeptics in parallel; where the host has no subagents, put each finding to yourself in turn, with only the quoted evidence and the brief in view.
 
 Correctness needs no skeptic: a failing reproducer is its own proof. A Standards finding quotes its rule beside the hunk, which is checkable at a glance.
 

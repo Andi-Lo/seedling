@@ -22,6 +22,24 @@ const HOOK_COMMAND_PREFIX = `node "\${CLAUDE_PROJECT_DIR:-.}/${BUNDLE_PATH}/scri
 const HOOK_TIMEOUTS = { SessionStart: 600, SubagentStart: 600, Stop: 300 };
 const SKIPPED_BUNDLE_FILES = /(\.test\.mjs|^\.DS_Store)$/;
 
+// The source tree is the Claude copy. Another host's copy is the same bundle with each entry of
+// `rewrites` substituted, in order, at the copy boundary. A substitution reaches only a path
+// written as one literal, so bundle code never builds `.claude/skills/seed` from segments.
+const HOSTS = {
+  claude: { bundlePath: BUNDLE_PATH, rulesPath: CLAUDE_RULES_PATH, rewrites: [] },
+  pi: {
+    bundlePath: '.pi/skills/seed',
+    rulesPath: '.pi/APPEND_SYSTEM.md',
+    rewrites: [
+      [BUNDLE_PATH, '.pi/skills/seed'],
+      [CLAUDE_RULES_PATH, '.pi/APPEND_SYSTEM.md'],
+      ['.claude/rules/', '.pi/APPEND_SYSTEM.md'],
+      [SETTINGS_PATH, '.pi/settings.json'],
+    ],
+  },
+};
+const DEFAULT_HOSTS = ['claude'];
+
 const MEMORY_LOG_ATTRIBUTES = `# The memory log is append-only and two branches appending at once is the common case. \`union\`
 # keeps both sides' lines instead of conflict markers; the read path never trusts file order. The
 # glob lets a rotated archive segment inherit the rule.
@@ -65,11 +83,17 @@ function readIfPresent(file) {
   return existsSync(file) ? readFileSync(file) : null;
 }
 
-function bundleFiles(sourceRoot) {
+function rewritten(content, rewrites) {
+  if (!content.includes('.claude')) return content;
+  const text = rewrites.reduce((acc, [from, to]) => acc.replaceAll(from, to), content.toString());
+  return Buffer.from(text);
+}
+
+function bundleFiles(sourceRoot, rewrites) {
   const bundle = path.join(sourceRoot, BUNDLE_PATH);
   return listFiles(bundle)
     .filter((file) => !SKIPPED_BUNDLE_FILES.test(path.basename(file)))
-    .map((file) => [file, readFileSync(path.join(bundle, file))]);
+    .map((file) => [file, rewritten(readFileSync(path.join(bundle, file)), rewrites)]);
 }
 
 function pruneEmptyDirectories(dir) {
@@ -79,9 +103,9 @@ function pruneEmptyDirectories(dir) {
   if (readdirSync(dir).length === 0) rmSync(dir, { recursive: true });
 }
 
-function isSelf(sourceRoot, targetDir) {
+function isSelf(sourceRoot, targetDir, host) {
   const bundle = path.join(sourceRoot, BUNDLE_PATH);
-  const target = path.join(targetDir, BUNDLE_PATH);
+  const target = path.join(targetDir, host.bundlePath);
   return existsSync(target) && realpathSync(bundle) === realpathSync(target);
 }
 
@@ -90,34 +114,34 @@ function writeFileMakingDirs(file, content) {
   writeFileSync(file, content);
 }
 
-function syncBundle(sourceRoot, targetDir, report) {
-  const desired = new Map(bundleFiles(sourceRoot));
-  const target = path.join(targetDir, BUNDLE_PATH);
+function syncBundle(sourceRoot, targetDir, host, report) {
+  const desired = new Map(bundleFiles(sourceRoot, host.rewrites));
+  const target = path.join(targetDir, host.bundlePath);
   const existing = existsSync(target) ? listFiles(target) : [];
   for (const file of existing) {
     if (desired.has(file)) continue;
     rmSync(path.join(target, file));
-    report.push({ outcome: 'removed', path: `${BUNDLE_PATH}/${file}` });
+    report.push({ outcome: 'removed', path: `${host.bundlePath}/${file}` });
   }
   for (const [file, content] of desired) {
     const current = readIfPresent(path.join(target, file));
     if (current && current.equals(content)) continue;
     writeFileMakingDirs(path.join(target, file), content);
-    report.push({ outcome: 'wrote', path: `${BUNDLE_PATH}/${file}` });
+    report.push({ outcome: 'wrote', path: `${host.bundlePath}/${file}` });
   }
   if (existsSync(target)) pruneEmptyDirectories(target);
 }
 
-function syncRules(sourceRoot, targetDir, report) {
+function syncRules(sourceRoot, targetDir, host, report) {
   const source = readFileSync(
     path.join(sourceRoot, BUNDLE_PATH, 'docs', 'instructions.md'),
     'utf8',
   );
-  const rendered = renderClaudeRules(source);
-  const file = path.join(targetDir, CLAUDE_RULES_PATH);
+  const rendered = rewritten(Buffer.from(renderClaudeRules(source)), host.rewrites).toString();
+  const file = path.join(targetDir, host.rulesPath);
   if (readIfPresent(file)?.toString('utf8') === rendered) return;
   writeFileMakingDirs(file, rendered);
-  report.push({ outcome: 'wrote', path: CLAUDE_RULES_PATH.split(path.sep).join('/') });
+  report.push({ outcome: 'wrote', path: host.rulesPath });
 }
 
 function withoutFrozenHooks(entry) {
@@ -183,22 +207,51 @@ function createConsumerPaths(targetDir, report) {
   }
 }
 
+const validFlags = () =>
+  Object.keys(HOSTS)
+    .map((host) => `--${host}`)
+    .join(', ');
+
+/**
+ * Reads the host flags of `seedling sync` into host names, in the order given and without
+ * repeats; no flag means Claude Code. Throws on anything else, naming the valid flags.
+ */
+export function parseHostFlags(args) {
+  const hosts = args.map((arg) => {
+    const host = arg.startsWith('--') ? arg.slice(2) : '';
+    if (!Object.hasOwn(HOSTS, host)) {
+      throw new Error(`unknown argument ${arg}; the valid flags are ${validFlags()}`);
+    }
+    return host;
+  });
+  return hosts.length === 0 ? DEFAULT_HOSTS : [...new Set(hosts)];
+}
+
 /**
  * Installs or updates seedling in `targetDir` from the bundle at `sourceRoot` (the package root by
  * default) and returns one `{ outcome, path }` entry per path `wrote`, `created`, or `removed`; an
  * empty array means the project was already current.
  *
- * Replaces the bundle, the Claude rules file, and seedling's hook entries, and creates missing
- * consumer paths without ever rewriting them. The bundle copy is skipped when `targetDir` already
- * holds that same directory. Throws before writing anything when `.claude/settings.json` is not
- * valid JSON or has a shape the hook block cannot merge into.
+ * For each of `hosts` it replaces that host's bundle copy and rules file. The Claude host also
+ * replaces seedling's hook entries. Missing consumer paths are created without ever rewriting
+ * them. A bundle copy is skipped when `targetDir` already holds the source bundle itself. Throws
+ * before writing anything on an unknown host, or when `.claude/settings.json` is not valid JSON
+ * or has a shape the hook block cannot merge into.
  */
-export function sync({ sourceRoot = packageRoot, targetDir }) {
-  const settings = planSettings(targetDir);
+export function sync({ sourceRoot = packageRoot, targetDir, hosts = DEFAULT_HOSTS }) {
+  const unknown = hosts.find((host) => !Object.hasOwn(HOSTS, host));
+  if (unknown !== undefined) {
+    throw new Error(`unknown host ${unknown}; the valid flags are ${validFlags()}`);
+  }
+  const names = [...new Set(hosts)];
+  const settings = names.includes('claude') ? planSettings(targetDir) : null;
   const report = [];
-  if (!isSelf(sourceRoot, targetDir)) syncBundle(sourceRoot, targetDir, report);
-  syncRules(sourceRoot, targetDir, report);
-  syncHookBlock(targetDir, settings, report);
+  for (const name of names) {
+    const host = HOSTS[name];
+    if (!isSelf(sourceRoot, targetDir, host)) syncBundle(sourceRoot, targetDir, host, report);
+    syncRules(sourceRoot, targetDir, host, report);
+  }
+  if (settings) syncHookBlock(targetDir, settings, report);
   createConsumerPaths(targetDir, report);
   return report;
 }
