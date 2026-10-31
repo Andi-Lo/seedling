@@ -62,7 +62,8 @@ test('each Spec and Architecture blocking candidate meets one refuting skeptic',
 
 test('the Architecture brief reads the conventions, the Built sections, and the structural warnings', () => {
   const body = read('.claude/skills/seed/reference/review.md');
-  assert.match(body, /ARCHITECTURE\.md/);
+  assert.match(body, /architecture document/i);
+  assert.match(body, /resolved architecture document path or explicit absence/);
   assert.match(body, /## Built/);
   assert.match(body, /seed\.mjs check-structure/);
   assert.match(body, /every unresolved structural warning.*blocking/i);

@@ -118,7 +118,19 @@ Use the same host flags you installed with: `--pi`, `--claude`, or both. With no
 
 The report names each host's paths, starting with `wrote`, `created` or `removed`, or reads `Already up to date.` When Claude is selected, a `.claude/settings.json` that is not valid JSON stops the run before anything is written.
 
-Because `sync` replaces the bundle, don't edit it. Put project settings in `.seed/config.json`, project additions to a harness doc in `docs/agents/<name>.md` next to the bundle's `<name>.md`, and your instructions in `CLAUDE.md`.
+Because `sync` replaces the bundle, don't edit it. Put project settings in `.seed/config.json`, project additions to a harness doc in `docs/agents/<name>.md` next to the bundle's `<name>.md`, and your instructions in `CLAUDE.md`. Project additions are optional; `docs/agents/` may be absent.
+
+To use an architecture document outside the default root `ARCHITECTURE.md`, add `docs.architecture` to your existing `.seed/config.json`, keeping your other settings:
+
+```json
+{
+  "docs": {
+    "architecture": "docs/architecture.md"
+  }
+}
+```
+
+The path is relative to the repository root and may use any directory or filename, including a root file such as `architecture.md`. Workflow commands read the configured file and report a configuration error if it is missing or the setting is invalid. Without an override, they read root `ARCHITECTURE.md` if present and otherwise continue without architecture guidance. The document-architecture method uses the same destination and may create it when missing.
 
 ### Coming from v4
 

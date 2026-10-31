@@ -17,7 +17,7 @@ If none of these hold, say so — a good README may already be enough.
 
 ## Step 2: Scope it
 
-- One system = one doc. Default to a single `docs/ARCHITECTURE.md` at the repo root.
+- One system = one doc. Resolve its destination using [Architecture document](../docs/instructions.md#architecture-document), including the creation rule when the file does not exist.
 - Multi-context repos (a `CONTEXT-MAP.md` at the root, per the [grill](grill.md) convention): write one root-level overview that names and links each context's concerns. Only give a context its own architecture doc if its architecture is genuinely independent (own deployment, own datastore, own team).
 - Don't create separate documents per stakeholder — use a reading-path note inside the one doc instead (see template).
 
@@ -57,7 +57,7 @@ Treat this as a living document, not a snapshot: update it when a major decision
 
 ## ARCHITECTURE.md template
 
-Copy the structure below into `docs/ARCHITECTURE.md` (or `ARCHITECTURE.md` at the repo root, whichever convention the project already uses) and fill it in. Delete any section that doesn't apply — an absent section is better than a filler one. HTML comments show what each section is for; remove them once filled in.
+Copy the structure below into the resolved architecture document destination and fill it in. Delete any section that doesn't apply — an absent section is better than a filler one. HTML comments show what each section is for; remove them once filled in.
 
 ````markdown
 # Architecture Overview: <System name>

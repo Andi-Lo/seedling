@@ -24,6 +24,8 @@ This is the only thing worth blocking on before handoff; everything else is the 
 
 Where the host has subagents, spin up a **background agent** (`general-purpose` — it needs `Write`, unlike a read-only `Explore` agent) so you keep working while it explores. Give it the brief below verbatim, filling in the idea, the tier, and the slug. Otherwise follow the brief yourself, inline, in sequence, and report back to the user in step 3's terms.
 
+Resolve the architecture document using [Architecture document](../docs/instructions.md#architecture-document); include its path or explicit absence in the brief.
+
 <agent-brief>
 
 You are drafting a first-cut {{spec for a feature idea / ticket for an addition to an existing feature}}, to be co-authored later — not approved, not final. Nobody is available to answer questions right now, so don't ask any; resolve what you can from the code and docs, and write down what you can't as Open Questions instead of guessing silently.
@@ -31,6 +33,7 @@ You are drafting a first-cut {{spec for a feature idea / ticket for an addition 
 **Idea:** <the user's feature idea, verbatim>
 **Tier:** <spec | ticket>
 **Feature slug:** <slug>
+**Architecture document:** <resolved path | absent; use the project's evident grouping>
 
 1. **Read domain context first.** `CONTEXT.md` (or `CONTEXT-MAP.md` plus the relevant per-context `CONTEXT.md`) and any `docs/adr/` records that touch this area, per `.claude/skills/seed/docs/domain.md`. Use the project's existing vocabulary throughout — don't invent synonyms for terms the glossary already names. **Ticket tier only:** also read `.seed/issues/<slug>/spec.md` in full, and every existing file under `.seed/issues/<slug>/issues/` — the ticket must fit that spec's `## Approach` and respect its `## Out of Scope`. If the idea actually falls inside that Out of Scope, don't draft around it silently — say so as the first line of your report back; that's a conflict for the user to resolve, not yours to paper over.
 
@@ -107,7 +110,7 @@ The seams to test the feature at. Prefer existing seams over new ones, and the h
 
 - **Area.** The existing part of the codebase the feature belongs to.
 - **Interface.** The one or two things callers use; everything else internal.
-- **Conventions it follows.** The structural conventions that apply, from `ARCHITECTURE.md` or the grouping exploration found.
+- **Conventions it follows.** The structural conventions that apply, from the resolved architecture document or the grouping exploration found.
 
 ### Implementation Decisions
 

@@ -415,16 +415,27 @@ test('the pi copy leaves out seedling’s test files', () => {
 });
 
 test('--claude --pi writes both hosts, and the pi rewrite leaves the .claude copy as the source', () => {
-  withScratch({}, (dir) => {
-    sync({ sourceRoot, targetDir: dir, hosts: ['claude', 'pi'] });
-    assert.deepEqual(bundleOf(dir), sourceBundle());
-    assert.deepEqual(
-      Object.keys(bundleOf(dir, PI_BUNDLE)).sort(),
-      Object.keys(sourceBundle()).sort(),
-    );
-    assert.ok('.claude/settings.json' in snapshot(dir));
-    assert.ok(PI_RULES in snapshot(dir));
-  });
+  const config = '{"docs":{"architecture":"docs/architecture.md"}}\n';
+  withScratch(
+    { '.seed/config.json': config, 'docs/architecture.md': '# Consumer architecture\n' },
+    (dir) => {
+      sync({ sourceRoot, targetDir: dir, hosts: ['claude', 'pi'] });
+      assert.deepEqual(bundleOf(dir), sourceBundle());
+      assert.deepEqual(
+        Object.keys(bundleOf(dir, PI_BUNDLE)).sort(),
+        Object.keys(sourceBundle()).sort(),
+      );
+      assert.ok('.claude/settings.json' in snapshot(dir));
+      assert.ok(PI_RULES in snapshot(dir));
+      assert.equal(read(dir, '.seed/config.json'), config);
+      assert.equal(read(dir, 'docs/architecture.md'), '# Consumer architecture\n');
+      assert.equal(existsSync(path.join(dir, 'ARCHITECTURE.md')), false);
+      for (const rules of ['.claude/rules/seedling.md', PI_RULES]) {
+        assert.match(read(dir, rules), /resolve `docs\.architecture` from `\.seed\/config\.json`/);
+        assert.match(read(dir, rules), /configured file is missing.*configuration error/);
+      }
+    },
+  );
 });
 
 test('a --pi-only install names no .claude path in any file', () => {

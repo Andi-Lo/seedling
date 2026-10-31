@@ -6,7 +6,7 @@ This command is _informed_ by the project's domain model and built on a shared d
 
 - Run the [codebase-design](codebase-design.md) method for the architecture vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and its principles (the deletion test, "the interface is the test surface", "one adapter = hypothetical seam, two = real"). Use these terms exactly in every suggestion — don't drift into "component," "service," "API," or "boundary."
 - The domain language in `CONTEXT.md` gives names to good seams; ADRs in `docs/adr/` record decisions this command should not re-litigate.
-- `ARCHITECTURE.md`'s Structural Conventions — written by the [document-architecture](document-architecture.md) method — say how each area groups its files and when a folder must split. Placement drift is measured against them, never against a taste of your own. No conventions written? Say so in the report, and recommend writing them before judging placement.
+- The architecture document's Structural Conventions (resolve the path using [Architecture document](../docs/instructions.md#architecture-document)) — written by the [document-architecture](document-architecture.md) method — say how each area groups its files and when a folder must split. Placement drift is measured against them, never against a taste of your own. No conventions written? Say so in the report, and recommend writing them before judging placement.
 
 ## Process
 
@@ -19,7 +19,7 @@ This command is _informed_ by the project's domain model and built on a shared d
 
 Read the project's domain glossary (`CONTEXT.md`) and any ADRs in the area you're touching first.
 
-Then spawn a sub-agent to walk the codebase. Don't follow rigid heuristics — explore organically and note where you experience friction:
+Then spawn a sub-agent to walk the codebase, passing the resolved architecture document path or explicit absence. Don't follow rigid heuristics — explore organically and note where you experience friction:
 
 - Where does understanding one concept require bouncing between many small modules?
 - Where are modules **shallow** — interface nearly as complex as the implementation?

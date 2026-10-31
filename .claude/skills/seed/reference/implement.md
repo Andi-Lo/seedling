@@ -17,7 +17,7 @@ Free text in the invocation is read for answers to the start gate, given ahead o
 
 ## Read once
 
-Before the gate, read the spec in full, every Issue in the Batch, the ledger entries of Issues under the same spec that are already done (each Built section plus the later commits carrying its `Ticket:` trailer), `ARCHITECTURE.md` if the repo has one, `CONTEXT.md`, and the ADRs that touch the area. Keep them: the Batch reads the spec once, not per Issue.
+Before the gate, read the spec in full, every Issue in the Batch, the ledger entries of Issues under the same spec that are already done (each Built section plus the later commits carrying its `Ticket:` trailer), the architecture document if present (resolve it using [Architecture document](../docs/instructions.md#architecture-document)), `CONTEXT.md` if present, and the ADRs that touch the area. Keep them: the Batch reads the spec once, not per Issue.
 
 The session must be in a worktree on its own branch; `seed:start` refuses the main worktree.
 
@@ -26,7 +26,7 @@ The session must be in a worktree on its own branch; `seed:start` refuses the ma
 One message before any code, then wait. It shows:
 
 - **The Issue order** — every Issue in scope with its number and title, in dependency order; Issues already done and Issues blocked by something outside the Batch are named as such.
-- **The spec's area and interface** — the part of the codebase the feature belongs to and the one or two things callers use, from the spec's Placement, with the `ARCHITECTURE.md` conventions that apply.
+- **The spec's area and interface** — the part of the codebase the feature belongs to and the one or two things callers use, from the spec's Placement, with the architecture document's conventions that apply, if present.
 - **The stop conditions** — the list in "Stop conditions" below, plus any the Issues make likely, called out by number.
 - **Land or not** — whether to push the branch and open the PR on a clean finish. The default is no.
 
@@ -61,7 +61,7 @@ The Batch records every choice the spec or the conventions settle in the Issue's
 - an Issue cannot reach a terminal status because a criterion is ambiguous or unsatisfiable as written;
 - a `/seed fix` hits one of its own guardrails.
 
-A new module inside the area is not a stop; `ARCHITECTURE.md`'s conventions and the structural check govern it.
+A new module inside the area is not a stop; the architecture document's conventions, if present, and the structural check govern it.
 
 A stop is a brief report led by `🛑`: **where we stand** (the Issue's number and title), **what happened** (one or two sentences — which condition fired), and **recommended** — the one concrete move that would clear it. A halted Issue keeps its non-terminal status. Resuming is re-invoking `/seed implement` once the stop is addressed.
 
@@ -73,7 +73,7 @@ Anything that would exist without the spec is a finding, not re-planning: it nee
 
 ## Delegation
 
-The main session builds, so what one Issue built informs the next. Delegate only noisy work — broad searches, large reads, wide mechanical changes — or a large self-contained Issue, and only where the host has subagents; otherwise do that work inline, in sequence. Give a delegated agent pointers, not prose: the Issue path, the Batch's one-sentence goal, and the earlier ledger entries (Built sections plus their later trailer commits). Run parallel work only in separate worktrees on disjoint areas. Pin no model; delegated agents inherit the session's.
+The main session builds, so what one Issue built informs the next. Delegate only noisy work — broad searches, large reads, wide mechanical changes — or a large self-contained Issue, and only where the host has subagents; otherwise do that work inline, in sequence. Give a delegated agent pointers, not prose: the Issue path, the resolved architecture document path or explicit absence, the Batch's one-sentence goal, and the earlier ledger entries (Built sections plus their later trailer commits). Run parallel work only in separate worktrees on disjoint areas. Pin no model; delegated agents inherit the session's.
 
 ## The Batch review
 

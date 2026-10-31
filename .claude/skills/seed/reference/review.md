@@ -7,7 +7,7 @@ The issue tracker is documented in `.claude/skills/seed/docs/issue-tracker.md`.
 - **Correctness** — does the code do what it means to? A bug hunt: edge cases, error paths, races, broken invariants. Brief: [Correctness axis](#correctness-axis).
 - **Spec** — does the code faithfully implement the spec and the Issues it was built from?
 - **Standards** — does the code follow this repo's documented standards, the smell baseline, and the code-comments rules?
-- **Architecture** — does the change follow `ARCHITECTURE.md`'s structural conventions, what the Built sections say was built, and the structural check? Brief: [Architecture axis](#architecture-axis). Opt-in for a standalone review (§2); a Batch always runs it.
+- **Architecture** — does the change follow the architecture document's structural conventions, what the Built sections say was built, and the structural check? Brief: [Architecture axis](#architecture-axis). Opt-in for a standalone review (§2); a Batch always runs it.
 
 ## Severity
 
@@ -16,7 +16,7 @@ Every finding carries one of two severities.
 - **Blocking** — the Batch cannot land until `/seed fix` resolves it. A blocking finding needs evidence of the kind its axis requires:
   - Correctness: a failing test that reproduces the bug — its path and its quoted failing output, the test marked so the runner reports it without failing the run.
   - Spec: the quoted requirement from the spec or Issue that the diff leaves unmet or gets wrong.
-  - Architecture: the convention it breaks, quoted from `ARCHITECTURE.md`, the spec's Placement or Seams, or the structural check's warning.
+  - Architecture: the convention it breaks, quoted from the architecture document, the spec's Placement or Seams, or the structural check's warning.
   - Standards: the broken rule, quoted from a documented repo standard or from [code-comments](code-comments.md).
 - **Advisory** — anything without that evidence: a smell, a judgement call, a suspicion with no reproducer. Advisory findings are listed and never acted on automatically, so they need no verification.
 
@@ -85,7 +85,7 @@ Every sub-agent gets the diff command, the commit list, and the brief below. Giv
 
 **Standards** — point it at the standards sources from step 4, this skill's smell baseline (step 4), and [code-comments](code-comments.md). Brief: "Report: (a) every place the diff breaks a documented standard, quoting the rule; (b) any baseline smell, naming it and quoting the hunk, always advisory; (c) any code-comments violation, citing the specific rule and quoting the hunk, always blocking. Skip anything tooling enforces."
 
-**Architecture** — only when step 2 turned it on. Point it at [review](review.md#architecture-axis), [codebase-design](codebase-design.md), `ARCHITECTURE.md` if the repo has one, the spec's `## Placement` and `## Seams`, and the ledger entries from step 3.
+**Architecture** — only when step 2 turned it on. Point it at [review](review.md#architecture-axis), [codebase-design](codebase-design.md), the resolved architecture document path or explicit absence (use [Architecture document](../docs/instructions.md#architecture-document)), the spec's `## Placement` and `## Seams`, and the ledger entries from step 3.
 
 Sub-agents inherit the session's model; never pin one.
 
@@ -134,12 +134,12 @@ Report one line per finding.
 Judge the diff against the structure the repo has written down, in [codebase-design](codebase-design.md)'s vocabulary ([codebase-design](codebase-design.md)). Read, in this order:
 
 1. **The structural check.** Run `seed.mjs check-structure` and copy its output. Report every unresolved structural warning as **blocking**, its evidence the warning line itself. A warning is resolved only by restructuring or by an exemption with a reason in the check's configuration.
-2. **`ARCHITECTURE.md`'s conventions,** if the repo has one: how each area is laid out and when a folder groups by sub-concern. A new file that breaks a stated convention is blocking; quote the convention.
+2. **The architecture document's conventions,** if the repo has one: how each area is laid out and when a folder groups by sub-concern. A new file that breaks a stated convention is blocking; quote the convention.
 3. **The spec's `## Placement` and `## Seams`.** A file outside the declared area, an export the declared interface doesn't name, or a seam the Seams section doesn't list is blocking; quote the section.
 4. **The ledger entries,** in close order: each Issue's `## Built` section plus the later commits carrying its `Ticket:` trailer. Each names the files an Issue created and the convention each follows; a post-close commit's body states what it changed in the same terms. A file whose stated convention doesn't match where it sits, or an entry describing code the diff no longer contains, is advisory; quote the Built line.
 
 Then apply [codebase-design](codebase-design.md)'s deletion test to each new module. A shallow module is advisory unless a written convention forbids it.
 
-With no `ARCHITECTURE.md` and no Placement section, say so in the first line of the report and judge only the structural check and the Built sections.
+With no architecture document and no Placement section, say so in the first line of the report and judge only the structural check and the Built sections.
 
 Report one line per finding: the severity, the quoted convention or warning, and the diff hunk it conflicts with.

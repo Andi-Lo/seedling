@@ -36,6 +36,41 @@ function markdownFilesUnder(relativeDir) {
 
 const IMPLEMENT = '.claude/skills/seed/reference/implement.md';
 
+test('architecture guidance resolves a configured path and distinguishes missing defaults from errors', () => {
+  const body = requireSection(
+    '.claude/skills/seed/docs/instructions.md',
+    '### Architecture document',
+  );
+  assert.match(body, /`docs\.architecture`.*`\.seed\/config\.json`/);
+  assert.match(body, /relative to the repository root/);
+  assert.match(body, /non-empty.*file path/);
+  assert.match(body, /configured file is missing.*configuration error/);
+  assert.match(body, /Without an override.*`ARCHITECTURE\.md`.*if it exists/);
+  assert.match(body, /otherwise continue without architecture guidance/);
+  assert.match(body, /creating.*configured destination.*`ARCHITECTURE\.md`/);
+  assert.match(body, /resolved path or explicit absence.*delegated agents/);
+});
+
+for (const command of [
+  'implement',
+  'review',
+  'spec',
+  'explore',
+  'architecture',
+  'document-architecture',
+]) {
+  test(`${command} uses the shared architecture-document rule instead of a fixed filename`, () => {
+    const markdown = read(`.claude/skills/seed/reference/${command}.md`);
+    assert.match(markdown, /\.\.\/docs\/instructions\.md#architecture-document/);
+    assert.doesNotMatch(markdown, /`(?:docs\/)?ARCHITECTURE\.md`/);
+  });
+}
+
+test('optional project docs are checked before reading or searching', () => {
+  const body = requireSection('.claude/skills/seed/docs/instructions.md', '## Docs');
+  assert.match(body, /Check.*exist.*before reading or searching/);
+});
+
 test('/implement takes a spec, Issue paths, or numbers and works them in dependency order', () => {
   const body = requireSection(IMPLEMENT, '## Invocation');
   assert.match(body, /spec path/);
@@ -50,7 +85,7 @@ test('the start gate shows order, area and interface with conventions, stop cond
   for (const item of [
     /Issue order/,
     /area and interface/,
-    /ARCHITECTURE\.md/,
+    /architecture document/i,
     /stop conditions/,
     /land.*default.*no/i,
   ]) {
