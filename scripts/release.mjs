@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // `npm run release -- <major|minor|patch> "<what changed>"` -- the tagging half of the
-// "Releasing" cycle documented in README.md. Runs the installed-package check, computes the next
-// version from the highest existing `vX.Y.Z` tag, creates a local annotated tag, and prints the
+// "Releasing" cycle documented in README.md. Prepares the next version from the highest existing
+// `vX.Y.Z` tag, validates the installed package, commits the versions, tags, and prints the
 // `git push` command as a manual next step (this script never pushes -- same convention as
 // release-template-branch.mjs). Rebuilding the `template` branch is a separate, conditional step;
 // run `npm run release:template-branch` yourself when the change should also reach fresh scaffolds.
@@ -36,7 +36,7 @@ async function main() {
   console.log(`Created tag ${result.tag} ("${result.tagMessage}").`);
   console.log('');
   console.log('Next step (not performed by this script):');
-  console.log(`  git push origin ${result.tag}`);
+  console.log(`  git push origin master ${result.tag}`);
 }
 
 await main();

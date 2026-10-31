@@ -176,10 +176,10 @@ Every change consumers should receive needs a tagged release — there's no cont
 ```bash
 # <major | minor | patch>
 npm run release -- <patch> "<what changed>"
-git push origin <the tag it printed>
+git push origin master <the tag it printed>
 ```
 
-`npm run release` takes `major`, `minor`, or `patch` and a required message. Before it tags, it runs `npm run test:scripts:installed`: a copy of the package with no `.git` must pass its own consumer suite. A failing check or a refusal creates no tag, so the next run computes the same version. Review the tag, then push it.
+`npm run release` takes `major`, `minor`, or `patch` and a required message. From a clean `master`, it computes the next version from Git tags and updates `package.json`, `package-lock.json`, and `.claude/skills/seed/VERSION`. It runs `npm run test:scripts:installed` against those prepared versions: a copy of the package with no `.git` must pass its own consumer suite. Failed validation restores the version files and creates no commit or tag, so a retry computes the same version. On success, it commits the version files and tags that commit. Review the release commit and tag, then push both.
 
 If the change should also reach fresh `git clone`s via GitHub's **Use this template** button, rebuild the `template` branch from the same tag and push it:
 
