@@ -134,7 +134,7 @@ test('/implement applies every fix verdict before the Lesson sweep, one commit p
   assert.match(body, /cannot be completed into an \*\*ask\*\*/);
   assert.doesNotMatch(body, /without acting on/);
 
-  assert.match(requireSection(IMPLEMENT, '## The Lesson sweep'), /fix verdicts are applied/);
+  assert.match(requireSection(IMPLEMENT, '## The Lesson sweep'), /Once you have applied the review's fix verdicts/);
   assert.match(
     requireSection(IMPLEMENT, '## Stop conditions'),
     /a `\/seed fix` on a blocking finding hits one of its own guardrails/,
