@@ -37,7 +37,7 @@ Every finding gets exactly one verdict, independent of its severity: severity sa
 
 **The default is fix.** A finding the change caused, whose fix stays inside the spec's area and interface, is fixed. A fix that would trip one of [implement](implement.md#stop-conditions)'s stop conditions — a file outside the area, an interface change, an open design choice — is an ask instead. A blocking finding stays fix even then, and the Batch halts on that stop condition.
 
-**A Correctness suspicion without a reproducer is an ask** by default, carrying what was tried and a recommended next step. It is a false positive only with the `file:line` that handles it or a passing test that targets it, and a fix only once the session writes a failing reproducer itself, which `/seed fix` adopts. A failed reproduction is no evidence that the bug is absent.
+**A Correctness suspicion without a reproducer is an ask** by default, carrying what was tried and a recommended next step. It is a false positive only with the `file:line` that handles it or a passing test that targets it, and a fix only once the session writes a failing reproducer itself: the reproducer makes it blocking, and `/seed fix` adopts it. A failed reproduction is no evidence that the bug is absent.
 
 ## Process
 
