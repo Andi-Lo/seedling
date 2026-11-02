@@ -35,7 +35,7 @@ Every finding gets exactly one verdict, independent of its severity: severity sa
 - **ask** — a design choice the spec and the conventions leave open: the options and a recommended answer.
 - **issue** — a problem that would exist had the change under review never been written: a suggested Issue title, routed through the findings fork in `.claude/rules/seedling.md`, and written with `seed.mjs new-issue` only once the user agrees.
 
-**The default is fix.** A finding the change caused, whose fix stays inside the spec's area and interface, is fixed. A fix that would trip one of [implement](implement.md#stop-conditions)'s stop conditions — a file outside the area, an interface change, an open design choice — is an ask instead.
+**The default is fix.** A finding the change caused, whose fix stays inside the spec's area and interface, is fixed. A fix that would trip one of [implement](implement.md#stop-conditions)'s stop conditions — a file outside the area, an interface change, an open design choice — is an ask instead. A blocking finding stays fix even then, and the Batch halts on that stop condition.
 
 **A Correctness suspicion without a reproducer is an ask** by default, carrying what was tried and a recommended next step. It is a false positive only with the `file:line` that handles it or a passing test that targets it, and a fix only once the session writes a failing reproducer itself, which `/seed fix` adopts. A failed reproduction is no evidence that the bug is absent.
 
