@@ -417,6 +417,7 @@ export const MANIFEST = {
     // maintainer-side reason as the presence test above.
     'scripts/lib/tracker-batch-rules-presence.test.mjs',
     'scripts/lib/batch-review-presence.test.mjs',
+    'scripts/lib/lesson-sweep-presence.test.mjs',
     'scripts/lib/implement-batch-presence.test.mjs',
     'scripts/lib/spike-presence.test.mjs',
     'scripts/lib/subagent-fallback-presence.test.mjs',
