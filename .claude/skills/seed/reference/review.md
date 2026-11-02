@@ -28,7 +28,7 @@ Every finding gets exactly one verdict, independent of its severity: severity sa
 
 - **fix** — the change that settles it: the file, the hunk or symbol, and what changes, in one or two sentences. A blocking finding's verdict is always fix.
 - **leave, because** — one of four reasons, each with its evidence. Nothing else is a reason.
-  - _false positive_ — the `file:line` that already handles it, or a passing test that targets it.
+  - _false positive_ — the `file:line` that already handles it, or a passing test that targets it; for a blocking candidate refuted in step 6, the skeptic's reason.
   - _conflicts_ — the standard, ADR, or spec line the fix would break, quoted.
   - _superseded_ — the fix verdict that settles it, named.
   - _not worth it_ — baseline smells only: the files or seams the fix would touch, weighed against what it gains.
