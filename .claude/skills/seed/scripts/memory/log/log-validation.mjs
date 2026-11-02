@@ -28,8 +28,8 @@ const LESSON_ONLY_FIELDS = ['feature', 'tags', 'session'];
 // (`+02:00`), since "UTC" is the settled requirement, not "any valid ISO-8601 instant".
 const ISO_8601_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 
-// Every digest prints each matching entry in full, so an essay-length lesson taxes every
-// claim. A tombstone's `reason` is never printed, so it stays uncapped.
+// Every digest prints each matching entry in full, so an essay-length lesson taxes every claim.
+// Tombstones are exempt: the digest drops them, so their text is never printed.
 export const MAX_CONTENT_LENGTH = 400;
 
 function isNonEmptyString(value) {
@@ -41,7 +41,7 @@ function isNonEmptyString(value) {
 // `supersede`/`tombstone`'s `supersedes` value is checked only for *shape* (a non-empty string),
 // never resolved against the file's other lines, since the target may legitimately live on
 // another branch (a `union` merge hasn't landed it here yet) — see spec "Validation is per line".
-export function validateRecordSchema(record) {
+export function validateRecordSchema(record, { capContent = true } = {}) {
   if (record === null || typeof record !== 'object' || Array.isArray(record)) {
     return { valid: false, reason: 'record must be a JSON object' };
   }
@@ -76,7 +76,7 @@ export function validateRecordSchema(record) {
   if (record.content !== undefined && typeof record.content !== 'string') {
     return { valid: false, reason: '"content" must be a string when present' };
   }
-  if (!isTombstone && record.content.length > MAX_CONTENT_LENGTH) {
+  if (capContent && !isTombstone && record.content.length > MAX_CONTENT_LENGTH) {
     return {
       valid: false,
       reason:
@@ -243,7 +243,7 @@ export function guardrailScanText(record) {
 
 // Validates one raw JSONL line: malformed JSON, then schema, then the guardrail (skipped when the
 // allow-pragma is present in the raw line, or the record's `id` is in `allowlist`). Never throws.
-export function validateLine(line, { allowlist = EMPTY_ALLOWLIST } = {}) {
+export function validateLine(line, { allowlist = EMPTY_ALLOWLIST, capContent = true } = {}) {
   const trimmed = line.trim();
   if (trimmed === '') return { valid: true };
 
@@ -254,7 +254,7 @@ export function validateLine(line, { allowlist = EMPTY_ALLOWLIST } = {}) {
     return { valid: false, reason: 'malformed JSON line' };
   }
 
-  const schemaResult = validateRecordSchema(record);
+  const schemaResult = validateRecordSchema(record, { capContent });
   if (!schemaResult.valid) return schemaResult;
 
   const pragmaPresent = trimmed.includes(ALLOW_PRAGMA);
@@ -281,13 +281,13 @@ export function validateLine(line, { allowlist = EMPTY_ALLOWLIST } = {}) {
 // numbers in each result are positions within the input given, not necessarily the file's own
 // line numbers — the CLI shim (validating only newly appended lines, not the whole file) relies on
 // this to report sensible positions for the subset it passes in.
-export function validateLog(input, { allowlist = EMPTY_ALLOWLIST } = {}) {
+export function validateLog(input, { allowlist = EMPTY_ALLOWLIST, capContent = true } = {}) {
   const lines = Array.isArray(input) ? input : input.split('\n');
 
   const results = [];
   lines.forEach((line, index) => {
     if (line.trim() === '') return;
-    results.push({ line: index + 1, ...validateLine(line, { allowlist }) });
+    results.push({ line: index + 1, ...validateLine(line, { allowlist, capContent }) });
   });
 
   const invalid = results.filter((result) => !result.valid);
