@@ -27,7 +27,8 @@ End with one report:
 - **what it built** — the Issues and their outcomes, the branch and its commits;
 - **the decisions** — `## Decided without you`, summarised, the ones most worth a second look first;
 - **how to try it** — the commands or steps that exercise the result, drawn from the Issues' acceptance criteria;
-- the Batch review's leave and issue verdicts, each with its reason or suggested Issue.
+- the Batch review's leave and issue verdicts, each with its reason or suggested Issue;
+- every blocking finding left standing and every fix that became an ask, with what was found.
 
 Then ask keep or discard, and act only on the answer.
 
