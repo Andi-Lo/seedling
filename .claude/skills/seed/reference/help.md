@@ -71,7 +71,7 @@ Read [the phase-boundary tree](#the-phase-boundary-tree) for the ordered tree �
 
 Off the main flow entirely.
 
-- **[grilling](grilling.md)** — the interview primitive itself: rounds, the frontier, facts are the agent's job and decisions are yours. `/seed grill` is the named way in, and `/seed triage` and `/seed architecture` run it internally. Reach for it directly only when you want the interview with no wrapper around it.
+- **[grilling](grilling.md)** — the interview primitive itself: one question at a time from the frontier, facts are the agent's job and decisions are yours. `/seed grill` is the named way in, and `/seed triage` and `/seed architecture` run it internally. Reach for it directly only when you want the interview with no wrapper around it.
 - **`/seed prototype`** — a small, throwaway program that answers one design question: does this state model feel right, or what should this UI look like. Throwaway is a constraint on how the code is written, not a promise to destroy it: the answer folds into the real code, and the prototype itself is kept as a **primary source** on a `prototype/<name>` branch out of main, pointed at from the implementation issue. It's the detour in step 2 of the main flow, but reach for it any time a design question is hard to settle on paper.
 - **`/seed research`** — delegate reading legwork to a **background agent**: it investigates a question against **primary sources**, then leaves a cited Markdown file in the repo. Keep working while it reads. The file it produces is something to take _into_ the main flow at `/seed grill` — research feeds the thinking, it doesn't replace it.
 
