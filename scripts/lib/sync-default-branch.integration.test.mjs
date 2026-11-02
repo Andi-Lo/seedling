@@ -46,7 +46,7 @@ function configureIdentity(repo) {
   git(['config', 'commit.gpgsign', 'false'], repo);
 }
 
-// An "origin" repo plus a working clone of it -- unlike reap.test.mjs, sync-default-branch needs
+// An "origin" repo plus a working clone of it -- unlike reap.integration.test.mjs, sync-default-branch needs
 // a real remote to fetch from, not just local branches. The clone is the repository's main
 // worktree; each test adds linked worktrees off it with `addWorktree` below.
 function makeOriginAndClone() {

@@ -109,7 +109,7 @@ A ticket closing `done` carries a `## Built` section, written before `seed:close
 
 - `.claude/skills/seed/scripts/tracker/start/ritual-fixture.mjs` — tracker library tests, beside the suites that share it; the scratch-repository fixture.
 - Entry point: `seed:start` refuses a second open claim, via `openClaimRefusal` in `.claude/skills/seed/scripts/tracker/start/claim-refusals.mjs`.
-- Seam: the ritual run end to end in a scratch repository (`seed-batch-ritual.test.mjs`).
+- Seam: the ritual run end to end in a scratch repository (`batch-ritual.integration.test.mjs`).
 - Added #06 (`--blocks 03`): the session store needed its own slice.
 ```
 

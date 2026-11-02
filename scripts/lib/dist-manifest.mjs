@@ -344,8 +344,8 @@ export const MANIFEST = {
     // scripts/run-consumer-tests.mjs (also excluded, below the dist-machinery block) is what
     // resolves and runs that suite from wherever it's invoked.
     'scripts/lib/setup.test.mjs',
-    'scripts/lib/reap.test.mjs',
-    'scripts/lib/sync-default-branch.test.mjs',
+    'scripts/lib/reap.integration.test.mjs',
+    'scripts/lib/sync-default-branch.integration.test.mjs',
     // The reporter test:scripts passes as `--test-reporter=<path>` is only ever resolved from
     // node_modules/seedling, where its caller (scripts/run-consumer-tests.mjs) lives, so a
     // copy in the consumer's tree would be one more merge surface with nothing reading it.
@@ -357,6 +357,11 @@ export const MANIFEST = {
     'scripts/run-consumer-tests.mjs',
     'scripts/lib/consumer-test-suite.mjs',
     'scripts/lib/consumer-test-suite.test.mjs',
+    // Seedling's own test runner: it splits test:scripts into the fast and integration tiers.
+    'scripts/run-tests.mjs',
+    'scripts/lib/test-tiers.mjs',
+    'scripts/lib/test-tiers.test.mjs',
+    'scripts/lib/gate-tiers-parity.test.mjs',
     'scripts/archive/sync-skills/sync-skills.mjs',
     'scripts/archive/sync-skills/lib/skills-sync.mjs',
     'scripts/archive/sync-skills/lib/skills-sync.test.mjs',
@@ -372,7 +377,7 @@ export const MANIFEST = {
     // `npm run release` and `npm run test:scripts:installed` run. Both only make sense in
     // seedling's checkout.
     'scripts/lib/release-flow.mjs',
-    'scripts/lib/release-flow.test.mjs',
+    'scripts/lib/release-flow.integration.test.mjs',
     'scripts/lib/installed-package-check.mjs',
     'scripts/lib/installed-package-check.test.mjs',
     'scripts/test-installed.mjs',
@@ -423,7 +428,7 @@ export const MANIFEST = {
     'scripts/lib/subagent-fallback-presence.test.mjs',
     'scripts/lib/retired-skill-names-presence.test.mjs',
     'scripts/lib/rules-drift-parity.test.mjs',
-    'scripts/lib/frozen-hook-block-parity.test.mjs',
+    'scripts/lib/frozen-hook-block-parity.integration.test.mjs',
     // Compares the manifest literal above against `formatStateFile`; both sides are
     // maintainer-side, and dist-manifest.mjs itself never ships.
     'scripts/lib/memory-state-stub-parity.test.mjs',

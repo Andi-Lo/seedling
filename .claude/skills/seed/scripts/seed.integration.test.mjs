@@ -15,7 +15,7 @@ import {
   run,
   runExpectingFailure,
   seedEntry,
-} from './tracker/start/ritual-fixture.test.mjs';
+} from './tracker/start/ritual-fixture.integration.test.mjs';
 
 const LOCATIONS = {
   'the main worktree': (repo) => repo,

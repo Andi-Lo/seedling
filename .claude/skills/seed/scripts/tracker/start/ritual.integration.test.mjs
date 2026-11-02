@@ -34,7 +34,7 @@ import {
   runExpectingFailure,
   seedEntry,
   ticketFile,
-} from './ritual-fixture.test.mjs';
+} from './ritual-fixture.integration.test.mjs';
 
 function runHook(repo, payload) {
   return JSON.parse(

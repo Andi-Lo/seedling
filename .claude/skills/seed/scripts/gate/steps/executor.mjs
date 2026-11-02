@@ -23,9 +23,10 @@ function checkoutRootOf(dir) {
   }
 }
 
-// test:scripts measures 73-90s healthy (fixes/03). Must leave room to fire before the Stop
-// hook's own 180s outer `timeout` in .claude/settings.json, since that outer kill isn't reliable
-// on Windows (anthropics/claude-code#77078).
+// Seedling's slowest step is test:scripts:integration at close, about 105s healthy;
+// test:scripts:fast, the Stop hook's test step, takes about 10s. Must leave room to fire before
+// the Stop hook's own outer `timeout` in .claude/settings.json, since that outer kill isn't
+// reliable on Windows (anthropics/claude-code#77078).
 export const DEFAULT_STEP_TIMEOUT_MS = 150_000;
 
 // Stop gate: the real executor — shells out to run one gate step's command, pinned to `cwd` so it

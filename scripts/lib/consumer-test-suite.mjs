@@ -5,14 +5,14 @@ import path from 'node:path';
 // manifest -- declares itself by name: one of these suffixes keeps it out of the consumer suite
 // without a list entry. Such a test means nothing against an installed copy, whose tree lacks
 // those files.
-const MAINTAINER_ONLY_NAME = /-(presence|parity|coverage|nudge)\.test\.mjs$/;
+const MAINTAINER_ONLY_NAME = /-(presence|parity|coverage|nudge)(\.integration)?\.test\.mjs$/;
 
 export function isMaintainerOnlyByName(testFileName) {
   return MAINTAINER_ONLY_NAME.test(testFileName);
 }
 
 // Maintainer-only tests the naming convention above does not cover: the dist build/apply and
-// release machinery, the skills mirror, and this suite's own test (see dist-manifest.mjs's
+// release machinery, the skills mirror, the test-tier runner, and this suite's own test (see dist-manifest.mjs's
 // MANIFEST.exclude). A test that reads seedling's own docs takes a convention name instead.
 export const SCRIPTS_LIB_EXCLUDES = new Set([
   'backfill-base.test.mjs',
@@ -22,9 +22,10 @@ export const SCRIPTS_LIB_EXCLUDES = new Set([
   'force-resolver.test.mjs',
   'installed-package-check.test.mjs',
   'interactive-resolver.test.mjs',
-  'release-flow.test.mjs',
+  'release-flow.integration.test.mjs',
   'release.test.mjs',
   'skills-mirror.test.mjs',
+  'test-tiers.test.mjs',
   'unified-diff.test.mjs',
 ]);
 

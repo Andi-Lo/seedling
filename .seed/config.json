@@ -6,9 +6,15 @@
         "command": "npm run lint"
       },
       {
-        "name": "test:scripts",
-        "command": "npm run test:scripts",
+        "name": "test:scripts:fast",
+        "command": "npm run test:scripts:fast",
         "skipIfUnchanged": true
+      },
+      {
+        "name": "test:scripts:integration",
+        "command": "npm run test:scripts:integration",
+        "skipIfUnchanged": true,
+        "on": ["close"]
       }
     ]
   },
