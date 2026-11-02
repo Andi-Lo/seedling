@@ -153,6 +153,7 @@ test('/fix removes a review reproducer marker as its RED step', () => {
 test('a /fix guardrail stop in a Batch review goes back to the review to decide on halting', () => {
   const body = requireSection(FIX, '## Guardrails — stop instead of grinding');
   assert.match(body, /the stop goes back to the Batch review, which decides whether it halts/);
+  assert.match(body, /\)\. The stop is a Trackback for the Lesson sweep\./);
 });
 
 test('/fix states a post-close fix in Built terms in its commit body', () => {
