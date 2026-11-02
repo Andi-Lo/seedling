@@ -121,7 +121,7 @@ Post `🏁 Batch complete` (or the `🛑` report on a halt), then:
 - the branch and its commits;
 - each Issue's outcome — plain `done` closes counted, anything else named;
 - every Issue added or split by re-planning;
-- the review's findings by axis, one line each — `<severity> · <finding> → <verdict>: <commit | reason | question and recommendation | suggested Issue>` — with the review's per-axis counts;
+- the review's findings, one line each — `<axis> · <severity> · <finding> → <verdict>: <commit | reason | question and recommendation | suggested Issue>` — with the review's per-axis counts;
 - out-of-scope findings collected for the user's decision, the review's issue verdicts among them;
 - `Lessons` — one line per Trackback, `→ recorded as <route>` or `not recorded because <reason>`, or one line saying the Batch had no Trackbacks. On a halt, `Trackbacks so far` replaces `Lessons`: the sweep has not run;
 - a PR description — what changed, why, and how it was verified, drawn from the Built sections, led by every open ask under its own heading — run through [clean-english](clean-english.md)'s rules.
