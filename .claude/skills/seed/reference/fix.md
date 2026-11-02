@@ -92,7 +92,7 @@ Where a stop lands:
 - **Pre-existing bug** → the investigation becomes a `seed:new-issue` ticket, `Status: ready-for-agent` — or `needs-triage` with the open design question named in the body when trigger 3 fired. Nothing is wasted; the tracker holds it.
 - **Shortcoming of the just-built work** → revert any half-fix, report what the investigation found, and recommend the escalation — usually a `/seed grill` round on the affected design. The user decides.
 
-Either way, the trace may be worth more than the routing: weigh whether it is non-derivable and could recur, and `/seed remember` it as a `dead-end` or `gotcha` if so — a `recipe` or a corrective `mistake` needs a confirmed correction, which a stop does not have. Called from a Batch review, the stop halts the Batch instead, and the halt is a Trackback for the Lesson sweep.
+Either way, the trace may be worth more than the routing: weigh whether it is non-derivable and could recur, and `/seed remember` it as a `dead-end` or `gotcha` if so — a `recipe` or a corrective `mistake` needs a confirmed correction, which a stop does not have. Called from a Batch review, weigh nothing: the stop halts the Batch, and the halt is a Trackback for the Lesson sweep.
 
 These triggers guard tractability, not size. There is no line ceiling and no lane to bail to: the counterfactual already routed the recording, and a big-but-understood fix is still this skill's job.
 

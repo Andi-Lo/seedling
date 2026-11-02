@@ -63,7 +63,7 @@ The Batch records every choice the spec or the conventions settle in the Issue's
 
 A new module inside the area is not a stop; the architecture document's conventions, if present, and the structural check govern it.
 
-A halt is a Trackback: before reporting, add it to the halted Issue's `## Trackbacks`. A halt in the Batch review, with every Issue closed, is listed in the report only.
+A halt is a Trackback: before reporting, add it to the halted Issue's `## Trackbacks`. For a halt in the Batch review, with every Issue closed, list it in the `🛑` report only.
 
 A stop is a brief report led by `🛑`: **where we stand** (the Issue's number and title), **what happened** (one or two sentences — which condition fired), **recommended** — the one concrete move that would clear it — and **Trackbacks so far**, one line listing the Batch's Trackbacks without verdicts. A halted Issue keeps its non-terminal status. Resuming is re-invoking `/seed implement` once the stop is addressed; the Lesson sweep runs when the resumed Batch finishes, with every Trackback in view.
 
@@ -119,5 +119,5 @@ Post `🏁 Batch complete` (or the `🛑` report on a halt), then:
 - every Issue added or split by re-planning;
 - the review's findings by axis and severity, and how each blocking one was fixed;
 - out-of-scope findings collected for the user's decision;
-- `Lessons` — one line per Trackback, `→ recorded as <route>` or `not recorded because <reason>`, or one line saying the Batch had no Trackbacks;
+- `Lessons` — one line per Trackback, `→ recorded as <route>` or `not recorded because <reason>`, or one line saying the Batch had no Trackbacks. On a halt, `Trackbacks so far` replaces `Lessons`: the sweep has not run;
 - a PR description — what changed, why, and how it was verified, drawn from the Built sections — run through [clean-english](clean-english.md)'s rules.

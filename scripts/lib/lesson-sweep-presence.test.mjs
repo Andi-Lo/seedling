@@ -101,3 +101,18 @@ test('/seed fix from a Batch review writes a Trackbacks: line, and a standalone 
   assert.match(body, /`Trackbacks:` line in the commit body/);
   assert.match(body, /weigh the same #03 test before committing, and `\/seed remember` it/);
 });
+
+test('a halt in the Batch review is named in the 🛑 report by the agent', () => {
+  const body = requireSection(IMPLEMENT, '## Stop conditions');
+  assert.match(body, /Batch review, with every Issue closed, list it in the `🛑` report only/);
+});
+
+test('a halted Batch reports Trackbacks so far in place of Lessons verdicts', () => {
+  const body = requireSection(IMPLEMENT, '## The end report');
+  assert.match(body, /On a halt, `Trackbacks so far` replaces `Lessons`/);
+});
+
+test('a /seed fix guardrail stop in a Batch review weighs nothing', () => {
+  const body = requireSection(FIX, '## Guardrails — stop instead of grinding');
+  assert.match(body, /Called from a Batch review, weigh nothing/);
+});
