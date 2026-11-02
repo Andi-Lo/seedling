@@ -81,8 +81,7 @@ export function validateRecordSchema(record, { capContent = true } = {}) {
       valid: false,
       reason:
         `"content" is ${record.content.length} characters, over the limit of ` +
-        `${MAX_CONTENT_LENGTH} — write one sentence each for trigger, lesson and correction, ` +
-        'and point to the commit, Issue, CONTEXT.md or ADR for the detail',
+        `${MAX_CONTENT_LENGTH} — see /seed remember step 3 for how to cut it`,
     };
   }
 
