@@ -72,9 +72,15 @@ export async function runTestFiles(files, { budgetMs = FAST_FILE_BUDGET_MS } = {
   const stream = run({ files, concurrency: 2, timeout: TEST_TIMEOUT_MS });
   const fastFileDurations = new Map();
   let passed = true;
-  stream.on('test:summary', ({ file, duration_ms: durationMs, success }) => {
+  stream.on('test:summary', ({ file, success }) => {
     if (file === undefined) passed = success;
-    else if (tierOf(file) === 'fast') fastFileDurations.set(file, durationMs);
+  });
+  // The runner reports each file as a test named after its own path, timed from process start;
+  // a file's own test:summary leaves out the imports and top-level awaits before its first test.
+  stream.on('test:complete', ({ name, file, details }) => {
+    if (file && path.resolve(name) === path.resolve(file) && tierOf(file) === 'fast') {
+      fastFileDurations.set(file, details.duration_ms);
+    }
   });
 
   const reporter = stream.compose(quietTestReporter);

@@ -99,14 +99,14 @@ test('only a file over the budget gets the rename-or-speed-up message', () => {
 // so each run happens in a child process with NODE_TEST_CONTEXT stripped. The child runs a driver
 // file rather than `node -e`: run() hands its own execArgv to every test process, and an `-e`
 // there would replace the test file.
-function runWithBudget(fixtureName, budgetMs) {
+const SLOW_TEST =
+  "import { test } from 'node:test';\n" +
+  "test('sleeps', () => new Promise((resolve) => setTimeout(resolve, 300)));\n";
+
+function runWithBudget(fixtureName, budgetMs, fixtureSource = SLOW_TEST) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'test-tiers-'));
   const fixture = path.join(dir, fixtureName);
-  writeFileSync(
-    fixture,
-    "import { test } from 'node:test';\n" +
-      "test('sleeps', () => new Promise((resolve) => setTimeout(resolve, 300)));\n",
-  );
+  writeFileSync(fixture, fixtureSource);
   const driver = path.join(dir, 'driver.mjs');
   writeFileSync(
     driver,
@@ -131,6 +131,18 @@ test('a fast-tier file over the budget fails the run with the rename-or-speed-up
     result.stdout,
     /slow\.test\.mjs took \d+\.\d s, over the fast tier's 0\.1 s budget per file\. Rename it \*\.integration\.test\.mjs, or speed it up\./,
   );
+});
+
+test('the budget counts a file’s module-level work, not only its tests', () => {
+  const result = runWithBudget(
+    'slow-setup.test.mjs',
+    300,
+    "import { test } from 'node:test';\n" +
+      'await new Promise((resolve) => setTimeout(resolve, 1500));\n' +
+      "test('trivial', () => {});\n",
+  );
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /slow-setup\.test\.mjs took \d+\.\d s, over the fast tier's/);
 });
 
 test('an integration-tier file is never held to the budget', () => {
