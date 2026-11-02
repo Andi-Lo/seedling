@@ -94,7 +94,7 @@ The Standards axis also carries the **comment baseline**: the rules in [code-com
 
 ### 5. Spawn every axis, in parallel
 
-Every sub-agent gets the diff command, the commit list, and the brief below. Give pointers, not pasted text: a sub-agent reads the files it is pointed at itself, so the briefs and the skills they lean on cannot drift apart. Each brief ends the same way: "Label every finding **blocking** or **advisory** per the Severity section of [review](review.md), with the evidence a blocking finding needs, and attach a proposed change: the file, the hunk or symbol, and what changes, in one or two sentences. One line per finding, no preamble."
+Every sub-agent gets the diff command, the commit list, and the brief below. Give pointers, not pasted text: a sub-agent reads the files it is pointed at itself, so the briefs and the skills they lean on cannot drift apart. Each brief ends the same way: "Label every finding **blocking** or **advisory** per the Severity section of [review](review.md), with the evidence a blocking finding needs, and attach a proposed change in the shape of a **fix** verdict in [review](review.md#verdicts). One line per finding, no preamble."
 
 **Correctness** — point it at [review](review.md#correctness-axis) and the spec path.
 
