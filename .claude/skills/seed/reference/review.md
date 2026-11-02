@@ -33,7 +33,7 @@ Every finding gets exactly one verdict, independent of its severity: severity sa
   - _superseded_ — the fix verdict that settles it, named.
   - _not worth it_ — baseline smells only: the files or seams the fix would touch, weighed against what it gains.
 - **ask** — a design choice the spec and the conventions leave open: the options and a recommended answer.
-- **issue** — a problem that would exist had the change under review never been written: a suggested Issue title, routed through the findings fork in `.claude/rules/seedling.md`, and written with `seed.mjs new-issue` only once the user agrees.
+- **issue** — a problem that would exist had the change under review never been written: a suggested Issue title, routed through the findings fork in `.claude/rules/seedling.md`, and the session writes it with `seed.mjs new-issue` only once the user agrees.
 
 **The default is fix.** A finding the change caused, whose fix stays inside the spec's area and interface, is fixed. A fix that would trip one of [implement](implement.md#stop-conditions)'s stop conditions — a file outside the area, an interface change, an open design choice — is an ask instead. A blocking finding stays fix even then, and the Batch halts on that stop condition.
 
