@@ -72,11 +72,20 @@ _Avoid_: Cue, prompt, reminder — "nudge" is the term already load-bearing in t
 A memory-log entry tagged `feature: "*"` — one that surfaces in every ticket's digest instead of one feature's. Earned by a single test: would this still be true in a repo that never had this feature? A Windows newline trap passes; a quirk of one module's API does not. Never the fallback for "no ticket claimed" — an agent with no claim names the area it worked in, or the `fixes` catch-all.
 _Avoid_: Global memory, shared lesson — "repo-global" says what the scope actually is, and the memory log is per-project already, so "global" alone is ambiguous.
 
+**Trackback**:
+A traceable event during **Batch** work where effort went astray: a step that failed and needed a manual workaround, a wrong first attempt, a blocking review finding, or a stop or halt. Written down as a fact, never judged on the spot — in the **Issue**'s `## Trackbacks` section, or in a fix commit's `Trackbacks:` line.
+_Avoid_: Cost event, setback, memory event, surprise — "cost" reads as token cost, "memory event" promises a memory-log write that most Trackbacks never make, and "surprise" has no boundary.
+
+**Lesson sweep**:
+The end-of-**Batch** step that gives every **Trackback** a verdict in the end report's `Lessons` section: recorded, naming its route, or not recorded, naming why.
+_Avoid_: Retro, retrospective — a Lesson sweep judges recorded Trackbacks only, not the Batch as a whole.
+
 ## Relationships (memory)
 
 - A **Write-seam nudge** points at exactly one write path (`/remember`); no seam appends to the memory log directly.
 - A **Stop-point nudge** asks a narrower question than a **Close-out nudge**, because a stop has already established that the work was costly.
 - Every lesson in the memory log names exactly one feature, or is a **Repo-global lesson**; there is no third, untagged state on write.
+- A **Lesson sweep** judges each **Trackback** of its **Batch** exactly once; outside a **Batch**, a **Write-seam nudge** is still the only judgment point.
 
 **Ownership class**:
 The per-path policy — `harness`, `config`, `merge`, or `package` — that decides what `apply` may do to a shipped file. `harness` is seedling-owned and written unconditionally; `config` is consumer-owned and written once; `merge` is shared and three-way merged; `package` is `package.json`'s dedicated key-merge. Assigned in `scripts/lib/dist-manifest.mjs`'s `classes` and enforced by `manifest-coverage.test.mjs`: every shipped path must resolve to exactly one.
