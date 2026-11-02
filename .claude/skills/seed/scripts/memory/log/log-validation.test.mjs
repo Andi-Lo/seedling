@@ -7,6 +7,7 @@ import {
   CONTROL_TYPES,
   GLOBAL_FEATURE,
   LESSON_TYPES,
+  MAX_CONTENT_LENGTH,
   RECORD_TYPES,
   guardrailScanText,
   parseAllowlist,
@@ -115,6 +116,33 @@ test('tombstone may carry a reason', () => {
 });
 
 // --- Schema: violations ------------------------------------------------------------------------
+
+test('content at the length limit validates', () => {
+  const atLimit = 'x'.repeat(MAX_CONTENT_LENGTH);
+  assert.equal(validateRecordSchema(lesson({ content: atLimit })).valid, true);
+  assert.equal(validateRecordSchema(control({ content: atLimit })).valid, true);
+});
+
+test('lesson or supersede content over the length limit fails, naming the limit and the length', () => {
+  const over = 'x'.repeat(MAX_CONTENT_LENGTH + 1);
+  for (const record of [lesson({ content: over }), control({ content: over })]) {
+    const result = validateRecordSchema(record);
+    assert.equal(result.valid, false);
+    assert.match(result.reason, new RegExp(`${MAX_CONTENT_LENGTH + 1} characters`));
+    assert.match(result.reason, new RegExp(`limit of ${MAX_CONTENT_LENGTH}`));
+  }
+});
+
+test("a tombstone's reason is not capped", () => {
+  const record = control({ type: 'tombstone', reason: 'x'.repeat(MAX_CONTENT_LENGTH * 2) });
+  delete record.content;
+  assert.equal(validateRecordSchema(record).valid, true);
+});
+
+test('validateLog rejects a hand-appended line whose content is over the limit', () => {
+  const line = JSON.stringify(lesson({ content: 'x'.repeat(MAX_CONTENT_LENGTH + 1) }));
+  assert.equal(validateLog(line).valid, false);
+});
 
 test('missing id fails', () => {
   const record = lesson();

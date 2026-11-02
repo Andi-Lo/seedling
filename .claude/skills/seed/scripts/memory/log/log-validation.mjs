@@ -28,6 +28,10 @@ const LESSON_ONLY_FIELDS = ['feature', 'tags', 'session'];
 // (`+02:00`), since "UTC" is the settled requirement, not "any valid ISO-8601 instant".
 const ISO_8601_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 
+// Every digest prints each matching entry in full, so an essay-length lesson taxes every
+// claim. A tombstone's `reason` is never printed, so it stays uncapped.
+export const MAX_CONTENT_LENGTH = 400;
+
 function isNonEmptyString(value) {
   return typeof value === 'string' && value.trim() !== '';
 }
@@ -71,6 +75,15 @@ export function validateRecordSchema(record) {
   }
   if (record.content !== undefined && typeof record.content !== 'string') {
     return { valid: false, reason: '"content" must be a string when present' };
+  }
+  if (!isTombstone && record.content.length > MAX_CONTENT_LENGTH) {
+    return {
+      valid: false,
+      reason:
+        `"content" is ${record.content.length} characters, over the limit of ` +
+        `${MAX_CONTENT_LENGTH} — write one sentence each for trigger, lesson and correction, ` +
+        'and point to the commit, Issue, CONTEXT.md or ADR for the detail',
+    };
   }
 
   if (isControl && !isNonEmptyString(record.supersedes)) {

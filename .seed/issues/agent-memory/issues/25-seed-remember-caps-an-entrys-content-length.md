@@ -1,6 +1,6 @@
 ---
 Title: seed remember caps an entry's content length
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -30,8 +30,14 @@ applies on write. Condensing old entries is a separate decision, made through `s
 
 ## Acceptance criteria
 
-- [ ] `seed.mjs remember` refuses a lesson or `supersede` record whose `content` is longer than the limit, writes nothing, and its message names the limit and the entry's length.
-- [ ] An entry at or under the limit is written as before; a `tombstone`'s optional `reason` is not capped.
-- [ ] The limit is one exported constant, and `validate-memory` applies the same check to newly appended lines, so a hand-appended long line fails the gate.
-- [ ] `/seed remember` step 3 asks for one sentence each for trigger, lesson and correction, states the limit, and gives one example within it.
-- [ ] `.claude/skills/seed/docs/memory.md` "Schema" names the limit.
+- [x] `seed.mjs remember` refuses a lesson or `supersede` record whose `content` is longer than the limit, writes nothing, and its message names the limit and the entry's length.
+- [x] An entry at or under the limit is written as before; a `tombstone`'s optional `reason` is not capped.
+- [x] The limit is one exported constant, and `validate-memory` applies the same check to newly appended lines, so a hand-appended long line fails the gate.
+- [x] `/seed remember` step 3 asks for one sentence each for trigger, lesson and correction, states the limit, and gives one example within it.
+- [x] `.claude/skills/seed/docs/memory.md` "Schema" names the limit.
+
+## Built
+
+- Entry point: `MAX_CONTENT_LENGTH` (400), exported from `.claude/skills/seed/scripts/memory/log/log-validation.mjs`. `validateRecordSchema` refuses a non-tombstone record whose `content` is longer, so `seed.mjs remember` and `validate-memory` share one check. The digest never calls it, so existing long lines stay readable.
+- Tests: `log-validation.test.mjs` covers the limit, a record over it, an uncapped tombstone `reason`, and a hand-appended line. `seed.test.mjs` checks that `remember` refuses an over-long lesson and writes nothing.
+- Rule: `/seed remember` step 3 asks for one sentence each for trigger, lesson and correction, 400 characters in all, with a 237-character example. `docs/memory.md` "Schema" names the limit.

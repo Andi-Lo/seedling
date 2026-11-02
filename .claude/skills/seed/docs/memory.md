@@ -21,7 +21,8 @@ One JSON record per line. A closed, 6-value `type`:
 - **Control types** — `supersede` (corrects a prior entry), `tombstone` (retracts one)
 
 Required on every record: `id` (`crypto.randomUUID()`), `ts` (ISO-8601 UTC, e.g.
-`2026-08-27T12:00:00.000Z`), `type`, `content` (absent only on `tombstone`). Required on lesson
+`2026-08-27T12:00:00.000Z`), `type`, `content` (absent only on `tombstone`; at most 400
+characters, `MAX_CONTENT_LENGTH`, wherever the digest can print it). Required on lesson
 records: `feature` (the primary retrieval key). Optional on lesson records: `tags`, `session`.
 Control records carry none of those three — they take `supersedes` (the target entry's `id`)
 instead, and `tombstone` may also carry `reason`. No `expiry` field — obsolescence is handled by
