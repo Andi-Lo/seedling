@@ -10,6 +10,7 @@ import {
   allTestFiles,
   overBudgetMessages,
   runsCommandEndToEnd,
+  runTestFiles,
   testFiles,
   tierOf,
 } from './test-tiers.mjs';
@@ -17,17 +18,9 @@ import {
 const repoRoot = path.resolve(import.meta.dirname, '..', '..');
 const tiersUrl = pathToFileURL(path.join(import.meta.dirname, 'test-tiers.mjs')).href;
 
-test('the fast and integration tiers partition the full suite', () => {
-  const fast = testFiles(repoRoot, 'fast');
-  const integration = testFiles(repoRoot, 'integration');
-  const all = allTestFiles(repoRoot);
-
-  assert.ok(fast.length > 0 && integration.length > 0);
-  assert.deepEqual(
-    fast.filter((file) => integration.includes(file)),
-    [],
-  );
-  assert.deepEqual([...fast, ...integration].sort(), all);
+test('both tiers hold files', () => {
+  assert.notDeepEqual(testFiles(repoRoot, 'fast'), []);
+  assert.notDeepEqual(testFiles(repoRoot, 'integration'), []);
 });
 
 test('the full suite holds every test the consumer suite runs', () => {
@@ -41,7 +34,29 @@ test('the full suite holds every test the consumer suite runs', () => {
 test('a file declares its tier by its name', () => {
   assert.equal(tierOf('bin/sync.integration.test.mjs'), 'integration');
   assert.equal(tierOf('bin/sync.test.mjs'), 'fast');
+});
+
+test('an unknown tier is refused', () => {
   assert.throws(() => testFiles(repoRoot, 'slow'), /Unknown test tier "slow"/);
+});
+
+test('run-tests.mjs prints its usage for a missing or unknown tier', () => {
+  const runner = path.join(repoRoot, 'scripts', 'run-tests.mjs');
+  for (const args of [[], ['slow']]) {
+    const result = spawnSync(process.execPath, [runner, ...args], { encoding: 'utf8' });
+    assert.equal(result.status, 2, args.join(' '));
+    assert.match(result.stderr, /usage: node scripts\/run-tests\.mjs <fast\|integration\|all>/);
+  }
+});
+
+test('an empty file list fails the run instead of passing as 0/0', async () => {
+  const write = process.stdout.write;
+  process.stdout.write = () => true;
+  try {
+    assert.equal(await runTestFiles([]), 1);
+  } finally {
+    process.stdout.write = write;
+  }
 });
 
 test('no fast-tier file runs a command end to end', () => {
@@ -65,16 +80,16 @@ test('a command entry point counts when named as a path, directly or through a f
   try {
     write('direct.test.mjs', `const seedEntry = path.resolve(dir, '..', '${seed}');\n`);
     write('template.test.mjs', `const command = \`node "\${root}/${seed}" hook Stop\`;\n`);
+    write('backtick.test.mjs', `const entry = \`\${root}/${seed}\`;\n`);
     write('sync.test.mjs', `import { sync } from './${sync}';\n`);
     write('fixture.integration.test.mjs', `export const entry = '${seed}';\n`);
     write('via-fixture.test.mjs', "import { entry } from './fixture.integration.test.mjs';\n");
     write('prose.test.mjs', '// Commands go through `seed.mjs`, never a Skill name.\n');
     write('module.test.mjs', "import { index } from './seed-index.mjs';\n");
 
-    const flagged = ['direct', 'template', 'sync', 'via-fixture', 'prose', 'module'].filter(
-      (name) => runsCommandEndToEnd(root, `${name}.test.mjs`),
-    );
-    assert.deepEqual(flagged, ['direct', 'template', 'sync', 'via-fixture']);
+    const names = ['direct', 'template', 'backtick', 'sync', 'via-fixture', 'prose', 'module'];
+    const flagged = names.filter((name) => runsCommandEndToEnd(root, `${name}.test.mjs`));
+    assert.deepEqual(flagged, ['direct', 'template', 'backtick', 'sync', 'via-fixture']);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -40,7 +40,8 @@ export function testFiles(root, tier) {
 // A test runs a command end to end when it names one of seedling's entry points as a path, or
 // imports a shared `*.test.mjs` fixture that does. Whether git is a test's subject or only its
 // fixture is a judgement no scan makes; the budget and review cover that half.
-const COMMAND_ENTRY = /['"/](?:seed|sync|seedling)\.mjs['"]/;
+// A backtick may close a template-literal path but never opens one: `` `seed.mjs` `` is prose.
+const COMMAND_ENTRY = /['"/](?:seed|sync|seedling)\.mjs['"`]/;
 const FIXTURE_IMPORT = /from\s+['"](\.{1,2}\/[^'"]+\.test\.mjs)['"]/g;
 
 export function runsCommandEndToEnd(root, file) {
@@ -66,9 +67,15 @@ export function overBudgetMessages(fileDurations, budgetMs, cwd = process.cwd())
 /**
  * Runs `files` through node:test with the quiet reporter on stdout and resolves to the exit
  * code. A fast-tier file whose own run exceeds `budgetMs` fails the run; pass `budgetMs: null`
- * for no budget.
+ * for no budget. An empty `files` fails, since a broken glob would otherwise pass as 0/0.
  */
 export async function runTestFiles(files, { budgetMs = FAST_FILE_BUDGET_MS } = {}) {
+  if (files.length === 0) {
+    process.stdout.write(
+      '✖ No test files matched; check TEST_GLOBS in scripts/lib/test-tiers.mjs.\n',
+    );
+    return 1;
+  }
   const stream = run({ files, concurrency: 2, timeout: TEST_TIMEOUT_MS });
   const fastFileDurations = new Map();
   let passed = true;
