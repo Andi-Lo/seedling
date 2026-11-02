@@ -67,6 +67,18 @@ test('a Spike ends with a report, then asks keep or discard', () => {
   assert.match(body, /\*\*Discard\*\*.*worktree and the branch.*after the user confirms/);
 });
 
+test('a Spike applies the review fixes, answers its asks itself, and reports the leaves', () => {
+  const run = requireSection(SPIKE, '## Run');
+  assert.match(run, /the Batch applies its fix verdicts/);
+  assert.match(
+    run,
+    /the Spike decides each ask, adds it to `## Decided without you`, and applies the decision/,
+  );
+  const report = requireSection(SPIKE, '## Report, then keep or discard');
+  assert.match(report, /leave and issue verdicts/);
+  assert.doesNotMatch(report, /advisory findings/);
+});
+
 test('the router lists /spike beside /explore-spec and says when to reach for each', () => {
   const markdown = read('.claude/skills/seed/reference/help.md');
   const paragraph = markdown.split('\n\n').find((block) => block.includes('`/seed spike`'));

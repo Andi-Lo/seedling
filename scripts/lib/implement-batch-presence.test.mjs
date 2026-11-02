@@ -125,6 +125,33 @@ test('/implement runs the Batch review once with architecture, and never asks to
   assert.doesNotMatch(read(IMPLEMENT), /ask me if you should hand over/i);
 });
 
+test('/implement applies every fix verdict before the Lesson sweep, one commit per finding', () => {
+  const body = requireSection(IMPLEMENT, '## The Batch review');
+  assert.match(body, /every other \*\*fix\*\* verdict, one commit per finding/);
+  assert.match(body, /changes behaviour goes through `\/seed fix`/);
+  assert.match(body, /assertions unchanged/);
+  assert.match(body, /the review does not run again/);
+  assert.match(body, /Turn a fix you cannot complete into an \*\*ask\*\*/);
+  assert.match(body, /list its Trackback with the ask/);
+  assert.match(body, /Discard a plain fix that fails the gate twice/);
+  assert.doesNotMatch(body, /without acting on/);
+
+  const sweep = requireSection(IMPLEMENT, '## The Lesson sweep');
+  assert.match(sweep, /Once you have applied the review's fix verdicts/);
+  assert.match(sweep, /the Trackbacks of the Batch review's asks/);
+  assert.match(
+    requireSection(IMPLEMENT, '## Stop conditions'),
+    /a `\/seed fix` on a blocking finding hits one of its own guardrails/,
+  );
+});
+
+test('open asks land as a draft PR and lead its description', () => {
+  assert.match(requireSection(IMPLEMENT, '## Landing'), /ask open.*`gh pr create --draft`/);
+  const report = requireSection(IMPLEMENT, '## The end report');
+  assert.match(report, /→ <verdict>/);
+  assert.match(report, /led by every open ask/);
+});
+
 test('/implement states the re-planning, delegation, and landing rules', () => {
   const replanning = requireSection(IMPLEMENT, '## Re-planning');
   assert.match(replanning, /next free number/);

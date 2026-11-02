@@ -96,3 +96,6 @@ generic `lib/`.
   text, and the `testing` reference gains guidance on property-based tests. Mutation testing is
   left out: it depends on each language's tooling and fits best as an optional gate step once
   **Consumer config** exists in v5.
+- **Narrowed (2026-11-02):** [ADR 0013](0013-every-review-finding-gets-a-verdict.md) gives every
+  finding a verdict and applies fix verdicts inside the Batch, replacing "advisory findings are
+  listed and never acted on automatically" above.
