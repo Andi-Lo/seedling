@@ -30,6 +30,7 @@ The gate runs seedling's built-in checks, then the consumer's steps from `gate.s
 ```
 issue frontmatter         node .claude/skills/seed/scripts/seed.mjs validate        (built in)
 memory log                node .claude/skills/seed/scripts/seed.mjs validate-memory (built in)
+bundle contract           node .claude/skills/seed/scripts/seed.mjs check-bundle    (built in)
 lint                      npm run lint                         (seedling's config)
 test:scripts:fast         npm run test:scripts:fast            (seedling's config)
 test:scripts:integration  npm run test:scripts:integration     (seedling's config, close only)
@@ -43,7 +44,7 @@ A step's `on` list names the moments it runs at: `"stop"` for this hook, `"close
 
 A step with `skipIfUnchanged: true` is skipped when the tree matches the last time it passed in this worktree: the signature is `HEAD` plus a hash of `git status --porcelain --untracked-files=all`, cached in `.seed/.local/gate-cache.json`. Any commit, stage or edit invalidates it, and a git error always re-runs the step.
 
-Seedling's own config splits its tests into two tiers by file name (`ARCHITECTURE.md`, Test tiers). `test:scripts:fast` has no `on`, so the Stop hook and `seed.mjs close` both run it, in about 10 s. `test:scripts:integration` carries `"on": ["close"]`: the `*.integration.test.mjs` files, about 105 s, run once per ticket at close. An edit turn costs lint plus the fast tier, and a close runs both tiers and refuses when either fails. Every step shares one timeout, `DEFAULT_STEP_TIMEOUT_MS` (150 s) in `gate/steps/executor.mjs`, sized for the slowest step.
+Seedling's own config splits its tests into two tiers by file name (`ARCHITECTURE.md`, Test tiers). `test:scripts:fast` has no `on`, so the Stop hook and `seed.mjs close` both run it. `test:scripts:integration` carries `"on": ["close"]`: the slower `*.integration.test.mjs` files run once per ticket at close. An edit turn costs lint plus the fast tier, and a close runs both tiers and refuses when either fails. Every step shares one timeout, `DEFAULT_STEP_TIMEOUT_MS` (150 s) in `gate/steps/executor.mjs`, sized for the slowest step.
 
 `npm run test:scripts` runs both tiers: the `*.test.mjs` files under `bin/`, `scripts/lib` and the bundle's `scripts/`. `npm run test:scripts:consumer` runs the installed package's own suite instead; it is not a gate step, since an installed version cannot change between turns.
 
