@@ -99,6 +99,20 @@ inEachLocation('memory-state switches the state and remember appends a lesson', 
   assert.match(read(cwd, '.seed/memory/log.jsonl'), /working directory/);
 });
 
+inEachLocation('remember refuses an over-long lesson and writes nothing', (cwd) => {
+  const entry = path.join(cwd, 'entry.json');
+  writeFileSync(
+    entry,
+    JSON.stringify({ type: 'gotcha', feature: 'demo', content: 'x'.repeat(401) }),
+  );
+  run('memory-state', ['active'], cwd);
+  assert.match(
+    runExpectingFailure('remember', ['--file', entry], cwd),
+    /401 characters.*limit of 400/,
+  );
+  assert.equal(existsSync(path.join(cwd, '.seed/memory/log.jsonl')), false);
+});
+
 async function waitForServer(url, child) {
   for (let attempt = 0; attempt < 50; attempt += 1) {
     if (child.exitCode !== null) throw new Error(`ui exited with ${child.exitCode}`);

@@ -41,7 +41,7 @@ One claim at a time: `seed:start` refuses a second claim while the session's cur
 3. Build it at the seams the spec names, holding every test to [testing](testing.md). Run single test files as you go. Every code comment follows [code-comments](code-comments.md).
 4. Run the gate before closing: the repo's format, lint, and test commands (`.claude/rules/` and `.claude/skills/seed/docs/quality-gate-hooks.md` name them).
 5. Tick every acceptance criterion the work satisfies, and write the Issue's `## Built` section in the format `.claude/skills/seed/docs/issue-tracker.md` gives: each file created with the convention it follows, the entry points and seams added, any Issue split off or added with its number, and any placement decision with its reason.
-6. Weigh whether the Issue left a lesson worth keeping — costly, non-derivable, actionable, recurring. A repo-wide fact belongs in `CONTEXT.md`, a hard decision in an ADR, a granular trap or recipe in `/seed remember`.
+6. Write the Issue's `## Trackbacks` section, after `## Built`, when a Trackback happened while working it. A Trackback is one of four kinds: a step that failed and needed a manual workaround; a wrong first attempt, such as a test failing for an unexpected reason or a change that had to be redesigned; a blocking review finding; a stop or halt. List each as a fact, one bullet per Trackback, without weighing it: the [Lesson sweep](#the-lesson-sweep) judges them once, after the Batch review. An Issue without a Trackback carries no section. A clear, verified lesson may still go through `/seed remember` on the spot.
 7. Close it: `seed.mjs close <issue path>`. Read the structural warnings it prints; restructure now if the Issue caused one, or carry it to the review.
 8. Post one line and continue: `✅ #<N> <title> — done. Continuing with #<M> <next title>.` A close on another terminal status swaps `✅` for `⚠️` and names the status. No `/clear` between Issues.
 
@@ -63,7 +63,9 @@ The Batch records every choice the spec or the conventions settle in the Issue's
 
 A new module inside the area is not a stop; the architecture document's conventions, if present, and the structural check govern it.
 
-A stop is a brief report led by `🛑`: **where we stand** (the Issue's number and title), **what happened** (one or two sentences — which condition fired), and **recommended** — the one concrete move that would clear it. A halted Issue keeps its non-terminal status. Resuming is re-invoking `/seed implement` once the stop is addressed.
+A halt is a Trackback: before reporting, add it to the halted Issue's `## Trackbacks`. For a halt in the Batch review, with every Issue closed, list it in the `🛑` report only.
+
+A stop is a brief report led by `🛑`: **where we stand** (the Issue's number and title), **what happened** (one or two sentences — which condition fired), **recommended** — the one concrete move that would clear it — and **Trackbacks so far**, one line listing the Batch's Trackbacks without verdicts. A halted Issue keeps its non-terminal status. Resuming is re-invoking `/seed implement` once the stop is addressed; the Lesson sweep runs when the resumed Batch finishes, with every Trackback in view.
 
 ## Re-planning
 
@@ -79,15 +81,32 @@ The main session builds, so what one Issue built informs the next. Delegate only
 
 Once every Issue in the Batch is terminal, post `🔎 Batch review` and run `/seed review <merge-base> architecture` once over the whole diff, where `<merge-base>` is the branch's merge-base with the default branch. Leave the working tree alone while its axes run.
 
-- Fix every **blocking** finding through `/seed fix`, one invocation per finding. A Correctness finding's reproducer is `/seed fix`'s failing test.
+- Fix every **blocking** finding through `/seed fix`, one invocation per finding. A Correctness finding's reproducer is `/seed fix`'s failing test. Each fix records its Trackbacks in a `Trackbacks:` line in its commit body instead of weighing a lesson ([fix](fix.md#6--verify-and-commit)).
 - Resolve every structural warning — by restructuring, or by an exemption with a reason in the structural check's configuration.
 - List every **advisory** finding in the end report without acting on it.
 
 The Batch cannot land while a blocking finding or a structural warning stands.
 
+## The Lesson sweep
+
+Once the review's blocking findings are fixed, post `🧭 Lesson sweep` and give every Trackback in the Batch one verdict. This is the Batch's one judgment point for lessons.
+
+1. **Gather.** Read every `## Trackbacks` section in the Batch's Issues and in any receipt opened during it, every `Trackbacks:` line in the commits since the merge-base, and the Batch's halts. Then add each Trackback you remember but never wrote down, marked `(recalled)`. Recall lists facts only.
+2. **Judge.** Hold each Trackback to `/seed remember`'s four-part test ([remember](remember.md#1--apply-the-capture-worthiness-test)). A Trackback already shows the work cost more than planned; the test decides whether the trace is non-derivable, actionable, and recurring.
+3. **Route.** Send each Trackback that passes to one home:
+   - the memory log, through `/seed remember`, only when `.seed/memory/state.json` reads `active` or `local`;
+   - `CONTEXT.md` for a repo-wide fact, or an ADR for a hard decision;
+   - a suggested Issue in the project's own tracker, written with `seed.mjs new-issue` only once the user agrees.
+
+   The sweep runs whatever the memory state; with memory off, the other routes stay open.
+
+4. **Commit.** Commit the sweep's writes in one commit of their own, so the lessons ride the Batch's PR and landing finds a clean tree. A sweep that wrote nothing commits nothing.
+
+Each verdict becomes one line of the end report's `Lessons` section.
+
 ## Landing
 
-A clean finish is every Issue terminal, no blocking finding left, no structural warning standing, and a clean working tree. On a clean finish, push the branch and open the PR only when the start gate said land, using the description from the end report. Otherwise stop with the branch local and the description drafted.
+A clean finish is every Issue terminal, no blocking finding left, no structural warning standing, the Lesson sweep done, and a clean working tree. On a clean finish, push the branch and open the PR only when the start gate said land, using the description from the end report. Otherwise stop with the branch local and the description drafted.
 
 A halted Batch never pushes.
 
@@ -100,4 +119,5 @@ Post `🏁 Batch complete` (or the `🛑` report on a halt), then:
 - every Issue added or split by re-planning;
 - the review's findings by axis and severity, and how each blocking one was fixed;
 - out-of-scope findings collected for the user's decision;
+- `Lessons` — one line per Trackback, `→ recorded as <route>` or `not recorded because <reason>`, or one line saying the Batch had no Trackbacks. On a halt, `Trackbacks so far` replaces `Lessons`: the sweep has not run;
 - a PR description — what changed, why, and how it was verified, drawn from the Built sections — run through [clean-english](clean-english.md)'s rules.

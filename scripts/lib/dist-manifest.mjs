@@ -417,6 +417,7 @@ export const MANIFEST = {
     // maintainer-side reason as the presence test above.
     'scripts/lib/tracker-batch-rules-presence.test.mjs',
     'scripts/lib/batch-review-presence.test.mjs',
+    'scripts/lib/lesson-sweep-presence.test.mjs',
     'scripts/lib/implement-batch-presence.test.mjs',
     'scripts/lib/spike-presence.test.mjs',
     'scripts/lib/subagent-fallback-presence.test.mjs',
@@ -426,6 +427,8 @@ export const MANIFEST = {
     // Compares the manifest literal above against `formatStateFile`; both sides are
     // maintainer-side, and dist-manifest.mjs itself never ships.
     'scripts/lib/memory-state-stub-parity.test.mjs',
+    // Compares remember.md's stated cap against MAX_CONTENT_LENGTH in seedling's own tree.
+    'scripts/lib/memory-cap-parity.test.mjs',
     'scripts/lib/readme-scripts-parity.test.mjs',
     // README.md never ships either (see the entry above), so this parity check has nothing to
     // check in a consumer's tree.

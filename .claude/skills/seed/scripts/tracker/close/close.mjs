@@ -201,7 +201,8 @@ function main() {
     for (const entry of committed) console.error(`  already committed: ${entry.subject}`);
     return fail(
       `${ticket}: git failed during close — the ticket is set to "${status}" on disk, but the ` +
-        'commit above is incomplete. Fix the git problem, then commit by hand — re-running is ' +
+        'commit above is incomplete. Fix the git problem, add this failure to the ' +
+        "ticket's `## Trackbacks` section, then commit by hand — re-running is " +
         'refused now that the status is terminal, so set Status back first if you want that.',
     );
   }

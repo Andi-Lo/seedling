@@ -53,9 +53,13 @@ their count and paths, so the maintainer sees them at the moment they upgrade se
 reads the directory; triage happens in a seedling session pointed at the consumer's folder on
 disk, and the maintainer deletes a report there once it is filed.
 
-**Out of scope.** Agent-written reports, for workflow text that is wrong rather than code that
-crashes. They need the Batch-end lesson sweep, which is still a grill round on
-`agent-memory/spec.md`; that round routes a harness surprise to a report when diagnostics is on.
+**The Lesson sweep's harness-report route.** `agent-memory/24` gives `/seed implement` a Lesson
+sweep that routes each lesson-worthy Trackback to memory, `CONTEXT.md` or an ADR, or a suggested
+Issue. Shipped text names only mechanisms that exist (ADR 0005), so 24 left this route to
+whichever Issue landed second: with diagnostics on, the sweep also offers a harness report for a
+Trackback that seedling itself caused, such as workflow text that sent the agent wrong.
+
+**Out of scope.** Agent-written reports outside the Lesson sweep.
 
 ## Acceptance criteria
 
@@ -67,4 +71,5 @@ crashes. They need the Batch-end lesson sweep, which is still a grill round on
 - [ ] Report text passes the credential guardrail; a hit replaces the matching text and the report names the detector.
 - [ ] The failing command's stderr and exit code are unchanged with diagnostics on, including when the report cannot be written.
 - [ ] `sync` lists the count and paths of open reports in the target project, and prints nothing extra when there are none.
+- [ ] With `diagnostics.harnessReports` on, `/seed implement`'s Lesson sweep offers a harness-report route for a Trackback seedling caused; with it off, the sweep names no such route.
 - [ ] The README's project-settings section and a harness doc name the `diagnostics.harnessReports` key, what it captures, and how reports reach seedling.

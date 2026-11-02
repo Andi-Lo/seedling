@@ -44,6 +44,10 @@ You need the target entry's `id` for either control type — read it off the log
 
 Write `content` as **trigger → lesson → correction**, in that order, self-contained (a future agent reading only this line, with no other context, should be able to act on it), specific over vague, and systemic rather than personal — record what about the situation caused the mistake, never who made it.
 
+Write one sentence for each of the three, 400 characters in all: the backing script refuses anything longer, because every digest prints the entry in full. Detail that does not fit stays in the commit, the Issue, `CONTEXT.md` or an ADR; name its path in the entry instead. For example:
+
+> Trigger: adding a test under `scripts/lib/`. Lesson: `manifest-coverage.test.mjs` checks only tracked files, so the suite stays green until the file is committed. Correction: list it in `scripts/lib/dist-manifest.mjs` when you create it.
+
 Fields you set (the backing script fills in `id`/`ts` itself — don't include them):
 
 | Field        | Required on                   | Notes                                                                                                                                                   |

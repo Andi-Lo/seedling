@@ -21,7 +21,8 @@ One JSON record per line. A closed, 6-value `type`:
 - **Control types** — `supersede` (corrects a prior entry), `tombstone` (retracts one)
 
 Required on every record: `id` (`crypto.randomUUID()`), `ts` (ISO-8601 UTC, e.g.
-`2026-08-27T12:00:00.000Z`), `type`, `content` (absent only on `tombstone`). Required on lesson
+`2026-08-27T12:00:00.000Z`), `type`, `content` (absent only on `tombstone`, and capped at
+`MAX_CONTENT_LENGTH` on every other type; `/seed remember` step 3 says how to fit it). Required on lesson
 records: `feature` (the primary retrieval key). Optional on lesson records: `tags`, `session`.
 Control records carry none of those three — they take `supersedes` (the target entry's `id`)
 instead, and `tombstone` may also carry `reason`. No `expiry` field — obsolescence is handled by
@@ -124,15 +125,16 @@ judgment when a lesson seems worth keeping, never unattended and never as a rout
 close. The skill owns the judgment side: the capture-worthiness test, routing to
 `CONTEXT.md`/ADR when the fact belongs there instead, and choosing the entry's type.
 
-Nudges sit at two kinds of seam, and they ask different questions. A **close-out nudge** fires
-where a Skill says the work is done — `/seed implement` before `seed:close`, `/seed fix` step 6 after a
-verified fix — and asks the full four-part test. A **stop-point nudge** fires where a Skill says to
-stop, abandon, or escalate (`/seed fix`'s guardrails today) and asks only what is still open there: the
-stop already settled that the work was costly, so it asks whether the trace is non-derivable and
-could recur. The eligible types narrow with it — a stop has no confirmed correction, so it offers
-`dead-end` and `gotcha`, while `recipe` and a corrective `mistake` wait for close-out where the fix
-is verified. Both are guidance carried in Skill text, not enforcement: `seed.mjs remember` receives
-an entry with no notion of what prompted the call.
+**In a Batch**, the agent records **Trackbacks** as facts while it works, in an Issue's
+`## Trackbacks` section or a fix commit's `Trackbacks:` line. The **Lesson sweep** judges them
+once, after the review, and routes each lesson to the log (when `active` or `local`), `CONTEXT.md`
+or an ADR, or a suggested Issue ([implement](../reference/implement.md#the-lesson-sweep)).
+
+**Outside a Batch**, `/seed fix` asks itself. After a verified fix it asks the full four-part
+test; at a guardrail stop, which already proves the cost, it asks only whether the trace is
+non-derivable and could recur, and offers only `dead-end` and `gotcha`.
+
+All of this is Skill text, not enforcement: `seed.mjs remember` never knows what prompted a call.
 
 The backing script enforces the rest regardless of caller:
 

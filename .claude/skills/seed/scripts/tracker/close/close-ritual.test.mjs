@@ -539,6 +539,24 @@ test('seed-close refuses a ticket that is already closed, pointing at a new tick
   }
 });
 
+test('seed-close failing in its git step tells the agent to record the failure as a Trackback', () => {
+  const repo = makeRepo();
+  try {
+    const hooks = path.join(repo, '.git', 'test-hooks');
+    mkdirSync(hooks);
+    writeFileSync(path.join(hooks, 'pre-commit'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+    git(['config', 'core.hooksPath', hooks], repo);
+
+    const output = runExpectingFailure('close', [TICKET, '-m', 'Do the thing'], repo);
+    assert.match(output, /git failed during close/);
+    assert.match(output, /add this failure to the ticket's `## Trackbacks` section/);
+    assert.match(read(repo, TICKET), /Status: done/);
+    assert.deepEqual(subjects(repo), ['Initial']);
+  } finally {
+    cleanup(repo);
+  }
+});
+
 test('seed-close reports a --note-file that is missing or empty', () => {
   const repo = makeRepo();
   try {
