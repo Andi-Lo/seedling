@@ -69,8 +69,11 @@ test('a Spike ends with a report, then asks keep or discard', () => {
 
 test('a Spike applies the review fixes, answers its asks itself, and reports the leaves', () => {
   const run = requireSection(SPIKE, '## Run');
-  assert.match(run, /fix verdicts are applied/);
-  assert.match(run, /each ask is decided by the Spike and added to `## Decided without you`/);
+  assert.match(run, /the Batch applies its fix verdicts/);
+  assert.match(
+    run,
+    /the Spike decides each ask, adds it to `## Decided without you`, and applies the decision/,
+  );
   const report = requireSection(SPIKE, '## Report, then keep or discard');
   assert.match(report, /leave and issue verdicts/);
   assert.doesNotMatch(report, /advisory findings/);
