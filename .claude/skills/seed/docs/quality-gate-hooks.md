@@ -28,11 +28,11 @@ The registry is `hooks/registry.mjs`. Each hook's decision logic is a pure funct
 The gate runs seedling's built-in checks, then the consumer's steps from `gate.steps` in **Consumer config** (`.seed/config.json`), in order, stopping at the first failure:
 
 ```
-issue frontmatter  node .claude/skills/seed/scripts/seed.mjs validate        (built in)
-memory log         node .claude/skills/seed/scripts/seed.mjs validate-memory (built in)
-lint               npm run lint                                              (seedling's config)
-skills contract    node scripts/check-skills-contract.mjs                    (seedling's config)
-test:scripts       npm run test:scripts                                      (seedling's config)
+issue frontmatter         node .claude/skills/seed/scripts/seed.mjs validate        (built in)
+memory log                node .claude/skills/seed/scripts/seed.mjs validate-memory (built in)
+lint                      npm run lint                         (seedling's config)
+test:scripts:fast         npm run test:scripts:fast            (seedling's config)
+test:scripts:integration  npm run test:scripts:integration     (seedling's config, close only)
 ```
 
 A step is `{ "name", "command", "skipIfUnchanged"?, "on"? }`. On a failure the hook returns `{"decision": "block", "reason": "<that step's own output>"}`, carrying only the failing step's output. This is the enforcement: `.claude/rules/seedling.md` alone is guidance an agent could ignore.
@@ -43,7 +43,9 @@ A step's `on` list names the moments it runs at: `"stop"` for this hook, `"close
 
 A step with `skipIfUnchanged: true` is skipped when the tree matches the last time it passed in this worktree: the signature is `HEAD` plus a hash of `git status --porcelain --untracked-files=all`, cached in `.seed/.local/gate-cache.json`. Any commit, stage or edit invalidates it, and a git error always re-runs the step.
 
-`npm run test:scripts` runs the `*.test.mjs` files under `scripts/lib` and the bundle's `scripts/`. `npm run test:scripts:consumer` runs the installed package's own suite instead; it is not a gate step, since an installed version cannot change between turns.
+Seedling's own config splits its tests into two tiers by file name (`ARCHITECTURE.md`, Test tiers). `test:scripts:fast` has no `on`, so the Stop hook and `seed.mjs close` both run it, in about 10 s. `test:scripts:integration` carries `"on": ["close"]`: the `*.integration.test.mjs` files, about 105 s, run once per ticket at close. An edit turn costs lint plus the fast tier, and a close runs both tiers and refuses when either fails. Every step shares one timeout, `DEFAULT_STEP_TIMEOUT_MS` (150 s) in `gate/steps/executor.mjs`, sized for the slowest step.
+
+`npm run test:scripts` runs both tiers: the `*.test.mjs` files under `bin/`, `scripts/lib` and the bundle's `scripts/`. `npm run test:scripts:consumer` runs the installed package's own suite instead; it is not a gate step, since an installed version cannot change between turns.
 
 ## Environment readiness
 
@@ -86,7 +88,7 @@ Follow up with a real tool call against a disposable path: the pipe proves the h
 
 Settings live in `.seed/config.json`, and every key it omits takes the bundle's default:
 
-- `gate.steps` — the consumer's gate steps, run after the built-in checks. Each step may carry `on`, a list of `"stop"` and `"close"`, to run at only those moments.
+- `gate.steps` — the consumer's gate steps, run after the built-in checks. Each step may carry `on`, a list of `"stop"` and `"close"`, to run at only those moments. Split a slow test suite into a fast step without `on` and a slow step with `"on": ["close"]`: each turn pays only for the fast step, and the close runs both.
 - `commentRatio` — `minRunLines` (default 6), `ratio` (default 3), `exemptFiles` (repo-relative paths).
 - `setup.steps` — steps `npm run setup` runs after `npm install`, each `{ "label", "command", "args", "cwd" }`.
 - `structure` — the structural check's `defaultLimit` (default 7), `folderLimits`, and `exempt` globs, each with a `reason`.
@@ -96,5 +98,5 @@ The hook block in `.claude/settings.json` is not a configuration surface: it is 
 ## Caveats
 
 - Hooks run only inside Claude Code. From a plain terminal, run `npm run format` and `npm run lint` yourself; `seed close` still runs the gate.
-- Every gate step re-runs at each turn end unless it sets `skipIfUnchanged`.
+- Every gate step re-runs at each turn end unless it sets `skipIfUnchanged` or an `on` without `"stop"`.
 - `settings.local.json` (gitignored, personal permissions) is separate from `settings.json`.

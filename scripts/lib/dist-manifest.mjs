@@ -361,6 +361,7 @@ export const MANIFEST = {
     'scripts/run-tests.mjs',
     'scripts/lib/test-tiers.mjs',
     'scripts/lib/test-tiers.test.mjs',
+    'scripts/lib/gate-tiers-parity.test.mjs',
     'scripts/archive/sync-skills/sync-skills.mjs',
     'scripts/archive/sync-skills/lib/skills-sync.mjs',
     'scripts/archive/sync-skills/lib/skills-sync.test.mjs',
