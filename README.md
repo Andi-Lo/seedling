@@ -204,30 +204,32 @@ git push origin template
 
 These are the scripts in seedling's own `package.json`. A consumer's `package.json` gets none; it reaches the same commands as `node .claude/skills/seed/scripts/seed.mjs <command>`.
 
-| Script                            | Description                                         |
-| --------------------------------- | --------------------------------------------------- |
-| `npm run setup`                   | Verifies the Node version and installs dependencies |
-| `npm run reap`                    | Removes local branches/worktrees merged to default  |
-| `npm run sync-default-branch`     | Brings a worktree's branch up to date with default  |
-| `npm run format`                  | Formats the repo with Prettier                      |
-| `npm run format:check`            | Checks formatting without writing                   |
-| `npm run lint`                    | Lints with ESLint                                   |
-| `npm run test:scripts`            | Runs the test suite for `scripts/`                  |
-| `npm run test:scripts:installed`  | Runs the consumer suite from a copy with no `.git`  |
-| `npm run seed:new-issue`          | Scaffolds a new issue file under `.seed/`           |
-| `npm run seed:draft`              | Captures a zero-decision Draft under `.seed/`       |
-| `npm run seed:validate`           | Validates issue frontmatter across `.seed/`         |
-| `npm run seed:index`              | Regenerates `.seed/.local/INDEX.md`                 |
-| `npm run seed:start`              | Claims a ticket and binds it to this session        |
-| `npm run seed:close`              | Verifies, closes, and commits a ticket              |
-| `npm run seed:check-structure`    | Warns about crowded or new folders on this branch   |
-| `npm run seed:memory-state`       | Toggles the agent-memory feature's activation state |
-| `npm run seed:validate-memory`    | Validates the agent-memory log's schema and secrets |
-| `npm run seed:remember`           | Appends one entry to the agent-memory log           |
-| `npm run seed:ui`                 | Serves the local tracker viewer                     |
-| `npm run build`                   | Builds `dist/` from the manifest                    |
-| `npm run release`                 | Tags the next major/minor/patch release             |
-| `npm run release:template-branch` | Rebuilds the `template` branch from a fresh `dist/` |
+| Script                             | Description                                         |
+| ---------------------------------- | --------------------------------------------------- |
+| `npm run setup`                    | Verifies the Node version and installs dependencies |
+| `npm run reap`                     | Removes local branches/worktrees merged to default  |
+| `npm run sync-default-branch`      | Brings a worktree's branch up to date with default  |
+| `npm run format`                   | Formats the repo with Prettier                      |
+| `npm run format:check`             | Checks formatting without writing                   |
+| `npm run lint`                     | Lints with ESLint                                   |
+| `npm run test:scripts`             | Runs the test suite for `scripts/`, both tiers      |
+| `npm run test:scripts:fast`        | Runs the fast tier, 10 s budget per file            |
+| `npm run test:scripts:integration` | Runs the `*.integration.test.mjs` tier              |
+| `npm run test:scripts:installed`   | Runs the consumer suite from a copy with no `.git`  |
+| `npm run seed:new-issue`           | Scaffolds a new issue file under `.seed/`           |
+| `npm run seed:draft`               | Captures a zero-decision Draft under `.seed/`       |
+| `npm run seed:validate`            | Validates issue frontmatter across `.seed/`         |
+| `npm run seed:index`               | Regenerates `.seed/.local/INDEX.md`                 |
+| `npm run seed:start`               | Claims a ticket and binds it to this session        |
+| `npm run seed:close`               | Verifies, closes, and commits a ticket              |
+| `npm run seed:check-structure`     | Warns about crowded or new folders on this branch   |
+| `npm run seed:memory-state`        | Toggles the agent-memory feature's activation state |
+| `npm run seed:validate-memory`     | Validates the agent-memory log's schema and secrets |
+| `npm run seed:remember`            | Appends one entry to the agent-memory log           |
+| `npm run seed:ui`                  | Serves the local tracker viewer                     |
+| `npm run build`                    | Builds `dist/` from the manifest                    |
+| `npm run release`                  | Tags the next major/minor/patch release             |
+| `npm run release:template-branch`  | Rebuilds the `template` branch from a fresh `dist/` |
 
 ## Documentation
 

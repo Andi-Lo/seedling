@@ -105,6 +105,12 @@ Seedling never writes `package.json`, `.gitignore`, `.gitattributes`, lint or fo
 | `.seed/issues/`, `.seed/memory/`                          | Seedling's own tracker data and memory log                                   | As in any consumer                     | Same as consumer paths.                                                                                                                                       |
 | `docs/adr/`, `CONTEXT.md`, `ARCHITECTURE.md`, `README.md` | Decisions, glossary, this overview, and the condensed workflow tutorial      | Flat; ADRs numbered                    | An ADR is never renumbered. A later change narrows or supersedes it in a dated note.                                                                          |
 
+#### Test tiers
+
+A test file declares its tier by name. An integration test exercises a real boundary: it runs a command end to end (`seed.mjs`, `sync`, `seedling.mjs`), or tests seedling's own code against the real git or shell. It is named `*.integration.test.mjs`, and so is a shared fixture used only by integration tests. Every other `*.test.mjs` is fast, including a unit test that builds a git scratch repository only as its fixture: `step-cache` is fast, while `reap`, which deletes branches through git, is integration.
+
+Three guards keep the names true. `test-tiers.test.mjs` fails when a fast file names a command entry point as a path, directly or through a shared fixture. `npm run test:scripts:fast` holds each fast file to a 10 s budget and fails one over it with a message to rename it or speed it up. Whether git is a test's subject or its fixture is a judgement for review. `npm run test:scripts:integration` runs the integration tier, and `npm run test:scripts` runs both. `scripts/lib/test-tiers.mjs` computes both lists from the names.
+
 Source outside `.claude/skills/seed/` and the installer is maintainer-only. Sync generates the host-specific entries and rules named above; the `.pi/` bundle is an installed copy, not a second source tree.
 
 ## Transition note

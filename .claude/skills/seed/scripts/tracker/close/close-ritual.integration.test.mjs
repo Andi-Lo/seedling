@@ -1,7 +1,7 @@
 /* eslint-disable */
 // The ritual's closing half end to end: what seed-close.mjs stages, withholds, refuses, and
 // commits in a scratch repository, including the --note-file split and the foreign-claim and
-// cruft guards. Kept apart from seed-ritual.test.mjs so neither file nears the per-file timeout.
+// cruft guards. Kept apart from ritual.integration.test.mjs so neither file nears the per-file timeout.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ import {
   runExpectingFailure,
   subjects,
   ticketFile,
-} from '../start/ritual-fixture.test.mjs';
+} from '../start/ritual-fixture.integration.test.mjs';
 
 const NOW = '2026-08-27T00:00:00.000Z';
 

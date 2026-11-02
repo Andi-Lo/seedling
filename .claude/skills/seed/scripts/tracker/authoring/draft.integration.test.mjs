@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, realpathSync, rmSync, readFileSync, readdirSyn
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-// Shells out to the script itself, matching seed-new-issue.test.mjs's pattern, rather than
+// Shells out to the script itself, matching new-issue.integration.test.mjs's pattern, rather than
 // importing it — the behavior under test (dir auto-creation, numbering, the file never getting
 // written on a colon-rule failure) is the CLI's, not a lib helper's.
 
@@ -16,7 +16,7 @@ const COMMAND = 'draft';
 const issuesDir = path.join('.seed', 'issues', 'drafts', 'issues');
 
 // A throwaway working root in an OS temp dir, not this repo's own `.seed/issues/` — see
-// seed-new-issue.test.mjs for why (a concurrent `node --test` walk of the real tree can race
+// new-issue.integration.test.mjs for why (a concurrent `node --test` walk of the real tree can race
 // this test's cleanup).
 let workRoot;
 
