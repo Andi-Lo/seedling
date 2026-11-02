@@ -27,7 +27,7 @@ flowchart LR
 - **grill** — `/seed grill` interviews you about the idea against `CONTEXT.md` and the ADRs, then `/seed spec` writes the spec. Not sure of the domain yet? `/seed explore` drafts a spec for you to react to; `/seed spike` builds the idea unattended so you can judge the result instead.
 - **tickets** — `/seed tickets` cuts the spec into tracer-bullet Issues, each declaring what blocks it.
 - **implement** — in a worktree, `/seed implement <spec>` shows one start gate, then claims, builds and closes each Issue in dependency order.
-- **close** — `seed.mjs close` checks every acceptance criterion and the Built section, runs the gate, and commits. After the last Issue, `/seed review` reviews the Batch's diff on four axes and `/seed fix` fixes each blocking finding.
+- **close** — `seed.mjs close` checks every acceptance criterion and the Built section, runs the gate, and commits. After the last Issue, `/seed review` reviews the Batch's diff on four axes and gives every finding a verdict; the Batch then applies every fix, blocking findings through `/seed fix`.
 
 Grill, spec and tickets are conversations: the agent asks, you decide. Keep them in one window. Implement and close are the agent working, you reviewing.
 

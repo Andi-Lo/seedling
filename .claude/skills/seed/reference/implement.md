@@ -59,7 +59,7 @@ The Batch records every choice the spec or the conventions settle in the Issue's
 - an action is irreversible or high blast radius — rewriting shared history, destroying data, editing CI or deployment config, touching secrets, pushing when the gate did not say land;
 - an out-of-scope finding blocks the Batch;
 - an Issue cannot reach a terminal status because a criterion is ambiguous or unsatisfiable as written;
-- a `/seed fix` hits one of its own guardrails.
+- a `/seed fix` on a blocking finding hits one of its own guardrails.
 
 A new module inside the area is not a stop; the architecture document's conventions, if present, and the structural check govern it.
 
@@ -81,15 +81,19 @@ The main session builds, so what one Issue built informs the next. Delegate only
 
 Once every Issue in the Batch is terminal, post `🔎 Batch review` and run `/seed review <merge-base> architecture` once over the whole diff, where `<merge-base>` is the branch's merge-base with the default branch. Leave the working tree alone while its axes run.
 
-- Fix every **blocking** finding through `/seed fix`, one invocation per finding. A Correctness finding's reproducer is `/seed fix`'s failing test. Each fix records its Trackbacks in a `Trackbacks:` line in its commit body instead of weighing a lesson ([fix](fix.md#6--verify-and-commit)).
-- Resolve every structural warning — by restructuring, or by an exemption with a reason in the structural check's configuration.
-- List every **advisory** finding in the end report without acting on it.
+The review gives every finding a verdict ([review](review.md#verdicts)). Act on them in this order:
+
+1. Fix every **blocking** finding through `/seed fix`, one invocation per finding. A Correctness finding's reproducer is `/seed fix`'s failing test. Each fix records its Trackbacks in a `Trackbacks:` line in its commit body instead of weighing a lesson ([fix](fix.md#6--verify-and-commit)).
+2. Resolve every structural warning — by restructuring, or by an exemption with a reason in the structural check's configuration.
+3. Apply every other **fix** verdict, one commit per finding. A fix that changes behaviour goes through `/seed fix`. A fix that does not — the existing tests pass with their assertions unchanged — is its own commit with the originating Issue's `Ticket:` trailer and a body in Built terms, like any post-close fix ([fix](fix.md#6--verify-and-commit)); a fix that needs an assertion changed changes behaviour. The gate runs on every commit; the review does not run again.
+4. Turn a fix that cannot be completed into an **ask** carrying what was found, and record it as a Trackback. A plain commit that fails the gate twice is reverted first; a `/seed fix` on an advisory finding that stops at a guardrail has already reverted its half-fix.
+5. Carry every **ask** to the end report and the PR description, and every **issue** verdict to the end report's out-of-scope findings.
 
 The Batch cannot land while a blocking finding or a structural warning stands.
 
 ## The Lesson sweep
 
-Once the review's blocking findings are fixed, post `🧭 Lesson sweep` and give every Trackback in the Batch one verdict. This is the Batch's one judgment point for lessons.
+Once the review's fix verdicts are applied, post `🧭 Lesson sweep` and give every Trackback in the Batch one verdict. This is the Batch's one judgment point for lessons.
 
 1. **Gather.** Read every `## Trackbacks` section in the Batch's Issues and in any receipt opened during it, every `Trackbacks:` line in the commits since the merge-base, and the Batch's halts. Then add each Trackback you remember but never wrote down, marked `(recalled)`. Recall lists facts only.
 2. **Judge.** Hold each Trackback to `/seed remember`'s four-part test ([remember](remember.md#1--apply-the-capture-worthiness-test)). A Trackback already shows the work cost more than planned; the test decides whether the trace is non-derivable, actionable, and recurring.
@@ -106,7 +110,7 @@ Each verdict becomes one line of the end report's `Lessons` section.
 
 ## Landing
 
-A clean finish is every Issue terminal, no blocking finding left, no structural warning standing, the Lesson sweep done, and a clean working tree. On a clean finish, push the branch and open the PR only when the start gate said land, using the description from the end report. Otherwise stop with the branch local and the description drafted.
+A clean finish is every Issue terminal, no blocking finding left, no structural warning standing, the Lesson sweep done, and a clean working tree. On a clean finish, push the branch and open the PR only when the start gate said land, using the description from the end report. With an ask open, the PR opens as a draft (`gh pr create --draft`), so it cannot merge before the asks are answered. Otherwise stop with the branch local and the description drafted.
 
 A halted Batch never pushes.
 
@@ -117,7 +121,7 @@ Post `🏁 Batch complete` (or the `🛑` report on a halt), then:
 - the branch and its commits;
 - each Issue's outcome — plain `done` closes counted, anything else named;
 - every Issue added or split by re-planning;
-- the review's findings by axis and severity, and how each blocking one was fixed;
-- out-of-scope findings collected for the user's decision;
+- the review's findings by axis, one line each — `<severity> · <finding> → <verdict>: <commit | reason | question and recommendation | suggested Issue>` — with the review's per-axis counts;
+- out-of-scope findings collected for the user's decision, the review's issue verdicts among them;
 - `Lessons` — one line per Trackback, `→ recorded as <route>` or `not recorded because <reason>`, or one line saying the Batch had no Trackbacks. On a halt, `Trackbacks so far` replaces `Lessons`: the sweep has not run;
-- a PR description — what changed, why, and how it was verified, drawn from the Built sections — run through [clean-english](clean-english.md)'s rules.
+- a PR description — what changed, why, and how it was verified, drawn from the Built sections, led by every open ask under its own heading — run through [clean-english](clean-english.md)'s rules.

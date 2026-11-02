@@ -34,7 +34,49 @@ test('code-review names four axes and reports each separately', () => {
   for (const axis of ['Correctness', 'Spec', 'Standards', 'Architecture']) {
     assert.match(body, new RegExp(`\\*\\*${axis}\\*\\*`));
   }
-  assert.match(requireSection(CODE_REVIEW, '### 7\\. Aggregate'), /own heading/);
+  assert.match(requireSection(CODE_REVIEW, '### 8\\. Aggregate'), /own heading/);
+});
+
+test('every finding gets one of four verdicts, fix by default, and leave only with evidence', () => {
+  const body = requireSection(CODE_REVIEW, '## Verdicts');
+  assert.match(body, /exactly one verdict, independent of its severity/);
+  for (const verdict of ['fix', 'leave, because', 'ask', 'issue']) {
+    assert.match(body, new RegExp(`\\*\\*${verdict}\\*\\*`));
+  }
+  for (const reason of ['false positive', 'conflicts', 'superseded', 'not worth it']) {
+    assert.match(body, new RegExp(`_${reason}_`));
+  }
+  assert.match(body, /Nothing else is a reason/);
+  assert.match(body, /_not worth it_ — baseline smells only/);
+  assert.match(body, /\*\*The default is fix\.\*\*/);
+  assert.match(body, /A blocking finding's verdict is always fix/);
+  assert.match(body, /\*\*A Correctness suspicion without a reproducer is an ask\*\*/);
+  assert.doesNotMatch(read(CODE_REVIEW), /never acted on/);
+});
+
+test('each axis proposes a change, and the verdict step follows the skeptics', () => {
+  assert.match(
+    requireSection(CODE_REVIEW, '### 5\\. Spawn every axis, in parallel'),
+    /attach a proposed change/,
+  );
+  const markdown = read(CODE_REVIEW);
+  const skeptics = markdown.indexOf('### 6. Challenge blocking candidates');
+  const verdicts = markdown.indexOf('### 7. Give every finding a verdict');
+  const aggregate = markdown.indexOf('### 8. Aggregate');
+  assert.ok(skeptics !== -1 && skeptics < verdicts && verdicts < aggregate);
+
+  const body = requireSection(CODE_REVIEW, '### 7\\. Give every finding a verdict');
+  assert.match(body, /\*\*Re-read\.\*\*/);
+  assert.match(body, /\*\*Challenge every leave\.\*\*.*one skeptic/);
+  assert.match(body, /`stands` or `overturned`/);
+  assert.match(body, /\*\*Check the fixes against each other\.\*\*/);
+  assert.match(body, /This step applies nothing/);
+});
+
+test('the report gives every finding its verdict and counts verdicts per axis', () => {
+  const body = requireSection(CODE_REVIEW, '### 8\\. Aggregate');
+  assert.match(body, /→ <verdict>/);
+  assert.match(body, /count of each verdict/);
 });
 
 test('every finding is blocking or advisory, and a blocking one carries its axis evidence', () => {
@@ -106,6 +148,11 @@ test('/fix removes a review reproducer marker as its RED step', () => {
   const body = requireSection(FIX, '## 4 — Failing test \\(RED\\)');
   assert.match(body, /review reproducer/);
   assert.match(body, /remov(e|ing) (its|the) marker/);
+});
+
+test('a /fix guardrail stop in a Batch review goes back to the review to decide on halting', () => {
+  const body = requireSection(FIX, '## Guardrails — stop instead of grinding');
+  assert.match(body, /the stop goes back to the Batch review, which decides whether it halts/);
 });
 
 test('/fix states a post-close fix in Built terms in its commit body', () => {

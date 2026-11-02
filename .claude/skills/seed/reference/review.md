@@ -1,4 +1,4 @@
-Review of the diff between `HEAD` and a fixed point, on four axes, each run by its own parallel sub-agent where the host has sub-agents, so they don't pollute each other's context. Where it has none, the session runs the axes itself, in sequence (step 5). This skill then challenges the blocking candidates and reports every axis under its own heading.
+Review of the diff between `HEAD` and a fixed point, on four axes, each run by its own parallel sub-agent where the host has sub-agents, so they don't pollute each other's context. Where it has none, the session runs the axes itself, in sequence (step 5). This skill then challenges the blocking candidates, gives every finding a verdict, and reports every axis under its own heading.
 
 The issue tracker is documented in `.claude/skills/seed/docs/issue-tracker.md`.
 
@@ -18,9 +18,26 @@ Every finding carries one of two severities.
   - Spec: the quoted requirement from the spec or Issue that the diff leaves unmet or gets wrong.
   - Architecture: the convention it breaks, quoted from the architecture document, the spec's Placement or Seams, or the structural check's warning.
   - Standards: the broken rule, quoted from a documented repo standard or from [code-comments](code-comments.md).
-- **Advisory** — anything without that evidence: a smell, a judgement call, a suspicion with no reproducer. Advisory findings are listed and never acted on automatically, so they need no verification.
+- **Advisory** — anything without that evidence: a smell, a judgement call, a suspicion with no reproducer. An advisory finding cannot stop the landing, so it needs no verification; its verdict decides what happens to it.
 
 Code-comments findings are always blocking: the rule they break is their evidence, and they are never a judgement call. A documented repo standard that explicitly endorses what code-comments would flag still wins, and the finding is dropped.
+
+## Verdicts
+
+Every finding gets exactly one verdict, independent of its severity: severity says whether a finding can stop the landing, the verdict says what happens to it.
+
+- **fix** — the change that settles it: the file, the hunk or symbol, and what changes, in one or two sentences. A blocking finding's verdict is always fix.
+- **leave, because** — one of four reasons, each with its evidence. Nothing else is a reason.
+  - _false positive_ — the `file:line` that already handles it, or a passing test that targets it.
+  - _conflicts_ — the standard, ADR, or spec line the fix would break, quoted.
+  - _superseded_ — the fix verdict that settles it, named.
+  - _not worth it_ — baseline smells only: the files or seams the fix would touch, weighed against what it gains.
+- **ask** — a design choice the spec and the conventions leave open: the options and a recommended answer.
+- **issue** — a problem that would exist had the change under review never been written: a suggested Issue title, routed through the findings fork in `.claude/rules/seedling.md`, and written with `seed.mjs new-issue` only once the user agrees.
+
+**The default is fix.** A finding the change caused, whose fix stays inside the spec's area and interface, is fixed. A fix that would trip one of [implement](implement.md#stop-conditions)'s stop conditions — a file outside the area, an interface change, an open design choice — is an ask instead.
+
+**A Correctness suspicion without a reproducer is an ask** by default, carrying what was tried and a recommended next step. It is a false positive only with the `file:line` that handles it or a passing test that targets it, and a fix only once the session writes a failing reproducer itself, which `/seed fix` adopts. A failed reproduction is no evidence that the bug is absent.
 
 ## Process
 
@@ -77,7 +94,7 @@ The Standards axis also carries the **comment baseline**: the rules in [code-com
 
 ### 5. Spawn every axis, in parallel
 
-Every sub-agent gets the diff command, the commit list, and the brief below. Give pointers, not pasted text: a sub-agent reads the files it is pointed at itself, so the briefs and the skills they lean on cannot drift apart. Each brief ends the same way: "Label every finding **blocking** or **advisory** per the Severity section of [review](review.md), with the evidence a blocking finding needs. One line per finding, no preamble."
+Every sub-agent gets the diff command, the commit list, and the brief below. Give pointers, not pasted text: a sub-agent reads the files it is pointed at itself, so the briefs and the skills they lean on cannot drift apart. Each brief ends the same way: "Label every finding **blocking** or **advisory** per the Severity section of [review](review.md), with the evidence a blocking finding needs, and attach a proposed change: the file, the hunk or symbol, and what changes, in one or two sentences. One line per finding, no preamble."
 
 **Correctness** — point it at [review](review.md#correctness-axis) and the spec path.
 
@@ -97,11 +114,22 @@ A Spec or Architecture blocking finding is a claim about what a document means, 
 
 Correctness needs no skeptic: a failing reproducer is its own proof. A Standards finding quotes its rule beside the hunk, which is checkable at a glance.
 
-### 7. Aggregate
+### 7. Give every finding a verdict
 
-Present each axis under its own heading — `## Correctness`, `## Spec`, `## Standards`, `## Architecture` — blocking findings first, then advisory. Do **not** merge or rerank findings across axes (see _Why separate axes_).
+The session running the review gives the verdicts: it alone holds the spec's area, the ledger, and every axis's findings at once.
 
-End with a one-line summary: blocking and advisory counts per axis. A caller treats any blocking finding as a stop on landing; this skill only reports.
+1. **Re-read.** Read the code at each finding before judging it, never the finding's line alone. Start from the axis's proposed change, and keep, correct, or replace it.
+2. **Judge.** Give each finding one verdict per [Verdicts](#verdicts).
+3. **Challenge every leave.** Give all leave verdicts to one skeptic — a fresh sub-agent with each finding, its reason, the diff command, and the brief: "Try to overturn each leave verdict. Read the finding, its reason, and the code. Reply `stands` or `overturned` per finding, with one sentence of reason." An overturned leave becomes a fix, or an ask when the skeptic's reason names a design choice. Where the host has no sub-agents, put each leave to yourself with only the finding, its reason, and the brief in view.
+4. **Check the fixes against each other.** Two fix verdicts that touch the same hunk with different intents become one fix and one leave (_superseded_), or one ask.
+
+This step applies nothing. [implement](implement.md#the-batch-review) applies a Batch's fix verdicts; after a standalone review, the user applies them or asks the session to.
+
+### 8. Aggregate
+
+Present each axis under its own heading — `## Correctness`, `## Spec`, `## Standards`, `## Architecture` — blocking findings first, then advisory. Each finding is one line: `<severity> · <finding> → <verdict>: <change | reason | question and recommendation | suggested Issue title>`. Do **not** merge or rerank findings across axes (see _Why separate axes_).
+
+End with a one-line summary per axis: the finding count, how many are blocking, and the count of each verdict, so a finding without a verdict shows at a glance. A caller treats any blocking finding as a stop on landing; this skill only reports.
 
 ## Why separate axes
 
