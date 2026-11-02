@@ -124,15 +124,29 @@ judgment when a lesson seems worth keeping, never unattended and never as a rout
 close. The skill owns the judgment side: the capture-worthiness test, routing to
 `CONTEXT.md`/ADR when the fact belongs there instead, and choosing the entry's type.
 
-Nudges sit at two kinds of seam, and they ask different questions. A **close-out nudge** fires
-where a Skill says the work is done — `/seed implement` before `seed:close`, `/seed fix` step 6 after a
-verified fix — and asks the full four-part test. A **stop-point nudge** fires where a Skill says to
-stop, abandon, or escalate (`/seed fix`'s guardrails today) and asks only what is still open there: the
-stop already settled that the work was costly, so it asks whether the trace is non-derivable and
-could recur. The eligible types narrow with it — a stop has no confirmed correction, so it offers
-`dead-end` and `gotcha`, while `recipe` and a corrective `mistake` wait for close-out where the fix
-is verified. Both are guidance carried in Skill text, not enforcement: `seed.mjs remember` receives
-an entry with no notion of what prompted the call.
+Inside a Batch, `/seed implement` separates recording from judging. While it works, the agent
+writes down **Trackbacks** — a step that failed and needed a manual workaround, a wrong first
+attempt, a blocking review finding, a stop or halt — as facts: in an Issue's `## Trackbacks`
+section, or in a `Trackbacks:` line in the body of a fix commit from the Batch review. Once per
+Batch, after the review and before landing, the **Lesson sweep** reads them all, adds any the
+agent recalls but never wrote down, and holds each to the four-part test. A Trackback that passes
+goes to one route: the log through `/seed remember` when the state is `active` or `local`,
+`CONTEXT.md` or an ADR, or a suggested Issue. The sweep commits its writes on its own and lists
+every verdict in the end report's `Lessons` section. A halt lists the Trackbacks so far without
+verdicts; the sweep runs when the resumed Batch finishes.
+
+Outside a Batch, `/seed fix` carries two nudges, and they ask different questions. Its
+**close-out nudge**, in step 6 after a verified fix, asks the full four-part test. Its
+**stop-point nudge**, in its guardrails, asks only what is still open there: the stop already
+settled that the work was costly, so it asks whether the trace is non-derivable and could recur.
+The eligible types narrow with it — a stop has no confirmed correction, so it offers `dead-end`
+and `gotcha`, while `recipe` and a corrective `mistake` wait for close-out where the fix is
+verified. Other work outside a Batch gets no prompt beyond the Skill description's invitation to
+remember a lesson unprompted.
+
+All of this is guidance carried in Skill text, not enforcement: `seed.mjs remember` receives an
+entry with no notion of what prompted the call, and `seed.mjs close` checks nothing about
+`## Trackbacks`.
 
 The backing script enforces the rest regardless of caller:
 

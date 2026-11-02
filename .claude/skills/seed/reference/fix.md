@@ -72,6 +72,8 @@ Prove the **original symptom is gone at the level it was observed** — re-run t
 
 A root-cause trace is exactly the kind of dead-end or gotcha memory exists for — weigh the same #03 test before committing, and `/seed remember` it if it clears the bar.
 
+Called from a Batch review, weigh nothing: write a `Trackbacks:` line in the commit body naming the blocking finding and any wrong first attempt, and leave the verdict to the Batch's Lesson sweep ([implement](implement.md#the-lesson-sweep)). A receipt's commit comes from `seed.mjs close`, so a receipt carries the same facts in its own `## Trackbacks` section.
+
 Then commit per the step-2 route: mid-ticket folds (no separate commit); a post-close own-work fix gets its own commit with the originating ticket's trailer; a receipt closes through `seed.mjs close <ticket path>`; an escape-valve fix is a plain small commit.
 
 A post-close commit is part of that ticket's ledger entry, because its `## Built` section stays as it was at close (`.claude/skills/seed/docs/issue-tracker.md`). So its commit body states what the fix changed in Built terms: each file it created with the convention it follows, and each entry point, seam, or rule it added or changed. A fix that changed none of these says so in one line.
@@ -90,7 +92,7 @@ Where a stop lands:
 - **Pre-existing bug** → the investigation becomes a `seed:new-issue` ticket, `Status: ready-for-agent` — or `needs-triage` with the open design question named in the body when trigger 3 fired. Nothing is wasted; the tracker holds it.
 - **Shortcoming of the just-built work** → revert any half-fix, report what the investigation found, and recommend the escalation — usually a `/seed grill` round on the affected design. The user decides.
 
-Either way, the trace may be worth more than the routing: weigh whether it is non-derivable and could recur, and `/seed remember` it as a `dead-end` or `gotcha` if so — a `recipe` or a corrective `mistake` needs a confirmed correction, which a stop does not have.
+Either way, the trace may be worth more than the routing: weigh whether it is non-derivable and could recur, and `/seed remember` it as a `dead-end` or `gotcha` if so — a `recipe` or a corrective `mistake` needs a confirmed correction, which a stop does not have. Called from a Batch review, the stop halts the Batch instead, and the halt is a Trackback for the Lesson sweep.
 
 These triggers guard tractability, not size. There is no line ceiling and no lane to bail to: the counterfactual already routed the recording, and a big-but-understood fix is still this skill's job.
 
@@ -134,4 +136,4 @@ The fork above is a rule; `/seed fix "<bug description>"` is its executable form
 
 **The fork outlives the close.** Post-close, "fix it in this ticket" has no open ticket to fold into — and closing is one-way. The fix gets its **own commit stamped with the originating ticket's `Ticket:` trailer**: nothing says one commit per ticket, the closed ticket _is_ the reason the fix exists, and `git log` keeps answering "why does this code exist". The ticket file itself stays untouched. `/seed fix` infers the ticket from the newest trailer on the branch and announces it before committing — on a multi-ticket branch, that announcement is your veto point.
 
-**The Batch review runs this fork too.** Its blocking findings go through `/seed fix` exactly as described above: same counterfactual test, same trailer convention. The only difference is timing: findings surface once, after every ticket in the Batch has closed.
+**The Batch review runs this fork too.** Its blocking findings go through `/seed fix` exactly as described above: same counterfactual test, same trailer convention. Two things differ: findings surface once, after every ticket in the Batch has closed, and each fix records a `Trackbacks:` line instead of weighing a lesson.

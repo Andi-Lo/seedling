@@ -91,7 +91,7 @@ Flags:
 
 That baseline only covers dirt predating the claim, not a peer who starts writing after it — closing that gap is what the main-worktree refusal above is for, not another staging rule.
 
-Before closing, `/seed implement` asks one more question: did this ticket teach something the next session shouldn't re-pay for? If agent memory is active, `/seed remember` records it ([memory.md](memory.md)). The same question is asked earlier too, wherever a Skill stops rather than finishes — `/seed fix`'s guardrails ask it at the stop, while the cost is still legible.
+Before closing, `/seed implement` writes the ticket's `## Trackbacks` section, after `## Built`, when the work cost more than planned: a step that failed and needed a manual workaround, a wrong first attempt, a blocking review finding, or a stop or halt. Each Trackback is a fact, not a verdict; a ticket without one carries no section, and `seed:close` checks nothing about it. Once per Batch, after the review, the Lesson sweep judges every Trackback and routes each lesson to the memory log, `CONTEXT.md` or an ADR, or a suggested ticket ([memory.md](memory.md)). Outside a Batch, `/seed fix` asks the lesson question itself: after a verified fix, and at a guardrail stop while the cost is still legible.
 
 After the commit, `seed.mjs close` prints the structural check's warnings: a folder past its convention's limit, or a new top-level folder. They never refuse the close; the Batch review resolves them.
 

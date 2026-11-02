@@ -1,6 +1,6 @@
 ---
 Title: A Batch records Trackbacks and judges them once in a Lesson sweep
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -85,13 +85,22 @@ remain its only prompts.
 
 ## Acceptance criteria
 
-- [ ] Step 6 of `/seed implement` asks only for the Issue's `## Trackbacks` section, written when a Trackback happened, names the four kinds, and keeps on-the-spot `/seed remember` open for a clear, verified lesson.
-- [ ] `seed.mjs close` neither requires nor checks `## Trackbacks`, and its partway-failure message tells the agent to add the failure to the Issue's `## Trackbacks` before committing by hand.
-- [ ] `/seed fix` called from the Batch review writes a `Trackbacks:` line in its commit body instead of weighing a lesson; a standalone `/seed fix` keeps both nudges unchanged.
-- [ ] `/seed implement` runs the Lesson sweep after the Batch review and before landing: it reads the Batch's `## Trackbacks` sections, `Trackbacks:` commit lines and halts, adds `(recalled)` Trackbacks, routes each one that passes the four-part test, and commits its writes in its own commit.
-- [ ] The end report carries a `Lessons` section with one verdict line per Trackback, or one line saying the Batch had none.
-- [ ] A halt adds itself to the halted Issue's `## Trackbacks`, and the `🛑` report lists the Batch's Trackbacks so far without verdicts.
-- [ ] The memory route is offered only when memory is `active` or `local`; the other routes work with memory off.
-- [ ] If `harness-hardening/59` is done, the sweep offers the harness-report route when `diagnostics.harnessReports` is on; otherwise this criterion is moved to 59.
-- [ ] A presence test fails when `/seed implement` no longer carries the Lesson sweep, anchored to its section the way the `/seed fix` guardrail test is.
-- [ ] The memory harness doc's "Writing" section and the tracker doc's close-out paragraph describe Trackbacks and the Lesson sweep instead of the close-out nudge in `/seed implement`.
+- [x] Step 6 of `/seed implement` asks only for the Issue's `## Trackbacks` section, written when a Trackback happened, names the four kinds, and keeps on-the-spot `/seed remember` open for a clear, verified lesson.
+- [x] `seed.mjs close` neither requires nor checks `## Trackbacks`, and its partway-failure message tells the agent to add the failure to the Issue's `## Trackbacks` before committing by hand.
+- [x] `/seed fix` called from the Batch review writes a `Trackbacks:` line in its commit body instead of weighing a lesson; a standalone `/seed fix` keeps both nudges unchanged.
+- [x] `/seed implement` runs the Lesson sweep after the Batch review and before landing: it reads the Batch's `## Trackbacks` sections, `Trackbacks:` commit lines and halts, adds `(recalled)` Trackbacks, routes each one that passes the four-part test, and commits its writes in its own commit.
+- [x] The end report carries a `Lessons` section with one verdict line per Trackback, or one line saying the Batch had none.
+- [x] A halt adds itself to the halted Issue's `## Trackbacks`, and the `🛑` report lists the Batch's Trackbacks so far without verdicts.
+- [x] The memory route is offered only when memory is `active` or `local`; the other routes work with memory off.
+- [x] If `harness-hardening/59` is done, the sweep offers the harness-report route when `diagnostics.harnessReports` is on; otherwise this criterion is moved to 59.
+- [x] A presence test fails when `/seed implement` no longer carries the Lesson sweep, anchored to its section the way the `/seed fix` guardrail test is.
+- [x] The memory harness doc's "Writing" section and the tracker doc's close-out paragraph describe Trackbacks and the Lesson sweep instead of the close-out nudge in `/seed implement`.
+
+## Built
+
+- `scripts/lib/lesson-sweep-presence.test.mjs` — a Skill-text presence test beside `memory-nudge-presence.test.mjs` and `batch-review-presence.test.mjs`, each assertion anchored to the section an agent reads the rule in.
+- Rule: `/seed implement` step 6 writes `## Trackbacks` after `## Built`, naming the four kinds; a halt adds itself there, and the `🛑` report gains a **Trackbacks so far** line. A halt in the Batch review, with every Issue closed, is listed in the report only, since a closed Issue is a record.
+- Rule: a `## The Lesson sweep` section in `/seed implement`, between `## The Batch review` and `## Landing`, in four steps — gather, judge, route, commit. Landing requires the sweep done; the end report gains `Lessons`.
+- Rule: `/seed fix` step 6, called from a Batch review, writes a `Trackbacks:` commit-body line instead of weighing; a receipt, whose commit `seed.mjs close` writes, carries the facts in its own `## Trackbacks` section. A guardrail stop in a Batch review is a halt, and so a Trackback.
+- Entry point: `seed.mjs close`'s git-step failure message (`.claude/skills/seed/scripts/tracker/close/close.mjs`) tells the agent to add the failure to the ticket's `## Trackbacks`; `close-ritual.test.mjs` forces that path with a rejecting pre-commit hook.
+- Moved the harness-report criterion to `harness-hardening/59`, which is not done, and rewrote 59's out-of-scope note, which still called the sweep unbuilt.
