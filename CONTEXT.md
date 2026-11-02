@@ -149,9 +149,14 @@ _Avoid_: Prototype — a prototype answers one design question with throwaway co
 The `## Built` section of an **Issue**, written at close: the files, entry points, and seams the Issue created, each new file with the convention it follows. It stays as it was at close. An Issue's ledger entry is its Built section plus the later commits carrying its `Ticket:` trailer, whose bodies state what they changed in the same terms; a **Batch**'s ledger entries, in the order its Issues closed, are its ledger.
 _Avoid_: Progress log, ledger file — there is no separate file; the ledger is these sections and those commits.
 
+**Finding**:
+One problem a review axis reports, carrying a severity — blocking or advisory — and exactly one verdict: fix, leave, ask, or issue.
+_Avoid_: Triage — that word belongs to `/seed triage` and its Issue statuses.
+
 ## Relationships (workflow)
 
 - A **Batch** gets exactly one review, before its PR, however many sessions it took.
+- Every **Finding** gets exactly one verdict, as every **Trackback** gets one in the **Lesson sweep**.
 - Every closed **Issue** in a **Batch** carries a **Built section**; a **Closure note** stays rare and separate.
 - A **Spike** is a **Batch** whose **Spec** and **Issues** never reach the default branch unless it is kept.
 
