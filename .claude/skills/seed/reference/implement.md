@@ -86,7 +86,7 @@ The review gives every finding a verdict ([review](review.md#verdicts)). Act on 
 1. Fix every **blocking** finding through `/seed fix`, one invocation per finding. A Correctness finding's reproducer is `/seed fix`'s failing test. Each fix records its Trackbacks in a `Trackbacks:` line in its commit body instead of weighing a lesson ([fix](fix.md#6--verify-and-commit)).
 2. Resolve every structural warning — by restructuring, or by an exemption with a reason in the structural check's configuration.
 3. Apply every other **fix** verdict, one commit per finding. A fix that changes behaviour goes through `/seed fix`. A fix that does not — the existing tests pass with their assertions unchanged — is its own commit with the originating Issue's `Ticket:` trailer and a body in Built terms, like any post-close fix ([fix](fix.md#6--verify-and-commit)); a fix that needs an assertion changed changes behaviour. The gate runs on every commit; the review does not run again.
-4. Turn a fix that cannot be completed into an **ask** carrying what was found, and record it as a Trackback. A plain commit that fails the gate twice is reverted first; a `/seed fix` on an advisory finding that stops at a guardrail has already reverted its half-fix.
+4. Turn a fix you cannot complete into an **ask** carrying what was found, and list its Trackback with the ask. Discard a plain fix that fails the gate twice, reverting it if already committed. A `/seed fix` on an advisory finding that stops at a guardrail has already ended as its [guardrails](fix.md#guardrails--stop-instead-of-grinding) end a stop.
 5. Carry every **ask** to the end report and the PR description, and every **issue** verdict to the end report's out-of-scope findings.
 
 The Batch cannot land while a blocking finding or a structural warning stands.
@@ -95,7 +95,7 @@ The Batch cannot land while a blocking finding or a structural warning stands.
 
 Once you have applied the review's fix verdicts, post `🧭 Lesson sweep` and give every Trackback in the Batch one verdict. This is the Batch's one judgment point for lessons.
 
-1. **Gather.** Read every `## Trackbacks` section in the Batch's Issues and in any receipt opened during it, every `Trackbacks:` line in the commits since the merge-base, and the Batch's halts. Then add each Trackback you remember but never wrote down, marked `(recalled)`. Recall lists facts only.
+1. **Gather.** Read every `## Trackbacks` section in the Batch's Issues and in any receipt opened during it, every `Trackbacks:` line in the commits since the merge-base, the Trackbacks of the Batch review's asks, and the Batch's halts. Then add each Trackback you remember but never wrote down, marked `(recalled)`. Recall lists facts only.
 2. **Judge.** Hold each Trackback to `/seed remember`'s four-part test ([remember](remember.md#1--apply-the-capture-worthiness-test)). A Trackback already shows the work cost more than planned; the test decides whether the trace is non-derivable, actionable, and recurring.
 3. **Route.** Send each Trackback that passes to one home:
    - the memory log, through `/seed remember`, only when `.seed/memory/state.json` reads `active` or `local`;

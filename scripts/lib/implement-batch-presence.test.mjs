@@ -131,10 +131,14 @@ test('/implement applies every fix verdict before the Lesson sweep, one commit p
   assert.match(body, /changes behaviour goes through `\/seed fix`/);
   assert.match(body, /assertions unchanged/);
   assert.match(body, /the review does not run again/);
-  assert.match(body, /cannot be completed into an \*\*ask\*\*/);
+  assert.match(body, /Turn a fix you cannot complete into an \*\*ask\*\*/);
+  assert.match(body, /list its Trackback with the ask/);
+  assert.match(body, /Discard a plain fix that fails the gate twice/);
   assert.doesNotMatch(body, /without acting on/);
 
-  assert.match(requireSection(IMPLEMENT, '## The Lesson sweep'), /Once you have applied the review's fix verdicts/);
+  const sweep = requireSection(IMPLEMENT, '## The Lesson sweep');
+  assert.match(sweep, /Once you have applied the review's fix verdicts/);
+  assert.match(sweep, /the Trackbacks of the Batch review's asks/);
   assert.match(
     requireSection(IMPLEMENT, '## Stop conditions'),
     /a `\/seed fix` on a blocking finding hits one of its own guardrails/,
