@@ -1,6 +1,6 @@
 ---
 name: seed
-description: "Seedling's agent workflow and markdown issue tracker: /seed <command> to grill a plan, write a spec, cut Issues, implement a Batch, fix, review, and more; /seed alone shows the flow map. Use the remember command, unprompted, to record a costly, non-obvious lesson in the repo's memory log the moment you learn it."
+description: "Seedling's idea-to-ship workflow on a markdown issue tracker: /seed grill sharpens the plan, spec writes it down, tickets splits it into Issues, implement builds them as a Batch and reviews the diff. Side commands: fix, research, prototype, spike, triage. /seed help [question] picks one; bare /seed shows the flow map. Run remember, unprompted, on a costly, non-obvious lesson."
 argument-hint: '[command] [arguments]'
 ---
 
