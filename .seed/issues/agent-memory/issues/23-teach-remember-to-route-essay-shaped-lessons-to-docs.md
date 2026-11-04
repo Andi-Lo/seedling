@@ -1,6 +1,6 @@
 ---
 Title: Teach /remember to route essay-shaped lessons to docs
-Status: ready-for-agent
+Status: superseded
 Blocked by: 22 - Cap the length of a memory entry's content
 ---
 
@@ -31,3 +31,8 @@ refusal.
 - [ ] `docs/agents/memory.md` "Writing: `/remember`" reflects that the skill owns this routing
       judgment, consistent with the split it already describes (skill owns judgment, script
       enforces).
+
+## Comments
+
+Superseded by `lesson-curation/02`: its writing rules in `/seed remember` step 3 carry the
+essays-are-docs route, and step 3 already states the content cap.
