@@ -145,3 +145,8 @@ test('the end report names a missed lesson and what was sharpened', () => {
   const body = requireSection(IMPLEMENT, '## The end report');
   assert.match(body, /`→ missed lesson <id8>: sharpened its <When \| Do and Check>`/);
 });
+
+test('the end report names the lessons applied in the Batch', () => {
+  const body = requireSection(IMPLEMENT, '## The end report');
+  assert.match(body, /one line naming the lessons applied in the Batch/);
+});
