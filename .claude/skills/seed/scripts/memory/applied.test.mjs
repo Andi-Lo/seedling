@@ -104,3 +104,9 @@ test('keeps the latest application by instant, not by string', () => {
   );
   assert.equal(row.lastApplied, '2026-11-02T23:00:00Z');
 });
+
+test('formatLessons prints each lesson in full, so the sweep can match against it', () => {
+  const content = `When: a. Do: ${'b'.repeat(150)}. Check: c. Because: d.`;
+  const text = formatLessons(countApplied([entry({ content })], []));
+  assert.ok(text.endsWith(content));
+});

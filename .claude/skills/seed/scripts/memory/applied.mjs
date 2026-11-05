@@ -36,9 +36,7 @@ export function countApplied(entries, sources) {
   });
 }
 
-const CONTENT_WIDTH = 100;
-
-/** Renders the rows as a header line and one line per lesson. */
+/** Renders the rows as a header line and one line per lesson, its content in full. */
 export function formatLessons(rows) {
   const never = rows.filter((row) => row.applied === 0).length;
   const header = `${rows.length} live lesson(s), ${never} never applied`;
@@ -47,9 +45,7 @@ export function formatLessons(rows) {
       row.applied === 0
         ? 'never applied'
         : `applied ${row.applied}, last ${row.lastApplied.slice(0, 10)}`;
-    const content =
-      row.content.length > CONTENT_WIDTH ? `${row.content.slice(0, CONTENT_WIDTH)}…` : row.content;
-    return `- [${entryLabel(row)}] ${use} · ${content}`;
+    return `- [${entryLabel(row)}] ${use} · ${row.content}`;
   });
   return [header, ...lines].join('\n');
 }
