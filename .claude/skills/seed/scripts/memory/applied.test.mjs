@@ -81,3 +81,26 @@ test('formatLessons prints a summary and one line per lesson with its use', () =
     ),
   );
 });
+
+test('ranks by instant when commit dates carry different UTC offsets', () => {
+  const a = entry();
+  const b = entry();
+  // a was last applied at 08:00Z, b at 09:00Z: a has gone longer unused, so it ranks first.
+  const rows = countApplied(
+    [b, a],
+    [applied(a.id, '2026-11-05T10:00:00+02:00'), applied(b.id, '2026-11-05T09:00:00Z')],
+  );
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    [a.id, b.id],
+  );
+});
+
+test('keeps the latest application by instant, not by string', () => {
+  const a = entry();
+  const [row] = countApplied(
+    [a],
+    [applied(a.id, '2026-11-03T00:30:00+02:00'), applied(a.id, '2026-11-02T23:00:00Z')],
+  );
+  assert.equal(row.lastApplied, '2026-11-02T23:00:00Z');
+});

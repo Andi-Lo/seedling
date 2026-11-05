@@ -18,20 +18,21 @@ export function countApplied(entries, sources) {
     for (const match of text.matchAll(APPLIED_LINE)) citations.push({ id8: match[1], date });
   }
   const rows = entries.map((entry) => {
-    const ids = new Set((entry.chain ?? [entry.id]).map((id) => id.slice(0, SHORT_ID_LENGTH)));
+    const ids = new Set(entry.chain.map((id) => id.slice(0, SHORT_ID_LENGTH)));
     const cited = citations.filter((citation) => ids.has(citation.id8));
-    const last =
-      cited
-        .map((citation) => citation.date)
-        .sort()
-        .at(-1) ?? null;
+    // Commit dates carry the committer's offset, so compare instants, never strings.
+    const last = cited.reduce(
+      (latest, { date }) =>
+        latest === null || Date.parse(date) > Date.parse(latest) ? date : latest,
+      null,
+    );
     return { ...entry, applied: cited.length, lastApplied: last };
   });
   return rows.sort((a, b) => {
     if ((a.applied === 0) !== (b.applied === 0)) return a.applied === 0 ? -1 : 1;
-    const keyA = a.applied === 0 ? a.ts : a.lastApplied;
-    const keyB = b.applied === 0 ? b.ts : b.lastApplied;
-    return keyA < keyB ? -1 : keyA > keyB ? 1 : 0;
+    const keyA = Date.parse(a.applied === 0 ? a.ts : a.lastApplied);
+    const keyB = Date.parse(b.applied === 0 ? b.ts : b.lastApplied);
+    return keyA - keyB;
   });
 }
 
