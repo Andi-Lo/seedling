@@ -79,7 +79,7 @@ The main session builds, so what one Issue built informs the next. Delegate only
 
 ## The Batch review
 
-Once every Issue in the Batch is terminal, post `🔎 Batch review` and run `/seed review <merge-base> architecture` once over the whole diff, where `<merge-base>` is the branch's merge-base with the default branch. Leave the working tree alone while its axes run.
+Once every Issue in the Batch is terminal, post `🔎 Batch review` and run `/seed review <merge-base>` once over the whole diff, where `<merge-base>` is the branch's merge-base with the default branch. Add the `architecture` argument when the Batch holds two or more Issues; a single-Issue Batch runs Correctness and Standards only. Leave the working tree alone while its axes run.
 
 The review gives every finding a verdict ([review](review.md#verdicts)). Act on them in this order:
 

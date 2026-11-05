@@ -116,9 +116,10 @@ test('the stop conditions name the area and the interface, and a new module insi
   assert.match(body, /irreversible/);
 });
 
-test('/implement runs the Batch review once with architecture, and never asks to hand over', () => {
+test('/implement runs the Batch review once, with architecture for two or more Issues, and never asks to hand over', () => {
   const body = requireSection(IMPLEMENT, '## The Batch review');
-  assert.match(body, /`\/seed review <merge-base> architecture`/);
+  assert.match(body, /`\/seed review <merge-base>`/);
+  assert.match(body, /`architecture` argument when the Batch holds two or more Issues/);
   assert.match(body, /once/);
   assert.match(body, /blocking/);
   assert.match(body, /`\/seed fix`/);

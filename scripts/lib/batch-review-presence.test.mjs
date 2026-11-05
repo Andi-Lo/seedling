@@ -29,12 +29,31 @@ function requireSection(file, heading) {
 
 const CODE_REVIEW = '.claude/skills/seed/reference/review.md';
 
-test('code-review names four axes and reports each separately', () => {
+test('the review names three axes, Correctness reads the spec, and each axis reports separately', () => {
   const body = requireSection(CODE_REVIEW, '## Axes');
-  for (const axis of ['Correctness', 'Spec', 'Standards', 'Architecture']) {
+  for (const axis of ['Correctness', 'Standards', 'Architecture']) {
     assert.match(body, new RegExp(`\\*\\*${axis}\\*\\*`));
   }
+  assert.doesNotMatch(body, /\*\*Spec\*\*/);
+  assert.match(body, /\*\*Correctness\*\* — does the code do what the spec and its Issues asked/);
   assert.match(requireSection(CODE_REVIEW, '### 8\\. Aggregate'), /own heading/);
+});
+
+test('Architecture runs for a Batch of two or more Issues, and the session runs the structural check', () => {
+  assert.match(
+    requireSection(CODE_REVIEW, '### 2\\. Architecture: on when asked'),
+    /two or more Issues/,
+  );
+  assert.match(
+    requireSection(CODE_REVIEW, '### 5\\. Spawn every axis, in parallel'),
+    /the session runs `seed\.mjs check-structure` itself/,
+  );
+  const batchReview = requireSection(
+    '.claude/skills/seed/reference/implement.md',
+    '## The Batch review',
+  );
+  assert.match(batchReview, /`architecture` argument when the Batch holds two or more Issues/);
+  assert.doesNotMatch(batchReview, /`\/seed review <merge-base> architecture`/);
 });
 
 test('every finding gets one of four verdicts, fix by default, and leave only with evidence', () => {
@@ -85,8 +104,9 @@ test('every finding is blocking or advisory, and a blocking one carries its axis
   assert.match(body, /\*\*Advisory\*\*/);
   for (const evidence of [
     /Correctness.*failing test/,
-    /Spec.*quoted requirement/,
+    /Correctness.*quoted line from the spec or Issue/,
     /Architecture.*convention/,
+    /Structural check.*warning line/,
     /Standards.*rule/,
   ]) {
     assert.match(body, evidence);
@@ -94,9 +114,12 @@ test('every finding is blocking or advisory, and a blocking one carries its axis
   assert.match(body, /Code-comments findings are always blocking/);
 });
 
-test('each Spec and Architecture blocking candidate meets one refuting skeptic', () => {
+test('each requirement-quoting Correctness and Architecture blocking candidate meets one refuting skeptic', () => {
   const body = requireSection(CODE_REVIEW, '### 6\\. Challenge blocking candidates');
-  assert.match(body, /Spec or Architecture blocking finding/);
+  assert.match(
+    body,
+    /Correctness finding that quotes a requirement, or an Architecture blocking finding/,
+  );
   assert.match(body, /one skeptic/);
   assert.match(body, /refute/);
   assert.match(body, /reproducer is its own proof/);
@@ -108,7 +131,7 @@ test('the Architecture brief reads the conventions, the Built sections, and the 
   assert.match(body, /resolved architecture document path or explicit absence/);
   assert.match(body, /## Built/);
   assert.match(body, /seed\.mjs check-structure/);
-  assert.match(body, /every unresolved structural warning.*blocking/i);
+  assert.match(body, /every unresolved warning is a \*\*blocking\*\*/i);
 });
 
 test('review sub-agents get pointers to codebase-design and code-comments, never pasted text', () => {

@@ -53,3 +53,6 @@ dropped by default.
   review, which decides whether it halts.
 - A Batch PR now carries commits nobody asked for by name: each is one Finding's fix, linked from
   the end report.
+- **Narrowed (2026-11-05):** the review runs two axes, Correctness and Standards, plus
+  Architecture for a Batch of two or more Issues ([ADR 0012](0012-work-and-review-per-batch-not-per-ticket.md)'s
+  dated note). The verdict rules above hold unchanged for every axis that runs.
