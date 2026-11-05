@@ -116,6 +116,39 @@ inEachLocation('remember refuses an over-long lesson and writes nothing', (cwd) 
   assert.equal(existsSync(path.join(cwd, '.seed/memory/log.jsonl')), false);
 });
 
+function rememberLesson(cwd) {
+  const entry = path.join(cwd, 'entry.json');
+  writeFileSync(
+    entry,
+    JSON.stringify({
+      type: 'gotcha',
+      feature: 'demo',
+      content:
+        'When: claiming. Do: read the spec. Check: a box per rule. Because: it costs a review.',
+    }),
+  );
+  run('memory-state', ['active'], cwd);
+  return run('remember', ['--file', entry], cwd).match(/Appended gotcha (\S+)/)[1];
+}
+
+inEachLocation('start prints each digest lesson on one line with its short id', (cwd) => {
+  const id = rememberLesson(cwd);
+  const output = run('start', [TICKET], cwd);
+  assert.match(output, new RegExp(`^- \\[gotcha ${id.slice(0, 8)}\\] When: claiming\\.`, 'm'));
+  assert.doesNotMatch(output, /^\s+\d{4}-\d{2}-\d{2}T/m);
+});
+
+inEachLocation('lessons counts the applied lines in commit bodies', (cwd) => {
+  assert.match(run('lessons', [], cwd), /memory: inactive/);
+  const id = rememberLesson(cwd);
+  assert.match(run('lessons', ['demo'], cwd), /1 live lesson\(s\), 1 never applied/);
+  git(['add', '-A'], cwd);
+  git(['commit', '-qm', `Fix it\n\nLesson ${id.slice(0, 8)} applied: a box per rule.`], cwd);
+  const output = run('lessons', ['demo'], cwd);
+  assert.match(output, /1 live lesson\(s\), 0 never applied/);
+  assert.match(output, new RegExp(`\\[gotcha ${id.slice(0, 8)}\\] applied 1, last \\d{4}-`));
+});
+
 inEachLocation('remember refuses a shapeless lesson, naming the missing label', (cwd) => {
   const entry = path.join(cwd, 'entry.json');
   writeFileSync(

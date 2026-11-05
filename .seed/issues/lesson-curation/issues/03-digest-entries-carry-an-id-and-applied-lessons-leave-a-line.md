@@ -1,6 +1,6 @@
 ---
 Title: Digest entries carry an id and applied lessons leave a line
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -16,12 +16,20 @@ What the spec does not say:
 
 ## Acceptance criteria
 
-- [ ] `seed.mjs start` prints each digest entry on one line as `- [<type> <id8>] <content>`, with `repo-global` before the type for a repo-global lesson, and no timestamp line.
-- [ ] The size anchor and the condense hint are gone from the code and from the memory harness doc.
-- [ ] `/seed implement` step 5 asks for `Lesson <id8> applied: <the evidence its Check names>` in the Built section when a digest lesson changes what the agent does.
-- [ ] `/seed fix` called from a Batch review writes the same line in its commit body.
-- [ ] The Built format in the tracker doc lists the applied line.
-- [ ] The digest tests and the `start` integration test assert the new entry format; a presence test anchors the applied line in step 5 and in `/seed fix`.
-- [ ] `seed.mjs lessons [<feature>]` lists each live lesson in scope with its id8, type, applied count, and latest applied date, never-applied lessons first; with memory `inactive` it prints one line saying so.
-- [ ] A superseded lesson's applied lines count toward the record that now holds it.
-- [ ] Unit tests cover the counting function; an integration test covers the command's output; the memory harness doc describes the command.
+- [x] `seed.mjs start` prints each digest entry on one line as `- [<type> <id8>] <content>`, with `repo-global` before the type for a repo-global lesson, and no timestamp line.
+- [x] The size anchor and the condense hint are gone from the code and from the memory harness doc.
+- [x] `/seed implement` step 5 asks for `Lesson <id8> applied: <the evidence its Check names>` in the Built section when a digest lesson changes what the agent does.
+- [x] `/seed fix` called from a Batch review writes the same line in its commit body.
+- [x] The Built format in the tracker doc lists the applied line.
+- [x] The digest tests and the `start` integration test assert the new entry format; a presence test anchors the applied line in step 5 and in `/seed fix`.
+- [x] `seed.mjs lessons [<feature>]` lists each live lesson in scope with its id8, type, applied count, and latest applied date, never-applied lessons first; with memory `inactive` it prints one line saying so.
+- [x] A superseded lesson's applied lines count toward the record that now holds it.
+- [x] Unit tests cover the counting function; an integration test covers the command's output; the memory harness doc describes the command.
+
+## Built
+
+- `.claude/skills/seed/scripts/memory/applied.mjs` — the pure counting module beside `digest.mjs`: `countApplied(entries, sources)` and `formatLessons(rows)`, with `applied.test.mjs` beside it.
+- `.claude/skills/seed/scripts/memory/lessons.mjs` — the `seed.mjs lessons [<feature>]` shim, registered in `seed.mjs`'s command table; it reads the log, the Issues, and `git log` bodies, and writes nothing.
+- Seam: `buildDigest` takes `feature: null` for every scope and returns each entry's supersede `chain`, so a line citing an earlier id counts toward the live record; `entryLabel` gives the digest and the listing one label format.
+- The size anchors and the condense hint left `digest.mjs` and the memory harness doc together, per ADR 0005; the doc's "What's not built yet" names `seed.mjs lessons` as the way to find unused lessons.
+- The applied-line presence tests extend `scripts/lib/lesson-sweep-presence.test.mjs`, which already anchors `/seed implement` step 6 and `/seed fix` step 6, so no new manifest entry.

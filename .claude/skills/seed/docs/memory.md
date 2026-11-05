@@ -10,7 +10,7 @@ no matter what state seedling's own tree is in, and the log itself never ships a
 choice survives upgrades — `dist-apply` sees a marker you have changed as locally edited and
 leaves it alone. The full design lives in
 `.seed/issues/agent-memory/spec.md`; this page covers what's built — the schema, the secret
-guardrail, validation, the `/seed remember` write path, the `seed:start` digest, and the
+guardrail, validation, the `/seed remember` write path, the `seed:start` digest, the `seed.mjs lessons` count, and the
 leak-remediation runbook.
 
 ## Schema
@@ -159,7 +159,7 @@ seed.mjs remember --file <path-to-entry.json>
 
 `seed.mjs start` prints a digest of prior lessons — the claimed ticket's feature, plus every
 repo-global one — immediately after its `pipeline:` line, every time a ticket is claimed. It is the
-feature's only automatic read surface (no standalone query skill in this version). State-gated: nothing prints when the state is `inactive`
+feature's only automatic read surface. State-gated: nothing prints when the state is `inactive`
 (the default), or when `.seed/memory/log.jsonl` doesn't exist yet. `paused` and `local` both still
 read normally — `paused` only freezes _appends_, not reads.
 
@@ -167,8 +167,10 @@ The digest:
 
 - Filters the log to lessons whose `feature` exactly matches the claimed ticket's feature slug
   (parsed from the ticket path the same way `seed.mjs start`/`seed-tracker.mjs` already do), plus
-  every repo-global (`"*"`) lesson, which surfaces in all of them. A global entry is rendered
-  `[repo-global <type>]` so a reader can tell it apart from the claimed feature's own.
+  every repo-global (`"*"`) lesson, which surfaces in all of them.
+- Prints each lesson on one line as `- [<type> <id8>] <content>`, with `repo-global` before the
+  type for a global entry so a reader can tell it apart from the claimed feature's own. `<id8>` is
+  the first 8 characters of the live record's `id`: the short id an agent cites in an applied line.
 - Reads a lesson with no `feature` field at all as repo-global too, on the same footing as `"*"`.
   The write path refuses those (see "Schema" above), so they can only be pre-change entries,
   hand-edits, or another tool's writes — a frozen set that can only shrink. The asymmetry is
@@ -185,11 +187,27 @@ The digest:
 - Tolerates malformed lines by skipping them rather than throwing; the `Stop` gate above is what
   polices validity on write, so the read path only has to survive a line that got past it some
   other way.
-- Prints a one-line hint once the rendered digest crosses roughly 200 lines or 25KB: condense
-  the log by superseding or tombstoning stale lessons via `/seed remember`.
+  See `.claude/skills/seed/scripts/memory/digest.mjs` for the implementation (`buildDigest`,
+  `formatDigest`).
 
-See `.claude/skills/seed/scripts/memory/digest.mjs` for the implementation (`buildDigest`,
-`formatDigest`).
+## Counting use: `seed.mjs lessons`
+
+When a digest lesson changes what an agent does, the agent writes
+`Lesson <id8> applied: <the evidence its Check names>` in the Issue's Built section, or in a
+Batch-review fix commit's body (`/seed implement` step 5, `/seed fix` step 6). `seed.mjs lessons`
+counts those lines:
+
+```bash
+seed.mjs lessons [<feature>]   # one feature's lessons and the repo-global ones; every scope without an argument
+```
+
+It prints how many live lessons are in scope and how many were never applied, then one line per
+lesson: its type and short id, its applied count and the date of the latest, and its content.
+Never-applied lessons come first, oldest first — the candidates for a tombstone. A line citing any
+id on a lesson's supersede chain counts toward the record that now holds it. The command reads the
+log, the Issues under `.seed/issues/`, and the commit bodies; it writes nothing. With memory
+`inactive` it prints one line saying so. The counting lives in
+`.claude/skills/seed/scripts/memory/applied.mjs`.
 
 ## Merging
 
@@ -202,6 +220,7 @@ digest above) treats file order as untrustworthy by construction.
 ## What's not built yet
 
 - **A dedicated consolidation command** — log rotation/checkpointing and promotion of recurring
-  lessons into `CONTEXT.md`/ADRs are out of scope for this version; the digest's condense hint
-  above is the whole story until one ships. See
+  lessons into `CONTEXT.md`/ADRs are out of scope for this version. Until one ships, a stale
+  lesson leaves the digest through a `supersede` or `tombstone` written by `/seed remember`, and
+  `seed.mjs lessons` shows which lessons were never applied. See
   `docs/adr/0005-agent-memory-is-self-contained.md`.
