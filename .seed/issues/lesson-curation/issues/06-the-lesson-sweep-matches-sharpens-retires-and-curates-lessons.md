@@ -1,6 +1,6 @@
 ---
 Title: The Lesson sweep treats a matched Trackback as a missed lesson
-Status: ready-for-agent
+Status: done
 Blocked by: 02, 03
 ---
 
@@ -15,10 +15,17 @@ What the spec does not say:
 
 ## Acceptance criteria
 
-- [ ] The Lesson sweep in `/seed implement` gains a Match step between Gather and Judge, skipped with memory off.
-- [ ] Match makes a Trackback that matches a lesson in scope a missed lesson, never "not recorded because it duplicates a lesson".
-- [ ] A missed lesson is sharpened by a supersede in `/seed remember`'s shape: it rewrites the When when the agent did not recognize the moment, or the Do and Check when the agent followed the lesson and still hit the pitfall.
-- [ ] Gather lists the scope's lessons with `seed.mjs lessons <feature>` for each feature the Batch's Issues belong to.
-- [ ] The end report's `Lessons` section reads `→ missed lesson <id8>: sharpened its <When | Do and Check>` for a matched Trackback.
-- [ ] `CONTEXT.md` defines **Missed lesson** and **Applied lesson**.
-- [ ] The Lesson sweep presence test anchors Match, the never-a-duplicate rule, and the end-report line.
+- [x] The Lesson sweep in `/seed implement` gains a Match step between Gather and Judge, skipped with memory off.
+- [x] Match makes a Trackback that matches a lesson in scope a missed lesson, never "not recorded because it duplicates a lesson".
+- [x] A missed lesson is sharpened by a supersede in `/seed remember`'s shape: it rewrites the When when the agent did not recognize the moment, or the Do and Check when the agent followed the lesson and still hit the pitfall.
+- [x] Gather lists the scope's lessons with `seed.mjs lessons <feature>` for each feature the Batch's Issues belong to.
+- [x] The end report's `Lessons` section reads `→ missed lesson <id8>: sharpened its <When | Do and Check>` for a matched Trackback.
+- [x] `CONTEXT.md` defines **Missed lesson** and **Applied lesson**.
+- [x] The Lesson sweep presence test anchors Match, the never-a-duplicate rule, and the end-report line.
+
+## Built
+
+- `/seed implement`'s Lesson sweep gains step 2, **Match**, between Gather and Judge; Gather lists the scope's lessons with Issue 03's `seed.mjs lessons <feature>`, and Judge now holds only unmatched Trackbacks.
+- The end report's `Lessons` line adds `→ missed lesson <id8>: sharpened its <When | Do and Check>`.
+- `CONTEXT.md` defines **Missed lesson** and **Applied lesson** beside **Trackback**, and **Lesson sweep** names the missed-lesson verdict.
+- Two tests in `scripts/lib/lesson-sweep-presence.test.mjs` anchor Match and the end-report line.

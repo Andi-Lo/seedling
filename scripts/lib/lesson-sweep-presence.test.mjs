@@ -129,3 +129,19 @@ test('/seed fix from a Batch review writes the applied line beside its Trackback
   const body = requireSection(FIX, '## 6 — Verify and commit');
   assert.match(body, /`Trackbacks:` line.*`Lesson <id8> applied: <the evidence its Check names>`/s);
 });
+
+test('the Lesson sweep matches each Trackback against the lessons in scope before judging', () => {
+  const body = requireSection(IMPLEMENT, '## The Lesson sweep');
+  const match = body.indexOf('**Match.**');
+  assert.ok(match !== -1 && match < body.indexOf('**Judge.**'), 'Match must come before Judge');
+  assert.match(body, /`seed\.mjs lessons <feature>`/);
+  assert.match(body, /is a \*\*missed lesson\*\*/);
+  assert.match(body, /never "not recorded because it duplicates a lesson"/);
+  assert.match(body, /rewrite the When .* or the Do and Check/);
+  assert.match(body, /Judge\.\*\* Hold each unmatched Trackback/);
+});
+
+test('the end report names a missed lesson and what was sharpened', () => {
+  const body = requireSection(IMPLEMENT, '## The end report');
+  assert.match(body, /`→ missed lesson <id8>: sharpened its <When \| Do and Check>`/);
+});
