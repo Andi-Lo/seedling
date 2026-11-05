@@ -65,16 +65,16 @@ export function overBudgetMessages(fileDurations, budgetMs, cwd = process.cwd())
     );
 }
 
+// The integration tier spends its time spawning processes, not computing, so it scales with
+// cores until its longest file is the floor; past 8 it gains nothing. A small sandbox keeps 2 or fewer.
+export const INTEGRATION_CONCURRENCY = Math.max(1, Math.min(8, availableParallelism()));
+
 /**
  * Runs `files` through node:test with the quiet reporter on stdout and resolves to the exit
  * code. A fast-tier file whose own run exceeds `budgetMs` fails the run; pass `budgetMs: null`
  * for no budget. `concurrency` is how many files run at once. An empty `files` fails, since a
  * broken glob would otherwise pass as 0/0.
  */
-// The integration tier spends its time spawning processes, not computing, so it scales with
-// cores until its longest file is the floor; past 8 it gains nothing. A small sandbox keeps 2 or fewer.
-export const INTEGRATION_CONCURRENCY = Math.max(1, Math.min(8, availableParallelism()));
-
 export async function runTestFiles(
   files,
   { budgetMs = FAST_FILE_BUDGET_MS, concurrency = 2 } = {},
