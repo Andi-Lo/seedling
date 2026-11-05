@@ -1,6 +1,6 @@
 ---
 Title: Each scope is capped at 20 per feature and 10 repo-global
-Status: ready-for-agent
+Status: wontfix
 Blocked by: 04
 ---
 
@@ -20,3 +20,7 @@ What the spec does not say:
 - [ ] `seed.mjs lessons` shows each scope's count against its cap.
 - [ ] `/seed remember` step 3 states both caps; the parity test fails when the doc and the constants disagree; the memory harness doc points at step 3 instead of restating the numbers.
 - [ ] Integration tests cover the refusal, the accepted supersede, and the freed slot.
+
+## Comments
+
+Closed wontfix with the scope cut that Issue 01 records: seedling's and velato's logs sit under both caps, so a cap solves a problem no log has yet. Revisit when `seed.mjs lessons` shows a scope crowding its digest.
