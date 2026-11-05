@@ -15,7 +15,7 @@ The **structural check** (`seed.mjs check-structure`) is mechanical, so no axis 
 Every finding carries one of two severities.
 
 - **Blocking** — the Batch cannot land until `/seed fix` resolves it. A blocking finding needs evidence of the kind its axis requires:
-  - Correctness: for a bug, a failing test that reproduces it — its path and its quoted failing output, the test marked so the runner reports it without failing the run; for a requirement, the quoted line from the spec or Issue that the diff leaves unmet or gets wrong.
+  - Correctness: for a bug, a proposed reproducer — the test path in the repo's test layout, the test source, and the failure it expects — which makes the finding a **blocking candidate** until `/seed fix` runs it ([Verdicts](#verdicts)); for a requirement, the quoted line from the spec or Issue that the diff leaves unmet or gets wrong.
   - Architecture: the convention it breaks, quoted from the architecture document or the spec's Placement or Seams.
   - Structural check: the warning line itself.
   - Standards: the broken rule, quoted from a documented repo standard or from [code-comments](code-comments.md).
@@ -38,7 +38,9 @@ Every finding gets exactly one verdict, independent of its severity: severity sa
 
 **The default is fix.** A finding the change caused, whose fix stays inside the spec's area and interface, is fixed. A fix that would trip one of [implement](implement.md#stop-conditions)'s stop conditions — a file outside the area, an interface change, an open design choice — is an ask instead. A blocking finding stays fix even then, and the Batch halts on that stop condition.
 
-**A Correctness suspicion without a reproducer is an ask** by default, carrying what was tried and a recommended next step. It is a false positive only with the `file:line` that handles it or a passing test that targets it, and a fix only once the session writes a failing reproducer itself: the reproducer makes it blocking, and `/seed fix` adopts it. A failed reproduction is no evidence that the bug is absent.
+**A Correctness suspicion without a reproducer is an ask** by default, carrying what was tried and a recommended next step. It is a false positive only with the `file:line` that handles it or a passing test that targets it, and a fix only once the session proposes a reproducer itself: the reproducer makes it a blocking candidate. A failed reproduction is no evidence that the bug is absent.
+
+**A Correctness blocking candidate is a fix pending reproduction.** `/seed fix` writes its proposed reproducer and runs it. A failure matching the expected one keeps it blocking, and the fix proceeds. A pass means no bug: the test is deleted and the finding is dropped as a _false positive_, the passing run its reason.
 
 ## Process
 
@@ -50,7 +52,7 @@ Capture the diff command once: `git diff <fixed-point>...HEAD` (three-dot, so th
 
 Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here — not inside parallel sub-agents.
 
-The review reads committed work only. While the axes run, the caller leaves the working tree alone: an edit made mid-review shows up in some axes' reads and not others.
+The review reads committed work only. While the axes run, nobody writes to the working tree, the axes included: an edit made mid-review shows up in some axes' reads and not others, and a failing test written there turns the repo's gate red.
 
 ### 2. Architecture: on when asked
 
@@ -113,7 +115,7 @@ Where the host has no sub-agents, run the axes inline, in sequence: two passes, 
 
 A Correctness finding that quotes a requirement, or an Architecture blocking finding, is a claim about what a document means, and a reviewer can misread it. Before reporting one as blocking, give it to one skeptic — a fresh sub-agent with the finding, its quoted evidence, the diff command, and the brief: "Try to refute this finding. Read the quoted source and the code it points at. Reply `stands` or `refuted`, with one sentence of reason." A refuted finding is reported as advisory, carrying the skeptic's reason. Run the skeptics in parallel; where the host has no sub-agents, put each finding to yourself in turn, with only the quoted evidence and the brief in view.
 
-A Correctness bug needs no skeptic: a failing reproducer is its own proof. A Standards finding quotes its rule beside the hunk, and a structural warning is the check's own output, both checkable at a glance.
+A Correctness bug needs no skeptic: `/seed fix` runs its reproducer, and a failing reproducer is its own proof. A Standards finding quotes its rule beside the hunk, and a structural warning is the check's own output, both checkable at a glance.
 
 ### 7. Give every finding a verdict
 
@@ -157,9 +159,9 @@ Then hunt for bugs the diff introduces. Look for:
 - **Races and ordering** — two processes on one file, a read-modify-write without a lock, an assumption about which step ran first.
 - **Broken invariants** — a property the rest of the code relies on that the change no longer guarantees.
 
-For each suspected bug, write a reproducer: a test in the repo's own test layout and framework that fails on `HEAD` because of the bug. Run it and keep its failing output. Then mark it so the test runner reports it without failing the run — `{ todo }` in `node:test`, `xfail` in pytest (`strict=True`), `test.failing` in Jest, `test.fails` in Vitest, or the runner's equivalent — and run it once more to confirm the run passes. Unmarked, it would fail the repo's gate on every turn until `/seed fix` runs. Leave the file uncommitted, and name it `*.reproducer.test.*` beside the code it exercises so the caller can find it; `/seed fix` removes the marker and adopts it as its failing test.
+Write no files: the working tree belongs to the repo's gate while the review runs. For each suspected bug, propose a reproducer: a test in the repo's own test layout and framework that should fail on `HEAD` because of the bug. Report its path (the existing test file for the entry point it exercises), its full source, and the failure you expect it to show. That finding is a **blocking candidate**; `/seed fix` writes the test and runs it ([Verdicts](#verdicts)).
 
-A finding with a failing reproducer is **blocking**: report the test path, and quote the failing output you captured before marking it. A suspicion you could not reproduce is **advisory**: say what you tried. A reproducer that passes means no bug; delete it and drop the finding.
+A suspicion you cannot express as a test is **advisory**: say what you tried.
 
 Report one line per finding.
 

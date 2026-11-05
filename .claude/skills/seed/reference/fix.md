@@ -58,7 +58,7 @@ Deferring instead of fixing? Set the receipt `Status: ready-for-agent`, summariz
 
 No fix without a failing test that reproduces the symptom — a bugfix without one is a rubber-stamp. Write it against an **existing public entry point** (a test that only passes because the fix created its callee can't fail before the fix). Add to an existing test file covering that entry point rather than opening a new one. Hold it to [testing](testing.md). Run it; it must fail **with the reported symptom**. If it passes, the root cause is wrong — back to step 1, not forward to code.
 
-A blocking Correctness finding arrives with a review reproducer: an uncommitted `*.reproducer.test.*` file, marked (`{ todo }`, `xfail`, or the runner's equivalent) so the runner reports it without failing the run. Here the RED step is to remove its marker: run the test and confirm it fails with the output the finding quotes, then move it into the existing test file for that entry point and delete the reproducer file.
+A Correctness blocking candidate from a review arrives with a proposed reproducer: a test path, its source, and the failure it expects. Here the RED step is to write that test at its path and run it. If it fails with the expected failure, the finding stands as blocking and the fix proceeds. If it passes, there is no bug: delete the test, report the finding as a false positive with the passing run as its reason, and stop — that is the end of this invocation, not a guardrail stop.
 
 ## 5 — Fix at the source
 

@@ -105,4 +105,6 @@ generic `lib/`.
   Issues, then hunts bugs, and a quoted unmet requirement stays its blocking evidence and still
   meets a skeptic. The session runs the structural check itself, with no reviewer. The
   Architecture axis runs only for a Batch of two or more Issues, replacing "Architecture always
-  runs" above.
+  runs" above. The review writes no files: a reproducer written into the working tree turned the
+  gate red mid-review. The Correctness axis proposes each reproducer as a blocking candidate, and
+  `/seed fix` writes and runs it, dropping the finding when it passes.

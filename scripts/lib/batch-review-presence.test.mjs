@@ -103,7 +103,7 @@ test('every finding is blocking or advisory, and a blocking one carries its axis
   assert.match(body, /\*\*Blocking\*\*/);
   assert.match(body, /\*\*Advisory\*\*/);
   for (const evidence of [
-    /Correctness.*failing test/,
+    /Correctness.*proposed reproducer/,
     /Correctness.*quoted line from the spec or Issue/,
     /Architecture.*convention/,
     /Structural check.*warning line/,
@@ -151,12 +151,20 @@ test('the testing method says when property-based tests fit', () => {
   }
 });
 
-test('a Correctness reproducer waits outside the gate, marked so the runner reports it without failing', () => {
-  const body = read('.claude/skills/seed/reference/review.md');
-  assert.match(body, /without failing the run/);
-  assert.match(body, /`\{ todo \}` in `node:test`/);
-  assert.match(body, /`xfail` in pytest/);
-  assert.match(body, /quote.*failing output/i);
+test('the Correctness axis writes no files and proposes each reproducer as a blocking candidate', () => {
+  const brief = requireSection(CODE_REVIEW, '## Correctness axis');
+  assert.match(brief, /Write no files/);
+  assert.match(brief, /propose a reproducer/);
+  assert.match(brief, /path.*source.*failure you expect/);
+  assert.match(brief, /\*\*blocking candidate\*\*/);
+  assert.doesNotMatch(read(CODE_REVIEW), /reproducer\.test|`\{ todo \}`|xfail/);
+
+  const verdicts = requireSection(CODE_REVIEW, '## Verdicts');
+  assert.match(
+    verdicts,
+    /\*\*A Correctness blocking candidate is a fix pending reproduction\.\*\*/,
+  );
+  assert.match(verdicts, /A pass means no bug.*_false positive_/);
 });
 
 test('the review reads each Issue ledger entry: its Built section plus later commits carrying its trailer', () => {
@@ -167,10 +175,15 @@ test('the review reads each Issue ledger entry: its Built section plus later com
 
 const FIX = '.claude/skills/seed/reference/fix.md';
 
-test('/fix removes a review reproducer marker as its RED step', () => {
+test('/fix writes a proposed reproducer as its RED step and drops the finding when it passes', () => {
   const body = requireSection(FIX, '## 4 — Failing test \\(RED\\)');
-  assert.match(body, /review reproducer/);
-  assert.match(body, /remov(e|ing) (its|the) marker/);
+  assert.match(body, /proposed reproducer/);
+  assert.match(body, /write that test at its path and run it/);
+  assert.match(body, /If it passes, there is no bug.*false positive/);
+  assert.match(
+    requireSection('.claude/skills/seed/reference/implement.md', '## The Batch review'),
+    /reproducer passes is dropped as a false positive, never a halt/,
+  );
 });
 
 test('a /fix guardrail stop in a Batch review goes back to the review to decide on halting', () => {
