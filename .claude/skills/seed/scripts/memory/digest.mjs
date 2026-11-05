@@ -14,7 +14,7 @@ import {
   RECORD_TYPES,
 } from './log/log-validation.mjs';
 
-// The short id an agent cites in an applied line: the first 8 characters of the lesson's id.
+// The short id an agent cites in an applied line.
 export const SHORT_ID_LENGTH = 8;
 
 // Parses one raw JSONL line into a normalized record, or `null` for anything the read path can't
