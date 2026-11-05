@@ -1,0 +1,13 @@
+{
+  "name": "till",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "Prices a shopping cart: subtotals, discount codes, and the receipt.",
+  "scripts": {
+    "test": "node --test",
+    "seed:start": "node .claude/skills/seed/scripts/seed.mjs start",
+    "seed:close": "node .claude/skills/seed/scripts/seed.mjs close",
+    "seed:remember": "node .claude/skills/seed/scripts/seed.mjs remember"
+  }
+}

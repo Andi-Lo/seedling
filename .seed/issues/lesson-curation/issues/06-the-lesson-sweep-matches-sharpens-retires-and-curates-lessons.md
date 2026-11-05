@@ -1,26 +1,24 @@
 ---
-Title: The Lesson sweep matches, sharpens, retires, and curates lessons
+Title: The Lesson sweep treats a matched Trackback as a missed lesson
 Status: ready-for-agent
-Blocked by: 02, 03, 04, 05
+Blocked by: 02, 03
 ---
 
 ## What to build
 
-The spec's "The Lesson sweep", "The end report", and "Records" (user stories 16–21, 26, 28–31, and 33): the sweep turns Trackbacks and applied lines into evidence and curates every scope it touches.
+The Match step of the spec's "The Lesson sweep" and its end-report line (user stories 16–18): a Trackback that matches a lesson in scope means the lesson failed, and the sweep sharpens it. Issue 01's baseline found the old sweep already supersedes a matched lesson two runs in three; an explicit rule makes it reliable.
 
 What the spec does not say:
 
+- **Only Match and the sharpening ship.** Retirement on a second miss, the sweep record, the cap, and Curate wait until a log outgrows its digest (Issue 01's closing note); without a sweep record, a second miss is not detectable, so the sweep sharpens every miss.
 - **The existing Lesson sweep presence test asserts today's four steps,** so it changes in the same commit as the sweep's text.
-- **Gather reads applied lines from two places:** the Built sections of the Batch's Issues and the bodies of the Batch's fix commits, the same places it already reads Trackbacks from.
 
 ## Acceptance criteria
 
-- [ ] The Lesson sweep in `/seed implement` runs Gather, Match, Judge, Route, Curate, Record, and Commit as the spec lists them, and skips Match, Curate, and Record with memory off.
-- [ ] Match makes a Trackback that matches a lesson in scope a missed lesson, never a duplicate.
-- [ ] Route sharpens a first miss with a supersede that names the failed part, and retires a second miss with reason `missed twice`, suggesting an Issue when the pitfall was costly.
-- [ ] Curate rewrites or retires legacy-shaped lessons, fixes or retires lessons with dead paths, and trims each scope to its cap weakest first, each retirement carrying its reason.
-- [ ] Record writes one sweep record when a lesson was applied or missed.
-- [ ] The end report's `Lessons` section carries the missed-lesson verdicts, the applied line, and one line per rewrite or retirement.
-- [ ] ADR 0014 records the decision, the cheap-mistakes argument, and the rejected alternatives; `CONTEXT.md` defines **Missed lesson**, **Applied lesson**, and **Lesson cap**, and extends **Lesson sweep**.
-- [ ] The memory harness doc's Writing section describes the curating sweep, and its "What's not built yet" names only checkpoint and rotation.
-- [ ] The Lesson sweep presence test anchors each new step and end-report line.
+- [ ] The Lesson sweep in `/seed implement` gains a Match step between Gather and Judge, skipped with memory off.
+- [ ] Match makes a Trackback that matches a lesson in scope a missed lesson, never "not recorded because it duplicates a lesson".
+- [ ] A missed lesson is sharpened by a supersede in `/seed remember`'s shape: it rewrites the When when the agent did not recognize the moment, or the Do and Check when the agent followed the lesson and still hit the pitfall.
+- [ ] Gather lists the scope's lessons with `seed.mjs lessons <feature>` for each feature the Batch's Issues belong to.
+- [ ] The end report's `Lessons` section reads `→ missed lesson <id8>: sharpened its <When | Do and Check>` for a matched Trackback.
+- [ ] `CONTEXT.md` defines **Missed lesson** and **Applied lesson**.
+- [ ] The Lesson sweep presence test anchors Match, the never-a-duplicate rule, and the end-report line.
