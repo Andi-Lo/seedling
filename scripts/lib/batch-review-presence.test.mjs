@@ -39,21 +39,17 @@ test('the review names three axes, Correctness reads the spec, and each axis rep
   assert.match(requireSection(CODE_REVIEW, '### 8\\. Aggregate'), /own heading/);
 });
 
-test('Architecture runs for a Batch of two or more Issues, and the session runs the structural check', () => {
+test('Architecture runs when asked, which a Batch does for two or more Issues', () => {
   assert.match(
     requireSection(CODE_REVIEW, '### 2\\. Architecture: on when asked'),
     /two or more Issues/,
   );
-  assert.match(
-    requireSection(CODE_REVIEW, '### 5\\. Spawn every axis, in parallel'),
-    /the session runs `seed\.mjs check-structure` itself/,
-  );
-  const batchReview = requireSection(
-    '.claude/skills/seed/reference/implement.md',
-    '## The Batch review',
-  );
-  assert.match(batchReview, /`architecture` argument when the Batch holds two or more Issues/);
-  assert.doesNotMatch(batchReview, /`\/seed review <merge-base> architecture`/);
+});
+
+test('the session runs the structural check and blocks on every unresolved warning', () => {
+  const body = requireSection(CODE_REVIEW, '### 5\\. Spawn every axis, in parallel');
+  assert.match(body, /the session runs `seed\.mjs check-structure` itself/);
+  assert.match(body, /every unresolved warning is a \*\*blocking\*\*/i);
 });
 
 test('every finding gets one of four verdicts, fix by default, and leave only with evidence', () => {
@@ -125,13 +121,14 @@ test('each requirement-quoting Correctness and Architecture blocking candidate m
   assert.match(body, /reproducer is its own proof/);
 });
 
-test('the Architecture brief reads the conventions, the Built sections, and the structural warnings', () => {
-  const body = read('.claude/skills/seed/reference/review.md');
-  assert.match(body, /architecture document/i);
-  assert.match(body, /resolved architecture document path or explicit absence/);
-  assert.match(body, /## Built/);
-  assert.match(body, /seed\.mjs check-structure/);
-  assert.match(body, /every unresolved warning is a \*\*blocking\*\*/i);
+test('the Architecture brief reads the conventions and the Built sections', () => {
+  const brief = requireSection(CODE_REVIEW, '## Architecture axis');
+  assert.match(brief, /architecture document's conventions/);
+  assert.match(brief, /## Built/);
+  assert.match(
+    requireSection(CODE_REVIEW, '### 5\\. Spawn every axis, in parallel'),
+    /resolved architecture document path or explicit absence/,
+  );
 });
 
 test('review sub-agents get pointers to codebase-design and code-comments, never pasted text', () => {
@@ -175,15 +172,19 @@ test('the review reads each Issue ledger entry: its Built section plus later com
 
 const FIX = '.claude/skills/seed/reference/fix.md';
 
-test('/fix writes a proposed reproducer as its RED step and drops the finding when it passes', () => {
-  const body = requireSection(FIX, '## 4 — Failing test \\(RED\\)');
-  assert.match(body, /proposed reproducer/);
-  assert.match(body, /write that test at its path and run it/);
-  assert.match(body, /If it passes, there is no bug.*false positive/);
+test('/fix runs a blocking candidate reproducer before routing and drops the finding when it passes', () => {
+  const body = requireSection(FIX, '## 1 — Investigate the root cause');
   assert.match(
-    requireSection('.claude/skills/seed/reference/implement.md', '## The Batch review'),
-    /reproducer passes is dropped as a false positive, never a halt/,
+    body,
+    /\*\*A review's blocking candidate reproduces first\.\*\* Before routing or any receipt/,
   );
+  assert.match(body, /add its proposed reproducer to the test file it names and run it/);
+  assert.match(body, /A pass means no bug: remove the added test.*false positive/);
+});
+
+test('/fix takes a blocking candidate reproducer as its RED test', () => {
+  const body = requireSection(FIX, '## 4 — Failing test \\(RED\\)');
+  assert.match(body, /proposed reproducer step 1 added and saw fail/);
 });
 
 test('a /fix guardrail stop in a Batch review goes back to the review to decide on halting', () => {

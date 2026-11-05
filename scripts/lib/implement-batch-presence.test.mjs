@@ -120,6 +120,7 @@ test('/implement runs the Batch review once, with architecture for two or more I
   const body = requireSection(IMPLEMENT, '## The Batch review');
   assert.match(body, /`\/seed review <merge-base>`/);
   assert.match(body, /`architecture` argument when the Batch holds two or more Issues/);
+  assert.match(body, /reproducer passes is dropped as a false positive, never a halt/);
   assert.match(body, /once/);
   assert.match(body, /blocking/);
   assert.match(body, /`\/seed fix`/);

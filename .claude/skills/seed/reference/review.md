@@ -15,7 +15,8 @@ The **structural check** (`seed.mjs check-structure`) is mechanical, so no axis 
 Every finding carries one of two severities.
 
 - **Blocking** — the Batch cannot land until `/seed fix` resolves it. A blocking finding needs evidence of the kind its axis requires:
-  - Correctness: for a bug, a proposed reproducer — the test path in the repo's test layout, the test source, and the failure it expects — which makes the finding a **blocking candidate** until `/seed fix` runs it ([Verdicts](#verdicts)); for a requirement, the quoted line from the spec or Issue that the diff leaves unmet or gets wrong.
+  - Correctness bug: a proposed reproducer — the existing test file it belongs in, the test source, and the failure it expects. It makes the finding a **blocking candidate** until `/seed fix` runs it ([Verdicts](#verdicts)).
+  - Correctness requirement: the quoted line from the spec or Issue that the diff leaves unmet or gets wrong.
   - Architecture: the convention it breaks, quoted from the architecture document or the spec's Placement or Seams.
   - Structural check: the warning line itself.
   - Standards: the broken rule, quoted from a documented repo standard or from [code-comments](code-comments.md).
@@ -38,9 +39,9 @@ Every finding gets exactly one verdict, independent of its severity: severity sa
 
 **The default is fix.** A finding the change caused, whose fix stays inside the spec's area and interface, is fixed. A fix that would trip one of [implement](implement.md#stop-conditions)'s stop conditions — a file outside the area, an interface change, an open design choice — is an ask instead. A blocking finding stays fix even then, and the Batch halts on that stop condition.
 
-**A Correctness suspicion without a reproducer is an ask** by default, carrying what was tried and a recommended next step. It is a false positive only with the `file:line` that handles it or a passing test that targets it, and a fix only once the session proposes a reproducer itself: the reproducer makes it a blocking candidate. A failed reproduction is no evidence that the bug is absent.
+**A Correctness suspicion without a reproducer is an ask** by default, carrying what was tried and a recommended next step. It is a false positive only with the `file:line` that handles it or a passing test that targets it, and a fix only once the session proposes a reproducer itself: the reproducer makes it a blocking candidate. Failing to write a reproducer is no evidence that the bug is absent.
 
-**A Correctness blocking candidate is a fix pending reproduction.** `/seed fix` writes its proposed reproducer and runs it. A failure matching the expected one keeps it blocking, and the fix proceeds. A pass means no bug: the test is deleted and the finding is dropped as a _false positive_, the passing run its reason.
+**A Correctness blocking candidate is a fix pending reproduction.** `/seed fix` adds its proposed reproducer to the test file it names and runs it. A failure matching the expected one keeps it blocking, and the fix proceeds. A pass means no bug: the added test is removed, and the finding is reported as advisory with the verdict leave (_false positive_), the passing run its reason.
 
 ## Process
 
@@ -130,7 +131,7 @@ This step applies nothing. [implement](implement.md#the-batch-review) applies a 
 
 ### 8. Aggregate
 
-Present each axis that ran under its own heading — `## Correctness`, `## Standards`, and `## Architecture`, which also carries the structural check's warnings whether or not the axis ran — blocking findings first, then advisory. Each finding is one line: `<severity> · <finding> → <verdict>: <change | reason | question and recommendation | suggested Issue title>`. Do **not** merge or rerank findings across axes (see _Why separate axes_).
+Present each axis that ran under its own heading — `## Correctness`, `## Standards`, and `## Architecture`, which also carries the structural check's warnings whether or not the axis ran — blocking findings first, then advisory. Each finding is one line: `<severity> · <finding> → <verdict>: <change | reason | question and recommendation | suggested Issue title>`. A blocking candidate keeps its reproducer block below its line, so `/seed fix` receives it intact. Do **not** merge or rerank findings across axes (see _Why separate axes_).
 
 End with a one-line summary per axis: the finding count, how many are blocking, and the count of each verdict, so a finding without a verdict shows at a glance. A caller treats any blocking finding as a stop on landing; this skill only reports.
 
@@ -159,7 +160,7 @@ Then hunt for bugs the diff introduces. Look for:
 - **Races and ordering** — two processes on one file, a read-modify-write without a lock, an assumption about which step ran first.
 - **Broken invariants** — a property the rest of the code relies on that the change no longer guarantees.
 
-Write no files: the working tree belongs to the repo's gate while the review runs. For each suspected bug, propose a reproducer: a test in the repo's own test layout and framework that should fail on `HEAD` because of the bug. Report its path (the existing test file for the entry point it exercises), its full source, and the failure you expect it to show. That finding is a **blocking candidate**; `/seed fix` writes the test and runs it ([Verdicts](#verdicts)).
+Write no files: the working tree belongs to the repo's gate while the review runs. For each suspected bug, propose a reproducer: a test in the repo's own test layout and framework that should fail on `HEAD` because of the bug. Under the finding's line, add a fenced block holding the path of the existing test file it belongs in (the one for the entry point it exercises), the test source, and the failure you expect it to show. That finding is a **blocking candidate**; `/seed fix` adds the test to that file and runs it ([Verdicts](#verdicts)).
 
 A suspicion you cannot express as a test is **advisory**: say what you tried.
 
