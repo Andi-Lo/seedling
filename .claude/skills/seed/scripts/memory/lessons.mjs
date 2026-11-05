@@ -16,13 +16,20 @@ function git(root, args) {
     cwd: root,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore'],
+    maxBuffer: 1 << 28,
   });
 }
 
 // Commit bodies carry the applied lines of Batch-review fixes; Issue files carry the Built ones,
-// dated by their last commit, or today when not yet committed.
+// dated by their last commit, or today when not yet committed. `--grep` keeps the read to the
+// commits that cite a lesson, however long the history.
 function appliedSources(root) {
-  const sources = git(root, ['log', '--format=%cI%x1f%B%x1e'])
+  const sources = git(root, [
+    'log',
+    '-E',
+    '--grep=Lesson [0-9a-f]{8} applied:',
+    '--format=%cI%x1f%B%x1e',
+  ])
     .split('\x1e')
     .map((entry) => entry.trim().split('\x1f'))
     .filter(([date, body]) => date && body)

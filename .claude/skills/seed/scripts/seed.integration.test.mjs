@@ -149,6 +149,21 @@ inEachLocation('lessons counts the applied lines in commit bodies', (cwd) => {
   assert.match(output, new RegExp(`\\[gotcha ${id.slice(0, 8)}\\] applied 1, last \\d{4}-`));
 });
 
+test('lessons reads a history whose commit bodies pass 1 MB', () => {
+  const repo = makeRepo();
+  try {
+    run('memory-state', ['active'], repo);
+    const body = path.join(repo, 'body.txt');
+    for (let i = 0; i < 3; i += 1) {
+      writeFileSync(body, `Commit ${i}\n\n${'x'.repeat(400_000)}\n`);
+      git(['commit', '-q', '--allow-empty', '-F', body], repo);
+    }
+    assert.match(run('lessons', [], repo), /live lesson\(s\)/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
 inEachLocation('remember refuses a shapeless lesson, naming the missing label', (cwd) => {
   const entry = path.join(cwd, 'entry.json');
   writeFileSync(
