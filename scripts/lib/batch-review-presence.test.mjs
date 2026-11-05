@@ -79,7 +79,7 @@ test('each axis proposes a change, and the verdict step follows the skeptics', (
     /attach a proposed change/,
   );
   const markdown = read(CODE_REVIEW);
-  const skeptics = markdown.indexOf('### 6. Challenge blocking candidates');
+  const skeptics = markdown.indexOf('### 6. Challenge document-quoting findings');
   const verdicts = markdown.indexOf('### 7. Give every finding a verdict');
   const aggregate = markdown.indexOf('### 8. Aggregate');
   assert.ok(skeptics !== -1 && skeptics < verdicts && verdicts < aggregate);
@@ -115,7 +115,7 @@ test('every finding is blocking or advisory, and a blocking one carries its axis
 });
 
 test('each requirement-quoting Correctness and Architecture blocking candidate meets one refuting skeptic', () => {
-  const body = requireSection(CODE_REVIEW, '### 6\\. Challenge blocking candidates');
+  const body = requireSection(CODE_REVIEW, '### 6\\. Challenge document-quoting findings');
   assert.match(
     body,
     /Correctness finding that quotes a requirement, or an Architecture blocking finding/,

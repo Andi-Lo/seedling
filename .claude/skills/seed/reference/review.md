@@ -1,4 +1,4 @@
-Review of the diff between `HEAD` and a fixed point. Two axes always run, and Architecture runs when asked (step 2), each by its own parallel sub-agent where the host has sub-agents, so they don't pollute each other's context. Where it has none, the session runs the axes itself, in sequence (step 5). The session also runs the structural check itself. This skill then challenges the blocking candidates, gives every finding a verdict, and reports every axis under its own heading.
+Review of the diff between `HEAD` and a fixed point. Two axes always run, and Architecture runs when asked (step 2), each by its own parallel sub-agent where the host has sub-agents, so they don't pollute each other's context. Where it has none, the session runs the axes itself, in sequence (step 5). The session also runs the structural check itself. This skill then challenges the findings that quote a document, gives every finding a verdict, and reports every axis under its own heading.
 
 The issue tracker is documented in `.claude/skills/seed/docs/issue-tracker.md`.
 
@@ -29,7 +29,7 @@ Every finding gets exactly one verdict, independent of its severity: severity sa
 
 - **fix** — the change that settles it: the file, the hunk or symbol, and what changes, in one or two sentences. A blocking finding's verdict is always fix.
 - **leave, because** — one of four reasons, each with its evidence. Nothing else is a reason.
-  - _false positive_ — the `file:line` that already handles it, or a passing test that targets it; for a blocking candidate refuted in step 6, the skeptic's reason.
+  - _false positive_ — the `file:line` that already handles it, or a passing test that targets it; for a finding refuted in step 6, the skeptic's reason.
   - _conflicts_ — the standard, ADR, or spec line the fix would break, quoted.
   - _superseded_ — the fix verdict that settles it, named.
   - _not worth it_ — baseline smells only: the files or seams the fix would touch, weighed against what it gains.
@@ -111,7 +111,7 @@ While the axes run, the session runs `seed.mjs check-structure` itself and keeps
 
 Where the host has no sub-agents, run the axes inline, in sequence: two passes, or three with Architecture, in the order above. Each pass starts from its own brief and reads only the files that brief points at. Write its findings down before the next pass begins, so one axis's reading does not colour the next.
 
-### 6. Challenge blocking candidates
+### 6. Challenge document-quoting findings
 
 A Correctness finding that quotes a requirement, or an Architecture blocking finding, is a claim about what a document means, and a reviewer can misread it. Before reporting one as blocking, give it to one skeptic — a fresh sub-agent with the finding, its quoted evidence, the diff command, and the brief: "Try to refute this finding. Read the quoted source and the code it points at. Reply `stands` or `refuted`, with one sentence of reason." A refuted finding is reported as advisory, carrying the skeptic's reason. Run the skeptics in parallel; where the host has no sub-agents, put each finding to yourself in turn, with only the quoted evidence and the brief in view.
 
