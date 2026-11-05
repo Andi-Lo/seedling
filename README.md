@@ -226,6 +226,7 @@ These are the scripts in seedling's own `package.json`. A consumer's `package.js
 | `npm run seed:memory-state`        | Toggles the agent-memory feature's activation state |
 | `npm run seed:validate-memory`     | Validates the agent-memory log's schema and secrets |
 | `npm run seed:remember`            | Appends one entry to the agent-memory log           |
+| `npm run seed:lessons`             | Counts how often each memory lesson was applied     |
 | `npm run seed:ui`                  | Serves the local tracker viewer                     |
 | `npm run build`                    | Builds `dist/` from the manifest                    |
 | `npm run release`                  | Tags the next major/minor/patch release             |
