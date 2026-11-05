@@ -90,7 +90,10 @@ inEachLocation('memory-state switches the state and remember appends a lesson', 
       type: 'gotcha',
       feature: 'demo',
       trigger: 'running a command from the bundle',
-      content: 'The entry point resolves the repository from the working directory.',
+      content:
+        'When: running a command from the bundle. Do: run it from the repository root. ' +
+        'Check: the output names the repository. Because: the entry point resolves the ' +
+        'repository from the working directory.',
     }),
   );
   assert.match(runExpectingFailure('remember', ['--file', entry], cwd), /inactive/);
@@ -110,6 +113,21 @@ inEachLocation('remember refuses an over-long lesson and writes nothing', (cwd) 
     runExpectingFailure('remember', ['--file', entry], cwd),
     /401 characters.*limit of 400/,
   );
+  assert.equal(existsSync(path.join(cwd, '.seed/memory/log.jsonl')), false);
+});
+
+inEachLocation('remember refuses a shapeless lesson, naming the missing label', (cwd) => {
+  const entry = path.join(cwd, 'entry.json');
+  writeFileSync(
+    entry,
+    JSON.stringify({
+      type: 'gotcha',
+      feature: 'demo',
+      content: 'When: claiming an Issue. Check: the box is ticked. Because: it costs a review.',
+    }),
+  );
+  run('memory-state', ['active'], cwd);
+  assert.match(runExpectingFailure('remember', ['--file', entry], cwd), /"Do:" is missing/);
   assert.equal(existsSync(path.join(cwd, '.seed/memory/log.jsonl')), false);
 });
 

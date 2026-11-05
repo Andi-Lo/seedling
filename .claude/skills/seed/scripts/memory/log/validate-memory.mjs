@@ -84,7 +84,7 @@ function main() {
 
   // Without a baseline (a `local` log is untracked) every line counts as new, including lessons
   // written before the length cap existed; `remember` caps every new write, so skip it here.
-  const result = validateLog(newLines, { allowlist, capContent: committedContent !== null });
+  const result = validateLog(newLines, { allowlist, writeRules: committedContent !== null });
 
   if (!result.valid) {
     for (const entry of result.invalid) {

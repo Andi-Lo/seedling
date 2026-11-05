@@ -22,7 +22,10 @@ One JSON record per line. A closed, 6-value `type`:
 
 Required on every record: `id` (`crypto.randomUUID()`), `ts` (ISO-8601 UTC, e.g.
 `2026-08-27T12:00:00.000Z`), `type`, `content` (absent only on `tombstone`, and capped at
-`MAX_CONTENT_LENGTH` on every other type; `/seed remember` step 3 says how to fit it). Required on lesson
+`MAX_CONTENT_LENGTH` on every other type; `/seed remember` step 3 says how to fit it).
+A lesson's or a `supersede`'s `content` takes the lesson shape: the labels `When:`, `Do:`,
+`Check:`, and `Because:`, in that order, each followed by text (`LESSON_LABELS` and
+`missingLessonLabel` in `log-validation.mjs`). `/seed remember` step 3 holds the writing rules. Required on lesson
 records: `feature` (the primary retrieval key). Optional on lesson records: `tags`, `session`.
 Control records carry none of those three — they take `supersedes` (the target entry's `id`)
 instead, and `tombstone` may also carry `reason`. No `expiry` field — obsolescence is handled by
@@ -86,7 +89,9 @@ counts, not positions), so a `union`-merge's scrambled ordering never produces a
 This keeps a committed line immune to a detector tightened after it landed — content that was
 already reviewed and merged can't start failing every future turn. A repo with no commit yet, or a log that was never committed, has
 no baseline to diff against, so every line counts as new in that case — equivalent to validating
-the whole file.
+the whole file. Without a baseline the gate skips the content cap and the lesson shape: both bind
+a line as it is written, and the gate cannot tell a new line from one written before either rule
+existed.
 
 Run the validator by hand with:
 
@@ -145,6 +150,7 @@ seed.mjs remember --file <path-to-entry.json>
 - Append order: resolve state (refuse on `paused`/`inactive`) → guardrail scan (runs even in
   `local`) → schema-shape check → append. A guardrail hit blocks the write before anything
   touches disk.
+- A lesson or `supersede` without the lesson shape is refused, naming the first missing label.
 - The entry travels as a JSON file (`--file`), never as command-line arguments — the same
   Windows newline-truncation trap `seed.mjs close`'s `--note-file` exists for.
 - `id` and `ts` are script-generated; any `id`/`ts` in the input file is ignored.

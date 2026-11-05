@@ -32,6 +32,35 @@ const ISO_8601_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 // Tombstones are exempt: the digest drops them, so their text is never printed.
 export const MAX_CONTENT_LENGTH = 400;
 
+// A lesson's content names the moment, the step, its evidence, and the cost it prevents, as four
+// labels in this order: `When: … Do: … Check: … Because: …`. `/seed remember` step 3 holds the
+// writing rules; this list is what the write path and the gate enforce.
+export const LESSON_LABELS = ['When', 'Do', 'Check', 'Because'];
+
+// A label counts only where a word starts, so "Undo:" never reads as "Do:".
+function labelIndex(content, label, from) {
+  const pattern = new RegExp(`(?<![A-Za-z])${label}:`, 'g');
+  pattern.lastIndex = from;
+  return pattern.exec(content)?.index ?? -1;
+}
+
+// Returns the first of LESSON_LABELS that `content` lacks, in order and followed by text, or
+// `null` when the content has the shape.
+export function missingLessonLabel(content) {
+  let from = 0;
+  for (const [index, label] of LESSON_LABELS.entries()) {
+    const at = labelIndex(content, label, from);
+    if (at === -1) return label;
+    const textStart = at + label.length + 1;
+    const next = LESSON_LABELS[index + 1];
+    const end = next === undefined ? -1 : labelIndex(content, next, textStart);
+    const text = content.slice(textStart, end === -1 ? content.length : end);
+    if (text.trim() === '') return label;
+    from = textStart;
+  }
+  return null;
+}
+
 function isNonEmptyString(value) {
   return typeof value === 'string' && value.trim() !== '';
 }
@@ -41,7 +70,9 @@ function isNonEmptyString(value) {
 // `supersede`/`tombstone`'s `supersedes` value is checked only for *shape* (a non-empty string),
 // never resolved against the file's other lines, since the target may legitimately live on
 // another branch (a `union` merge hasn't landed it here yet) — see spec "Validation is per line".
-export function validateRecordSchema(record, { capContent = true } = {}) {
+// `writeRules` holds the record to the rules that bind a line as it is written, the content cap
+// and the lesson shape; the gate turns it off when no committed baseline tells new lines from old.
+export function validateRecordSchema(record, { writeRules = true } = {}) {
   if (record === null || typeof record !== 'object' || Array.isArray(record)) {
     return { valid: false, reason: 'record must be a JSON object' };
   }
@@ -76,12 +107,21 @@ export function validateRecordSchema(record, { capContent = true } = {}) {
   if (record.content !== undefined && typeof record.content !== 'string') {
     return { valid: false, reason: '"content" must be a string when present' };
   }
-  if (capContent && !isTombstone && record.content.length > MAX_CONTENT_LENGTH) {
+  if (writeRules && !isTombstone && record.content.length > MAX_CONTENT_LENGTH) {
     return {
       valid: false,
       reason:
         `"content" is ${record.content.length} characters, over the limit of ` +
         `${MAX_CONTENT_LENGTH} — see /seed remember step 3 for how to cut it`,
+    };
+  }
+  const missingLabel = writeRules && !isTombstone ? missingLessonLabel(record.content) : null;
+  if (missingLabel) {
+    return {
+      valid: false,
+      reason:
+        `"content" needs the ${LESSON_LABELS.join(' / ')} shape: "${missingLabel}:" is missing ` +
+        'or has no text after it — see /seed remember step 3',
     };
   }
 
@@ -242,7 +282,7 @@ export function guardrailScanText(record) {
 
 // Validates one raw JSONL line: malformed JSON, then schema, then the guardrail (skipped when the
 // allow-pragma is present in the raw line, or the record's `id` is in `allowlist`). Never throws.
-export function validateLine(line, { allowlist = EMPTY_ALLOWLIST, capContent = true } = {}) {
+export function validateLine(line, { allowlist = EMPTY_ALLOWLIST, writeRules = true } = {}) {
   const trimmed = line.trim();
   if (trimmed === '') return { valid: true };
 
@@ -253,7 +293,7 @@ export function validateLine(line, { allowlist = EMPTY_ALLOWLIST, capContent = t
     return { valid: false, reason: 'malformed JSON line' };
   }
 
-  const schemaResult = validateRecordSchema(record, { capContent });
+  const schemaResult = validateRecordSchema(record, { writeRules });
   if (!schemaResult.valid) return schemaResult;
 
   const pragmaPresent = trimmed.includes(ALLOW_PRAGMA);
@@ -280,13 +320,13 @@ export function validateLine(line, { allowlist = EMPTY_ALLOWLIST, capContent = t
 // numbers in each result are positions within the input given, not necessarily the file's own
 // line numbers — the CLI shim (validating only newly appended lines, not the whole file) relies on
 // this to report sensible positions for the subset it passes in.
-export function validateLog(input, { allowlist = EMPTY_ALLOWLIST, capContent = true } = {}) {
+export function validateLog(input, { allowlist = EMPTY_ALLOWLIST, writeRules = true } = {}) {
   const lines = Array.isArray(input) ? input : input.split('\n');
 
   const results = [];
   lines.forEach((line, index) => {
     if (line.trim() === '') return;
-    results.push({ line: index + 1, ...validateLine(line, { allowlist, capContent }) });
+    results.push({ line: index + 1, ...validateLine(line, { allowlist, writeRules }) });
   });
 
   const invalid = results.filter((result) => !result.valid);
