@@ -219,8 +219,6 @@ digest above) treats file order as untrustworthy by construction.
 
 ## What's not built yet
 
-- **A dedicated consolidation command** — log rotation/checkpointing and promotion of recurring
-  lessons into `CONTEXT.md`/ADRs are out of scope for this version. Until one ships, a stale
-  lesson leaves the digest through a `supersede` or `tombstone` written by `/seed remember`, and
-  `seed.mjs lessons` shows which lessons were never applied. See
-  `docs/adr/0005-agent-memory-is-self-contained.md`.
+- **Checkpoint and rotation** — no command shrinks the log file itself. A stale lesson leaves the
+  digest through a `supersede` or `tombstone` written by `/seed remember`, and `seed.mjs lessons`
+  shows which lessons were never applied. See `docs/adr/0005-agent-memory-is-self-contained.md`.
