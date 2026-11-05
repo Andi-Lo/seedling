@@ -1,6 +1,6 @@
 ---
 Title: Measure the new log against the baseline
-Status: ready-for-agent
+Status: wontfix
 Blocked by: 01, 06
 ---
 
@@ -20,3 +20,7 @@ What the spec does not say:
 - [ ] The sweep check ran three times on the _new_ arm, and the grader read each run's log diff.
 - [ ] The readout table holds all three arms per scenario, their digest sizes, and whether each applied line names evidence that exists.
 - [ ] The closing note states the verdict against the spec's ship rule: _new_ avoids more pitfalls than _old_ on scenarios 1 and 2 without losing ground on scenario 3.
+
+## Comments
+
+Closed wontfix: Issue 01's baseline showed the scenarios cannot tell a better log from a worse one, as every valid run avoided its pitfall with memory and without. Real Batches, read through `seed.mjs lessons`, replace this comparison.
