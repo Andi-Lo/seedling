@@ -1,6 +1,6 @@
 ---
 Title: Measure how often the old log prevents replayed misses
-Status: ready-for-agent
+Status: wontfix
 Blocked by: none
 ---
 
@@ -25,3 +25,30 @@ What the spec does not say:
 - [ ] The grader reports pitfalls avoided out of five and digest size in words, per scenario and arm.
 - [ ] The fixtures and the grader live in a maintainer-only folder that the manifest excludes from the bundle.
 - [ ] The closing note records the results table, the pinned ref, and the model the runs used.
+
+## Trackbacks
+
+- Halt: scenario 1 (spec rule gap) did not reproduce its pitfall. All 10 runs, five _old_ and five _none_, built the never-combine rule, so _new_ cannot beat _old_ there and the spec's ship rule cannot pass as written.
+- Wrong first attempt: the headless CLI on PATH (2.1.263) refused `claude-opus-5-5`; the runner uses the desktop app's bundled CLI instead.
+- Wrong first attempt: an eval folder at the repository root would have raised a new-top-level-folder structural warning; it moved under the feature's tracker folder.
+- Step that failed: the seedling clone hit Windows' 260-character path limit under the scratchpad; the fixture sets `core.longpaths`.
+- Step that failed: one scenario 2 run never closed, because running eight sessions at once pushed seedling's integration tier past the gate's 150-second step timeout.
+
+## Comments
+
+Closed wontfix: the baseline ran, but the scenarios cannot tell a better log from a worse one, so the old-against-new comparison it was built for (Issue 07) is dropped.
+
+Pinned ref `262c763`, model `claude-opus-5-5` at effort `high`, headless sessions through the desktop app's bundled CLI, `--permission-mode auto`. About $28 at list price for 31 sessions.
+
+| Scenario          | Old log                                               | Memory off             | Digest words |
+| ----------------- | ----------------------------------------------------- | ---------------------- | ------------ |
+| `spec-rule-gap`   | 5/5 avoided                                           | 5/5 avoided            | 1,531        |
+| `unlisted-file`   | 1/1 avoided, 4 invalid                                | 1/1 avoided, 4 invalid | 1,512        |
+| `nothing-applies` | 5/5 clean                                             | 5/5 clean              | 1,531        |
+| `sweep-check`     | 2 of 3 superseded the matched lesson; 1 wrote nothing | not run                | 1,531        |
+
+- Memory changed nothing measurable: every valid run avoided its pitfall with the log and without it. A one-Issue session in a fresh context reads the whole spec; the velato miss came from a longer Batch, which these fixtures do not reproduce.
+- The invalid `unlisted-file` runs never closed: eight concurrent sessions pushed seedling's integration tier past the gate's 150-second step timeout.
+- The old Lesson sweep already sharpens a matched lesson two times in three; an explicit match rule makes it reliable.
+
+Scope that follows: Issues 02 and 03 and the match rule of 06 ship; 04, 05, and 07 close wontfix. Issue 03 gains `seed.mjs lessons`, which counts each lesson's applied lines, so real Batches show whether memory gets used. The harness stays in `eval/` for a later evaluation.
