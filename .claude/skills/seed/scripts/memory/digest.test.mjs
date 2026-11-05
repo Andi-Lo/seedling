@@ -2,13 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import {
-  CONSOLIDATE_HINT,
-  DIGEST_BYTE_ANCHOR,
-  DIGEST_LINE_ANCHOR,
-  buildDigest,
-  formatDigest,
-} from './digest.mjs';
+import { buildDigest, formatDigest } from './digest.mjs';
 import { GLOBAL_FEATURE } from './log/log-validation.mjs';
 
 function lesson(overrides = {}) {
@@ -239,59 +233,48 @@ test('formatDigest returns null for an empty digest', () => {
   assert.equal(formatDigest([]), null);
 });
 
-test('formatDigest renders type + content + ts, never a JSON dump', () => {
-  const entries = buildDigest(line(lesson({ content: 'a real lesson' })), {
-    feature: 'agent-memory',
-  });
-  const text = formatDigest(entries);
-  assert.match(text, /\[mistake\]/);
-  assert.match(text, /a real lesson/);
-  assert.match(text, /2026-08-20T12:00:00\.000Z/);
-  assert.doesNotMatch(text, /^\{/);
+test('formatDigest prints one line per lesson with its type and short id, and no timestamp', () => {
+  const record = lesson({ content: 'a real lesson' });
+  const text = formatDigest(buildDigest(line(record), { feature: 'agent-memory' }));
+  assert.equal(text, `- [mistake ${record.id.slice(0, 8)}] a real lesson`);
 });
 
 test('formatDigest marks a global lesson as distinct from the claimed feature', () => {
-  const entries = buildDigest(
+  const global = lesson({ feature: GLOBAL_FEATURE, type: 'gotcha', content: 'true everywhere' });
+  const local = lesson({
+    feature: 'agent-memory',
+    type: 'gotcha',
+    content: 'true here only',
+    ts: '2026-08-19T12:00:00.000Z',
+  });
+  const text = formatDigest(
+    buildDigest([line(global), line(local)].join('\n'), { feature: 'agent-memory' }),
+  );
+  assert.equal(
+    text,
     [
-      line(lesson({ feature: GLOBAL_FEATURE, type: 'gotcha', content: 'true everywhere' })),
-      line(lesson({ feature: 'agent-memory', type: 'gotcha', content: 'true here only' })),
+      `- [repo-global gotcha ${global.id.slice(0, 8)}] true everywhere`,
+      `- [gotcha ${local.id.slice(0, 8)}] true here only`,
     ].join('\n'),
-    { feature: 'agent-memory' },
   );
-  const text = formatDigest(entries);
-
-  assert.match(text, /\[repo-global gotcha\] true everywhere/);
-  assert.match(text, /\[gotcha\] true here only/);
 });
 
-test('formatDigest appends the consolidate hint once the digest crosses the line anchor', () => {
-  const lessons = Array.from({ length: DIGEST_LINE_ANCHOR }, (_, i) =>
-    lesson({
-      content: `lesson ${i}`,
-      ts: `2026-08-${String((i % 27) + 1).padStart(2, '0')}T00:00:00.000Z`,
-    }),
-  );
-  const entries = buildDigest(lessons.map(line).join('\n'), { feature: 'agent-memory' });
-  const text = formatDigest(entries);
-  assert.ok(text.includes(CONSOLIDATE_HINT));
+test('a superseded lesson carries the short id of its live record and its whole chain', () => {
+  const base = lesson({ content: 'first form' });
+  const fix = {
+    id: randomUUID(),
+    ts: '2026-08-21T12:00:00.000Z',
+    type: 'supersede',
+    supersedes: base.id,
+    content: 'second form',
+  };
+  const [entry] = buildDigest([line(base), line(fix)].join('\n'), { feature: 'agent-memory' });
+  assert.equal(entry.id, fix.id);
+  assert.deepEqual(entry.chain.sort(), [base.id, fix.id].sort());
 });
 
-test('formatDigest appends the consolidate hint once the digest crosses the byte anchor', () => {
-  const bigContent = 'x'.repeat(500);
-  const lessons = Array.from({ length: 60 }, (_, i) =>
-    lesson({
-      content: `${bigContent} ${i}`,
-      ts: `2026-08-${String((i % 27) + 1).padStart(2, '0')}T00:00:00.000Z`,
-    }),
-  );
-  const entries = buildDigest(lessons.map(line).join('\n'), { feature: 'agent-memory' });
-  const text = formatDigest(entries);
-  assert.ok(Buffer.byteLength(text, 'utf8') > DIGEST_BYTE_ANCHOR);
-  assert.ok(text.includes(CONSOLIDATE_HINT));
-});
-
-test('formatDigest omits the hint for a small digest', () => {
-  const entries = buildDigest(line(lesson({ content: 'small' })), { feature: 'agent-memory' });
-  const text = formatDigest(entries);
-  assert.ok(!text.includes(CONSOLIDATE_HINT));
+test('feature null keeps every scope', () => {
+  const other = lesson({ feature: 'another-feature', content: 'elsewhere' });
+  const entries = buildDigest([line(lesson()), line(other)].join('\n'), { feature: null });
+  assert.equal(entries.length, 2);
 });

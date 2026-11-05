@@ -90,7 +90,10 @@ inEachLocation('memory-state switches the state and remember appends a lesson', 
       type: 'gotcha',
       feature: 'demo',
       trigger: 'running a command from the bundle',
-      content: 'The entry point resolves the repository from the working directory.',
+      content:
+        'When: running a command from the bundle. Do: run it from the repository root. ' +
+        'Check: the output names the repository. Because: the entry point resolves the ' +
+        'repository from the working directory.',
     }),
   );
   assert.match(runExpectingFailure('remember', ['--file', entry], cwd), /inactive/);
@@ -110,6 +113,69 @@ inEachLocation('remember refuses an over-long lesson and writes nothing', (cwd) 
     runExpectingFailure('remember', ['--file', entry], cwd),
     /401 characters.*limit of 400/,
   );
+  assert.equal(existsSync(path.join(cwd, '.seed/memory/log.jsonl')), false);
+});
+
+function rememberLesson(cwd) {
+  const entry = path.join(cwd, 'entry.json');
+  writeFileSync(
+    entry,
+    JSON.stringify({
+      type: 'gotcha',
+      feature: 'demo',
+      content:
+        'When: claiming. Do: read the spec. Check: a box per rule. Because: it costs a review.',
+    }),
+  );
+  run('memory-state', ['active'], cwd);
+  return run('remember', ['--file', entry], cwd).match(/Appended gotcha (\S+)/)[1];
+}
+
+inEachLocation('start prints each digest lesson on one line with its short id', (cwd) => {
+  const id = rememberLesson(cwd);
+  const output = run('start', [TICKET], cwd);
+  assert.match(output, new RegExp(`^- \\[gotcha ${id.slice(0, 8)}\\] When: claiming\\.`, 'm'));
+  assert.doesNotMatch(output, /^\s+\d{4}-\d{2}-\d{2}T/m);
+});
+
+inEachLocation('lessons counts the applied lines in commit bodies', (cwd) => {
+  assert.match(run('lessons', [], cwd), /memory: inactive/);
+  const id = rememberLesson(cwd);
+  assert.match(run('lessons', ['demo'], cwd), /1 live lesson\(s\), 1 never applied/);
+  git(['add', '-A'], cwd);
+  git(['commit', '-qm', `Fix it\n\nLesson ${id.slice(0, 8)} applied: a box per rule.`], cwd);
+  const output = run('lessons', ['demo'], cwd);
+  assert.match(output, /1 live lesson\(s\), 0 never applied/);
+  assert.match(output, new RegExp(`\\[gotcha ${id.slice(0, 8)}\\] applied 1, last \\d{4}-`));
+});
+
+test('lessons reads a history whose commit bodies pass 1 MB', () => {
+  const repo = makeRepo();
+  try {
+    run('memory-state', ['active'], repo);
+    const body = path.join(repo, 'body.txt');
+    for (let i = 0; i < 3; i += 1) {
+      writeFileSync(body, `Commit ${i}\n\n${'x'.repeat(400_000)}\n`);
+      git(['commit', '-q', '--allow-empty', '-F', body], repo);
+    }
+    assert.match(run('lessons', [], repo), /live lesson\(s\)/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+inEachLocation('remember refuses a shapeless lesson, naming the missing label', (cwd) => {
+  const entry = path.join(cwd, 'entry.json');
+  writeFileSync(
+    entry,
+    JSON.stringify({
+      type: 'gotcha',
+      feature: 'demo',
+      content: 'When: claiming an Issue. Check: the box is ticked. Because: it costs a review.',
+    }),
+  );
+  run('memory-state', ['active'], cwd);
+  assert.match(runExpectingFailure('remember', ['--file', entry], cwd), /"Do:" is missing/);
   assert.equal(existsSync(path.join(cwd, '.seed/memory/log.jsonl')), false);
 });
 

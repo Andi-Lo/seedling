@@ -3,7 +3,13 @@
 // `node scripts/run-tests.mjs <fast|integration|all>`.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { allTestFiles, runTestFiles, testFiles, TIERS } from './lib/test-tiers.mjs';
+import {
+  allTestFiles,
+  INTEGRATION_CONCURRENCY,
+  runTestFiles,
+  testFiles,
+  TIERS,
+} from './lib/test-tiers.mjs';
 
 const USAGE = `usage: node scripts/run-tests.mjs <${[...TIERS, 'all'].join('|')}>`;
 
@@ -16,9 +22,14 @@ if (tier !== 'all' && !TIERS.includes(tier)) {
 } else {
   const files = tier === 'all' ? allTestFiles(repoRoot) : testFiles(repoRoot, tier);
   // The budget belongs to the fast tier alone: under `all`, integration files share the CPU and
-  // would push a fast file's wall-clock time up.
+  // would push a fast file's wall-clock time up. Only the integration tier alone runs wider.
+  const options = {
+    fast: {},
+    integration: { budgetMs: null, concurrency: INTEGRATION_CONCURRENCY },
+    all: { budgetMs: null },
+  };
   process.exitCode = await runTestFiles(
     files.map((file) => path.join(repoRoot, file)),
-    tier === 'fast' ? {} : { budgetMs: null },
+    options[tier],
   );
 }

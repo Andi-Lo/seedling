@@ -1,6 +1,6 @@
 ---
 Title: The sweep records evidence and seed.mjs lessons ranks a scope
-Status: ready-for-agent
+Status: wontfix
 Blocked by: 02, 03
 ---
 
@@ -24,3 +24,7 @@ What the spec does not say:
 - [ ] Dead-path detection follows the spec's token rule, with the existence check injected into the pure module.
 - [ ] The memory harness doc describes the sweep record and `seed.mjs lessons`.
 - [ ] Unit tests cover the record, the evidence sums, the ranking, and dead-path detection; integration tests cover the write and the command's output.
+
+## Comments
+
+Closed wontfix with the scope cut that Issue 01 records: the sweep record, the evidence ranking, and Curate wait until a log outgrows its digest. Issue 03's `seed.mjs lessons` counts applied lines instead, from lines that already exist.

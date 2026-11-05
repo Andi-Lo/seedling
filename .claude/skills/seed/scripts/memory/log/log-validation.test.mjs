@@ -6,10 +6,12 @@ import {
   ALLOW_PRAGMA,
   CONTROL_TYPES,
   GLOBAL_FEATURE,
+  LESSON_LABELS,
   LESSON_TYPES,
   MAX_CONTENT_LENGTH,
   RECORD_TYPES,
   guardrailScanText,
+  missingLessonLabel,
   parseAllowlist,
   scanForSecrets,
   validateLine,
@@ -17,12 +19,17 @@ import {
   validateRecordSchema,
 } from './log-validation.mjs';
 
+// Wraps a phrase in the lesson shape, so a test about something else carries valid content.
+function shaped(phrase) {
+  return `When: running the script. Do: ${phrase}. Check: the output says so. Because: it costs an hour.`;
+}
+
 function lesson(overrides = {}) {
   return {
     id: randomUUID(),
     ts: '2026-08-27T12:00:00.000Z',
     type: 'mistake',
-    content: 'ran the destructive script without checking the flag first',
+    content: shaped('check the flag before running the destructive script'),
     feature: 'agent-memory',
     ...overrides,
   };
@@ -35,7 +42,7 @@ function control(overrides = {}) {
     id: randomUUID(),
     ts: '2026-08-27T12:00:00.000Z',
     type: 'supersede',
-    content: 'corrected lesson',
+    content: shaped('apply the corrected lesson'),
     supersedes: randomUUID(),
     ...overrides,
   };
@@ -75,7 +82,10 @@ test('a lesson record tagged with the global feature validates', () => {
 
 test('a control record still validates without a feature', () => {
   for (const type of CONTROL_TYPES) {
-    const record = control({ type, content: type === 'tombstone' ? undefined : 'corrected' });
+    const record = control({
+      type,
+      content: type === 'tombstone' ? undefined : shaped('apply the correction'),
+    });
     assert.deepEqual(validateRecordSchema(record), { valid: true }, type);
   }
 });
@@ -89,7 +99,7 @@ test('a lesson record may carry feature/tags/session', () => {
 
 test('supersede requires content and supersedes, and validates clean', () => {
   const result = validateRecordSchema(
-    control({ type: 'supersede', supersedes: randomUUID(), content: 'corrected lesson' }),
+    control({ type: 'supersede', supersedes: randomUUID(), content: shaped('apply it') }),
   );
   assert.deepEqual(result, { valid: true });
 });
@@ -118,7 +128,8 @@ test('tombstone may carry a reason', () => {
 // --- Schema: violations ------------------------------------------------------------------------
 
 test('content at the length limit validates', () => {
-  const atLimit = 'x'.repeat(MAX_CONTENT_LENGTH);
+  const base = shaped('pad');
+  const atLimit = base + 'x'.repeat(MAX_CONTENT_LENGTH - base.length);
   assert.equal(validateRecordSchema(lesson({ content: atLimit })).valid, true);
   assert.equal(validateRecordSchema(control({ content: atLimit })).valid, true);
 });
@@ -142,6 +153,58 @@ test("a tombstone's reason is not capped", () => {
 test('validateLog rejects a hand-appended line whose content is over the limit', () => {
   const line = JSON.stringify(lesson({ content: 'x'.repeat(MAX_CONTENT_LENGTH + 1) }));
   assert.equal(validateLog(line).valid, false);
+});
+
+// --- Schema: the lesson shape -----------------------------------------------------------------
+
+test('content with the four labels in order, each followed by text, has the shape', () => {
+  assert.equal(missingLessonLabel('When: a. Do: b. Check: c. Because: d.'), null);
+});
+
+test('the shape check names the first missing label', () => {
+  assert.equal(missingLessonLabel('Trigger: a. Lesson: b. Correction: c.'), 'When');
+  assert.equal(missingLessonLabel('When: a. Check: c. Because: d.'), 'Do');
+  assert.equal(missingLessonLabel('When: a. Do: b. Because: d.'), 'Check');
+  assert.equal(missingLessonLabel('When: a. Do: b. Check: c.'), 'Because');
+});
+
+test('a label out of order or with no text after it fails', () => {
+  assert.equal(missingLessonLabel('Do: b. When: a. Check: c. Because: d.'), 'Do');
+  assert.equal(missingLessonLabel('When: Do: b. Check: c. Because: d.'), 'When');
+  assert.equal(missingLessonLabel('When: a. Do: b. Check: c. Because:  '), 'Because');
+});
+
+test('a label inside a word does not count', () => {
+  assert.equal(missingLessonLabel('When: a. Undo: b. Check: c. Because: d.'), 'Do');
+});
+
+test('a lesson or supersede without the shape fails, naming the missing label', () => {
+  for (const record of [
+    lesson({ content: 'Trigger: a. Lesson: b.' }),
+    control({ content: 'When: a. Do: b.' }),
+  ]) {
+    const result = validateRecordSchema(record);
+    assert.equal(result.valid, false);
+    assert.match(result.reason, new RegExp(LESSON_LABELS.join(' / ')));
+  }
+  assert.match(
+    validateRecordSchema(lesson({ content: 'When: a. Do: b.' })).reason,
+    /"Check:" is missing/,
+  );
+});
+
+test('a tombstone needs no shape', () => {
+  const record = control({ type: 'tombstone', content: undefined, reason: 'no longer true' });
+  assert.equal(validateRecordSchema(record).valid, true);
+});
+
+test('with writeRules off, a legacy-shaped or over-long lesson validates', () => {
+  const legacy = lesson({
+    content: `Trigger: a. Lesson: b. Correction: ${'x'.repeat(MAX_CONTENT_LENGTH)}`,
+  });
+  assert.equal(validateRecordSchema(legacy).valid, false);
+  assert.equal(validateRecordSchema(legacy, { writeRules: false }).valid, true);
+  assert.equal(validateLine(line(legacy), { writeRules: false }).valid, true);
 });
 
 test('missing id fails', () => {
@@ -396,26 +459,26 @@ test('a plain hex string (e.g. a git SHA) does not trip the entropy detector', (
 
 test('the allow-pragma in content lets an otherwise-blocked line through', () => {
   const record = lesson({
-    content: `AKIAABCDEFGHIJKLMNOP is a fake example, not real — ${ALLOW_PRAGMA}`,
+    content: shaped(`AKIAABCDEFGHIJKLMNOP is a fake example, not real — ${ALLOW_PRAGMA}`),
   });
   assert.deepEqual(validateLine(line(record)), { valid: true });
 });
 
 test('without the pragma, the same content is blocked', () => {
-  const record = lesson({ content: 'AKIAABCDEFGHIJKLMNOP is a fake example, not real' });
+  const record = lesson({ content: shaped('AKIAABCDEFGHIJKLMNOP is a fake example, not real') });
   const result = validateLine(line(record));
   assert.equal(result.valid, false);
   assert.match(result.reason, /guardrail/);
 });
 
 test('an id listed in the allowlist lets an otherwise-blocked line through', () => {
-  const record = lesson({ content: 'AKIAABCDEFGHIJKLMNOP appears here on purpose' });
+  const record = lesson({ content: shaped('AKIAABCDEFGHIJKLMNOP appears here on purpose') });
   const allowlist = { ids: [record.id] };
   assert.deepEqual(validateLine(line(record), { allowlist }), { valid: true });
 });
 
 test('an allowlist entry for a different id does not suppress the block', () => {
-  const record = lesson({ content: 'AKIAABCDEFGHIJKLMNOP appears here' });
+  const record = lesson({ content: shaped('AKIAABCDEFGHIJKLMNOP appears here') });
   const allowlist = { ids: [randomUUID()] };
   const result = validateLine(line(record), { allowlist });
   assert.equal(result.valid, false);
@@ -452,7 +515,7 @@ test('validateLog on a clean multi-line log passes with a matching line count', 
 test('validateLog reports each invalid line with its position and reason, independent of the rest', () => {
   const good = line(lesson());
   const badSchema = line(lesson({ type: 'bogus' }));
-  const badSecret = line(lesson({ content: 'AKIAABCDEFGHIJKLMNOP leaked' }));
+  const badSecret = line(lesson({ content: shaped('AKIAABCDEFGHIJKLMNOP leaked') }));
   const result = validateLog([good, badSchema, badSecret].join('\n'));
 
   assert.equal(result.valid, false);
@@ -470,9 +533,9 @@ test('validateLog accepts an array of lines as well as a joined string', () => {
 });
 
 test('validateLog is immune to line order — a scrambled (union-merged) log validates the same', () => {
-  const a = line(lesson({ content: 'first lesson' }));
-  const b = line(lesson({ content: 'second lesson' }));
-  const c = line(lesson({ type: 'gotcha', content: 'third lesson' }));
+  const a = line(lesson({ content: shaped('first lesson') }));
+  const b = line(lesson({ content: shaped('second lesson') }));
+  const c = line(lesson({ type: 'gotcha', content: shaped('third lesson') }));
 
   const forward = validateLog([a, b, c].join('\n'));
   const scrambled = validateLog([c, a, b].join('\n'));

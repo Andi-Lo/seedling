@@ -15,6 +15,7 @@ const COMMANDS = {
   remember: 'memory/log/remember.mjs',
   'memory-state': 'memory/memory-state.mjs',
   'validate-memory': 'memory/log/validate-memory.mjs',
+  lessons: 'memory/lessons.mjs',
   'check-ticket': 'tracker/validate/check-ticket.mjs',
   hook: 'hooks/hook.mjs',
   'check-structure': 'gate/structure/check-structure.mjs',

@@ -434,6 +434,7 @@ export const MANIFEST = {
     'scripts/lib/memory-state-stub-parity.test.mjs',
     // Compares remember.md's stated cap against MAX_CONTENT_LENGTH in seedling's own tree.
     'scripts/lib/memory-cap-parity.test.mjs',
+    'scripts/lib/remember-rules-presence.test.mjs',
     'scripts/lib/readme-scripts-parity.test.mjs',
     // README.md never ships either (see the entry above), so this parity check has nothing to
     // check in a consumer's tree.

@@ -72,7 +72,7 @@ Prove the **original symptom is gone at the level it was observed** — re-run t
 
 A root-cause trace is exactly the kind of dead-end or gotcha memory exists for — weigh the same #03 test before committing, and `/seed remember` it if it clears the bar.
 
-Called from a Batch review, weigh nothing: write a `Trackbacks:` line in the commit body naming the blocking finding and any wrong first attempt, and leave the verdict to the Batch's Lesson sweep ([implement](implement.md#the-lesson-sweep)). A receipt's commit comes from `seed.mjs close`, so a receipt carries the same facts in its own `## Trackbacks` section.
+Called from a Batch review, weigh nothing: write a `Trackbacks:` line in the commit body naming the blocking finding and any wrong first attempt, and a `Lesson <id8> applied: <the evidence its Check names>` line for each digest lesson that changed what the fix did, and leave the verdict to the Batch's Lesson sweep ([implement](implement.md#the-lesson-sweep)). A receipt's commit comes from `seed.mjs close`, so a receipt carries the same facts in its own `## Trackbacks` section.
 
 Then commit per the step-2 route: mid-ticket folds (no separate commit); a post-close own-work fix gets its own commit with the originating ticket's trailer; a receipt closes through `seed.mjs close <ticket path>`; an escape-valve fix is a plain small commit.
 

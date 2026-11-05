@@ -102,7 +102,8 @@ A ticket closing `done` carries a `## Built` section, written before `seed:close
 - each file the ticket created, with the convention its placement follows;
 - the entry points and seams it added;
 - any ticket the Batch split off or added while working this one, by number;
-- any placement decision, with its reason.
+- any placement decision, with its reason;
+- `Lesson <id8> applied: <the evidence its Check names>` for each digest lesson that changed what the work did, citing the short id the digest printed.
 
 ```markdown
 ## Built

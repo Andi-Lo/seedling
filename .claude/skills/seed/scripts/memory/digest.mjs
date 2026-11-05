@@ -14,15 +14,8 @@ import {
   RECORD_TYPES,
 } from './log/log-validation.mjs';
 
-// The size anchor past which the digest asks for condensing — a sane trigger point, not a hard
-// requirement (see docs/adr/0005-agent-memory-is-self-contained.md for why the hint points at
-// the shipped control records rather than a dedicated command).
-export const DIGEST_LINE_ANCHOR = 200;
-export const DIGEST_BYTE_ANCHOR = 25_000;
-
-export const CONSOLIDATE_HINT =
-  'This digest has grown past the recommended size — condense it by superseding or tombstoning ' +
-  'stale lessons via /remember.';
+// The short id an agent cites in an applied line.
+export const SHORT_ID_LENGTH = 8;
 
 // Parses one raw JSONL line into a normalized record, or `null` for anything the read path can't
 // safely use: malformed JSON, a non-object, an unknown/missing `type`, a missing `id`/`ts`, or a
@@ -79,6 +72,8 @@ function parseAndDedupe(input) {
 // redirect away from, so resolution never reaches it; that's this function's "no error" handling
 // for an absent target. A cycle (which valid data should never produce) is broken by `seen`
 // rather than looping forever.
+// `seen` collects every id on the chain, so the caller also learns which ids an applied line may
+// cite for this lesson.
 function resolveLiveId(id, controlsByTarget, seen = new Set()) {
   if (seen.has(id)) return null;
   seen.add(id);
@@ -99,6 +94,7 @@ function resolveLiveId(id, controlsByTarget, seen = new Set()) {
 // writes — a frozen set that can only shrink. Surfacing them is deliberate: refusing on write is a
 // loud error while the author is present to fix it, whereas refusing on read is silence months
 // later with nobody watching. See ticket 19's "Resolution" for the full argument.
+// `feature: null` keeps every scope, for a listing of the whole log.
 export function buildDigest(input, { feature }) {
   const byId = parseAndDedupe(input);
 
@@ -116,9 +112,10 @@ export function buildDigest(input, { feature }) {
   for (const record of byId.values()) {
     if (!LESSON_TYPES.includes(record.type)) continue;
     const scope = record.feature === undefined ? GLOBAL_FEATURE : record.feature;
-    if (scope !== feature && scope !== GLOBAL_FEATURE) continue;
+    if (feature !== null && scope !== feature && scope !== GLOBAL_FEATURE) continue;
 
-    const liveId = resolveLiveId(record.id, controlsByTarget);
+    const chain = new Set();
+    const liveId = resolveLiveId(record.id, controlsByTarget, chain);
     if (liveId === null) continue; // tombstoned, directly or via a chain
 
     const live = byId.get(liveId);
@@ -131,6 +128,7 @@ export function buildDigest(input, { feature }) {
       type: record.type,
       content: live.content ?? '',
       ts: live.ts,
+      chain: [...chain],
       // Normalized, not raw: an untagged lesson reports itself as global, so everything downstream
       // (formatEntry's marker included) has one representation of "shows up everywhere".
       feature: scope,
@@ -142,24 +140,19 @@ export function buildDigest(input, { feature }) {
 }
 
 // A global lesson is marked so a reader can tell it apart from the claimed feature's own — it is
-// in this digest because it is in every digest, not because it came from here.
-function formatEntry(entry) {
-  const label = entry.feature === GLOBAL_FEATURE ? `repo-global ${entry.type}` : entry.type;
-  return `- [${label}] ${entry.content}\n    ${entry.ts}`;
+// in this digest because it is in every digest, not because it came from here. The short id is
+// what an agent cites when the lesson changes what it does.
+export function entryLabel(entry) {
+  const id = entry.id.slice(0, SHORT_ID_LENGTH);
+  return entry.feature === GLOBAL_FEATURE
+    ? `repo-global ${entry.type} ${id}`
+    : `${entry.type} ${id}`;
 }
 
-// Renders a digest for an agent reader: compact, one entry over a couple of lines (type + content
-// + ts), never a JSON dump. Returns `null` for an empty digest — `seed-start.mjs` prints nothing
-// rather than an empty "no lessons" block, keeping quiet the common case (a feature with no memory
-// yet). Appends the one-line condense hint once the rendered text crosses the
-// ~200-line/~25KB size anchor above.
+// Renders a digest for an agent reader: one line per lesson, never a JSON dump. Returns `null`
+// for an empty digest — `seed-start.mjs` prints nothing rather than an empty "no lessons" block,
+// keeping quiet the common case (a feature with no memory yet).
 export function formatDigest(entries) {
   if (entries.length === 0) return null;
-
-  const body = entries.map(formatEntry).join('\n');
-  const lineCount = body.split('\n').length;
-  const byteCount = Buffer.byteLength(body, 'utf8');
-  const overAnchor = lineCount > DIGEST_LINE_ANCHOR || byteCount > DIGEST_BYTE_ANCHOR;
-
-  return overAnchor ? `${body}\n${CONSOLIDATE_HINT}` : body;
+  return entries.map((entry) => `- [${entryLabel(entry)}] ${entry.content}`).join('\n');
 }

@@ -116,3 +116,37 @@ test('a /seed fix guardrail stop in a Batch review weighs nothing', () => {
   const body = requireSection(FIX, '## Guardrails — stop instead of grinding');
   assert.match(body, /Called from a Batch review, weigh nothing/);
 });
+
+test('step 5 asks for an applied line when a digest lesson changed the work', () => {
+  const body = requireSection(IMPLEMENT, '## Each Issue');
+  const step = /^5\. (.*)$/m.exec(body)?.[1];
+  assert.ok(step, `${IMPLEMENT}'s "## Each Issue" has no step 5`);
+  assert.match(step, /`Lesson <id8> applied: <the evidence its Check names>`/);
+  assert.match(step, /digest lesson changed what you did/);
+});
+
+test('/seed fix from a Batch review writes the applied line beside its Trackbacks: line', () => {
+  const body = requireSection(FIX, '## 6 — Verify and commit');
+  assert.match(body, /`Trackbacks:` line.*`Lesson <id8> applied: <the evidence its Check names>`/s);
+});
+
+test('the Lesson sweep matches each Trackback against the lessons in scope before judging', () => {
+  const body = requireSection(IMPLEMENT, '## The Lesson sweep');
+  const match = body.indexOf('**Match.**');
+  assert.ok(match !== -1 && match < body.indexOf('**Judge.**'), 'Match must come before Judge');
+  assert.match(body, /`seed\.mjs lessons <feature>`/);
+  assert.match(body, /is a \*\*missed lesson\*\*/);
+  assert.match(body, /never "not recorded because it duplicates a lesson"/);
+  assert.match(body, /rewrite the When .* or the Do and Check/);
+  assert.match(body, /Judge\.\*\* Hold each unmatched Trackback/);
+});
+
+test('the end report names a missed lesson and what was sharpened', () => {
+  const body = requireSection(IMPLEMENT, '## The end report');
+  assert.match(body, /`→ missed lesson <id8>: sharpened its <When \| Do and Check>`/);
+});
+
+test('the end report names the lessons applied in the Batch', () => {
+  const body = requireSection(IMPLEMENT, '## The end report');
+  assert.match(body, /one line naming the lessons applied in the Batch/);
+});

@@ -87,12 +87,12 @@ Every code file in the bundle starts with an `eslint-disable` header. The core h
 
 ### Consumer paths
 
-| Area                           | Holds                                                            | Grouped by                                           | When it grows                                                  |
-| ------------------------------ | ---------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------- |
-| `.seed/issues/<feature-slug>/` | A spec and its Issues                                            | One folder per Feature, `issues/NN-<slug>.md` inside | Exempt: a Feature's Issues accumulate in one folder by design. |
-| `.seed/memory/`                | The append-only memory log and its state file                    | Fixed files                                          | Never grows by file count.                                     |
-| `.seed/.local/`                | Session bindings, the gate cache, `INDEX.md`, the UI's data file | Flat, machine-local, ignored by its own `.gitignore` | Never committed, so never counted.                             |
-| `CONTEXT.md`, `docs/adr/`      | The consumer's glossary and decisions                            | The consumer's own                                   | Seedling creates them once and never writes them again.        |
+| Area                           | Holds                                                                       | Grouped by                                           | When it grows                                                  |
+| ------------------------------ | --------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------- |
+| `.seed/issues/<feature-slug>/` | A spec and its Issues, plus any research the Feature produced (`research/`) | One folder per Feature, `issues/NN-<slug>.md` inside | Exempt: a Feature's Issues accumulate in one folder by design. |
+| `.seed/memory/`                | The append-only memory log and its state file                               | Fixed files                                          | Never grows by file count.                                     |
+| `.seed/.local/`                | Session bindings, the gate cache, `INDEX.md`, the UI's data file            | Flat, machine-local, ignored by its own `.gitignore` | Never committed, so never counted.                             |
+| `CONTEXT.md`, `docs/adr/`      | The consumer's glossary and decisions                                       | The consumer's own                                   | Seedling creates them once and never writes them again.        |
 
 Seedling never writes `package.json`, `.gitignore`, `.gitattributes`, lint or format configuration, `.nvmrc`, `CLAUDE.md`, `AGENTS.md`, or `.github/copilot-instructions.md`.
 

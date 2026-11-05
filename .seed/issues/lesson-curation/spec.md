@@ -79,15 +79,15 @@ A wrong call either way is cheap. A useful lesson retired by mistake returns the
 
 ## Seams
 
-- **The memory modules' pure functions:** record validation and digest building, through their existing unit tests. Validation gains the lesson shape, the sweep record, and the cap check; digest building gains ids, evidence, ranking, and dead-path detection. No new module seam.
+- **The memory modules' pure functions:** record validation and digest building, through their existing unit tests. Validation gains the lesson shape, the sweep record, and the cap check; digest building gains ids, evidence, ranking, and dead-path detection. Applied-line counting is the one new module, `memory/applied.mjs`, beside digest building.
 - **`seed.mjs remember --file`:** the existing CLI, integration-tested for its new refusals and for the sweep record.
-- **`seed.mjs lessons <feature>`:** the one new CLI, a thin shim over digest building, integration-tested the way `start`'s digest is.
+- **`seed.mjs lessons [<feature>]`:** the one new CLI, listing every scope without an argument, a thin shim over digest building, integration-tested the way `start`'s digest is.
 - **The text contract:** the existing presence tests for the Lesson sweep and `/seed remember`, and the cap parity test, extended to the new rules and numbers.
 
 ## Placement
 
 - **Area.** The memory feature: its scripts folder, the memory harness doc, and `/seed remember`'s reference, plus the Lesson sweep and step 5 in `/seed implement`'s reference.
-- **Interface.** `seed.mjs remember --file`, which gains refusals and the sweep record, and `seed.mjs lessons <feature>`, which lists a scope's live lessons for the sweep. `seed.mjs start`'s digest keeps its place and changes format.
+- **Interface.** `seed.mjs remember --file`, which gains refusals and the sweep record, and `seed.mjs lessons [<feature>]`, which lists a scope's live lessons, or every scope's, for the sweep. `seed.mjs start`'s digest keeps its place and changes format.
 - **Conventions it follows.** One scripts folder per feature, each command a thin I/O shim over a pure module (ARCHITECTURE.md). A rule an agent follows lives in the reference it reads at the moment it acts, guarded by a presence test (ADR 0007). Shipped surfaces name only shipped mechanisms (ADR 0005).
 
 ## Implementation Decisions
@@ -210,5 +210,6 @@ The unit and text tests prove the mechanism; they cannot show that agents avoid 
 
 - This feature cites `agent-memory/spec.md`, a closed record, and diverges from its schema: the closed type list grows to seven values, and lessons carry a required shape. ADR 0014 is the live decision.
 - `agent-memory/17` narrows to checkpoint and rotation: this spec rejects its promote level and covers its condense-to-the-cap level through the legacy rewrite. `agent-memory/23`'s essay route lands in the writing rules, so 23 is superseded. `/seed tickets` applies both.
+- Issue 01's baseline cut the scope: the lesson shape, the digest ids, applied lines with their count in `seed.mjs lessons`, and Match ship; the sweep record, the caps, Curate, and the evaluation's _new_ arm closed wontfix. Issue 01's closing note holds the results.
 - The numbers are starting values: the caps of 20 and 10, the two-miss limit, and five runs per evaluation arm. The first Batches after release and the evaluation show whether they hold.
 - Firmest: the shape, its check on new lines, and matching Trackbacks to lessons, each of which fixes a cause the specimen named. Least proven: whether agents write applied lines reliably. A lesson credited only through applied lines retires early when agents forget them; the weakest-first order and the re-learning loop absorb that, and the evaluation's applied-line check measures it.

@@ -42,6 +42,7 @@
     "seed:memory-state": "node .claude/skills/seed/scripts/seed.mjs memory-state",
     "seed:validate-memory": "node .claude/skills/seed/scripts/seed.mjs validate-memory",
     "seed:remember": "node .claude/skills/seed/scripts/seed.mjs remember",
+    "seed:lessons": "node .claude/skills/seed/scripts/seed.mjs lessons",
     "seed:ui": "node .claude/skills/seed/scripts/seed.mjs ui"
   },
   "allowScripts": {

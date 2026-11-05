@@ -12,7 +12,7 @@ An entry earns its place only if **all four** hold (from wayfinder ticket `.seed
 
 1. **Costly** — rediscovering this would cost real work, not a two-second lookup.
 2. **Non-derivable** — not already sitting in `CONTEXT.md`, an ADR, a closure note, `git log`, or the code itself.
-3. **Actionable** — you can name the concrete correction, not just describe the pain.
+3. **Actionable** — you can write a Do and a Check: one step, and the evidence it leaves.
 4. **Recurring** — a future agent working this repo could plausibly hit the same wall. Verified beats guessed: if you're not sure the fix actually worked, that's a reason to hold off, not to log a guess as fact.
 
 If any of the four fails, don't write an entry — most things you learn in a session don't clear this bar, and that's the log staying high-signal by design, not a shortcoming.
@@ -35,25 +35,51 @@ Memory exists for the granular, session-scoped kind of learning that doesn't hav
 
 **Control types** — never edit a past line; the log is append-only, so a correction is always a new line:
 
-- `supersede` — an earlier lesson was wrong, incomplete, or has since been fixed; this entry's `content` explains the corrected version and `supersedes` names the target entry's `id`.
+- `supersede` — an earlier lesson was wrong, incomplete, or has since been fixed; this entry's `content` is the corrected lesson, in step 3's shape, and `supersedes` names the target entry's `id`.
 - `tombstone` — an earlier lesson should be retracted outright (it no longer applies, or was a mistake to log); `supersedes` names the target `id`, `content` is typically omitted, `reason` may explain why.
 
 You need the target entry's `id` for either control type — read it off the log line you're correcting (or the digest that surfaced it), never guess it.
 
 ## 3 — Phrase and assemble the entry
 
-Write `content` as **trigger → lesson → correction**, in that order, self-contained (a future agent reading only this line, with no other context, should be able to act on it), specific over vague, and systemic rather than personal — record what about the situation caused the mistake, never who made it.
+Write `content` in four labelled parts, in this order:
 
-Write one sentence for each of the three, 400 characters in all: the backing script refuses anything longer, because every digest prints the entry in full. Detail that does not fit stays in the commit, the Issue, `CONTEXT.md` or an ADR; name its path in the entry instead. For example:
+- **When:** the moment the lesson applies.
+- **Do:** the one step to take then.
+- **Check:** the evidence the step happened.
+- **Because:** the cost the lesson prevents.
 
-> Trigger: adding a test under `scripts/lib/`. Lesson: `manifest-coverage.test.mjs` checks only tracked files, so the suite stays green until the file is committed. Correction: list it in `scripts/lib/dist-manifest.mjs` when you create it.
+400 characters in all. The backing script refuses a lesson or a supersede that lacks a label, or holds a label with no text after it, and anything longer than 400 characters, because every digest prints the entry in full. Detail that does not fit stays in the commit, the Issue, `CONTEXT.md` or an ADR; name its path in the entry instead. Keep the entry self-contained, and record what about the situation caused the mistake, never who made it.
+
+### Writing rules
+
+- **When names a moment, not a topic:** a command about to run, a file about to change, a workflow step (claim, close, review, sweep), or a property of the Issue. Fails: "When: working from a spec." Passes: "When: claiming an Issue that cites a spec section."
+- **Do is one step, verb first, that leaves something behind.** Fails: "Do: build every rule." Passes: "Do: add an acceptance criterion for each rule of the section no box covers."
+- **Check names evidence another reader can see:** an output, a section, a box, a diff line. Without a Check, the Do is a goal. Fails: "Check: the rules are handled." Passes: "Check: every rule sentence maps to a box."
+- **Because is one clause:** the cost the lesson prevents. Fails: "Because: quality matters, and skipping rules has caused trouble before in several Batches." Passes: "Because: a rule with no box ships unbuilt and only the review catches it."
+- **Some words mark a missing step:** ensure, make sure, be careful, remember to, consider, properly, and "always" or "never" with no step after it. Each names a goal; write the step that reaches it. Fails: "Do: make sure the new file is registered." Passes: "Do: add the file to `MANIFEST.exclude` in `scripts/lib/dist-manifest.mjs`."
+- **Files go by repository-relative path, in backticks,** so a reader can open the file, and see when it no longer exists. Fails: "the manifest module". Passes: "`scripts/lib/dist-manifest.mjs`".
+- **The self-test:** would an agent reading only this entry, at the When moment, do something different within the next minute? If not, rewrite it. Fails: "When: writing code. Do: be careful with dates." Passes: "When: a test reads today's date. Do: pass the date in as an argument."
+- **Essays are docs.** A lesson that needs worked examples, a checklist, or several criteria to be actionable belongs in a doc or a skill. Write it there and log a one-line lesson that points at it. Fails: a Do that lists five greps and two worked examples. Passes: "Do: run the transition-word check in `docs/agents/writing.md` on the new prose."
+
+### Worked example
+
+The velato digest held this lesson, and an agent read it at claim and still shipped a spec rule unbuilt:
+
+> Build every rule in the spec section an Issue points at, or stop and ask.
+
+It states a goal. It names no moment the agent would notice, no step that changes what the agent does next, and no evidence anyone could check afterwards. Rewritten:
+
+> When: claiming an Issue that cites a spec section. Do: add an acceptance criterion for each rule of the section no box covers. Check: every rule sentence maps to a box. Because: a rule with no box ships unbuilt and only the review catches it.
+
+### Fields
 
 Fields you set (the backing script fills in `id`/`ts` itself — don't include them):
 
 | Field        | Required on                   | Notes                                                                                                                                                   |
 | ------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `type`       | every record                  | one value from step 2                                                                                                                                   |
-| `content`    | every type except `tombstone` | trigger → lesson → correction                                                                                                                           |
+| `content`    | every type except `tombstone` | When / Do / Check / Because                                                                                                                             |
 | `feature`    | every lesson record           | the feature slug this came from — the primary key `seed:start`'s digest filters on. See "Which feature?" below; the script refuses a lesson without one |
 | `tags`       | lesson records, optional      | free-form, lowercase-kebab convention                                                                                                                   |
 | `session`    | lesson records, optional      | your session id, if you know it                                                                                                                         |
@@ -84,7 +110,7 @@ Example `entry.json`:
 ```json
 {
   "type": "gotcha",
-  "content": "Trigger: … Lesson: … Correction: …",
+  "content": "When: … Do: … Check: … Because: …",
   "feature": "agent-memory",
   "tags": ["windows", "npm-run"]
 }
@@ -92,7 +118,7 @@ Example `entry.json`:
 
 Put the temp file wherever you'd put any other scratch file for this session (it's not part of the repo and shouldn't be committed) — the script only reads it, it doesn't need to live anywhere specific.
 
-The script itself, in order: re-checks state (refuses on `paused`/`inactive` the same way step 0 does), runs the guardrail scan, checks the record against the schema, then appends one line to `.seed/memory/log.jsonl` — creating the file the first time anything is written. It generates `id` and `ts`; whatever you passed for those is ignored.
+The script itself, in order: re-checks state (refuses on `paused`/`inactive` the same way step 0 does), runs the guardrail scan, checks the record against the schema and the lesson shape, then appends one line to `.seed/memory/log.jsonl` — creating the file the first time anything is written. It generates `id` and `ts`; whatever you passed for those is ignored.
 
 ## 5 — On a guardrail block
 

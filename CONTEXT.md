@@ -72,12 +72,20 @@ _Avoid_: Cue, prompt, reminder — "nudge" is the term already load-bearing in t
 A memory-log entry tagged `feature: "*"` — one that surfaces in every ticket's digest instead of one feature's. Earned by a single test: would this still be true in a repo that never had this feature? A Windows newline trap passes; a quirk of one module's API does not. Never the fallback for "no ticket claimed" — an agent with no claim names the area it worked in, or the `fixes` catch-all.
 _Avoid_: Global memory, shared lesson — "repo-global" says what the scope actually is, and the memory log is per-project already, so "global" alone is ambiguous.
 
+**Missed lesson**:
+A lesson in a **Batch**'s digest that a **Trackback** matches: its When came up and its pitfall happened anyway. The **Lesson sweep** sharpens it with a supersede instead of calling the Trackback a duplicate.
+_Avoid_: Duplicate lesson — the Trackback is evidence the lesson failed, not a second copy of it.
+
+**Applied lesson**:
+A digest lesson that changed what an agent did, recorded as `Lesson <id8> applied: <evidence>` in an **Issue**'s Built section or a fix commit's body. `seed.mjs lessons` counts them.
+_Avoid_: Read lesson — every digest lesson is read at claim; only an applied one changed the work.
+
 **Trackback**:
 A traceable event during **Batch** work where effort went astray: a step that failed and needed a manual workaround, a wrong first attempt, a blocking review finding, or a stop or halt. Written down as a fact, never judged on the spot — in the **Issue**'s `## Trackbacks` section, or in a fix commit's `Trackbacks:` line.
 _Avoid_: Cost event, setback, memory event, surprise — "cost" reads as token cost, "memory event" promises a memory-log write that most Trackbacks never make, and "surprise" has no boundary.
 
 **Lesson sweep**:
-The end-of-**Batch** step that gives every **Trackback** a verdict in the end report's `Lessons` section: recorded, naming its route, or not recorded, naming why.
+The end-of-**Batch** step that gives every **Trackback** a verdict in the end report's `Lessons` section: recorded, naming its route; not recorded, naming why; or a **Missed lesson**, sharpened.
 _Avoid_: Retro, retrospective — a Lesson sweep judges recorded Trackbacks only, not the Batch as a whole.
 
 ## Relationships (memory)

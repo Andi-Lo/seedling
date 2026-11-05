@@ -1,4 +1,5 @@
 import { existsSync, globSync, readFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { run } from 'node:test';
 import quietTestReporter from './quiet-test-reporter.mjs';
@@ -64,19 +65,27 @@ export function overBudgetMessages(fileDurations, budgetMs, cwd = process.cwd())
     );
 }
 
+// The integration tier spends its time spawning processes, not computing, so it scales with
+// cores until its longest file is the floor; past 8 it gains nothing. A small sandbox keeps 2 or fewer.
+export const INTEGRATION_CONCURRENCY = Math.max(1, Math.min(8, availableParallelism()));
+
 /**
  * Runs `files` through node:test with the quiet reporter on stdout and resolves to the exit
  * code. A fast-tier file whose own run exceeds `budgetMs` fails the run; pass `budgetMs: null`
- * for no budget. An empty `files` fails, since a broken glob would otherwise pass as 0/0.
+ * for no budget. `concurrency` is how many files run at once. An empty `files` fails, since a
+ * broken glob would otherwise pass as 0/0.
  */
-export async function runTestFiles(files, { budgetMs = FAST_FILE_BUDGET_MS } = {}) {
+export async function runTestFiles(
+  files,
+  { budgetMs = FAST_FILE_BUDGET_MS, concurrency = 2 } = {},
+) {
   if (files.length === 0) {
     process.stdout.write(
       '✖ No test files matched; check TEST_GLOBS in scripts/lib/test-tiers.mjs.\n',
     );
     return 1;
   }
-  const stream = run({ files, concurrency: 2, timeout: TEST_TIMEOUT_MS });
+  const stream = run({ files, concurrency, timeout: TEST_TIMEOUT_MS });
   const fastFileDurations = new Map();
   let passed = true;
   stream.on('test:summary', ({ file, success }) => {

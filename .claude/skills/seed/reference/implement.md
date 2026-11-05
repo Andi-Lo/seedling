@@ -40,7 +40,7 @@ One claim at a time: `seed:start` refuses a second claim while the session's cur
 2. Claim it: `seed.mjs start <issue path>`.
 3. Build it at the seams the spec names, holding every test to [testing](testing.md). Run single test files as you go. Every code comment follows [code-comments](code-comments.md).
 4. Run the gate before closing: the repo's format, lint, and test commands (`.claude/rules/` and `.claude/skills/seed/docs/quality-gate-hooks.md` name them).
-5. Tick every acceptance criterion the work satisfies, and write the Issue's `## Built` section in the format `.claude/skills/seed/docs/issue-tracker.md` gives: each file created with the convention it follows, the entry points and seams added, any Issue split off or added with its number, and any placement decision with its reason.
+5. Tick every acceptance criterion the work satisfies, and write the Issue's `## Built` section in the format `.claude/skills/seed/docs/issue-tracker.md` gives: each file created with the convention it follows, the entry points and seams added, any Issue split off or added with its number, and any placement decision with its reason. When a digest lesson changed what you did, add `Lesson <id8> applied: <the evidence its Check names>`, citing the short id the digest printed beside it.
 6. Write the Issue's `## Trackbacks` section, after `## Built`, when a Trackback happened while working it. A Trackback is one of four kinds: a step that failed and needed a manual workaround; a wrong first attempt, such as a test failing for an unexpected reason or a change that had to be redesigned; a blocking review finding; a stop or halt. List each as a fact, one bullet per Trackback, without weighing it: the [Lesson sweep](#the-lesson-sweep) judges them once, after the Batch review. An Issue without a Trackback carries no section. A clear, verified lesson may still go through `/seed remember` on the spot.
 7. Close it: `seed.mjs close <issue path>`. Read the structural warnings it prints; restructure now if the Issue caused one, or carry it to the review.
 8. Post one line and continue: `✅ #<N> <title> — done. Continuing with #<M> <next title>.` A close on another terminal status swaps `✅` for `⚠️` and names the status. No `/clear` between Issues.
@@ -95,16 +95,17 @@ The Batch cannot land while a blocking finding or a structural warning stands.
 
 Once you have applied the review's fix verdicts, post `🧭 Lesson sweep` and give every Trackback in the Batch one verdict. This is the Batch's one judgment point for lessons.
 
-1. **Gather.** Read every `## Trackbacks` section in the Batch's Issues and in any receipt opened during it, every `Trackbacks:` line in the commits since the merge-base, the Trackbacks of the Batch review's asks, and the Batch's halts. Then add each Trackback you remember but never wrote down, marked `(recalled)`. Recall lists facts only.
-2. **Judge.** Hold each Trackback to `/seed remember`'s four-part test ([remember](remember.md#1--apply-the-capture-worthiness-test)). A Trackback already shows the work cost more than planned; the test decides whether the trace is non-derivable, actionable, and recurring.
-3. **Route.** Send each Trackback that passes to one home:
+1. **Gather.** Read every `## Trackbacks` section in the Batch's Issues and in any receipt opened during it, every `Trackbacks:` line in the commits since the merge-base, the Trackbacks of the Batch review's asks, and the Batch's halts. Then add each Trackback you remember but never wrote down, marked `(recalled)`. Recall lists facts only. With memory `active` or `local`, run `seed.mjs lessons <feature>` for each feature the Batch's Issues belong to: it lists the lessons in scope with their short ids.
+2. **Match.** Compare each Trackback with those lessons. A Trackback that matches one is a **missed lesson**: its When came up and its pitfall happened anyway. A matched Trackback is never "not recorded because it duplicates a lesson". Sharpen the lesson with a `supersede` through `/seed remember`, in its step-3 shape, its `supersedes` the full `id` of the log record whose id starts with the short id: rewrite the When when the agent did not recognize the moment, or the Do and Check when the agent followed the lesson and still hit the pitfall. With memory off, skip this step.
+3. **Judge.** Hold each unmatched Trackback to `/seed remember`'s four-part test ([remember](remember.md#1--apply-the-capture-worthiness-test)). A Trackback already shows the work cost more than planned; the test decides whether the trace is non-derivable, actionable, and recurring.
+4. **Route.** Send each Trackback that passes to one home:
    - the memory log, through `/seed remember`, only when `.seed/memory/state.json` reads `active` or `local`;
    - `CONTEXT.md` for a repo-wide fact, or an ADR for a hard decision;
    - a suggested Issue in the project's own tracker, written with `seed.mjs new-issue` only once the user agrees.
 
    The sweep runs whatever the memory state; with memory off, the other routes stay open.
 
-4. **Commit.** Commit the sweep's writes in one commit of their own, so the lessons ride the Batch's PR and landing finds a clean tree. A sweep that wrote nothing commits nothing.
+5. **Commit.** Commit the sweep's writes in one commit of their own, so the lessons ride the Batch's PR and landing finds a clean tree. A sweep that wrote nothing commits nothing.
 
 Each verdict becomes one line of the end report's `Lessons` section.
 
@@ -123,5 +124,5 @@ Post `🏁 Batch complete` (or the `🛑` report on a halt), then:
 - every Issue added or split by re-planning;
 - the review's findings, one line each — `<axis> · <severity> · <finding> → <verdict>: <commit | reason | question and recommendation | suggested Issue>` — with the review's per-axis counts;
 - out-of-scope findings collected for the user's decision, the review's issue verdicts among them;
-- `Lessons` — one line per Trackback, `→ recorded as <route>` or `not recorded because <reason>`, or one line saying the Batch had no Trackbacks. On a halt, `Trackbacks so far` replaces `Lessons`: the sweep has not run;
+- `Lessons` — one line per Trackback, `→ recorded as <route>`, `not recorded because <reason>`, or `→ missed lesson <id8>: sharpened its <When | Do and Check>`, or one line saying the Batch had no Trackbacks, then one line naming the lessons applied in the Batch, by short id, or saying none was. On a halt, `Trackbacks so far` replaces `Lessons`: the sweep has not run;
 - a PR description — what changed, why, and how it was verified, drawn from the Built sections, led by every open ask under its own heading — run through [clean-english](clean-english.md)'s rules.
