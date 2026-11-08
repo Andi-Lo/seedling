@@ -20,7 +20,7 @@ test('a catalog line shows the When, not the rest of the lesson', () => {
   assert.equal(
     formatCatalog([entry()]),
     [
-      "Lesson catalog: 1 lesson in this repository's memory log. `seed.mjs lesson <id8>` prints one in full.",
+      "Lesson catalog: 1 lesson in this repository's memory log. `seed.mjs lesson <id8>` prints one in full; a lesson with `paths` arrives in full when you touch a matching file.",
       '- [gotcha 01234567] claiming.',
     ].join('\n'),
   );

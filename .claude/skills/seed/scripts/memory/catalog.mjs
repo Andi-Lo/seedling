@@ -40,7 +40,10 @@ export function catalogLine(entry) {
 
 function header(count) {
   const lessons = count === 1 ? '1 lesson' : `${count} lessons`;
-  return `Lesson catalog: ${lessons} in this repository's memory log. \`seed.mjs lesson <id8>\` prints one in full.`;
+  return (
+    `Lesson catalog: ${lessons} in this repository's memory log. \`seed.mjs lesson <id8>\` prints ` +
+    'one in full; a lesson with `paths` arrives in full when you touch a matching file.'
+  );
 }
 
 // Returns `null` for no lessons. With a `budget`, the oldest lines give way to one line naming

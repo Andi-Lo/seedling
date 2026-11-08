@@ -89,6 +89,7 @@ test('SessionStart hands the agent the Lesson catalog on every source; SubagentS
       const context = hookTwice(repo, 'SessionStart', { source }).hookSpecificOutput
         ?.additionalContext;
       assert.match(context, /^Lesson catalog: 1 lesson/);
+      assert.match(context, /a lesson with `paths` arrives in full when you touch a matching file/);
       assert.match(context, new RegExp(`^- \\[gotcha ${id}\\] editing a file\\.$`, 'm'));
     }
     assert.deepEqual(hookTwice(repo, 'SubagentStart', { agent_type: 'Explore' }), {});
