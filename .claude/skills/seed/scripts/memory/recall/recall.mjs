@@ -136,17 +136,21 @@ export function planRecall({ entries, store, file, session, agent, ticket, toolU
     length += block.length + 2;
   }
 
-  const showings = shown.map((entry) => ({
-    id: entry.id,
-    at: now,
-    session,
-    agent,
-    ticket,
-    via: 'path',
-    file,
-    toolUseId,
-  }));
+  const showings = shown.map((entry) =>
+    showing(entry, { session, agent, ticket, now }, { via: 'path', file, toolUseId }),
+  );
   return { context: blocks.join('\n\n'), store: recordShown(store, showings) };
+}
+
+// One recorded showing. `seed.mjs lesson` passes no `agent`: a Bash call carries no agent id.
+function showing(entry, { session, agent = null, ticket, now }, { via, file, toolUseId = null }) {
+  return { id: entry.id, at: now, session, agent, ticket, via, file, toolUseId };
+}
+
+// `seed.mjs lesson <id8>` opened `entry`: a Shown lesson, so a Host without hooks still feeds the
+// shown count. Returns the same `store` when this session already opened it.
+export function recordOpened(store, entry, context) {
+  return recordShown(store, [showing(entry, context, { via: 'lesson' })]);
 }
 
 // The lesson ids shown while `ticket` was bound, in the order first shown, without repeats.

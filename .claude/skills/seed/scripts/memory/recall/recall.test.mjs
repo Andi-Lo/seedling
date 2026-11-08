@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONTEXT_BUDGET } from './catalog.mjs';
-import { planRecall, prune, rearm, recordShown, shownForTicket } from './recall.mjs';
+import { planRecall, prune, rearm, recordOpened, recordShown, shownForTicket } from './recall.mjs';
 
 const NOW = '2026-11-08T12:00:00.000Z';
 const FILE = 'scripts/lib/dist-apply.mjs';
@@ -116,6 +116,24 @@ test('lessons are attributed to the ticket bound when they were shown', () => {
   });
   assert.deepEqual(shownForTicket(second.store, 'T1'), [entry('aaaaaaaa').id]);
   assert.deepEqual(shownForTicket(second.store, 'T2'), [entry('bbbbbbbb').id]);
+});
+
+test('an opened lesson is recorded once per session, with the ticket bound', () => {
+  const context = { session: 's1', ticket: 'T1', now: NOW };
+  const store = recordOpened({ shown: [] }, entry('aaaaaaaa'), context);
+  assert.deepEqual(store.shown, [
+    {
+      id: entry('aaaaaaaa').id,
+      at: NOW,
+      session: 's1',
+      agent: null,
+      ticket: 'T1',
+      via: 'lesson',
+      file: undefined,
+      toolUseId: null,
+    },
+  ]);
+  assert.equal(recordOpened(store, entry('aaaaaaaa'), context), store);
 });
 
 test('recordShown skips a showing already recorded, and prune drops showings past 14 days', () => {
