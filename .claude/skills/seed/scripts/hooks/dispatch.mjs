@@ -77,6 +77,12 @@ export async function dispatch(eventName, payload, env = process.env) {
   const event = toHookEvent(eventName, payload, env);
   const outputs = [];
   for (const hook of hooksFor(event)) {
+    // A deny drops every `additionalContext`, so a hook whose run records what it hands over
+    // must not run once an earlier hook has denied the call.
+    const denied = outputs.some(
+      (output) => output?.hookSpecificOutput?.permissionDecision === 'deny',
+    );
+    if (hook.skipIfDenied && denied) continue;
     try {
       outputs.push(await hook.run(event));
     } catch (error) {

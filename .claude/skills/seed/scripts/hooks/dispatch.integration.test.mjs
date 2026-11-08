@@ -137,6 +137,24 @@ test('PreToolUse hands over a lesson whose paths match the file, once per agent'
     );
   }));
 
+test('a lesson on a call another hook denies still arrives on the next match', () =>
+  withRepo((repo) => {
+    const id = rememberLesson(repo, 'active', { paths: ['.env'] });
+    writeFileSync(path.join(repo, '.env'), 'A=1\n');
+    const denied = hook(repo, 'PreToolUse', {
+      tool_name: 'Edit',
+      tool_input: { file_path: path.join(repo, '.env'), old_string: 'A', new_string: 'B' },
+      tool_use_id: 'toolu_1',
+    });
+    assert.equal(denied.hookSpecificOutput.permissionDecision, 'deny');
+    const read = hook(repo, 'PreToolUse', {
+      tool_name: 'Read',
+      tool_input: { file_path: path.join(repo, '.env') },
+      tool_use_id: 'toolu_2',
+    });
+    assert.match(read.hookSpecificOutput?.additionalContext ?? '', new RegExp(`gotcha ${id}`));
+  }));
+
 test('PreToolUse hands over nothing for the memory log, a Bash call, or inactive memory', () =>
   withRepo((repo) => {
     rememberLesson(repo, 'active', { paths: ['**'] });

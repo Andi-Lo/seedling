@@ -158,9 +158,31 @@ export const HOOKS = [
     },
   },
   {
-    // The tool name is tested before the memory state, so no other tool call touches memory.
+    name: '.env edit block',
+    events: ['PreToolUse'],
+    tools: EDIT_TOOLS,
+    run: (event) => {
+      const plan = planEnvBlock(event.toolInput.file_path);
+      return plan.deny ? deny(plan.reason) : null;
+    },
+  },
+  {
+    name: 'ticket-creation guard',
+    events: ['PreToolUse'],
+    tools: /^Write$/,
+    run: (event) => {
+      const filePath = absoluteFilePath(event);
+      const plan = planTicketCreationGuard(filePath ?? undefined, existsSync);
+      return plan.deny ? deny(plan.reason) : null;
+    },
+  },
+  {
+    // After the guards that deny an edit: a denied call never reaches the agent's context, so its
+    // lesson is neither handed over nor recorded. The tool name is tested before the memory
+    // state, so no other tool call touches memory.
     name: 'lesson recall',
     events: ['PreToolUse', 'SessionStart'],
+    skipIfDenied: true,
     run: (event) => {
       if (event.name === 'SessionStart') {
         if (event.source !== 'compact' && event.source !== 'clear') return null;
@@ -190,25 +212,6 @@ export const HOOKS = [
       });
       if (plan.store !== store) writeRecall(event.root, plan.store);
       return plan.context ? { hookSpecificOutput: { additionalContext: plan.context } } : null;
-    },
-  },
-  {
-    name: '.env edit block',
-    events: ['PreToolUse'],
-    tools: EDIT_TOOLS,
-    run: (event) => {
-      const plan = planEnvBlock(event.toolInput.file_path);
-      return plan.deny ? deny(plan.reason) : null;
-    },
-  },
-  {
-    name: 'ticket-creation guard',
-    events: ['PreToolUse'],
-    tools: /^Write$/,
-    run: (event) => {
-      const filePath = absoluteFilePath(event);
-      const plan = planTicketCreationGuard(filePath ?? undefined, existsSync);
-      return plan.deny ? deny(plan.reason) : null;
     },
   },
   {
