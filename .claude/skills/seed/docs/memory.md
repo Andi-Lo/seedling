@@ -222,24 +222,24 @@ When the agent is about to `Read`, `Write`, `Edit`, or `MultiEdit` a file, the `
 matches its repository-relative path against the `paths` of every live lesson, whatever the
 feature or the claimed Issue, and hands over each match in full through `additionalContext`: the
 lesson's label, its content, and the two verdict lines. The tool call proceeds unchanged. A file
-outside the repository, or under `.seed/memory/`, triggers nothing, and the tool name is tested
-before the memory state, so other tool calls never touch memory.
+outside the repository, or under `.seed/memory/`, triggers nothing, and the hook tests the tool
+name before the memory state, so other tool calls never touch memory.
 
 - **Once per agent.** A lesson reaches each agent of a session once. A subagent gets a lesson its
   parent already saw, since it starts with an empty context. A `SessionStart` with source
   `compact` or `clear` re-arms the main agent's lessons, since its context is gone.
 - **Idempotent.** The same tool event delivered twice — the same `tool_use_id` — gets the same
   answer and writes nothing new. A Host whose payloads carry no `tool_use_id` gets each lesson once.
-- **Within budget.** Matches are rendered in catalog order until the next would cross 9,000
-  characters; the rest are listed as catalog lines for `seed.mjs lesson`.
+- **Within budget.** The hook renders matches in catalog order until the next would cross 9,000
+  characters, and lists the rest as catalog lines for `seed.mjs lesson`.
 
 ## The Shown-lesson record
 
 `.seed/.local/recall.json` records every lesson shown in full — by a Path trigger or by `seed.mjs
 lesson <id8>` — with its id, the time, the session, the agent (`null` for the main agent), the
 ticket bound to the session at that moment (`null` without a claim), how it arrived (`path` with
-the matched file, or `lesson`), and the tool event's id. Showings older than 14 days are pruned. The
-file is machine-local; with memory `inactive` nothing reads or writes it.
+the matched file, or `lesson`), and the tool event's id. Every write prunes showings older than
+14 days. The file is machine-local; with memory `inactive` nothing reads or writes it.
 
 `seed.mjs close` turns the record into a committed one: the commit that carries the ticket file
 gets a `Lessons-shown: <id8> <id8> …` trailer beside `Ticket:`, naming every lesson shown while

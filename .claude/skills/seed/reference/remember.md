@@ -49,7 +49,7 @@ Write `content` in four labelled parts, in this order:
 - **Check:** the evidence the step happened.
 - **Because:** the cost the lesson prevents.
 
-400 characters in all. The backing script refuses a lesson or a supersede that lacks a label, or holds a label with no text after it, and anything longer than 400 characters, because an agent reads the whole entry each time it is shown, and the catalog line is cut from its When. Detail that does not fit stays in the commit, the Issue, `CONTEXT.md` or an ADR; name its path in the entry instead. Keep the entry self-contained, and record what about the situation caused the mistake, never who made it.
+400 characters in all. The backing script refuses a lesson or a supersede that lacks a label, or holds a label with no text after it, and anything longer than 400 characters, because an agent reads the whole entry each time a hook or `seed.mjs lesson` shows it, and the catalog cuts its line from the When. Detail that does not fit stays in the commit, the Issue, `CONTEXT.md` or an ADR; name its path in the entry instead. Keep the entry self-contained, and record what about the situation caused the mistake, never who made it.
 
 ### Writing rules
 
