@@ -15,8 +15,8 @@ export const RECORD_TYPES = [...LESSON_TYPES, ...CONTROL_TYPES];
 // The reserved `feature` value marking a lesson as repo-global — one whose truth belongs to the
 // repository rather than one feature. Cannot collide with a real feature slug: `*` is not a
 // legal directory name, so no `.seed/issues/<slug>/` can ever be named it. The bar for using it
-// lives in `skills/remember/SKILL.md`, not here — the schema only enforces that a lesson names
-// something. See CONTEXT.md's "Repo-global lesson".
+// lives in `/seed remember`'s "Which feature?" (`reference/remember.md`), not here — the schema
+// only enforces that a lesson names something. See CONTEXT.md's "Repo-global lesson".
 export const GLOBAL_FEATURE = '*';
 
 // Lesson-only fields — not valid on a control record (`supersede`/`tombstone`), which
