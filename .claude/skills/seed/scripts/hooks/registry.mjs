@@ -8,13 +8,15 @@ import { readConsumerConfig } from '../gate/config.mjs';
 import { CONTEXT_BUDGET, formatCatalog } from '../memory/catalog.mjs';
 import { buildDigest } from '../memory/digest.mjs';
 import { markStale } from '../memory/paths.mjs';
-import { readActiveLog } from '../memory/state.mjs';
+import { planRecall, prune, readRecall, rearm, writeRecall } from '../memory/recall.mjs';
+import { MEMORY_DIR, readActiveLog, readMemoryState } from '../memory/state.mjs';
 import { trackedFiles } from '../tracker/git.mjs';
 import { buildGateDecision } from '../gate/stop/decision.mjs';
 import { runGate } from '../gate/run-gate.mjs';
 import { writeIndex } from '../tracker/index/index-markdown.mjs';
 import {
   SESSION_STORE_PATH,
+  boundTicket,
   buildSessionWarning,
   readSessionStore,
 } from '../tracker/session/session.mjs';
@@ -42,6 +44,18 @@ function absoluteFilePath(event) {
   const filePath = event.toolInput.file_path;
   if (!filePath) return null;
   return path.isAbsolute(filePath) ? filePath : path.join(event.root, filePath);
+}
+
+const RECALL_TOOLS = /^(Read|Write|Edit|MultiEdit)$/;
+
+// The repository-relative path a lesson's `paths` match against, or null for a file outside the
+// repository or inside the memory log's own folder, which an agent reads to inspect lessons.
+function recallPath(event) {
+  const filePath = absoluteFilePath(event);
+  if (!filePath) return null;
+  const relative = path.relative(event.root, filePath).split(path.sep).join('/');
+  if (relative === '' || relative.startsWith('../') || path.isAbsolute(relative)) return null;
+  return relative.startsWith(`${MEMORY_DIR}/`) ? null : relative;
 }
 
 // The project's own copy, never one seedling brings: a consumer without Prettier or ESLint gets
@@ -141,6 +155,41 @@ export const HOOKS = [
       );
       const catalog = formatCatalog(entries, { budget: CONTEXT_BUDGET });
       return catalog ? { hookSpecificOutput: { additionalContext: catalog } } : null;
+    },
+  },
+  {
+    // The tool name is tested before the memory state, so no other tool call touches memory.
+    name: 'lesson recall',
+    events: ['PreToolUse', 'SessionStart'],
+    run: (event) => {
+      if (event.name === 'SessionStart') {
+        if (event.source !== 'compact' && event.source !== 'clear') return null;
+        if (readMemoryState(event.root) === 'inactive') return null;
+        const store = readRecall(event.root);
+        const rearmed = rearm(store, event.sessionId);
+        if (rearmed !== store) writeRecall(event.root, rearmed);
+        return null;
+      }
+      if (!RECALL_TOOLS.test(event.toolName)) return null;
+      const file = recallPath(event);
+      if (!file) return null;
+      const log = readActiveLog(event.root);
+      if (log === null) return null;
+      const store = readRecall(event.root);
+      const sessions = readSessionStore(path.join(event.root, SESSION_STORE_PATH));
+      const now = new Date().toISOString();
+      const plan = planRecall({
+        entries: buildDigest(log, { feature: null }),
+        store: prune(store, now),
+        file,
+        session: event.sessionId,
+        agent: event.agentId,
+        ticket: boundTicket(sessions, event.sessionId),
+        toolUseId: event.toolUseId,
+        now,
+      });
+      if (plan.store !== store) writeRecall(event.root, plan.store);
+      return plan.context ? { hookSpecificOutput: { additionalContext: plan.context } } : null;
     },
   },
   {

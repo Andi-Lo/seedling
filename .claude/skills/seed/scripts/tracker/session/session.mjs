@@ -95,6 +95,11 @@ export function buildSessionWarning({ sessionId, store, statusOf }) {
   };
 }
 
+export function boundTicket(store, sessionId) {
+  const record = store.sessions?.[sessionId];
+  return record?.ticket && !record.closedAt ? record.ticket : null;
+}
+
 export function findLiveForeignClaim(store, sessionId) {
   const entry = Object.entries(store.sessions ?? {}).find(
     ([id, record]) => id !== sessionId && record.ticket && !record.closedAt,

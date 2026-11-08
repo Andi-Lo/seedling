@@ -13,6 +13,10 @@ export function toHookEvent(name, payload, env = process.env) {
     toolName: payload.tool_name ?? '',
     toolInput: payload.tool_input ?? {},
     sessionId: resolveSessionId(env, payload.session_id),
+    // Set only inside a subagent; the main agent's events carry none.
+    agentId: payload.agent_id ?? null,
+    toolUseId: payload.tool_use_id ?? null,
+    source: payload.source ?? null,
     env,
   };
 }

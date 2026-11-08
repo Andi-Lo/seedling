@@ -148,6 +148,11 @@ inEachLocation('lesson prints the catalog, and one lesson in full by its short i
   const full = run('lesson', [id.slice(0, 8)], cwd);
   assert.match(full, new RegExp(`^\\[gotcha ${id.slice(0, 8)}\\] feature: demo$`, 'm'));
   assert.match(full, /Because: it costs a review\./);
+  const recall = JSON.parse(readFileSync(path.join(cwd, '.seed/.local/recall.json'), 'utf8'));
+  assert.deepEqual(
+    recall.shown.map((shown) => [shown.id, shown.via]),
+    [[id, 'lesson']],
+  );
 });
 
 inEachLocation('a lesson whose paths match no tracked file shows stale', (cwd) => {

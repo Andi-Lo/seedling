@@ -1,0 +1,148 @@
+/* eslint-disable */
+// The Shown-lesson record and the Path trigger's decision. A lesson is shown in full once per
+// session and agent; the record keeps each showing with the ticket bound at the time, which close
+// reads for its `Lessons-shown:` trailer.
+//
+// One exception to pure: `readRecall`/`writeRecall`, the record's file I/O, as `state.mjs` owns
+// its marker reader.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { entryLabel, SHORT_ID_LENGTH } from './digest.mjs';
+import { CONTEXT_BUDGET, catalogLine } from './catalog.mjs';
+import { matchesPaths } from './paths.mjs';
+import { localStatePath } from '../tracker/local-state.mjs';
+
+export const RECALL_FILE = 'recall.json';
+const PRUNE_AFTER_DAYS = 14;
+
+export function readRecall(root) {
+  try {
+    const parsed = JSON.parse(readFileSync(localStatePath(root, RECALL_FILE), 'utf8'));
+    return Array.isArray(parsed?.shown) ? parsed : { shown: [] };
+  } catch {
+    return { shown: [] };
+  }
+}
+
+export function writeRecall(root, store) {
+  writeFileSync(localStatePath(root, RECALL_FILE), JSON.stringify(store, null, 2) + '\n');
+}
+
+// A showing under the same `toolUseId` is the same tool event delivered twice, so it does not
+// count: the hook gives the same answer both times. A `rearmed` showing left the context with a
+// compaction or a clear.
+export function alreadyShown(store, { session, agent, id, toolUseId }) {
+  return store.shown.some(
+    (shown) =>
+      shown.session === session &&
+      shown.agent === agent &&
+      shown.id === id &&
+      !shown.rearmed &&
+      !(toolUseId && shown.toolUseId === toolUseId),
+  );
+}
+
+function sameShowing(a, b) {
+  return (
+    a.session === b.session &&
+    a.agent === b.agent &&
+    a.id === b.id &&
+    (a.toolUseId ?? null) === (b.toolUseId ?? null) &&
+    a.via === b.via &&
+    !a.rearmed
+  );
+}
+
+export function recordShown(store, showings) {
+  const fresh = showings.filter(
+    (showing) => !store.shown.some((existing) => sameShowing(existing, showing)),
+  );
+  return fresh.length === 0 ? store : { ...store, shown: [...store.shown, ...fresh] };
+}
+
+// The main agent's context is gone after a compaction or a clear, so its lessons may fire again.
+// Close still reads the rearmed showings.
+export function rearm(store, session) {
+  if (!store.shown.some((shown) => shown.session === session && !shown.agent && !shown.rearmed)) {
+    return store;
+  }
+  return {
+    ...store,
+    shown: store.shown.map((shown) =>
+      shown.session === session && !shown.agent ? { ...shown, rearmed: true } : shown,
+    ),
+  };
+}
+
+export function prune(store, now) {
+  const cutoff = Date.parse(now) - PRUNE_AFTER_DAYS * 24 * 60 * 60 * 1000;
+  const kept = store.shown.filter((shown) => Date.parse(shown.at) >= cutoff);
+  return kept.length === store.shown.length ? store : { ...store, shown: kept };
+}
+
+export function verdictHint(id8) {
+  return (
+    `If it changes your work, write \`Lesson ${id8} applied: <the evidence its Check names>\`; ` +
+    `if it is wrong for this work, write \`Lesson ${id8} wrong: <why>\`.`
+  );
+}
+
+function render(entry, file) {
+  const id8 = entry.id.slice(0, SHORT_ID_LENGTH);
+  return [
+    `Lesson [${entryLabel(entry)}] from the memory log, about \`${file}\`:`,
+    entry.content,
+    verdictHint(id8),
+  ].join('\n');
+}
+
+// Lessons whose `paths` match `file` and that this agent has not been shown, in catalog order,
+// rendered in full until the next would cross the budget; the rest are listed as catalog lines.
+// Returns the context (or null) and the record with each full showing added.
+export function planRecall({ entries, store, file, session, agent, ticket, toolUseId, now }) {
+  const due = entries.filter(
+    (entry) =>
+      matchesPaths(entry.paths, file) &&
+      !alreadyShown(store, { session, agent, id: entry.id, toolUseId }),
+  );
+  if (due.length === 0) return { context: null, store };
+
+  const blocks = [];
+  const shown = [];
+  let length = 0;
+  for (const [index, entry] of due.entries()) {
+    const block = render(entry, file);
+    if (length + block.length + 2 > CONTEXT_BUDGET) {
+      const rest = due.slice(index).map(catalogLine);
+      blocks.push(
+        [`More lessons match \`${file}\`; \`seed.mjs lesson <id8>\` prints each:`, ...rest].join(
+          '\n',
+        ),
+      );
+      break;
+    }
+    blocks.push(block);
+    shown.push(entry);
+    length += block.length + 2;
+  }
+
+  const showings = shown.map((entry) => ({
+    id: entry.id,
+    at: now,
+    session,
+    agent,
+    ticket,
+    via: 'path',
+    file,
+    toolUseId,
+  }));
+  return { context: blocks.join('\n\n'), store: recordShown(store, showings) };
+}
+
+// The lesson ids shown while `ticket` was bound, in the order first shown, without repeats.
+export function shownForTicket(store, ticket) {
+  const ids = [];
+  for (const shown of store.shown) {
+    if (shown.ticket === ticket && !ids.includes(shown.id)) ids.push(shown.id);
+  }
+  return ids;
+}
