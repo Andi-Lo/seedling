@@ -90,7 +90,7 @@ Fields you set (the backing script fills in `id`/`ts` itself — don't include t
 
 ### Which feature?
 
-`feature` is required on every lesson: it records where the lesson came from, and `seed.mjs lessons <feature>` filters on it. It never decides who sees the lesson — the catalog lists every lesson to every session.
+`feature` is required on every lesson: it records where the lesson came from, and `seed.mjs lessons <feature>` filters on it. The catalog lists every lesson to every session, whatever its feature.
 
 - **Working a ticket** — use its `.seed/issues/<feature-slug>/` slug. That's the common case and needs no thought.
 - **No ticket claimed** (post-close `/seed fix`, ad-hoc work, the grill → `/seed spec` → `/seed tickets` front half) — name the feature whose area the work actually touched; the slugs are right there under `.seed/issues/`. If nothing fits, use the standing `fixes` catch-all `/seed fix` names for exactly this case (it creates `.seed/issues/fixes/spec.md` on first use).

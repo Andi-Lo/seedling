@@ -37,8 +37,8 @@ instead, and `tombstone` may also carry `reason`. No `expiry` field — obsolesc
 an explicit `tombstone`, never a guessed-at-write-time date.
 
 `feature` is provenance: it names the feature that found the lesson, and `seed.mjs lessons
-<feature>` filters on it. It never decides which agent sees a lesson — the catalog lists every
-lesson. The reserved value `"*"` means **repo-global** — a
+<feature>` filters on it. The catalog lists every lesson to every session, whatever its feature.
+The reserved value `"*"` means **repo-global** — a
 lesson whose truth belongs to the repository rather than one feature. It can't collide with a
 real slug, since `*` is not a legal directory name. The bar for using it lives in
 `/seed remember` (`reference/remember.md`) ("Which feature?"), not in the schema: _would this still be true in a
