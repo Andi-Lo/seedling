@@ -106,6 +106,18 @@ export function untrackedPaths(cwd) {
     .map((line) => line.slice(3));
 }
 
+// Every tracked path, repo-relative. A large repository lists more than the 1 MB default buffer.
+export function trackedFiles(cwd) {
+  return execFileSync('git', ['ls-files', '-z'], {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+    maxBuffer: 1 << 28,
+  })
+    .split('\0')
+    .filter(Boolean);
+}
+
 // Repo-relative paths currently in the index, read before the commit that would clear them —
 // staging and committing are separate steps here specifically so a caller can capture this
 // in between (see seed-close.mjs's close-report output).

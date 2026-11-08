@@ -7,7 +7,9 @@ import { pathToFileURL } from 'node:url';
 import { readConsumerConfig } from '../gate/config.mjs';
 import { CONTEXT_BUDGET, formatCatalog } from '../memory/catalog.mjs';
 import { buildDigest } from '../memory/digest.mjs';
+import { markStale } from '../memory/paths.mjs';
 import { readActiveLog } from '../memory/state.mjs';
+import { trackedFiles } from '../tracker/git.mjs';
 import { buildGateDecision } from '../gate/stop/decision.mjs';
 import { runGate } from '../gate/run-gate.mjs';
 import { writeIndex } from '../tracker/index/index-markdown.mjs';
@@ -133,8 +135,11 @@ export const HOOKS = [
     events: ['SessionStart'],
     run: (event) => {
       const log = readActiveLog(event.root);
-      const catalog =
-        log && formatCatalog(buildDigest(log, { feature: null }), { budget: CONTEXT_BUDGET });
+      if (log === null) return null;
+      const entries = markStale(buildDigest(log, { feature: null }), () =>
+        trackedFiles(event.root),
+      );
+      const catalog = formatCatalog(entries, { budget: CONTEXT_BUDGET });
       return catalog ? { hookSpecificOutput: { additionalContext: catalog } } : null;
     },
   },

@@ -284,6 +284,32 @@ test('a superseded lesson carries the short id of its live record and its whole 
   assert.deepEqual(entry.chain.sort(), [base.id, fix.id].sort());
 });
 
+test('a supersede without paths keeps the original trigger; one with paths sets it', () => {
+  const base = lesson({ paths: ['scripts/a.mjs'] });
+  const sharpen = supersede({ supersedes: base.id, ts: '2026-08-21T12:00:00.000Z' });
+  const retarget = supersede({
+    supersedes: sharpen.id,
+    ts: '2026-08-22T12:00:00.000Z',
+    paths: ['scripts/b.mjs'],
+  });
+  const kept = buildDigest([line(base), line(sharpen)].join('\n'), { feature: null });
+  assert.deepEqual(kept[0].paths, ['scripts/a.mjs']);
+  const moved = buildDigest([line(base), line(sharpen), line(retarget)].join('\n'), {
+    feature: null,
+  });
+  assert.deepEqual(moved[0].paths, ['scripts/b.mjs']);
+});
+
+test('a supersede with an empty paths array clears the trigger, and a lesson without one has none', () => {
+  const base = lesson({ paths: ['scripts/a.mjs'] });
+  const clear = supersede({ supersedes: base.id, paths: [] });
+  assert.deepEqual(
+    buildDigest([line(base), line(clear)].join('\n'), { feature: null })[0].paths,
+    [],
+  );
+  assert.deepEqual(buildDigest(line(lesson()), { feature: null })[0].paths, []);
+});
+
 test('feature null keeps every scope', () => {
   const other = lesson({ feature: 'another-feature', content: 'elsewhere' });
   const entries = buildDigest([line(lesson()), line(other)].join('\n'), { feature: null });

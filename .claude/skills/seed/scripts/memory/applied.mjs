@@ -45,7 +45,8 @@ export function formatLessons(rows) {
       row.applied === 0
         ? 'never applied'
         : `applied ${row.applied}, last ${row.lastApplied.slice(0, 10)}`;
-    return `- [${entryLabel(row)}] ${use} · ${row.content}`;
+    const label = row.stale ? `${entryLabel(row)} stale` : entryLabel(row);
+    return `- [${label}] ${use} · ${row.content}`;
   });
   return [header, ...lines].join('\n');
 }

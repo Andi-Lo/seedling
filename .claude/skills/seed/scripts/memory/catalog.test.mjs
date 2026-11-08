@@ -57,6 +57,12 @@ test('past the budget the oldest lines give way to a count of the rest', () => {
   assert.match(text, new RegExp(`^- … ${50 - shown} more: \`seed.mjs lesson\``, 'm'));
 });
 
+test('a stale lesson carries stale after its label, in the catalog and in full', () => {
+  const stale = entry({ stale: true, paths: ['gone.mjs'] });
+  assert.match(formatCatalog([stale]), /^- \[gotcha 01234567 stale\] claiming\.$/m);
+  assert.match(formatLesson(stale), /^\[gotcha 01234567 stale\] feature: demo\npaths: gone\.mjs\n/);
+});
+
 test('a full lesson prints its label, feature, and whole content', () => {
   assert.equal(
     formatLesson(entry({ content: 'all of it' })),

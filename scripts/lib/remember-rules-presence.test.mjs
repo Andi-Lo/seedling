@@ -73,6 +73,11 @@ test('the writing rules list the missing-step words, the path rule, the self-tes
   assert.match(body, /one-line lesson that points at it/);
 });
 
+test('a When that names a file sets paths, and the fields table lists paths', () => {
+  assert.match(section('### Writing rules'), /\*\*A When that names a file sets `paths`\*\*/);
+  assert.match(section('### Fields'), /^\| `paths` +\| lesson or `supersede`, optional/m);
+});
+
 test('step 3 works the spec-section lesson from before to after', () => {
   const body = section('### Worked example');
   assert.match(body, /Build every rule in the spec section an Issue points at, or stop and ask\./);

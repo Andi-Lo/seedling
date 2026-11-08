@@ -145,6 +145,19 @@ export function validateRecordSchema(record, { writeRules = true } = {}) {
     return { valid: false, reason: '"reason" is only valid on "tombstone" records' };
   }
 
+  // An empty array is valid: on a supersede it clears the trigger the original carried.
+  if (record.paths !== undefined) {
+    if (isTombstone) {
+      return { valid: false, reason: '"paths" is not valid on a "tombstone" record' };
+    }
+    if (!Array.isArray(record.paths) || !record.paths.every(isNonEmptyString)) {
+      return {
+        valid: false,
+        reason: '"paths" must be an array of non-empty repository-relative globs when present',
+      };
+    }
+  }
+
   if (isControl) {
     const stray = LESSON_ONLY_FIELDS.find((field) => record[field] !== undefined);
     if (stray) {

@@ -9,7 +9,8 @@ import path from 'node:path';
 import { buildDigest } from './digest.mjs';
 import { APPLIED_LINE, countApplied, formatLessons } from './applied.mjs';
 import { MEMORY_LOG_PATH, readMemoryState } from './state.mjs';
-import { repoRoot } from '../tracker/git.mjs';
+import { markStale } from './paths.mjs';
+import { repoRoot, trackedFiles } from '../tracker/git.mjs';
 
 function git(root, args) {
   return execFileSync('git', args, {
@@ -58,7 +59,9 @@ function main() {
   }
   const logPath = path.join(root, MEMORY_LOG_PATH);
   const log = existsSync(logPath) ? readFileSync(logPath, 'utf8') : '';
-  const entries = buildDigest(log, { feature: args[0] ?? null });
+  const entries = markStale(buildDigest(log, { feature: args[0] ?? null }), () =>
+    trackedFiles(root),
+  );
   console.log(formatLessons(countApplied(entries, appliedSources(root))));
 }
 

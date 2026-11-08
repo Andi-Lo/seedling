@@ -116,7 +116,7 @@ inEachLocation('remember refuses an over-long lesson and writes nothing', (cwd) 
   assert.equal(existsSync(path.join(cwd, '.seed/memory/log.jsonl')), false);
 });
 
-function rememberLesson(cwd) {
+function rememberLesson(cwd, fields = {}) {
   const entry = path.join(cwd, 'entry.json');
   writeFileSync(
     entry,
@@ -125,6 +125,7 @@ function rememberLesson(cwd) {
       feature: 'demo',
       content:
         'When: claiming. Do: read the spec. Check: a box per rule. Because: it costs a review.',
+      ...fields,
     }),
   );
   run('memory-state', ['active'], cwd);
@@ -147,6 +148,18 @@ inEachLocation('lesson prints the catalog, and one lesson in full by its short i
   const full = run('lesson', [id.slice(0, 8)], cwd);
   assert.match(full, new RegExp(`^\\[gotcha ${id.slice(0, 8)}\\] feature: demo$`, 'm'));
   assert.match(full, /Because: it costs a review\./);
+});
+
+inEachLocation('a lesson whose paths match no tracked file shows stale', (cwd) => {
+  const stale = rememberLesson(cwd, { paths: ['gone/**'] }).slice(0, 8);
+  const live = rememberLesson(cwd, { paths: ['README.md'] }).slice(0, 8);
+  git(['add', '-A'], cwd);
+  git(['commit', '-qm', 'lessons'], cwd);
+  for (const output of [run('lesson', [], cwd), run('lessons', [], cwd)]) {
+    assert.match(output, new RegExp(`\\[gotcha ${stale} stale\\]`));
+    assert.match(output, new RegExp(`\\[gotcha ${live}\\]`));
+  }
+  assert.match(run('lesson', [stale], cwd), /^paths: gone\/\*\*$/m);
 });
 
 inEachLocation('lessons counts the applied lines in commit bodies', (cwd) => {

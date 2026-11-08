@@ -5,7 +5,8 @@
 import { buildDigest, findLesson } from './digest.mjs';
 import { formatCatalog, formatLesson } from './catalog.mjs';
 import { readActiveLog, readMemoryState } from './state.mjs';
-import { repoRoot } from '../tracker/git.mjs';
+import { markStale } from './paths.mjs';
+import { repoRoot, trackedFiles } from '../tracker/git.mjs';
 
 const USAGE = 'Usage: seed.mjs lesson [<id8>]';
 
@@ -23,14 +24,16 @@ function main() {
   }
   const log = readActiveLog(root) ?? '';
 
+  const listFiles = () => trackedFiles(root);
   if (args.length === 0) {
-    console.log(formatCatalog(buildDigest(log, { feature: null })) ?? 'memory: no lessons yet.');
+    const entries = markStale(buildDigest(log, { feature: null }), listFiles);
+    console.log(formatCatalog(entries) ?? 'memory: no lessons yet.');
     return;
   }
 
   const found = findLesson(log, args[0]);
   if (found.status === 'live') {
-    console.log(formatLesson(found.entry));
+    console.log(formatLesson(markStale([found.entry], listFiles)[0]));
   } else if (found.status === 'retracted') {
     const reason = found.reason ? `: ${found.reason}` : '.';
     console.log(`Lesson ${found.id.slice(0, 8)} was retracted${reason}`);

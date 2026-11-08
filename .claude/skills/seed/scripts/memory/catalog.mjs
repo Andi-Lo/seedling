@@ -21,12 +21,21 @@ export function lessonSummary(content) {
   return `${(boundary > 0 ? cut.slice(0, boundary) : cut).trimEnd()}…`;
 }
 
+// A stale lesson names files the tree no longer holds: a tombstone candidate, flagged so no agent
+// trusts it unread.
+function label(entry) {
+  return entry.stale ? `${entryLabel(entry)} stale` : entryLabel(entry);
+}
+
 export function formatLesson(entry) {
-  return [`[${entryLabel(entry)}] feature: ${entry.feature}`, entry.content].join('\n');
+  const lines = [`[${label(entry)}] feature: ${entry.feature}`];
+  if (entry.paths?.length > 0) lines.push(`paths: ${entry.paths.join(', ')}`);
+  lines.push(entry.content);
+  return lines.join('\n');
 }
 
 export function catalogLine(entry) {
-  return `- [${entryLabel(entry)}] ${lessonSummary(entry.content)}`;
+  return `- [${label(entry)}] ${lessonSummary(entry.content)}`;
 }
 
 function header(count) {

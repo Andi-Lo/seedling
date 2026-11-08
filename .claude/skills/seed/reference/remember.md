@@ -59,6 +59,7 @@ Write `content` in four labelled parts, in this order:
 - **Because is one clause:** the cost the lesson prevents. Fails: "Because: quality matters, and skipping rules has caused trouble before in several Batches." Passes: "Because: a rule with no box ships unbuilt and only the review catches it."
 - **Some words mark a missing step:** ensure, make sure, be careful, remember to, consider, properly, and "always" or "never" with no step after it. Each names a goal; write the step that reaches it. Fails: "Do: make sure the new file is registered." Passes: "Do: add the file to `MANIFEST.exclude` in `scripts/lib/dist-manifest.mjs`."
 - **Files go by repository-relative path, in backticks,** so a reader can open the file, and see when it no longer exists. Fails: "the manifest module". Passes: "`scripts/lib/dist-manifest.mjs`".
+- **A When that names a file sets `paths`** to that file, or the narrowest glob covering the files it means (`scripts/lib/dist-*.mjs`, `src/hooks/**`). The lesson then shows `stale` once the tree holds none of them. Fails: a When about `scripts/lib/dist-apply.mjs` with no `paths`. Passes: `"paths": ["scripts/lib/dist-apply.mjs"]`.
 - **The self-test:** would an agent reading only this entry, at the When moment, do something different within the next minute? If not, rewrite it. Fails: "When: writing code. Do: be careful with dates." Passes: "When: a test reads today's date. Do: pass the date in as an argument."
 - **Essays are docs.** A lesson that needs worked examples, a checklist, or several criteria to be actionable belongs in a doc or a skill. Write it there and log a one-line lesson that points at it. Fails: a Do that lists five greps and two worked examples. Passes: "Do: run the transition-word check in `docs/agents/writing.md` on the new prose."
 
@@ -76,15 +77,16 @@ It states a goal. It names no moment the agent would notice, no step that change
 
 Fields you set (the backing script fills in `id`/`ts` itself — don't include them):
 
-| Field        | Required on                   | Notes                                                                                                                                            |
-| ------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `type`       | every record                  | one value from step 2                                                                                                                            |
-| `content`    | every type except `tombstone` | When / Do / Check / Because                                                                                                                      |
-| `feature`    | every lesson record           | the feature slug this came from; `seed.mjs lessons <feature>` filters on it. See "Which feature?" below; the script refuses a lesson without one |
-| `tags`       | lesson records, optional      | free-form, lowercase-kebab convention                                                                                                            |
-| `session`    | lesson records, optional      | your session id, if you know it                                                                                                                  |
-| `supersedes` | `supersede`/`tombstone` only  | the id of the entry being corrected or retracted                                                                                                 |
-| `reason`     | `tombstone` only, optional    | why the entry is being retracted                                                                                                                 |
+| Field        | Required on                     | Notes                                                                                                                                               |
+| ------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`       | every record                    | one value from step 2                                                                                                                               |
+| `content`    | every type except `tombstone`   | When / Do / Check / Because                                                                                                                         |
+| `feature`    | every lesson record             | the feature slug this came from; `seed.mjs lessons <feature>` filters on it. See "Which feature?" below; the script refuses a lesson without one    |
+| `paths`      | lesson or `supersede`, optional | repository-relative globs (`*`, `**`, `?`) of the files the lesson is about; a supersede without `paths` keeps the original's, and `[]` clears them |
+| `tags`       | lesson records, optional        | free-form, lowercase-kebab convention                                                                                                               |
+| `session`    | lesson records, optional        | your session id, if you know it                                                                                                                     |
+| `supersedes` | `supersede`/`tombstone` only    | the id of the entry being corrected or retracted                                                                                                    |
+| `reason`     | `tombstone` only, optional      | why the entry is being retracted                                                                                                                    |
 
 ### Which feature?
 

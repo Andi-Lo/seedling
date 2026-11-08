@@ -28,6 +28,10 @@ A lesson's or a `supersede`'s `content` takes the lesson shape: the labels `When
 `Check:`, and `Because:`, in that order, each followed by text (`LESSON_LABELS` and
 `missingLessonLabel` in `log-validation.mjs`). `/seed remember` step 3 holds the writing rules. Required on lesson
 records: `feature` (where the lesson came from). Optional on lesson records: `tags`, `session`.
+Optional on lesson and `supersede` records, refused on `tombstone`: `paths`, an array of non-empty
+repository-relative globs (`*` and `?` stop at a slash, `**` crosses them) naming the files the
+lesson is about. A lesson's live `paths` come from the newest record on its supersede chain that
+sets the field: a supersede without `paths` keeps the original's, and `[]` clears them.
 Control records carry none of those three — they take `supersedes` (the target entry's `id`)
 instead, and `tombstone` may also carry `reason`. No `expiry` field — obsolescence is handled by
 an explicit `tombstone`, never a guessed-at-write-time date.
@@ -182,6 +186,10 @@ The catalog:
   `<id8>` is the first 8 characters of the live record's `id`: the short id an agent cites in an
   applied line, and the one `seed.mjs lesson` takes — any id on the lesson's supersede chain
   resolves to the live lesson; a tombstoned one prints that it was retracted, with its reason.
+- Marks a lesson `stale` after its label when it has `paths` and none of them matches a file in
+  `git ls-files`: the files it warns about are gone, which makes it a tombstone candidate. A lesson
+  without `paths` is never stale. `seed.mjs lesson <id8>` and `seed.mjs lessons` mark it too, and
+  the full lesson prints its `paths`.
 - Cuts the When at 150 characters on a word boundary. A lesson written before the When / Do /
   Check / Because shape shows the opening of its content instead.
 - Stays under 9,000 characters in the hook: past that, the oldest lines give way to one line

@@ -99,15 +99,23 @@ function scopeOf(record) {
   return record.feature === undefined ? GLOBAL_FEATURE : record.feature;
 }
 
-// The type is the original lesson's: a `supersede` record's own type is control metadata.
-function toEntry(record, live, chain) {
+// The type and feature are the original lesson's: a `supersede` record's own type is control
+// metadata. `paths` comes from the newest record on the chain that sets it, so a sharpening that
+// omits the field keeps the trigger, and an empty array clears it.
+function toEntry(record, live, chain, byId) {
+  const ids = [...chain];
+  const withPaths = ids
+    .map((id) => byId.get(id))
+    .reverse()
+    .find((link) => Array.isArray(link?.paths));
   return {
     id: live.id,
     type: record.type,
     content: live.content ?? '',
     ts: live.ts,
-    chain: [...chain],
+    chain: ids,
     feature: scopeOf(record),
+    paths: withPaths ? withPaths.paths : [],
   };
 }
 
@@ -127,7 +135,7 @@ export function buildDigest(input, { feature }) {
     const chain = new Set();
     const liveId = resolveLiveId(record.id, controlsByTarget, chain);
     if (liveId === null) continue;
-    entries.push(toEntry(record, byId.get(liveId), chain));
+    entries.push(toEntry(record, byId.get(liveId), chain, byId));
   }
 
   entries.sort((a, b) => (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0));
@@ -153,7 +161,7 @@ export function findLesson(input, idPrefix) {
       const tombstone = controlsByTarget.get([...chain].at(-1));
       matches.push({ status: 'retracted', id: record.id, reason: tombstone?.reason ?? null });
     } else {
-      matches.push({ status: 'live', entry: toEntry(record, byId.get(liveId), chain) });
+      matches.push({ status: 'live', entry: toEntry(record, byId.get(liveId), chain, byId) });
     }
   }
 
