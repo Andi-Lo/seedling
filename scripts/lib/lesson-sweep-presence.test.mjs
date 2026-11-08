@@ -117,12 +117,17 @@ test('a /seed fix guardrail stop in a Batch review weighs nothing', () => {
   assert.match(body, /Called from a Batch review, weigh nothing/);
 });
 
-test('step 5 asks for an applied line when a digest lesson changed the work', () => {
+test('step 5 asks for an applied line when a memory lesson changed the work', () => {
   const body = requireSection(IMPLEMENT, '## Each Issue');
   const step = /^5\. (.*)$/m.exec(body)?.[1];
   assert.ok(step, `${IMPLEMENT}'s "## Each Issue" has no step 5`);
   assert.match(step, /`Lesson <id8> applied: <the evidence its Check names>`/);
-  assert.match(step, /digest lesson changed what you did/);
+  assert.match(step, /memory lesson changed what you did/);
+});
+
+test('a Batch on a Host without hooks runs seed.mjs lesson for the catalog', () => {
+  const body = requireSection(IMPLEMENT, '## Read once');
+  assert.match(body, /When it did not arrive — a Host without hooks — run `seed\.mjs lesson`/);
 });
 
 test('/seed fix from a Batch review writes the applied line beside its Trackbacks: line', () => {

@@ -1,6 +1,6 @@
 # /seed remember — the agent-memory write path
 
-`.seed/memory/log.jsonl` is a per-project, append-only log of lessons a past session paid for, read back automatically (filtered to a ticket's `feature`) at `seed:start`. This skill is the log's **single write path** — see `.claude/skills/seed/docs/memory.md` for the schema and guardrail this wraps, and `.seed/issues/agent-memory/spec.md` for the full design. Ad hoc, by your own judgment; never unattended, and never in a loop that writes on every ticket regardless of whether anything worth keeping actually happened.
+`.seed/memory/log.jsonl` is a per-project, append-only log of lessons a past session paid for. Every session with memory on starts with its Lesson catalog, one line per lesson, and `seed.mjs lesson <id8>` prints a lesson in full. This skill is the log's **single write path** — see `.claude/skills/seed/docs/memory.md` for the schema and guardrail this wraps, and `.seed/issues/agent-memory/spec.md` for the full design. Ad hoc, by your own judgment; never unattended, and never in a loop that writes on every ticket regardless of whether anything worth keeping actually happened.
 
 ## 0 — Confirm the log is on
 
@@ -38,7 +38,7 @@ Memory exists for the granular, session-scoped kind of learning that doesn't hav
 - `supersede` — an earlier lesson was wrong, incomplete, or has since been fixed; this entry's `content` is the corrected lesson, in step 3's shape, and `supersedes` names the target entry's `id`.
 - `tombstone` — an earlier lesson should be retracted outright (it no longer applies, or was a mistake to log); `supersedes` names the target `id`, `content` is typically omitted, `reason` may explain why.
 
-You need the target entry's `id` for either control type — read it off the log line you're correcting (or the digest that surfaced it), never guess it.
+You need the target entry's `id` for either control type — read it off the log line you're correcting (or resolve the short id from the catalog with `seed.mjs lesson <id8>`), never guess it.
 
 ## 3 — Phrase and assemble the entry
 
@@ -49,7 +49,7 @@ Write `content` in four labelled parts, in this order:
 - **Check:** the evidence the step happened.
 - **Because:** the cost the lesson prevents.
 
-400 characters in all. The backing script refuses a lesson or a supersede that lacks a label, or holds a label with no text after it, and anything longer than 400 characters, because every digest prints the entry in full. Detail that does not fit stays in the commit, the Issue, `CONTEXT.md` or an ADR; name its path in the entry instead. Keep the entry self-contained, and record what about the situation caused the mistake, never who made it.
+400 characters in all. The backing script refuses a lesson or a supersede that lacks a label, or holds a label with no text after it, and anything longer than 400 characters, because an agent reads the whole entry each time it is shown, and the catalog line is cut from its When. Detail that does not fit stays in the commit, the Issue, `CONTEXT.md` or an ADR; name its path in the entry instead. Keep the entry self-contained, and record what about the situation caused the mistake, never who made it.
 
 ### Writing rules
 
@@ -76,25 +76,25 @@ It states a goal. It names no moment the agent would notice, no step that change
 
 Fields you set (the backing script fills in `id`/`ts` itself — don't include them):
 
-| Field        | Required on                   | Notes                                                                                                                                                   |
-| ------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`       | every record                  | one value from step 2                                                                                                                                   |
-| `content`    | every type except `tombstone` | When / Do / Check / Because                                                                                                                             |
-| `feature`    | every lesson record           | the feature slug this came from — the primary key `seed:start`'s digest filters on. See "Which feature?" below; the script refuses a lesson without one |
-| `tags`       | lesson records, optional      | free-form, lowercase-kebab convention                                                                                                                   |
-| `session`    | lesson records, optional      | your session id, if you know it                                                                                                                         |
-| `supersedes` | `supersede`/`tombstone` only  | the id of the entry being corrected or retracted                                                                                                        |
-| `reason`     | `tombstone` only, optional    | why the entry is being retracted                                                                                                                        |
+| Field        | Required on                   | Notes                                                                                                                                            |
+| ------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`       | every record                  | one value from step 2                                                                                                                            |
+| `content`    | every type except `tombstone` | When / Do / Check / Because                                                                                                                      |
+| `feature`    | every lesson record           | the feature slug this came from; `seed.mjs lessons <feature>` filters on it. See "Which feature?" below; the script refuses a lesson without one |
+| `tags`       | lesson records, optional      | free-form, lowercase-kebab convention                                                                                                            |
+| `session`    | lesson records, optional      | your session id, if you know it                                                                                                                  |
+| `supersedes` | `supersede`/`tombstone` only  | the id of the entry being corrected or retracted                                                                                                 |
+| `reason`     | `tombstone` only, optional    | why the entry is being retracted                                                                                                                 |
 
 ### Which feature?
 
-`feature` is required on every lesson, because the digest filters on it — a lesson with no feature would be written, validated, committed, and then shown to nobody.
+`feature` is required on every lesson: it records where the lesson came from, and `seed.mjs lessons <feature>` filters on it. It never decides who sees the lesson — the catalog lists every lesson to every session.
 
 - **Working a ticket** — use its `.seed/issues/<feature-slug>/` slug. That's the common case and needs no thought.
 - **No ticket claimed** (post-close `/seed fix`, ad-hoc work, the grill → `/seed spec` → `/seed tickets` front half) — name the feature whose area the work actually touched; the slugs are right there under `.seed/issues/`. If nothing fits, use the standing `fixes` catch-all `/seed fix` names for exactly this case (it creates `.seed/issues/fixes/spec.md` on first use).
-- **Repo-global** — `"feature": "*"` surfaces the lesson in **every** ticket's digest, marked as repo-global. Earn it with one test: _would this still be true in a repo that never had this feature?_ A Windows newline trap passes. A quirk of one module's API does not.
+- **Repo-global** — `"feature": "*"` marks the lesson as repo-global wherever it is listed: its truth belongs to the repository, not to one feature. Earn it with one test: _would this still be true in a repo that never had this feature?_ A Windows newline trap passes. A quirk of one module's API does not.
 
-`*` is never the fallback for "I'm not sure which feature." Every digest pays for a `*` entry forever, so an uncertain lesson goes to the closest feature, not to everyone.
+`*` is never the fallback for "I'm not sure which feature." An uncertain lesson goes to the closest feature, so the repo-global mark stays a claim a reader can trust.
 
 ## 4 — Write it through the backing script — never hand-edit the log
 
@@ -131,4 +131,4 @@ The script refuses **before touching disk** if your content looks credential-sha
 
 ## 6 — Confirm
 
-Report what was written: the `id`, `type`, and `feature`, and that it landed in `.seed/memory/log.jsonl`. Say so plainly when the `feature` is `*` — a repo-global lesson shows up in every digest from now on, which is worth a reader's attention rather than a silent detail.
+Report what was written: the `id`, `type`, and `feature`, and that it landed in `.seed/memory/log.jsonl`. Say so plainly when the `feature` is `*` — the lesson is marked repo-global wherever it is listed, which is worth a reader's attention rather than a silent detail.

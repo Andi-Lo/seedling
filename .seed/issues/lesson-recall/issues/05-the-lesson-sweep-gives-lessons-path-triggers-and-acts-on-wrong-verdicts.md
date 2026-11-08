@@ -16,7 +16,7 @@ What the spec does not say:
 
 - [ ] The sweep's Route step sets `paths` on each lesson it records that names a file, and supersedes a file-naming lesson without `paths` when it touches one.
 - [ ] The sweep's Match step reads the Batch's `wrong` verdicts alongside its Trackbacks and handles each as a Missed lesson.
-- [ ] The sweep's Gather step and `/seed remember`'s "Which feature?" section describe the feature as provenance, not as what an agent sees.
+- [ ] The sweep's Gather step describes the feature as provenance, not as what an agent sees (`/seed remember`'s "Which feature?" moved to #01).
 - [ ] Presence tests anchor the Route, Match, and Gather text.
 
 ## Built

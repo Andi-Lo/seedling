@@ -65,6 +65,40 @@ test('SessionStart and SubagentStart pass in a project that declares no formatte
     assert.deepEqual(hookTwice(repo, 'SubagentStart', { agent_type: 'Explore' }), {});
   }));
 
+function rememberLesson(repo, state = 'active') {
+  const entry = path.join(repo, 'entry.json');
+  writeFileSync(
+    entry,
+    JSON.stringify({
+      type: 'gotcha',
+      feature: 'demo',
+      content: 'When: editing a file. Do: read it. Check: it was read. Because: it costs a review.',
+    }),
+  );
+  run('memory-state', ['active'], repo);
+  const id = run('remember', ['--file', entry], repo).match(/Appended gotcha (\S+)/)[1];
+  if (state !== 'active') run('memory-state', [state], repo);
+  return id.slice(0, 8);
+}
+
+test('SessionStart hands the agent the Lesson catalog on every source; SubagentStart does not', () =>
+  withRepo((repo) => {
+    const id = rememberLesson(repo);
+    for (const source of ['startup', 'resume', 'clear', 'compact']) {
+      const context = hookTwice(repo, 'SessionStart', { source }).hookSpecificOutput
+        ?.additionalContext;
+      assert.match(context, /^Lesson catalog: 1 lesson/);
+      assert.match(context, new RegExp(`^- \\[gotcha ${id}\\] editing a file\\.$`, 'm'));
+    }
+    assert.deepEqual(hookTwice(repo, 'SubagentStart', { agent_type: 'Explore' }), {});
+  }));
+
+test('SessionStart adds no catalog while memory is inactive', () =>
+  withRepo((repo) => {
+    rememberLesson(repo, 'inactive');
+    assert.deepEqual(hookTwice(repo, 'SessionStart', { source: 'startup' }), {});
+  }));
+
 test('PreToolUse denies a .env edit', () =>
   withRepo((repo) => {
     const decision = hookTwice(repo, 'PreToolUse', {

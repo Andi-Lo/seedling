@@ -4,7 +4,7 @@
 // the session now is. Half of the ritual described in .claude/skills/seed/docs/issue-tracker.md — the closing
 // half is seed-close.mjs.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { isResolvedStatus, setFrontmatterStatus } from '../tracker.mjs';
 import { resolveTicket, ticketStatusReader } from '../ticket.mjs';
@@ -19,8 +19,8 @@ import {
 } from '../session/session.mjs';
 import { dirtyPaths, isMainWorktree, repoRoot } from '../git.mjs';
 import { mainWorktreeRefusal, openClaimRefusal } from './claim-refusals.mjs';
-import { MEMORY_LOG_PATH, readMemoryState } from '../../memory/state.mjs';
-import { buildDigest, formatDigest } from '../../memory/digest.mjs';
+import { readActiveLog } from '../../memory/state.mjs';
+import { buildDigest } from '../../memory/digest.mjs';
 
 const USAGE = 'Usage: seed.mjs start <ticket-path>';
 
@@ -29,26 +29,16 @@ function fail(message) {
   process.exitCode = 1;
 }
 
-// Prints the claimed ticket's memory digest — its own feature's lessons plus every repo-global
-// one — immediately after the pipeline line, the feature's only automatic read surface (spec
-// "Read path & digest"; ticket 19 for why global entries ride along). Thin shim: read
-// the state marker, read the log, hand both to the pure `seed-memory-digest.mjs` module, print
-// whatever it returns. Prints nothing at all when the state is `inactive` (the feature's default)
-// or when the log doesn't exist yet — no "no lessons" noise for the common case of a feature with
-// nothing recorded. `paused` and `local` both still read normally; only appends are affected by
-// `paused` (see seed-memory-state.mjs).
-function printMemoryDigest(root, feature) {
-  if (readMemoryState(root) === 'inactive') return;
-
-  const logPath = path.join(root, MEMORY_LOG_PATH);
-  if (!existsSync(logPath)) return;
-
-  const digestText = formatDigest(buildDigest(readFileSync(logPath, 'utf8'), { feature }));
-  if (!digestText) return;
-
-  console.log('');
-  console.log(`memory:   prior lessons for ${feature}, and repo-wide`);
-  console.log(digestText);
+// One line, never the lessons themselves: the session-start hook hands the agent the catalog, and
+// an agent piping this output through `tail` would cut any lesson printed here.
+function printMemoryLine(root) {
+  const log = readActiveLog(root);
+  const count = log === null ? 0 : buildDigest(log, { feature: null }).length;
+  if (count === 0) return;
+  const lessons = count === 1 ? '1 lesson' : `${count} lessons`;
+  console.log(
+    `  memory:   ${lessons}; \`seed.mjs lesson\` lists them, \`seed.mjs lesson <id8>\` prints one in full`,
+  );
 }
 
 function main() {
@@ -113,7 +103,7 @@ function main() {
   console.log(`  status:   ${previousStatus} -> claimed`);
   console.log(`  session:  ${sessionId}`);
   console.log(`  pipeline: ${formatPipeline('implement')}`);
-  printMemoryDigest(root, parts.feature);
+  printMemoryLine(root);
   console.log('');
   console.log('When the work is done, close it with:');
   console.log(`  npm run seed:close -- ${ticket}`);

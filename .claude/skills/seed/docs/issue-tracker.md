@@ -36,7 +36,7 @@ Work on a ticket opens and closes with one command each. Neither is optional-but
 seed.mjs start .seed/issues/<feature>/issues/NN-<slug>.md
 ```
 
-Sets `Status: claimed`, regenerates `INDEX.md`, and records a session-to-ticket binding in `.seed/.local/sessions.json` (gitignored, machine-local). Prints the pipeline position — `grill -> tickets -> [implement] -> close`. Refuses a ticket that already carries a terminal `Status:`, and refuses to bind a claim at all from the repository's **main** worktree — implementation work belongs in a worktree carved out for the batch (see seedling's README, "How the workflow runs") — bypassed only by `SEED_ALLOW_MAIN_WORKTREE=1`, deliberately an environment variable rather than a flag. Running it twice on the same ticket is a no-op plus a re-bind. A session holds one claim at a time: while its bound ticket is open, claiming a different one is refused, naming the open ticket — close it first, so a Batch never loses a ticket's binding and the claim-time baseline its close stages from. When agent memory is active, the output ends with a `memory:` block — a digest of prior lessons recorded for the ticket's feature (see `.claude/skills/seed/docs/memory.md`).
+Sets `Status: claimed`, regenerates `INDEX.md`, and records a session-to-ticket binding in `.seed/.local/sessions.json` (gitignored, machine-local). Prints the pipeline position — `grill -> tickets -> [implement] -> close`. Refuses a ticket that already carries a terminal `Status:`, and refuses to bind a claim at all from the repository's **main** worktree — implementation work belongs in a worktree carved out for the batch (see seedling's README, "How the workflow runs") — bypassed only by `SEED_ALLOW_MAIN_WORKTREE=1`, deliberately an environment variable rather than a flag. Running it twice on the same ticket is a no-op plus a re-bind. A session holds one claim at a time: while its bound ticket is open, claiming a different one is refused, naming the open ticket — close it first, so a Batch never loses a ticket's binding and the claim-time baseline its close stages from. When agent memory is on, it prints one `memory:` line with the lesson count and `seed.mjs lesson`; the lessons themselves reach the agent through the Lesson catalog (see `.claude/skills/seed/docs/memory.md`).
 
 ```bash
 seed.mjs close .seed/issues/<feature>/issues/NN-<slug>.md [--status <status>] [--message <subject>] [--note-file <path>]
@@ -55,7 +55,7 @@ Verifies the acceptance criteria with `seed.mjs check-ticket`, sets the terminal
 
 ### `seed.mjs start`
 
-The agent claims the ticket with `seed.mjs start`: `Status: claimed`, index regenerated, session-to-ticket binding recorded (`.seed/.local/sessions.json`, machine-local, including the tree's dirty paths at this moment as a claim-time baseline), pipeline position printed. It refuses finished tickets, and refuses to bind a claim from the main worktree. Claiming twice is harmless. When agent memory is active, the claim also prints a digest of prior lessons recorded for the ticket's feature ([memory.md](memory.md)).
+The agent claims the ticket with `seed.mjs start`: `Status: claimed`, index regenerated, session-to-ticket binding recorded (`.seed/.local/sessions.json`, machine-local, including the tree's dirty paths at this moment as a claim-time baseline), pipeline position printed. It refuses finished tickets, and refuses to bind a claim from the main worktree. Claiming twice is harmless. When agent memory is on, the claim also prints the lesson count and the command that lists them ([memory.md](memory.md)).
 
 `/seed implement` then builds at the seams the spec names. Every close checks mechanically: the gate, ticked acceptance criteria, a Built section, and the structural check. The semantic read waits for the one review per Batch (below). Formatting, lint, and tests are hook-enforced: files are fixed as they're written, and a turn cannot end red ([.claude/skills/seed/docs/quality-gate-hooks.md](quality-gate-hooks.md)).
 
@@ -103,7 +103,7 @@ A ticket closing `done` carries a `## Built` section, written before `seed:close
 - the entry points and seams it added;
 - any ticket the Batch split off or added while working this one, by number;
 - any placement decision, with its reason;
-- `Lesson <id8> applied: <the evidence its Check names>` for each digest lesson that changed what the work did, citing the short id the digest printed.
+- `Lesson <id8> applied: <the evidence its Check names>` for each memory lesson that changed what the work did, citing the short id the Lesson catalog printed.
 
 ```markdown
 ## Built

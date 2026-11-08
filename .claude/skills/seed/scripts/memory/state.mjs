@@ -52,6 +52,14 @@ export function readMemoryState(root) {
   return parseStateFile(readFileSync(statePath, 'utf8')) ?? DEFAULT_MEMORY_STATE;
 }
 
+// The log's text for a reader, or null while memory is `inactive` or the log does not exist. The
+// state is read first, so an inactive memory never opens the log.
+export function readActiveLog(root) {
+  if (readMemoryState(root) === 'inactive') return null;
+  const logPath = path.join(root, MEMORY_LOG_PATH);
+  return existsSync(logPath) ? readFileSync(logPath, 'utf8') : null;
+}
+
 // Given the current state and the requested one, decides what the CLI shim needs to do:
 // whether the log should be tracked/untracked in git, whether the `.gitignore` entry should be
 // added/removed, and whether the transition is refused outright. Never touches disk or git

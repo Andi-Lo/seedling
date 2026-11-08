@@ -5,6 +5,9 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readConsumerConfig } from '../gate/config.mjs';
+import { CONTEXT_BUDGET, formatCatalog } from '../memory/catalog.mjs';
+import { buildDigest } from '../memory/digest.mjs';
+import { readActiveLog } from '../memory/state.mjs';
 import { buildGateDecision } from '../gate/stop/decision.mjs';
 import { runGate } from '../gate/run-gate.mjs';
 import { writeIndex } from '../tracker/index/index-markdown.mjs';
@@ -121,6 +124,18 @@ export const HOOKS = [
       return event.name === 'SessionStart'
         ? { systemMessage: plan.message, hookSpecificOutput: { additionalContext: plan.message } }
         : { systemMessage: plan.message };
+    },
+  },
+  {
+    // Every source, compaction included: the catalog left the context with the rest of it. A
+    // subagent gets none; its brief carries what it needs.
+    name: 'lesson catalog',
+    events: ['SessionStart'],
+    run: (event) => {
+      const log = readActiveLog(event.root);
+      const catalog =
+        log && formatCatalog(buildDigest(log, { feature: null }), { budget: CONTEXT_BUDGET });
+      return catalog ? { hookSpecificOutput: { additionalContext: catalog } } : null;
     },
   },
   {

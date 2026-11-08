@@ -131,11 +131,22 @@ function rememberLesson(cwd) {
   return run('remember', ['--file', entry], cwd).match(/Appended gotcha (\S+)/)[1];
 }
 
-inEachLocation('start prints each digest lesson on one line with its short id', (cwd) => {
+inEachLocation('start prints one memory line and no lesson', (cwd) => {
   const id = rememberLesson(cwd);
   const output = run('start', [TICKET], cwd);
-  assert.match(output, new RegExp(`^- \\[gotcha ${id.slice(0, 8)}\\] When: claiming\\.`, 'm'));
-  assert.doesNotMatch(output, /^\s+\d{4}-\d{2}-\d{2}T/m);
+  assert.match(output, /^ {2}memory: {3}1 lesson; `seed.mjs lesson` lists them/m);
+  assert.doesNotMatch(output, new RegExp(id.slice(0, 8)));
+});
+
+inEachLocation('lesson prints the catalog, and one lesson in full by its short id', (cwd) => {
+  assert.match(run('lesson', [], cwd), /^memory: inactive/);
+  const id = rememberLesson(cwd);
+  const catalog = run('lesson', [], cwd);
+  assert.match(catalog, /^Lesson catalog: 1 lesson/);
+  assert.match(catalog, new RegExp(`^- \\[gotcha ${id.slice(0, 8)}\\] claiming\\.$`, 'm'));
+  const full = run('lesson', [id.slice(0, 8)], cwd);
+  assert.match(full, new RegExp(`^\\[gotcha ${id.slice(0, 8)}\\] feature: demo$`, 'm'));
+  assert.match(full, /Because: it costs a review\./);
 });
 
 inEachLocation('lessons counts the applied lines in commit bodies', (cwd) => {

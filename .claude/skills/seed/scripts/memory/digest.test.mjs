@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { buildDigest, formatDigest } from './digest.mjs';
+import { buildDigest, entryLabel, findLesson } from './digest.mjs';
 import { GLOBAL_FEATURE } from './log/log-validation.mjs';
 
 function lesson(overrides = {}) {
@@ -227,36 +227,47 @@ test('buildDigest also accepts an already-split array of lines', () => {
   );
 });
 
-// --- formatDigest ----------------------------------------------------------------------------
+// --- entryLabel and findLesson ----------------------------------------------------------------
 
-test('formatDigest returns null for an empty digest', () => {
-  assert.equal(formatDigest([]), null);
+test('entryLabel marks a repo-global lesson and carries the short id', () => {
+  const global = lesson({ feature: GLOBAL_FEATURE, type: 'gotcha' });
+  const local = lesson({ type: 'gotcha', ts: '2026-08-19T12:00:00.000Z' });
+  const entries = buildDigest([line(global), line(local)].join('\n'), { feature: null });
+  assert.deepEqual(entries.map(entryLabel), [
+    `repo-global gotcha ${global.id.slice(0, 8)}`,
+    `gotcha ${local.id.slice(0, 8)}`,
+  ]);
 });
 
-test('formatDigest prints one line per lesson with its type and short id, and no timestamp', () => {
-  const record = lesson({ content: 'a real lesson' });
-  const text = formatDigest(buildDigest(line(record), { feature: 'agent-memory' }));
-  assert.equal(text, `- [mistake ${record.id.slice(0, 8)}] a real lesson`);
+test('findLesson resolves the short id of a superseded record to the live lesson', () => {
+  const base = lesson({ content: 'first form' });
+  const fix = supersede({ supersedes: base.id, content: 'second form' });
+  const log = [line(base), line(fix)].join('\n');
+  for (const id of [base.id, fix.id]) {
+    const found = findLesson(log, id.slice(0, 8));
+    assert.equal(found.status, 'live');
+    assert.equal(found.entry.content, 'second form');
+    assert.equal(found.entry.type, 'mistake');
+  }
 });
 
-test('formatDigest marks a global lesson as distinct from the claimed feature', () => {
-  const global = lesson({ feature: GLOBAL_FEATURE, type: 'gotcha', content: 'true everywhere' });
-  const local = lesson({
-    feature: 'agent-memory',
-    type: 'gotcha',
-    content: 'true here only',
-    ts: '2026-08-19T12:00:00.000Z',
+test('findLesson reports a tombstoned lesson as retracted, with the reason', () => {
+  const base = lesson();
+  const log = [line(base), line(tombstone({ supersedes: base.id, reason: 'no longer true' }))];
+  assert.deepEqual(findLesson(log.join('\n'), base.id.slice(0, 8)), {
+    status: 'retracted',
+    id: base.id,
+    reason: 'no longer true',
   });
-  const text = formatDigest(
-    buildDigest([line(global), line(local)].join('\n'), { feature: 'agent-memory' }),
-  );
-  assert.equal(
-    text,
-    [
-      `- [repo-global gotcha ${global.id.slice(0, 8)}] true everywhere`,
-      `- [gotcha ${local.id.slice(0, 8)}] true here only`,
-    ].join('\n'),
-  );
+});
+
+test('findLesson reports a missing id, and a prefix naming two lessons as ambiguous', () => {
+  const a = lesson({ id: 'aaaa1111-0000-4000-8000-000000000000' });
+  const b = lesson({ id: 'aaaa2222-0000-4000-8000-000000000000' });
+  const log = [line(a), line(b)].join('\n');
+  assert.deepEqual(findLesson(log, 'ffffffff'), { status: 'missing' });
+  assert.equal(findLesson(log, 'aaaa').status, 'ambiguous');
+  assert.equal(findLesson(log, 'AAAA1111').entry.id, a.id);
 });
 
 test('a superseded lesson carries the short id of its live record and its whole chain', () => {

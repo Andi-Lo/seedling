@@ -1,8 +1,9 @@
 # Agent memory
 
 `.seed/memory/log.jsonl` is a per-project, append-only event log of lessons past sessions paid
-for — a mistake, a dead-end, a repo gotcha, a working recipe. `seed:start` prints a digest of the
-log — the claimed ticket's `feature`, plus every repo-global lesson. The feature ships off
+for — a mistake, a dead-end, a repo gotcha, a working recipe. Every session starts with the
+Lesson catalog, one line per live lesson, and `seed.mjs lesson <id8>` prints one in full. The
+feature ships off
 (`inactive`); `seed.mjs memory-state` drives the four-state lifecycle
 (`inactive`/`active`/`paused`/`local`). "Ships off" is enforced at build time rather than
 assumed: `.seed/memory/state.json` is a manifest **stub**, so a consumer receives `inactive`
@@ -10,7 +11,7 @@ no matter what state seedling's own tree is in, and the log itself never ships a
 choice survives upgrades — `dist-apply` sees a marker you have changed as locally edited and
 leaves it alone. The full design lives in
 `.seed/issues/agent-memory/spec.md`; this page covers what's built — the schema, the secret
-guardrail, validation, the `/seed remember` write path, the `seed:start` digest, the `seed.mjs lessons` count, and the
+guardrail, validation, the `/seed remember` write path, the Lesson catalog, the `seed.mjs lessons` count, and the
 leak-remediation runbook.
 
 ## Schema
@@ -26,14 +27,15 @@ Required on every record: `id` (`crypto.randomUUID()`), `ts` (ISO-8601 UTC, e.g.
 A lesson's or a `supersede`'s `content` takes the lesson shape: the labels `When:`, `Do:`,
 `Check:`, and `Because:`, in that order, each followed by text (`LESSON_LABELS` and
 `missingLessonLabel` in `log-validation.mjs`). `/seed remember` step 3 holds the writing rules. Required on lesson
-records: `feature` (the primary retrieval key). Optional on lesson records: `tags`, `session`.
+records: `feature` (where the lesson came from). Optional on lesson records: `tags`, `session`.
 Control records carry none of those three — they take `supersedes` (the target entry's `id`)
 instead, and `tombstone` may also carry `reason`. No `expiry` field — obsolescence is handled by
 an explicit `tombstone`, never a guessed-at-write-time date.
 
-`feature` is required because the digest filters on it: a lesson without one would be written,
-validated, committed, and then shown to nobody. The reserved value `"*"` means **repo-global** — a
-lesson that surfaces in every ticket's digest rather than one feature's. It can't collide with a
+`feature` is provenance: it names the feature that found the lesson, and `seed.mjs lessons
+<feature>` filters on it. It never decides which agent sees a lesson — the catalog lists every
+lesson. The reserved value `"*"` means **repo-global** — a
+lesson whose truth belongs to the repository rather than one feature. It can't collide with a
 real slug, since `*` is not a legal directory name. The bar for using it lives in
 `/seed remember` (`reference/remember.md`) ("Which feature?"), not in the schema: _would this still be true in a
 repo that never had this feature?_
@@ -155,22 +157,38 @@ seed.mjs remember --file <path-to-entry.json>
   Windows newline-truncation trap `seed.mjs close`'s `--note-file` exists for.
 - `id` and `ts` are script-generated; any `id`/`ts` in the input file is ignored.
 
-## Reading: the `seed:start` digest
+## Reading: the Lesson catalog
 
-`seed.mjs start` prints a digest of prior lessons — the claimed ticket's feature, plus every
-repo-global one — immediately after its `pipeline:` line, every time a ticket is claimed. It is the
-feature's only automatic read surface. State-gated: nothing prints when the state is `inactive`
-(the default), or when `.seed/memory/log.jsonl` doesn't exist yet. `paused` and `local` both still
-read normally — `paused` only freezes _appends_, not reads.
+The `SessionStart` hook hands the agent the **Lesson catalog** before its first prompt, on every
+source — a fresh start, a resume, `/clear`, and compaction, which drops the earlier copy. It goes
+into the agent's context, so no pipe on a command's output can cut it. A subagent gets none.
 
-The digest:
+```bash
+seed.mjs lesson          # the catalog
+seed.mjs lesson <id8>    # one lesson in full: label, feature, content
+```
 
-- Filters the log to lessons whose `feature` exactly matches the claimed ticket's feature slug
-  (parsed from the ticket path the same way `seed.mjs start`/`seed-tracker.mjs` already do), plus
-  every repo-global (`"*"`) lesson, which surfaces in all of them.
-- Prints each lesson on one line as `- [<type> <id8>] <content>`, with `repo-global` before the
-  type for a global entry so a reader can tell it apart from the claimed feature's own. `<id8>` is
-  the first 8 characters of the live record's `id`: the short id an agent cites in an applied line.
+`seed.mjs lesson` is the text path for a Host without hooks; `/seed implement` tells the agent to
+run it when no catalog arrived. `seed.mjs start` prints one `memory:` line with the lesson count
+and this command, never the lessons. Every reader checks the state first: with memory `inactive`
+(the default) the hook adds nothing, `start` prints no memory line, and `seed.mjs lesson` prints
+one line saying memory is off. `paused` and `local` read normally — `paused` only freezes
+_appends_.
+
+The catalog:
+
+- Lists every live lesson, whatever its feature or the claimed Issue, newest first.
+- Prints each as `- [<type> <id8>] <When>`, with `repo-global` before the type for a `"*"` lesson.
+  `<id8>` is the first 8 characters of the live record's `id`: the short id an agent cites in an
+  applied line, and the one `seed.mjs lesson` takes — any id on the lesson's supersede chain
+  resolves to the live lesson; a tombstoned one prints that it was retracted, with its reason.
+- Cuts the When at 150 characters on a word boundary. A lesson written before the When / Do /
+  Check / Because shape shows the opening of its content instead.
+- Stays under 9,000 characters in the hook: past that, the oldest lines give way to one line
+  counting the rest. Claude Code cuts one injected string at 10,000.
+
+Underneath, every reader resolves the log the same way:
+
 - Reads a lesson with no `feature` field at all as repo-global too, on the same footing as `"*"`.
   The write path refuses those (see "Schema" above), so they can only be pre-change entries,
   hand-edits, or another tool's writes — a frozen set that can only shrink. The asymmetry is
@@ -187,12 +205,12 @@ The digest:
 - Tolerates malformed lines by skipping them rather than throwing; the `Stop` gate above is what
   polices validity on write, so the read path only has to survive a line that got past it some
   other way.
-  See `.claude/skills/seed/scripts/memory/digest.mjs` for the implementation (`buildDigest`,
-  `formatDigest`).
+  See `.claude/skills/seed/scripts/memory/digest.mjs` (`buildDigest`, `findLesson`) and
+  `catalog.mjs` for the implementation.
 
 ## Counting use: `seed.mjs lessons`
 
-When a digest lesson changes what an agent does, the agent writes
+When a memory lesson changes what an agent does, the agent writes
 `Lesson <id8> applied: <the evidence its Check names>` in the Issue's Built section, or in a
 Batch-review fix commit's body (`/seed implement` step 5, `/seed fix` step 6). `seed.mjs lessons`
 counts those lines:
@@ -214,11 +232,11 @@ log, the Issues under `.seed/issues/`, and the commit bodies; it writes nothing.
 `.gitattributes` sets `.seed/memory/*.jsonl merge=union` — git's own built-in merge driver (no
 custom driver registration needed), which resolves a conflicting hunk by keeping lines from both
 sides rather than leaving conflict markers. Two branches both appending is the common case for an
-append-only log, so every reader here (schema/guardrail validation above, and the `seed:start`
-digest above) treats file order as untrustworthy by construction.
+append-only log, so every reader here (schema/guardrail validation above, and the catalog above)
+treats file order as untrustworthy by construction.
 
 ## What's not built yet
 
 - **Checkpoint and rotation** — no command shrinks the log file itself. A stale lesson leaves the
-  digest through a `supersede` or `tombstone` written by `/seed remember`, and `seed.mjs lessons`
+  catalog through a `supersede` or `tombstone` written by `/seed remember`, and `seed.mjs lessons`
   shows which lessons were never applied. See `docs/adr/0005-agent-memory-is-self-contained.md`.

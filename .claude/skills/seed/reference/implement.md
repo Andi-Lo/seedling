@@ -19,6 +19,8 @@ Free text in the invocation is read for answers to the start gate, given ahead o
 
 Before the gate, read the spec in full, every Issue in the Batch, the ledger entries of Issues under the same spec that are already done (each Built section plus the later commits carrying its `Ticket:` trailer), the architecture document if present (resolve it using [Architecture document](../docs/instructions.md#architecture-document)), `CONTEXT.md` if present, and the ADRs that touch the area. Keep them: the Batch reads the spec once, not per Issue.
 
+With memory on, the session starts with the Lesson catalog, one line per lesson. When it did not arrive — a Host without hooks — run `seed.mjs lesson` for it, and `seed.mjs lesson <id8>` for any lesson whose line fits the Batch.
+
 The session must be in a worktree on its own branch; `seed:start` refuses the main worktree.
 
 ## The start gate
@@ -40,7 +42,7 @@ One claim at a time: `seed:start` refuses a second claim while the session's cur
 2. Claim it: `seed.mjs start <issue path>`.
 3. Build it at the seams the spec names, holding every test to [testing](testing.md). Run single test files as you go. Every code comment follows [code-comments](code-comments.md).
 4. Run the gate before closing: the repo's format, lint, and test commands (`.claude/rules/` and `.claude/skills/seed/docs/quality-gate-hooks.md` name them).
-5. Tick every acceptance criterion the work satisfies, and write the Issue's `## Built` section in the format `.claude/skills/seed/docs/issue-tracker.md` gives: each file created with the convention it follows, the entry points and seams added, any Issue split off or added with its number, and any placement decision with its reason. When a digest lesson changed what you did, add `Lesson <id8> applied: <the evidence its Check names>`, citing the short id the digest printed beside it.
+5. Tick every acceptance criterion the work satisfies, and write the Issue's `## Built` section in the format `.claude/skills/seed/docs/issue-tracker.md` gives: each file created with the convention it follows, the entry points and seams added, any Issue split off or added with its number, and any placement decision with its reason. When a memory lesson changed what you did, add `Lesson <id8> applied: <the evidence its Check names>`, citing the short id the Lesson catalog printed beside it.
 6. Write the Issue's `## Trackbacks` section, after `## Built`, when a Trackback happened while working it. A Trackback is one of four kinds: a step that failed and needed a manual workaround; a wrong first attempt, such as a test failing for an unexpected reason or a change that had to be redesigned; a blocking review finding; a stop or halt. List each as a fact, one bullet per Trackback, without weighing it: the [Lesson sweep](#the-lesson-sweep) judges them once, after the Batch review. An Issue without a Trackback carries no section. A clear, verified lesson may still go through `/seed remember` on the spot.
 7. Close it: `seed.mjs close <issue path>`. Read the structural warnings it prints; restructure now if the Issue caused one, or carry it to the review.
 8. Post one line and continue: `✅ #<N> <title> — done. Continuing with #<M> <next title>.` A close on another terminal status swaps `✅` for `⚠️` and names the status. No `/clear` between Issues.
