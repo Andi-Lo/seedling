@@ -10,7 +10,7 @@ import { buildDigest } from './digest.mjs';
 import { countApplied, formatLessons } from './applied.mjs';
 import { VERDICT_LINE } from './verdicts.mjs';
 import { MEMORY_LOG_PATH, readMemoryState } from './state.mjs';
-import { markStale } from './paths.mjs';
+import { markStale } from './recall/paths.mjs';
 import { repoRoot, trackedFiles } from '../tracker/git.mjs';
 
 function git(root, args) {

@@ -3,11 +3,11 @@
 // `seed.mjs lesson [<id8>]`: the Lesson catalog, or one lesson in full. The text path to memory
 // on a Host whose hooks never delivered the catalog.
 import { buildDigest, findLesson } from './digest.mjs';
-import { formatCatalog, formatLesson } from './catalog.mjs';
+import { formatCatalog, formatLesson } from './recall/catalog.mjs';
 import { readActiveLog, readMemoryState } from './state.mjs';
 import path from 'node:path';
-import { markStale } from './paths.mjs';
-import { prune, readRecall, recordShown, writeRecall } from './recall.mjs';
+import { markStale } from './recall/paths.mjs';
+import { prune, readRecall, recordShown, writeRecall } from './recall/recall.mjs';
 import { repoRoot, trackedFiles } from '../tracker/git.mjs';
 import {
   SESSION_STORE_PATH,

@@ -7,9 +7,9 @@ import path from 'node:path';
 import { appendClosureNote, setFrontmatterStatus } from '../tracker.mjs';
 import { resolveTicket } from '../ticket.mjs';
 import { runGate } from '../../gate/run-gate.mjs';
-import { catalogLine } from '../../memory/catalog.mjs';
+import { catalogLine } from '../../memory/recall/catalog.mjs';
 import { buildDigest } from '../../memory/digest.mjs';
-import { readRecall, shownForTicket } from '../../memory/recall.mjs';
+import { readRecall, shownForTicket } from '../../memory/recall/recall.mjs';
 import { readActiveLog } from '../../memory/state.mjs';
 import { planCloseLessons } from '../../memory/verdicts.mjs';
 import {

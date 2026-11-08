@@ -214,7 +214,8 @@ Underneath, every reader resolves the log the same way:
   polices validity on write, so the read path only has to survive a line that got past it some
   other way.
   See `.claude/skills/seed/scripts/memory/digest.mjs` (`buildDigest`, `findLesson`) and
-  `catalog.mjs` for the implementation.
+  `memory/recall/` — the catalog, the Path trigger, and the Shown-lesson record — for the
+  implementation.
 
 ## Path triggers
 

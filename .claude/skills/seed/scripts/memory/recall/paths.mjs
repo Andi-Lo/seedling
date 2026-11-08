@@ -1,6 +1,6 @@
 /* eslint-disable */
 // A lesson's Path trigger: the `paths` globs that say which files it is about.
-import { globToRegExp } from '../gate/structure/glob.mjs';
+import { globToRegExp } from '../../gate/structure/glob.mjs';
 
 export function matchesPaths(paths, file) {
   return paths.some((glob) => globToRegExp(glob).test(file));

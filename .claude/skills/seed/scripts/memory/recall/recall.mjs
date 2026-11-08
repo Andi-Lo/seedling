@@ -6,10 +6,10 @@
 // One exception to pure: `readRecall`/`writeRecall`, the record's file I/O, as `state.mjs` owns
 // its marker reader.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { entryLabel, SHORT_ID_LENGTH } from './digest.mjs';
+import { entryLabel, SHORT_ID_LENGTH } from '../digest.mjs';
 import { CONTEXT_BUDGET, catalogLine } from './catalog.mjs';
 import { matchesPaths } from './paths.mjs';
-import { localStatePath } from '../tracker/local-state.mjs';
+import { localStatePath } from '../../tracker/local-state.mjs';
 
 export const RECALL_FILE = 'recall.json';
 const PRUNE_AFTER_DAYS = 14;

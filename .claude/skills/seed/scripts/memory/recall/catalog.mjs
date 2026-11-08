@@ -1,7 +1,7 @@
 /* eslint-disable */
 // The Lesson catalog: one line per live lesson, telling an agent what the memory log holds
 // without any lesson's body. `seed.mjs lesson <id8>` prints a body.
-import { entryLabel } from './digest.mjs';
+import { entryLabel } from '../digest.mjs';
 
 export const SUMMARY_LENGTH = 150;
 
