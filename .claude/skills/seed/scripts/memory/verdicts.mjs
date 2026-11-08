@@ -5,7 +5,7 @@
 import { SHORT_ID_LENGTH } from './digest.mjs';
 
 export const VERDICT_LINE = /Lesson ([0-9a-f]{8}) (applied|wrong):/g;
-export const SHOWN_TRAILER = /^Lessons-shown:(.*)$/gm;
+const SHOWN_TRAILER = /^Lessons-shown:(.*)$/gm;
 
 export function verdictsIn(text) {
   return [...text.matchAll(VERDICT_LINE)].map((match) => ({ id8: match[1], verdict: match[2] }));

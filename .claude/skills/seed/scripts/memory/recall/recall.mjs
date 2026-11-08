@@ -11,7 +11,7 @@ import { CONTEXT_BUDGET } from './catalog.mjs';
 import { matchesPaths } from './paths.mjs';
 import { localStatePath } from '../../tracker/local-state.mjs';
 
-export const RECALL_FILE = 'recall.json';
+const RECALL_FILE = 'recall.json';
 const PRUNE_AFTER_DAYS = 14;
 
 export function readRecall(root) {
@@ -35,7 +35,7 @@ export function writeRecall(root, store) {
 // A showing under the same `toolUseId` is the same tool event delivered twice, so it does not
 // count: the hook gives the same answer both times. A `rearmed` showing left the context with a
 // compaction or a clear.
-export function alreadyShown(store, { session, agent, id, toolUseId }) {
+function alreadyShown(store, { session, agent, id, toolUseId }) {
   return store.shown.some(
     (shown) =>
       shown.session === session &&
@@ -87,7 +87,7 @@ export function prune(store, now) {
   return kept.length === store.shown.length ? store : { ...store, shown: kept };
 }
 
-export function verdictHint(id8) {
+function verdictHint(id8) {
   return (
     `If it changes your work, write \`Lesson ${id8} applied: <the evidence its Check names>\`; ` +
     `if it is wrong for this work, write \`Lesson ${id8} wrong: <why>\`.`
