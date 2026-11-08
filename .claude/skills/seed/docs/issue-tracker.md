@@ -103,7 +103,7 @@ A ticket closing `done` carries a `## Built` section, written before `seed:close
 - the entry points and seams it added;
 - any ticket the Batch split off or added while working this one, by number;
 - any placement decision, with its reason;
-- `Lesson <id8> applied: <the evidence its Check names>` for each memory lesson that changed what the work did, citing the short id the Lesson catalog printed.
+- `Lesson <id8> applied: <the evidence its Check names>` for each memory lesson that changed what the work did, citing the short id the Lesson catalog printed, and `Lesson <id8> wrong: <why>` for each shown lesson that was wrong for it. `seed.mjs close` lists the lessons shown while the ticket was claimed that carry neither line, and commits anyway.
 
 ```markdown
 ## Built

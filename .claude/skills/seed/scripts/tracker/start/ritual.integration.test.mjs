@@ -109,6 +109,10 @@ test('buildCommitMessage puts the Ticket trailer last, after an optional body', 
     buildCommitMessage({ subject: 'Do the thing', body: 'Verified later.', ticket: TICKET }),
     `Do the thing\n\nVerified later.\n\nTicket: ${TICKET}\n`,
   );
+  assert.equal(
+    buildCommitMessage({ subject: 'Do the thing', ticket: TICKET, lessonsShown: ['aaaa1111'] }),
+    `Do the thing\n\nTicket: ${TICKET}\nLessons-shown: aaaa1111\n`,
+  );
 });
 
 test('closureCommitSubject names the ticket number and title', () => {

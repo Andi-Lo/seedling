@@ -155,9 +155,13 @@ export function commit(cwd, message) {
 
 // The `Ticket:` trailer is the traceability half of the ritual: before it, no implementation
 // commit in this repo named the ticket it closed.
-export function buildCommitMessage({ subject, body, ticket }) {
+// `Lessons-shown:` names the memory lessons shown while the ticket was claimed, so the record
+// outlives the worktree that made it.
+export function buildCommitMessage({ subject, body, ticket, lessonsShown = [] }) {
   const parts = [subject.trim()];
   if (body && body.trim()) parts.push(body.trim());
-  parts.push(`Ticket: ${ticket}`);
+  const trailers = [`Ticket: ${ticket}`];
+  if (lessonsShown.length > 0) trailers.push(`Lessons-shown: ${lessonsShown.join(' ')}`);
+  parts.push(trailers.join('\n'));
   return parts.join('\n\n') + '\n';
 }

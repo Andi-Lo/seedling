@@ -241,19 +241,32 @@ ticket bound to the session at that moment (`null` without a claim), how it arri
 the matched file, or `lesson`), and the tool event's id. Showings older than 14 days are pruned. The
 file is machine-local; with memory `inactive` nothing reads or writes it.
 
+`seed.mjs close` turns the record into a committed one: the commit that carries the ticket file
+gets a `Lessons-shown: <id8> <id8> …` trailer beside `Ticket:`, naming every lesson shown while
+that ticket was bound, in any session. Lessons shown with no ticket bound — a Batch-review fix, an
+unclaimed session — reach no trailer. Close also prints the Shown lessons whose Issue carries
+neither verdict line, then commits anyway, and after the commit points each `wrong` one at
+`/seed remember`. With memory `inactive`, close ignores the record.
+
 ## Counting use: `seed.mjs lessons`
 
-When a memory lesson changes what an agent does, the agent writes
-`Lesson <id8> applied: <the evidence its Check names>` in the Issue's Built section, or in a
-Batch-review fix commit's body (`/seed implement` step 5, `/seed fix` step 6). `seed.mjs lessons`
-counts those lines:
+A Shown lesson gets one of two verdicts, in the Issue's Built section or a Batch-review fix
+commit's body (`/seed implement` step 5, `/seed fix` step 6):
+
+- `Lesson <id8> applied: <the evidence its Check names>` — it changed what the agent did.
+- `Lesson <id8> wrong: <why>` — it was wrong for the work in front of it; the Lesson sweep
+  sharpens or retracts it.
+
+`seed.mjs lessons` counts both lines and the `Lessons-shown:` trailers:
 
 ```bash
 seed.mjs lessons [<feature>]   # one feature's lessons and the repo-global ones; every scope without an argument
 ```
 
-It prints how many live lessons are in scope and how many were never applied, then one line per
-lesson: its type and short id, its applied count and the date of the latest, and its content.
+It prints how many live lessons are in scope, how many were never applied, and how many were
+never shown, then one line per lesson: its type and short id, its applied count and the date of
+the latest, how often it was shown and found wrong, and its content. A lesson shown often and never
+applied calls for sharpening; one never shown calls for a better `paths`.
 Never-applied lessons come first, oldest first — the candidates for a tombstone. A line citing any
 id on a lesson's supersede chain counts toward the record that now holds it. The command reads the
 log, the Issues under `.seed/issues/`, and the commit bodies; it writes nothing. With memory

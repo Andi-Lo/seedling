@@ -12,6 +12,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 
 const IMPLEMENT = '.claude/skills/seed/reference/implement.md';
 const FIX = '.claude/skills/seed/reference/fix.md';
+const TRACKER = '.claude/skills/seed/docs/issue-tracker.md';
 
 function read(relativePath) {
   return readFileSync(path.join(repoRoot, relativePath), 'utf8');
@@ -123,6 +124,18 @@ test('step 5 asks for an applied line when a memory lesson changed the work', ()
   assert.ok(step, `${IMPLEMENT}'s "## Each Issue" has no step 5`);
   assert.match(step, /`Lesson <id8> applied: <the evidence its Check names>`/);
   assert.match(step, /memory lesson changed what you did/);
+  assert.match(step, /`Lesson <id8> wrong: <why>`/);
+});
+
+test('the Built format names the wrong line, and close lists lessons without a verdict', () => {
+  const body = requireSection(TRACKER, '## The Built section');
+  assert.match(body, /`Lesson <id8> wrong: <why>` for each shown lesson that was wrong/);
+  assert.match(body, /`seed\.mjs close` lists the lessons shown while the ticket was claimed/);
+});
+
+test('/seed fix from a Batch review writes the wrong line for a shown lesson that was wrong', () => {
+  const body = requireSection(FIX, '## 6 — Verify and commit');
+  assert.match(body, /`Lesson <id8> wrong: <why>` line for each shown lesson that was wrong/);
 });
 
 test('a Batch on a Host without hooks runs seed.mjs lesson for the catalog', () => {

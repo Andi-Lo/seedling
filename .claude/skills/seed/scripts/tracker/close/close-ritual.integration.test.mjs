@@ -200,6 +200,71 @@ test('seed-close bundles work and the ticket into one commit with a Ticket trail
   }
 });
 
+// A lesson recorded before the claim, so the log is in the claim-time baseline, then shown while
+// the ticket is claimed.
+function showLessonDuringClaim(repo) {
+  const entry = path.join(repo, 'entry.json');
+  writeFileSync(
+    entry,
+    JSON.stringify({
+      type: 'gotcha',
+      feature: 'demo',
+      content: 'When: closing. Do: read it. Check: it was read. Because: it costs a review.',
+    }),
+  );
+  run('memory-state', ['active'], repo);
+  const id8 = run('remember', ['--file', entry], repo)
+    .match(/Appended gotcha (\S+)/)[1]
+    .slice(0, 8);
+  run('start', [TICKET], repo);
+  run('lesson', [id8], repo);
+  return id8;
+}
+
+function appendToTicket(repo, line) {
+  writeFileSync(path.join(repo, TICKET), `${read(repo, TICKET)}\n${line}\n`);
+}
+
+test('seed-close names the Shown lessons in a trailer and lists those without a verdict', () => {
+  const repo = makeRepo();
+  try {
+    const id8 = showLessonDuringClaim(repo);
+    const output = run('close', [TICKET, '-m', 'Do the thing'], repo);
+    assert.match(output, /with no applied or wrong line:\n {2}- \[gotcha [0-9a-f]{8}\] closing\./);
+    const body = git(['log', '-1', '--format=%B'], repo);
+    assert.match(body, new RegExp(`Ticket: ${TICKET}\nLessons-shown: ${id8}\n`));
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close lists nothing for a lesson with a verdict, and points a wrong one at /seed remember', () => {
+  const repo = makeRepo();
+  try {
+    const id8 = showLessonDuringClaim(repo);
+    appendToTicket(repo, `- Lesson ${id8} wrong: the step no longer applies.`);
+    const output = run('close', [TICKET, '-m', 'Do the thing'], repo);
+    assert.doesNotMatch(output, /with no applied or wrong line/);
+    assert.match(output, new RegExp(`Lesson ${id8} was found wrong: .*/seed remember`));
+    assert.match(run('lessons', [], repo), /never applied, shown 1, wrong 1/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close adds no trailer once memory is inactive, whatever was shown before', () => {
+  const repo = makeRepo();
+  try {
+    showLessonDuringClaim(repo);
+    run('memory-state', ['inactive'], repo);
+    const output = run('close', [TICKET, '-m', 'Do the thing'], repo);
+    assert.doesNotMatch(output, /with no applied or wrong line/);
+    assert.doesNotMatch(git(['log', '-1', '--format=%B'], repo), /Lessons-shown/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
 test('seed-close keeps local state out of the commit', () => {
   const repo = makeRepo();
   try {
