@@ -231,8 +231,9 @@ name before the memory state, so other tool calls never touch memory.
   `compact` or `clear` re-arms the main agent's lessons, since its context is gone.
 - **Idempotent.** The same tool event delivered twice — the same `tool_use_id` — gets the same
   answer and writes nothing new. A Host whose payloads carry no `tool_use_id` gets each lesson once.
-- **Within budget.** The hook renders matches in catalog order until the next would cross 9,000
-  characters, and lists the rest as catalog lines for `seed.mjs lesson`.
+- **Within budget.** The hook renders matches in catalog order while each leaves room, within
+  9,000 characters, for one line naming the rest by short id for `seed.mjs lesson`. A call another
+  hook denies hands over and records nothing.
 
 ## The Shown-lesson record
 

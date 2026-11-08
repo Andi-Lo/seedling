@@ -81,17 +81,29 @@ test('rearming after a compaction lets the main agent see the lesson again, and 
   assert.equal(rearmed.shown.length, 2);
 });
 
-test('past the budget the remaining matches are listed as catalog lines and not recorded', () => {
+test('past the budget the remaining matches are named by short id and not recorded', () => {
   const long = `When: editing ${FILE}. Do: ${'x'.repeat(3500)}. Check: y. Because: z.`;
   const entries = ['aaaaaaaa', 'bbbbbbbb', 'cccccccc'].map((id) => entry(id, { content: long }));
   const { context, store } = plan({ entries });
   assert.ok(context.length <= CONTEXT_BUDGET);
-  assert.match(context, /^More lessons match `scripts\/lib\/dist-apply\.mjs`/m);
-  assert.match(context, /^- \[gotcha cccccccc\] editing/m);
+  assert.match(
+    context,
+    /^More lessons match `scripts\/lib\/dist-apply\.mjs`; `seed\.mjs lesson <id8>` prints each: cccccccc$/m,
+  );
   assert.deepEqual(
     store.shown.map((shown) => shown.id.slice(0, 8)),
     ['aaaaaaaa', 'bbbbbbbb'],
   );
+});
+
+test('many matches stay within the budget, the overflow line included', () => {
+  const long = `When: editing ${FILE}. Do: ${'x'.repeat(1900)}. Check: y. Because: z.`;
+  const entries = Array.from({ length: 30 }, (_, index) =>
+    entry(String(index).padStart(8, '0'), { content: long }),
+  );
+  const { context } = plan({ entries });
+  assert.ok(context.length <= CONTEXT_BUDGET, `${context.length} > ${CONTEXT_BUDGET}`);
+  assert.match(context, /^More lessons match `scripts\/lib\/dist-apply\.mjs`/m);
 });
 
 test('lessons are attributed to the ticket bound when they were shown', () => {

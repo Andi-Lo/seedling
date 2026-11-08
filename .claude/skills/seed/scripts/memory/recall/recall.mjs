@@ -7,7 +7,7 @@
 // its marker reader.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { entryLabel, SHORT_ID_LENGTH } from '../digest.mjs';
-import { CONTEXT_BUDGET, catalogLine } from './catalog.mjs';
+import { CONTEXT_BUDGET } from './catalog.mjs';
 import { matchesPaths } from './paths.mjs';
 import { localStatePath } from '../../tracker/local-state.mjs';
 
@@ -98,9 +98,15 @@ function render(entry, file) {
   ].join('\n');
 }
 
+// Names the matches left over by short id, one line, so its length stays small enough to reserve.
+function restLine(file, rest) {
+  const ids = rest.map((entry) => entry.id.slice(0, SHORT_ID_LENGTH)).join(', ');
+  return `More lessons match \`${file}\`; \`seed.mjs lesson <id8>\` prints each: ${ids}`;
+}
+
 // Lessons whose `paths` match `file` and that this agent has not been shown, in catalog order,
-// rendered in full until the next would cross the budget; the rest are listed as catalog lines.
-// Returns the context (or null) and the record with each full showing added.
+// rendered in full while each still leaves room for the line naming the rest. Returns the context
+// (or null) and the record with each full showing added.
 export function planRecall({ entries, store, file, session, agent, ticket, toolUseId, now }) {
   const due = entries.filter(
     (entry) =>
@@ -114,13 +120,10 @@ export function planRecall({ entries, store, file, session, agent, ticket, toolU
   let length = 0;
   for (const [index, entry] of due.entries()) {
     const block = render(entry, file);
-    if (length + block.length + 2 > CONTEXT_BUDGET) {
-      const rest = due.slice(index).map(catalogLine);
-      blocks.push(
-        [`More lessons match \`${file}\`; \`seed.mjs lesson <id8>\` prints each:`, ...rest].join(
-          '\n',
-        ),
-      );
+    const after = due.slice(index + 1);
+    const reserve = after.length > 0 ? restLine(file, after).length + 2 : 0;
+    if (length + block.length + 2 + reserve > CONTEXT_BUDGET) {
+      blocks.push(restLine(file, due.slice(index)));
       break;
     }
     blocks.push(block);
