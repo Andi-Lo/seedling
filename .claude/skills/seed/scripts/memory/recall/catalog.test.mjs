@@ -35,6 +35,11 @@ test('a lesson without a When shows the opening of its content, cut on a word bo
   assert.doesNotMatch(summary, /wor…$/);
 });
 
+test('a word that ends exactly at the cut stays whole', () => {
+  const summary = lessonSummary(`${'a'.repeat(145)} bcde more`);
+  assert.equal(summary, `${'a'.repeat(145)} bcde…`);
+});
+
 test('a long When is cut, and line breaks inside it collapse', () => {
   const summary = lessonSummary(`When: ${'a\nlong '.repeat(40)}Do: x. Check: y. Because: z.`);
   assert.ok(summary.endsWith('…'));

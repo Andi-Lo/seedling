@@ -17,7 +17,8 @@ export function lessonSummary(content) {
   const text = when && when[1] ? when[1] : flat;
   if (text.length <= SUMMARY_LENGTH) return text;
   const cut = text.slice(0, SUMMARY_LENGTH);
-  const boundary = cut.lastIndexOf(' ');
+  // A space right after the cut means its last word is whole.
+  const boundary = text[SUMMARY_LENGTH] === ' ' ? SUMMARY_LENGTH : cut.lastIndexOf(' ');
   return `${(boundary > 0 ? cut.slice(0, boundary) : cut).trimEnd()}…`;
 }
 
