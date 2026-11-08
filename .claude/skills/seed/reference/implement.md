@@ -1,6 +1,6 @@
 # /seed implement — work a Batch
 
-A **Batch** is the Issues one worktree's branch carries to one PR (ADR 0012). This skill works one in this session: one start gate, then each Issue in dependency order, then one review over the whole diff, then land or stop.
+A **Batch** is the Issues one worktree's branch carries to one PR (ADR 0014). This skill works one in this session: one start gate, then each Issue in dependency order, then one review over the whole diff, then land or stop.
 
 The tracker and its ritual are documented in `.claude/skills/seed/docs/issue-tracker.md`.
 

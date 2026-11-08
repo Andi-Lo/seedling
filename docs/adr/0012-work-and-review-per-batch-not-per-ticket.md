@@ -1,5 +1,10 @@
 # Work and review per Batch, not per Issue
 
+**Superseded (2026-11-08)** by [ADR 0014](0014-the-batch-is-the-unit-of-work-and-review.md),
+which keeps the decisions that still hold. The review's axes live in `review.md`, and its
+verdicts in [ADR 0013](0013-every-review-finding-gets-a-verdict.md). This record still describes
+the workflow as decided on 2026-10-27, with its dated notes.
+
 The **Batch** — the Issues one worktree's branch carries to one PR — is the unit seedling works and
 reviews in. One session works a Batch's Issues in dependency order, closing each one as it goes,
 and one review over the whole diff runs before the PR. Decided 2026-10-27 while grilling the
@@ -99,12 +104,3 @@ generic `lib/`.
 - **Narrowed (2026-11-02):** [ADR 0013](0013-every-review-finding-gets-a-verdict.md) gives every
   finding a verdict and applies fix verdicts inside the Batch, replacing "advisory findings are
   listed and never acted on automatically" above.
-- **Narrowed (2026-11-05):** four reviewers each reading the whole diff made a single-Issue
-  Batch's review cost more than building it, and Correctness plus Standards found almost every
-  real bug. Correctness absorbs the Spec axis: one reviewer reads the diff against the spec and
-  Issues, then hunts bugs, and a quoted unmet requirement stays its blocking evidence and still
-  meets a skeptic. The session runs the structural check itself, with no reviewer. The
-  Architecture axis runs only for a Batch of two or more Issues, replacing "Architecture always
-  runs" above. The review writes no files: a reproducer written into the working tree turned the
-  gate red mid-review. The Correctness axis proposes each reproducer as a blocking candidate, and
-  `/seed fix` writes and runs it, dropping the finding when it passes.

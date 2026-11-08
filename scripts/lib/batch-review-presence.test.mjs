@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// The Batch review's rules (batch-workflow spec, seam 3; ADR 0012's dated note), each anchored to
+// The Batch review's rules (batch-workflow spec, seam 3; ADRs 0013 and 0014), each anchored to
 // the section an agent reads them in, so rewriting /code-review cannot drop one silently.
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
