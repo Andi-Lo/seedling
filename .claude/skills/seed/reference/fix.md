@@ -7,7 +7,7 @@ Something that was just built doesn't behave as intended, or the work uncovered 
 /seed fix "off-by-one in pagination at boundary"
 ```
 
-The argument is a verbose bug description, nothing else. More defects means more invocations.
+The argument is a verbose bug description. A review's blocking candidate adds its reproducer block. More defects means more invocations.
 
 ## 0 — Situate
 
@@ -19,6 +19,7 @@ Establish where on the branch this fix lives, because it decides where the commi
 
 ## 1 — Investigate the root cause
 
+- **A review's blocking candidate reproduces first.** Before routing or any receipt, add its proposed reproducer to the test file it names and run it. A pass means no bug: remove the added test, leaving the file otherwise as it was, report the finding as a false positive with the passing run as its reason, and end the invocation; the Batch review records the drop without halting. A failure matching the expected one is step 4's RED test, already written.
 - **Run the reproduction before theorizing.** If the description names a failing command, test, or interaction, execute it first and read the **complete** output — warnings, stderr, and log lines above the failure often name the root cause outright, which is faster than tracing.
 - Trace to `file:line`. For bugs that resist a targeted read — async, timing, cross-cutting — follow [diagnosing-bugs](diagnosing-bugs.md) instead of improvising.
 - State the result in one sentence before touching anything: "Root cause: `<file>:<line>` — `<function>()` does X, should do Y. This causes the symptom because Z. Confidence: High|Medium."
@@ -58,7 +59,7 @@ Deferring instead of fixing? Set the receipt `Status: ready-for-agent`, summariz
 
 No fix without a failing test that reproduces the symptom — a bugfix without one is a rubber-stamp. Write it against an **existing public entry point** (a test that only passes because the fix created its callee can't fail before the fix). Add to an existing test file covering that entry point rather than opening a new one. Hold it to [testing](testing.md). Run it; it must fail **with the reported symptom**. If it passes, the root cause is wrong — back to step 1, not forward to code.
 
-A blocking Correctness finding arrives with a review reproducer: an uncommitted `*.reproducer.test.*` file, marked (`{ todo }`, `xfail`, or the runner's equivalent) so the runner reports it without failing the run. Here the RED step is to remove its marker: run the test and confirm it fails with the output the finding quotes, then move it into the existing test file for that entry point and delete the reproducer file.
+A review's blocking candidate reaches this step with its RED test in place: the proposed reproducer step 1 added and saw fail. Confirm it still fails with the expected failure, and the finding stands as blocking.
 
 ## 5 — Fix at the source
 

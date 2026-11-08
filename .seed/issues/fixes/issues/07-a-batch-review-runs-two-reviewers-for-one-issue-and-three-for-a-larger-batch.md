@@ -1,6 +1,6 @@
 ---
 Title: A Batch review runs two reviewers for one Issue and three for a larger Batch
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -21,10 +21,24 @@ Report headings follow the reviewers that ran. Update `## Why separate axes` so 
 
 ## Acceptance criteria
 
-- [ ] `review.md` defines two default reviewers (Correctness including the Spec questions, Standards), the session-run structural check, and the Architecture reviewer for multi-Issue Batches or an explicit `architecture` argument.
-- [ ] `implement.md`'s Batch review passes `architecture` only when the Batch holds two or more Issues.
-- [ ] The no-sub-agent path runs the same reviewers in sequence: two passes, or three with Architecture.
-- [ ] `SKILL.md`'s command table and `help.md` describe the new reviewer set, with no remaining "four axes" wording in the bundle.
-- [ ] ADRs 0012 and 0013 carry the change.
-- [ ] `scripts/lib/batch-review-presence.test.mjs` and `scripts/lib/subagent-fallback-presence.test.mjs` pin the new reviewer set and the multi-Issue condition.
-- [ ] Both host bundles carry the updated text.
+- [x] `review.md` defines two default reviewers (Correctness including the Spec questions, Standards), the session-run structural check, and the Architecture reviewer for multi-Issue Batches or an explicit `architecture` argument.
+- [x] `implement.md`'s Batch review passes `architecture` only when the Batch holds two or more Issues.
+- [x] The no-sub-agent path runs the same reviewers in sequence: two passes, or three with Architecture.
+- [x] `SKILL.md`'s command table and `help.md` describe the new reviewer set, with no remaining "four axes" wording in the bundle.
+- [x] ADRs 0012 and 0013 carry the change.
+- [x] `scripts/lib/batch-review-presence.test.mjs` and `scripts/lib/subagent-fallback-presence.test.mjs` pin the new reviewer set and the multi-Issue condition.
+- [x] Both host bundles carry the updated text.
+
+## Built
+
+- No new files. `review.md`'s `## Axes` lists Correctness, Standards, and Architecture; the Correctness axis brief opens with the three spec questions, and its blocking evidence is a failing test for a bug or a quoted line for a requirement.
+- Rule: step 5 has the session run `seed.mjs check-structure` while the axes run; each unresolved warning is blocking and reports under `## Architecture` whether or not that axis ran. The Architecture axis brief no longer runs the check.
+- Rule: step 2 turns Architecture on by the `architecture` argument; `implement.md`'s Batch review passes it for a Batch of two or more Issues.
+- Rule: step 6's skeptic challenges a requirement-quoting Correctness finding and an Architecture blocking finding.
+- `SKILL.md`, `help.md`, and `README.md` describe the new reviewer set. ADRs 0012 and 0013 carry dated notes.
+- Seams: `scripts/lib/batch-review-presence.test.mjs`, `scripts/lib/subagent-fallback-presence.test.mjs`, and `scripts/lib/implement-batch-presence.test.mjs` pin the axes, the multi-Issue condition, the session-run structural check, and the two-or-three-pass fallback.
+- Both hosts take the text from the one bundle source through `sync`.
+
+## Trackbacks
+
+- `scripts/lib/implement-batch-presence.test.mjs` also pinned `/seed review <merge-base> architecture`; the full suite caught it after the two named presence files passed.

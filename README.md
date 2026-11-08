@@ -27,7 +27,7 @@ flowchart LR
 - **grill** — `/seed grill` interviews you about the idea against `CONTEXT.md` and the ADRs, then `/seed spec` writes the spec. Not sure of the domain yet? `/seed explore` drafts a spec for you to react to; `/seed spike` builds the idea unattended so you can judge the result instead.
 - **tickets** — `/seed tickets` cuts the spec into tracer-bullet Issues, each declaring what blocks it.
 - **implement** — in a worktree, `/seed implement <spec>` shows one start gate, then claims, builds and closes each Issue in dependency order.
-- **close** — `seed.mjs close` checks every acceptance criterion and the Built section, runs the gate, and commits. After the last Issue, `/seed review` reviews the Batch's diff on four axes and gives every finding a verdict; the Batch then applies every fix, blocking findings through `/seed fix`.
+- **close** — `seed.mjs close` checks every acceptance criterion and the Built section, runs the gate, and commits. After the last Issue, `/seed review` reviews the Batch's diff on Correctness and Standards, plus Architecture for a Batch of two or more Issues, and gives every finding a verdict; the Batch then applies every fix, blocking findings through `/seed fix`.
 
 Grill, spec and tickets are conversations: the agent asks, you decide. Keep them in one window. Implement and close are the agent working, you reviewing.
 
@@ -243,4 +243,5 @@ These are the scripts in seedling's own `package.json`. A consumer's `package.js
 - [docs/adr/](docs/adr/) — architecture decision records, added as decisions get made
 - [ADR 0010](docs/adr/0010-seedling-writes-only-paths-it-owns.md) — why seedling writes only paths it owns and replaces them wholesale on every `sync`, instead of merging into your files
 - [ADR 0011](docs/adr/0011-the-workflow-ships-as-one-seed-skill-bundle.md) — why the whole workflow ships as one committed Skill, the Seed bundle
+- [ADR 0014](docs/adr/0014-the-batch-is-the-unit-of-work-and-review.md) — why one session works a Batch of Issues and one review covers its whole diff
 - [ADR 0004](docs/adr/0004-seedling-owns-skill-content.md) — why seedling vendors the Skill set itself rather than shipping just a mechanism for fetching it
