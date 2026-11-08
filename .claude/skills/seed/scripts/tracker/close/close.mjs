@@ -8,7 +8,7 @@ import { appendClosureNote, setFrontmatterStatus } from '../tracker.mjs';
 import { resolveTicket } from '../ticket.mjs';
 import { runGate } from '../../gate/run-gate.mjs';
 import { catalogLine } from '../../memory/recall/catalog.mjs';
-import { buildDigest } from '../../memory/digest.mjs';
+import { SHORT_ID_LENGTH, buildDigest } from '../../memory/digest.mjs';
 import { readRecall, shownForTicket } from '../../memory/recall/recall.mjs';
 import { readActiveLog } from '../../memory/state.mjs';
 import { planCloseLessons } from '../../memory/verdicts.mjs';
@@ -243,7 +243,7 @@ function main() {
 
   for (const entry of lessons.wrong) {
     console.log(
-      `Lesson ${entry.id.slice(0, 8)} was found wrong: sharpen it with a supersede or retract it ` +
+      `Lesson ${entry.id.slice(0, SHORT_ID_LENGTH)} was found wrong: sharpen it with a supersede or retract it ` +
         'with a tombstone through /seed remember.',
     );
   }

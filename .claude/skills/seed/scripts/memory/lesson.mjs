@@ -2,7 +2,7 @@
 /* eslint-disable */
 // `seed.mjs lesson [<id8>]`: the Lesson catalog, or one lesson in full. The text path to memory
 // on a Host whose hooks never delivered the catalog.
-import { buildDigest, findLesson } from './digest.mjs';
+import { SHORT_ID_LENGTH, buildDigest, findLesson } from './digest.mjs';
 import { formatCatalog, formatLesson } from './recall/catalog.mjs';
 import { readActiveLog, readMemoryState } from './state.mjs';
 import path from 'node:path';
@@ -54,7 +54,7 @@ function main() {
     saveOpened(root, found.entry);
   } else if (found.status === 'retracted') {
     const reason = found.reason ? `: ${found.reason}` : '.';
-    console.log(`Lesson ${found.id.slice(0, 8)} was retracted${reason}`);
+    console.log(`Lesson ${found.id.slice(0, SHORT_ID_LENGTH)} was retracted${reason}`);
   } else if (found.status === 'ambiguous') {
     console.error(`${args[0]} names more than one lesson: ${found.ids.join(', ')}`);
     process.exitCode = 1;
