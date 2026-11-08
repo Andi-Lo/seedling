@@ -158,6 +158,20 @@ export const HOOKS = [
     },
   },
   {
+    // A compaction or a clear empties the main agent's context, so its Path triggers fire again;
+    // a resumed session keeps its context.
+    name: 'lesson rearm',
+    events: ['SessionStart'],
+    run: (event) => {
+      if (event.source !== 'compact' && event.source !== 'clear') return null;
+      if (readMemoryState(event.root) === 'inactive') return null;
+      const store = readRecall(event.root);
+      const rearmed = rearm(store, event.sessionId);
+      if (rearmed !== store) writeRecall(event.root, rearmed);
+      return null;
+    },
+  },
+  {
     name: '.env edit block',
     events: ['PreToolUse'],
     tools: EDIT_TOOLS,
@@ -181,17 +195,9 @@ export const HOOKS = [
     // lesson is neither handed over nor recorded. The tool name is tested before the memory
     // state, so no other tool call touches memory.
     name: 'lesson recall',
-    events: ['PreToolUse', 'SessionStart'],
+    events: ['PreToolUse'],
     skipIfDenied: true,
     run: (event) => {
-      if (event.name === 'SessionStart') {
-        if (event.source !== 'compact' && event.source !== 'clear') return null;
-        if (readMemoryState(event.root) === 'inactive') return null;
-        const store = readRecall(event.root);
-        const rearmed = rearm(store, event.sessionId);
-        if (rearmed !== store) writeRecall(event.root, rearmed);
-        return null;
-      }
       if (!RECALL_TOOLS.test(event.toolName)) return null;
       const file = recallPath(event);
       if (!file) return null;
