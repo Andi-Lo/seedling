@@ -12,24 +12,24 @@ Paths in a reference are relative to `reference/`. The commands write `seed.mjs 
 
 ## Commands
 
-| Command        | Reference                                    | Does                                                                     |
-| -------------- | -------------------------------------------- | ------------------------------------------------------------------------ |
-| `help`         | [help.md](reference/help.md)                 | Shows the flow map and names the command for a question.                 |
-| `grill`        | [grill.md](reference/grill.md)               | Interviews you about a plan against the domain model and ADRs.           |
-| `explore`      | [explore.md](reference/explore.md)           | Explores the codebase in the background and drafts a first-cut spec.     |
-| `research`     | [research.md](reference/research.md)         | Investigates a question against primary sources into a cited file.       |
-| `prototype`    | [prototype.md](reference/prototype.md)       | Builds a throwaway program that answers one design question.             |
-| `handoff`      | [handoff.md](reference/handoff.md)           | Writes a portable note for a new session, directory, or colleague.       |
-| `spec`         | [spec.md](reference/spec.md)                 | Turns the conversation into a spec under `.seed/issues/`.                |
-| `tickets`      | [tickets.md](reference/tickets.md)           | Splits a spec into tracer-bullet Issues with blocking edges.             |
-| `triage`       | [triage.md](reference/triage.md)             | Moves incoming issues through the triage roles.                          |
-| `implement`    | [implement.md](reference/implement.md)       | Works a Batch of Issues behind one start gate, then reviews it.          |
-| `fix`          | [fix.md](reference/fix.md)                   | Fixes one defect at its root cause, failing test first.                  |
-| `review`       | [review.md](reference/review.md)             | Reviews a diff on four axes: Correctness, Spec, Standards, Architecture. |
-| `remember`     | [remember.md](reference/remember.md)         | Records one lesson, or one correction, in the memory log.                |
-| `spike`        | [spike.md](reference/spike.md)               | Builds an idea unattended on its own branch, then keeps or discards it.  |
-| `explain`      | [explain.md](reference/explain.md)           | Writes a learning document about a branch or a subsystem.                |
-| `architecture` | [architecture.md](reference/architecture.md) | Surveys deepening opportunities and placement drift.                     |
+| Command        | Reference                                    | Does                                                                       |
+| -------------- | -------------------------------------------- | -------------------------------------------------------------------------- |
+| `help`         | [help.md](reference/help.md)                 | Shows the flow map and names the command for a question.                   |
+| `grill`        | [grill.md](reference/grill.md)               | Interviews you about a plan against the domain model and ADRs.             |
+| `explore`      | [explore.md](reference/explore.md)           | Explores the codebase in the background and drafts a first-cut spec.       |
+| `research`     | [research.md](reference/research.md)         | Investigates a question against primary sources into a cited file.         |
+| `prototype`    | [prototype.md](reference/prototype.md)       | Builds a throwaway program that answers one design question.               |
+| `handoff`      | [handoff.md](reference/handoff.md)           | Writes a portable note for a new session, directory, or colleague.         |
+| `spec`         | [spec.md](reference/spec.md)                 | Turns the conversation into a spec under `.seed/issues/`.                  |
+| `tickets`      | [tickets.md](reference/tickets.md)           | Splits a spec into tracer-bullet Issues with blocking edges.               |
+| `triage`       | [triage.md](reference/triage.md)             | Moves incoming issues through the triage roles.                            |
+| `implement`    | [implement.md](reference/implement.md)       | Works a Batch of Issues behind one start gate, then reviews it.            |
+| `fix`          | [fix.md](reference/fix.md)                   | Fixes one defect at its root cause, failing test first.                    |
+| `review`       | [review.md](reference/review.md)             | Reviews a diff on Correctness and Standards, plus Architecture on request. |
+| `remember`     | [remember.md](reference/remember.md)         | Records one lesson, or one correction, in the memory log.                  |
+| `spike`        | [spike.md](reference/spike.md)               | Builds an idea unattended on its own branch, then keeps or discards it.    |
+| `explain`      | [explain.md](reference/explain.md)           | Writes a learning document about a branch or a subsystem.                  |
+| `architecture` | [architecture.md](reference/architecture.md) | Surveys deepening opportunities and placement drift.                       |
 
 ## Methods
 

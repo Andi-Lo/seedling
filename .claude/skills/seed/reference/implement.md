@@ -1,6 +1,6 @@
 # /seed implement — work a Batch
 
-A **Batch** is the Issues one worktree's branch carries to one PR (ADR 0012). This skill works one in this session: one start gate, then each Issue in dependency order, then one review over the whole diff, then land or stop.
+A **Batch** is the Issues one worktree's branch carries to one PR (ADR 0014). This skill works one in this session: one start gate, then each Issue in dependency order, then one review over the whole diff, then land or stop.
 
 The tracker and its ritual are documented in `.claude/skills/seed/docs/issue-tracker.md`.
 
@@ -79,11 +79,11 @@ The main session builds, so what one Issue built informs the next. Delegate only
 
 ## The Batch review
 
-Once every Issue in the Batch is terminal, post `🔎 Batch review` and run `/seed review <merge-base> architecture` once over the whole diff, where `<merge-base>` is the branch's merge-base with the default branch. Leave the working tree alone while its axes run.
+Once every Issue in the Batch is terminal, post `🔎 Batch review` and run `/seed review <merge-base>` once over the whole diff, where `<merge-base>` is the branch's merge-base with the default branch. Add the `architecture` argument when the Batch holds two or more Issues; a single-Issue Batch runs Correctness and Standards only. Leave the working tree alone while its axes run.
 
 The review gives every finding a verdict ([review](review.md#verdicts)). Act on them in this order:
 
-1. Fix every **blocking** finding through `/seed fix`, one invocation per finding. A Correctness finding's reproducer is `/seed fix`'s failing test. Each fix records its Trackbacks in a `Trackbacks:` line in its commit body instead of weighing a lesson ([fix](fix.md#6--verify-and-commit)).
+1. Fix every **blocking** finding through `/seed fix`, one invocation per finding. A Correctness blocking candidate passes its reproducer block to `/seed fix`, which runs it as its failing test; a candidate whose reproducer passes is dropped as a false positive, never a halt. Each fix records its Trackbacks in a `Trackbacks:` line in its commit body instead of weighing a lesson ([fix](fix.md#6--verify-and-commit)).
 2. Resolve every structural warning — by restructuring, or by an exemption with a reason in the structural check's configuration.
 3. Apply every other **fix** verdict, one commit per finding. A fix that changes behaviour goes through `/seed fix`, its `Trackbacks:` line naming the finding whatever its severity. A fix that does not — the existing tests pass with their assertions unchanged — is its own commit with the originating Issue's `Ticket:` trailer and a body in Built terms, like any post-close fix ([fix](fix.md#6--verify-and-commit)); a fix that needs an assertion changed changes behaviour. The gate runs on every commit; the review does not run again.
 4. Turn a fix you cannot complete into an **ask** carrying what was found, and list its Trackback with the ask. Discard a plain fix that fails the gate twice, reverting it if already committed. A `/seed fix` on an advisory finding that stops at a guardrail has already ended as its [guardrails](fix.md#guardrails--stop-instead-of-grinding) end a stop.

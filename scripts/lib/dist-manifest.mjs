@@ -98,7 +98,7 @@ const RETIRED = {
   'docs/agents/writing.md': 'harness',
   'docs/WORKFLOW.md': 'harness',
   'docs/explainers/README.md': 'harness',
-  // batch-workflow/04: /orchestrate folded into /implement (ADR 0012).
+  // batch-workflow/04: /orchestrate folded into /implement (ADR 0014).
   '.claude/skills/orchestrate/SKILL.md': 'harness',
   '.claude/skills/orchestrate/references/planning.md': 'harness',
   // seed-bundle/01: the tracker moved into the Seed bundle at .claude/skills/seed/scripts/.

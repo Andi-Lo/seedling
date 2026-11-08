@@ -1,5 +1,5 @@
 /* eslint-disable */
-// The ritual as a Batch drives it (ADR 0012): one session claiming, closing, and claiming the
+// The ritual as a Batch drives it (ADR 0014): one session claiming, closing, and claiming the
 // next ticket, with the one-claim-at-a-time refusal and the Built section required at close.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -226,7 +226,7 @@ function main() {
 }
 
 // Warns, never refuses: the close has already committed, and the Batch review is where an
-// unresolved structural warning blocks (ADR 0012).
+// unresolved structural warning blocks (ADR 0014).
 function printStructuralCheck(root) {
   try {
     process.stdout.write(runSeedCommand('check-structure', [], root));

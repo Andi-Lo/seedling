@@ -18,7 +18,7 @@ export function mainWorktreeRefusal({ isMainWorktree, env }) {
   );
 }
 
-// One claim at a time per session (ADR 0012): binding a second ticket over an open one would drop
+// One claim at a time per session (ADR 0014): binding a second ticket over an open one would drop
 // the first ticket's binding and its claim-time baseline, which seed:close needs to scope staging.
 // Re-claiming the bound ticket itself stays a re-bind.
 export function openClaimRefusal({ store, sessionId, ticket, statusOf }) {

@@ -1,5 +1,10 @@
 # Work and review per Batch, not per Issue
 
+**Superseded (2026-11-08)** by [ADR 0014](0014-the-batch-is-the-unit-of-work-and-review.md),
+which keeps the decisions that still hold. The review's axes live in `review.md`, and its
+verdicts in [ADR 0013](0013-every-review-finding-gets-a-verdict.md). This record still describes
+the workflow as decided on 2026-10-27, with its dated notes.
+
 The **Batch** — the Issues one worktree's branch carries to one PR — is the unit seedling works and
 reviews in. One session works a Batch's Issues in dependency order, closing each one as it goes,
 and one review over the whole diff runs before the PR. Decided 2026-10-27 while grilling the
