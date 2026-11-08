@@ -64,7 +64,7 @@ Lessons reach an agent the way the rest of the field delivers memory: a short ca
 24. As a maintainer, I want a supersede without `paths` to keep the original's trigger, so that a sharpening that omits the field does not silently disarm the lesson.
 25. As an agent and a maintainer, I want a lesson whose `paths` match no tracked file marked `stale` in the catalog and in `seed.mjs lessons`, so that a lesson about a deleted file is retired instead of trusted.
 26. As a pi user, I want the catalog and path-triggered lessons delivered the same way, so that the Host makes no difference.
-27. As a user with memory `inactive`, I want no catalog, no hook work, and no output, so that an off feature costs nothing.
+27. As a user who turned memory off, I want no catalog, no lesson injected, no Shown-lesson record, and no trailer, even with Shown lessons recorded before I turned it off, so that `inactive` means off on every surface.
 28. As a maintainer, I want `seed.mjs validate-memory` to refuse a `paths` value that is not an array of non-empty strings, so that a malformed trigger never lands.
 29. As an agent reading `.seed/memory/log.jsonl` itself, I want no lesson to fire, so that inspecting the log does not inject it.
 
@@ -83,6 +83,13 @@ Lessons reach an agent the way the rest of the field delivers memory: a short ca
 - **Conventions it follows.** One scripts folder per feature, each command a thin I/O shim over a pure module, tests beside their module (ARCHITECTURE.md). Hook checks live in the dispatcher's registry, run twice with the same result, and fail open (ARCHITECTURE.md "Hook portability", "Idempotency"). Machine-local state lives under `.seed/.local/` (ADR 0010). A rule that must hold everywhere lives in text, and the hook accelerates it (ADR 0007). Shipped surfaces name only shipped mechanisms (ADR 0005). Lessons reach an agent by catalog and Path trigger (ADR 0015).
 
 ## Implementation Decisions
+
+### Memory state
+
+- Every surface this spec adds checks `readMemoryState(root)` first and does nothing when it is `inactive`: the catalog in the `session-start check` entry, the `lesson recall` entry, `seed.mjs lesson`, `start`'s memory line, and close's trailer, list, and `wrong` hint. `start`'s `printMemoryDigest` already returns on `inactive` this way.
+- The check comes before any read of the log and any write to `.seed/.local/recall.json`. The Frozen hook block still runs `seed.mjs hook` on every event, since other checks share the dispatcher; an `inactive` memory costs those entries one read of `state.json`. The `lesson recall` entry tests the tool name before the state, so a `Bash` or `Grep` call costs nothing.
+- Close ignores `recall.json` entries while memory is `inactive`, so Shown lessons recorded before memory was turned off never reach a trailer.
+- `paused` and `local` read and fire as `active` does: `paused` freezes appends to the log, and `recall.json` is local state, not the log.
 
 ### The Lesson catalog
 
@@ -160,6 +167,7 @@ Lessons reach an agent the way the rest of the field delivers memory: a short ca
 - A good test drives the public seam with a small log fixture and asserts on printed text or returned hook output, never on module internals. The existing `digest.test.mjs` and `applied.test.mjs` build logs inline from records; follow them.
 - Path matching and the Shown-lesson record are pure and fast: unit tests cover a glob hit, a miss, a path outside the repository, `.seed/memory/` excluded, once per session and agent, a subagent getting a lesson its parent saw, re-arming after `compact`, the 9,000-character budget, and ticket attribution across two claims in one session.
 - The hooks are tested end to end through `dispatch.integration.test.mjs`, which already feeds payloads to `seed.mjs hook`.
+- Each surface has an `inactive` case: the `SessionStart` and `PreToolUse` payloads return no memory context and leave `recall.json` unwritten, `seed.mjs lesson` prints its one line, and a close with a seeded `recall.json` commits with no trailer and no list.
 - Close follows `close-ritual.integration.test.mjs`: a scratch repository, a claimed ticket, a seeded `recall.json`, and assertions on the trailer, the printed list, and that the commit landed.
 - `seed.integration.test.mjs`'s "start prints each digest lesson on one line with its short id" becomes the memory-line test; new cases cover `seed.mjs lesson` with and without an id.
 - The presence tests guard the new text in `/seed remember`, the Lesson sweep, and `/seed implement`'s hookless catalog step.
