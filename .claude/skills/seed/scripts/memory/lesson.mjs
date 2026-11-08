@@ -2,7 +2,7 @@
 /* eslint-disable */
 // `seed.mjs lesson [<id8>]`: the Lesson catalog, or one lesson in full. The text path to memory
 // on a Host whose hooks never delivered the catalog.
-import { SHORT_ID_LENGTH, buildDigest, findLesson } from './digest.mjs';
+import { SHORT_ID_LENGTH, liveLessons, findLesson } from './digest.mjs';
 import { formatCatalog, formatLesson } from './recall/catalog.mjs';
 import { readActiveLog, readMemoryState } from './state.mjs';
 import path from 'node:path';
@@ -43,7 +43,7 @@ function main() {
 
   const listFiles = () => trackedFiles(root);
   if (args.length === 0) {
-    const entries = markStale(buildDigest(log, { feature: null }), listFiles);
+    const entries = markStale(liveLessons(log, { feature: null }), listFiles);
     console.log(formatCatalog(entries) ?? 'memory: no lessons yet.');
     return;
   }

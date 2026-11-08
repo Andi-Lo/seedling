@@ -122,7 +122,7 @@ function toEntry(record, live, chain, byId) {
 // Returns the live lessons with `supersede`/`tombstone` applied, deduplicated by `id`, newest
 // first. With a `feature`, keeps that feature's lessons and the repo-global ones; `feature: null`
 // keeps every lesson.
-export function buildDigest(input, { feature }) {
+export function liveLessons(input, { feature }) {
   const byId = parseAndDedupe(input);
   const controlsByTarget = controlsByTargetOf(byId);
 

@@ -20,7 +20,7 @@ import {
 import { dirtyPaths, isMainWorktree, repoRoot } from '../git.mjs';
 import { mainWorktreeRefusal, openClaimRefusal } from './claim-refusals.mjs';
 import { readActiveLog } from '../../memory/state.mjs';
-import { buildDigest } from '../../memory/digest.mjs';
+import { liveLessons } from '../../memory/digest.mjs';
 import { lessonCount } from '../../memory/recall/catalog.mjs';
 
 const USAGE = 'Usage: seed.mjs start <ticket-path>';
@@ -34,7 +34,7 @@ function fail(message) {
 // an agent piping this output through `tail` would cut any lesson printed here.
 function printMemoryLine(root) {
   const log = readActiveLog(root);
-  const count = log === null ? 0 : buildDigest(log, { feature: null }).length;
+  const count = log === null ? 0 : liveLessons(log, { feature: null }).length;
   if (count === 0) return;
   console.log(
     `  memory:   ${lessonCount(count)}; \`seed.mjs lesson\` lists them, \`seed.mjs lesson <id8>\` prints one in full`,

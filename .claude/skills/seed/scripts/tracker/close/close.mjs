@@ -8,7 +8,7 @@ import { appendClosureNote, setFrontmatterStatus } from '../tracker.mjs';
 import { resolveTicket } from '../ticket.mjs';
 import { runGate } from '../../gate/run-gate.mjs';
 import { catalogLine } from '../../memory/recall/catalog.mjs';
-import { SHORT_ID_LENGTH, buildDigest } from '../../memory/digest.mjs';
+import { SHORT_ID_LENGTH, liveLessons } from '../../memory/digest.mjs';
 import { readRecall, shownForTicket } from '../../memory/recall/recall.mjs';
 import { readActiveLog } from '../../memory/state.mjs';
 import { planCloseLessons } from '../../memory/verdicts.mjs';
@@ -259,7 +259,7 @@ function closeLessons(root, ticket, issueText) {
     const log = readActiveLog(root);
     if (log === null) return none;
     return planCloseLessons({
-      entries: buildDigest(log, { feature: null }),
+      entries: liveLessons(log, { feature: null }),
       shownIds: shownForTicket(readRecall(root), ticket),
       issueText,
     });

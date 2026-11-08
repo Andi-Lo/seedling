@@ -213,7 +213,7 @@ Underneath, every reader resolves the log the same way:
 - Tolerates malformed lines by skipping them rather than throwing; the `Stop` gate above is what
   polices validity on write, so the read path only has to survive a line that got past it some
   other way.
-  See `.claude/skills/seed/scripts/memory/digest.mjs` (`buildDigest`, `findLesson`) and
+  See `.claude/skills/seed/scripts/memory/digest.mjs` (`liveLessons`, `findLesson`) and
   `memory/recall/` — the catalog, the Path trigger, and the Shown-lesson record — for the
   implementation.
 

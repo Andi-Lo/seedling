@@ -6,7 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { buildDigest } from './digest.mjs';
+import { liveLessons } from './digest.mjs';
 import { countApplied, formatLessons } from './applied.mjs';
 import { VERDICT_LINE } from './verdicts.mjs';
 import { MEMORY_LOG_PATH, readMemoryState } from './state.mjs';
@@ -61,7 +61,7 @@ function main() {
   }
   const logPath = path.join(root, MEMORY_LOG_PATH);
   const log = existsSync(logPath) ? readFileSync(logPath, 'utf8') : '';
-  const entries = markStale(buildDigest(log, { feature: args[0] ?? null }), () =>
+  const entries = markStale(liveLessons(log, { feature: args[0] ?? null }), () =>
     trackedFiles(root),
   );
   console.log(formatLessons(countApplied(entries, appliedSources(root))));

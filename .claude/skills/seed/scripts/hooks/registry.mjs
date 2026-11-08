@@ -6,7 +6,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readConsumerConfig } from '../gate/config.mjs';
 import { CONTEXT_BUDGET, formatCatalog } from '../memory/recall/catalog.mjs';
-import { buildDigest } from '../memory/digest.mjs';
+import { liveLessons } from '../memory/digest.mjs';
 import { markStale } from '../memory/recall/paths.mjs';
 import { planRecall, prune, readRecall, rearm, writeRecall } from '../memory/recall/recall.mjs';
 import { MEMORY_DIR, readActiveLog, readMemoryState } from '../memory/state.mjs';
@@ -150,7 +150,7 @@ export const HOOKS = [
     run: (event) => {
       const log = readActiveLog(event.root);
       if (log === null) return null;
-      const entries = markStale(buildDigest(log, { feature: null }), () =>
+      const entries = markStale(liveLessons(log, { feature: null }), () =>
         trackedFiles(event.root),
       );
       const catalog = formatCatalog(entries, { budget: CONTEXT_BUDGET });
@@ -207,7 +207,7 @@ export const HOOKS = [
       const sessions = readSessionStore(path.join(event.root, SESSION_STORE_PATH));
       const now = new Date().toISOString();
       const plan = planRecall({
-        entries: buildDigest(log, { feature: null }),
+        entries: liveLessons(log, { feature: null }),
         store: prune(store, now),
         file,
         session: event.sessionId,
