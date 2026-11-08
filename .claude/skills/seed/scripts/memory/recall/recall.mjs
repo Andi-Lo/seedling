@@ -5,7 +5,7 @@
 //
 // One exception to pure: `readRecall`/`writeRecall`, the record's file I/O, as `state.mjs` owns
 // its marker reader.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { entryLabel, SHORT_ID_LENGTH } from '../digest.mjs';
 import { CONTEXT_BUDGET } from './catalog.mjs';
 import { matchesPaths } from './paths.mjs';
@@ -23,8 +23,13 @@ export function readRecall(root) {
   }
 }
 
+// Parallel tool calls run one hook process each. A rename replaces the file whole, so a reader
+// never sees it half written and mistakes it for an empty record.
 export function writeRecall(root, store) {
-  writeFileSync(localStatePath(root, RECALL_FILE), JSON.stringify(store, null, 2) + '\n');
+  const target = localStatePath(root, RECALL_FILE);
+  const temporary = `${target}.${process.pid}.tmp`;
+  writeFileSync(temporary, JSON.stringify(store, null, 2) + '\n');
+  renameSync(temporary, target);
 }
 
 // A showing under the same `toolUseId` is the same tool event delivered twice, so it does not
