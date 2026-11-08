@@ -152,11 +152,20 @@ test('the Lesson sweep matches each Trackback against the lessons in scope befor
   const body = requireSection(IMPLEMENT, '## The Lesson sweep');
   const match = body.indexOf('**Match.**');
   assert.ok(match !== -1 && match < body.indexOf('**Judge.**'), 'Match must come before Judge');
-  assert.match(body, /`seed\.mjs lessons <feature>`/);
+  assert.match(body, /run `seed\.mjs lessons`: it lists every live lesson/);
+  assert.match(body, /whatever feature recorded it/);
   assert.match(body, /is a \*\*missed lesson\*\*/);
   assert.match(body, /never "not recorded because it duplicates a lesson"/);
   assert.match(body, /rewrite the When .* or the Do and Check/);
   assert.match(body, /Judge\.\*\* Hold each unmatched Trackback/);
+});
+
+test('the Lesson sweep treats a wrong verdict as a missed lesson and keeps paths current', () => {
+  const body = requireSection(IMPLEMENT, '## The Lesson sweep');
+  assert.match(body, /gather every `Lesson <id8> wrong:` line/);
+  assert.match(body, /A `Lesson <id8> wrong:` line is a missed lesson too/);
+  assert.match(body, /narrow its `paths` when it reached a file it does not apply to/);
+  assert.match(body, /its supersede adds them/);
 });
 
 test('the end report names a missed lesson and what was sharpened', () => {
