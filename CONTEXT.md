@@ -69,16 +69,36 @@ One sentence of Skill instruction, placed at a seam in the pipeline, asking the 
 _Avoid_: Cue, prompt, reminder — "nudge" is the term already load-bearing in the tracker (`14-write-seam-nudges-in-implement-and-fix.md`) and in `agent-memory/spec.md`.
 
 **Repo-global lesson**:
-A memory-log entry tagged `feature: "*"` — one that surfaces in every ticket's digest instead of one feature's. Earned by a single test: would this still be true in a repo that never had this feature? A Windows newline trap passes; a quirk of one module's API does not. Never the fallback for "no ticket claimed" — an agent with no claim names the area it worked in, or the `fixes` catch-all.
+A memory-log entry tagged `feature: "*"` — one whose truth belongs to the repository, not to the feature that found it. Earned by a single test: would this still be true in a repo that never had this feature? A Windows newline trap passes; a quirk of one module's API does not. Never the fallback for "no ticket claimed" — an agent with no claim names the area it worked in, or the `fixes` catch-all.
 _Avoid_: Global memory, shared lesson — "repo-global" says what the scope actually is, and the memory log is per-project already, so "global" alone is ambiguous.
 
 **Missed lesson**:
-A lesson in a **Batch**'s digest that a **Trackback** matches: its When came up and its pitfall happened anyway. The **Lesson sweep** sharpens it with a supersede instead of calling the Trackback a duplicate.
+A lesson the agent had in front of it that a **Trackback** matches: its When came up and its pitfall happened anyway. The **Lesson sweep** sharpens it with a supersede instead of calling the Trackback a duplicate.
 _Avoid_: Duplicate lesson — the Trackback is evidence the lesson failed, not a second copy of it.
 
 **Applied lesson**:
-A digest lesson that changed what an agent did, recorded as `Lesson <id8> applied: <evidence>` in an **Issue**'s Built section or a fix commit's body. `seed.mjs lessons` counts them.
-_Avoid_: Read lesson — every digest lesson is read at claim; only an applied one changed the work.
+A lesson that changed what an agent did, recorded as `Lesson <id8> applied: <evidence>` in an **Issue**'s Built section or a fix commit's body. `seed.mjs lessons` counts them.
+_Avoid_: Read lesson — reading a lesson is being shown it; only an applied one changed the work.
+
+**Wrong lesson**:
+A **Shown lesson** an agent found incorrect for the work in front of it, recorded as `Lesson <id8> wrong: <why>` where applied lines go. The **Lesson sweep** sharpens it with a supersede or retracts it with a tombstone.
+_Avoid_: Harmful lesson, bad lesson — "wrong" names the verdict line itself.
+
+**Lesson catalog**:
+One line per live lesson — type, short id, and the opening of its When — handed to the agent before its first prompt. It tells the agent what the memory log holds; `seed.mjs lesson <id8>` prints one lesson in full.
+_Avoid_: Digest, index — the digest printed every lesson in full at claim; the catalog replaces it and never carries a lesson's body.
+
+**Path trigger**:
+The `paths` globs on a lesson. When the agent reads, edits, or writes a matching file, the lesson arrives in full, whatever **Issue** is claimed.
+_Avoid_: Scope, glob rule — a lesson's feature is its provenance, and only its Path trigger decides when it arrives.
+
+**Shown lesson**:
+A lesson delivered to a session in full, by its **Path trigger** or by `seed.mjs lesson <id8>`. Close records a ticket's Shown lessons in the commit's `Lessons-shown:` trailer, so `seed.mjs lessons` can set shown against applied and wrong.
+_Avoid_: Surfaced lesson, fired lesson, read lesson — "shown" is what the trailer and the count say.
+
+**Stale lesson**:
+A lesson whose **Path trigger** matches no tracked file: the files it warns about are gone. A tombstone candidate, never retracted automatically.
+_Avoid_: Expired lesson — nothing expires by date; staleness is evidence from the tree.
 
 **Trackback**:
 A traceable event during **Batch** work where effort went astray: a step that failed and needed a manual workaround, a wrong first attempt, a blocking review finding, or a stop or halt. Written down as a fact, never judged on the spot — in the **Issue**'s `## Trackbacks` section, or in a fix commit's `Trackbacks:` line.
@@ -94,6 +114,9 @@ _Avoid_: Retro, retrospective — a Lesson sweep judges recorded Trackbacks only
 - A **Stop-point nudge** asks a narrower question than a **Close-out nudge**, because a stop has already established that the work was costly.
 - Every lesson in the memory log names exactly one feature, or is a **Repo-global lesson**; there is no third, untagged state on write.
 - A **Lesson sweep** judges each **Trackback** of its **Batch** exactly once; outside a **Batch**, a **Write-seam nudge** is still the only judgment point.
+- Every live lesson has one line in the **Lesson catalog**; a lesson reaches an agent in full only as a **Shown lesson**.
+- A lesson has at most one **Path trigger**; a supersede without `paths` keeps the trigger of the lesson it corrects.
+- A **Shown lesson** may end as an **Applied lesson**, a **Wrong lesson**, or neither; only a **Wrong lesson** obliges the **Lesson sweep** to act.
 
 **Ownership class**:
 The per-path policy — `harness`, `config`, `merge`, or `package` — that decides what `apply` may do to a shipped file. `harness` is seedling-owned and written unconditionally; `config` is consumer-owned and written once; `merge` is shared and three-way merged; `package` is `package.json`'s dedicated key-merge. Assigned in `scripts/lib/dist-manifest.mjs`'s `classes` and enforced by `manifest-coverage.test.mjs`: every shipped path must resolve to exactly one.
