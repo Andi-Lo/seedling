@@ -52,6 +52,8 @@ function sameShowing(a, b) {
   );
 }
 
+// Adds the showings not yet recorded. Returns the same `store` when nothing is new, so a caller
+// writes the file only on a new object.
 export function recordShown(store, showings) {
   const fresh = showings.filter(
     (showing) => !store.shown.some((existing) => sameShowing(existing, showing)),
@@ -60,7 +62,7 @@ export function recordShown(store, showings) {
 }
 
 // The main agent's context is gone after a compaction or a clear, so its lessons may fire again.
-// Close still reads the rearmed showings.
+// Close still reads the rearmed showings. Returns the same `store` when nothing was armed.
 export function rearm(store, session) {
   if (!store.shown.some((shown) => shown.session === session && !shown.agent && !shown.rearmed)) {
     return store;
@@ -73,6 +75,7 @@ export function rearm(store, session) {
   };
 }
 
+// Drops showings older than 14 days. Returns the same `store` when none is that old.
 export function prune(store, now) {
   const cutoff = Date.parse(now) - PRUNE_AFTER_DAYS * 24 * 60 * 60 * 1000;
   const kept = store.shown.filter((shown) => Date.parse(shown.at) >= cutoff);
