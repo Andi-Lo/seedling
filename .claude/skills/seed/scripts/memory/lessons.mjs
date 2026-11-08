@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* eslint-disable */
-// `seed.mjs lessons [<feature>]`: lists each live lesson with how often it was applied, so a
-// maintainer can see whether memory is used and which lessons earn their place. Read-only; the
+// `seed.mjs lessons [<feature>]`: lists each live lesson with how often it was shown, applied, and
+// found wrong, so a maintainer can see whether memory is used and which lessons earn their place. Read-only; the
 // counting lives in `applied.mjs`. Without a feature it lists every scope.
 import { execFileSync } from 'node:child_process';
 import { globSync, readFileSync } from 'node:fs';
