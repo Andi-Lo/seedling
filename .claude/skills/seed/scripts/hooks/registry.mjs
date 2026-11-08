@@ -7,10 +7,8 @@ import { pathToFileURL } from 'node:url';
 import { readConsumerConfig } from '../gate/config.mjs';
 import { CONTEXT_BUDGET, formatCatalog } from '../memory/recall/catalog.mjs';
 import { liveLessons } from '../memory/digest.mjs';
-import { markStale } from '../memory/recall/paths.mjs';
 import { planRecall, prune, readRecall, rearm, writeRecall } from '../memory/recall/recall.mjs';
-import { MEMORY_DIR, readActiveLog, readMemoryState } from '../memory/state.mjs';
-import { trackedFiles } from '../tracker/git.mjs';
+import { MEMORY_DIR, readActiveLog, readLessons, readMemoryState } from '../memory/state.mjs';
 import { buildGateDecision } from '../gate/stop/decision.mjs';
 import { runGate } from '../gate/run-gate.mjs';
 import { writeIndex } from '../tracker/index/index-markdown.mjs';
@@ -148,11 +146,8 @@ export const HOOKS = [
     name: 'lesson catalog',
     events: ['SessionStart'],
     run: (event) => {
-      const log = readActiveLog(event.root);
-      if (log === null) return null;
-      const entries = markStale(liveLessons(log, { feature: null }), () =>
-        trackedFiles(event.root),
-      );
+      const entries = readLessons(event.root);
+      if (entries === null) return null;
       const catalog = formatCatalog(entries, { budget: CONTEXT_BUDGET });
       return catalog ? { hookSpecificOutput: { additionalContext: catalog } } : null;
     },

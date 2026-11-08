@@ -4,14 +4,12 @@
 // maintainer can see whether memory is used and which lessons earn their place. Read-only; the
 // counting lives in `applied.mjs`. Without a feature it lists every scope.
 import { execFileSync } from 'node:child_process';
-import { existsSync, globSync, readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { liveLessons } from './digest.mjs';
 import { countApplied, formatLessons } from './applied.mjs';
 import { VERDICT_LINE } from './verdicts.mjs';
-import { MEMORY_LOG_PATH, readMemoryState } from './state.mjs';
-import { markStale } from './recall/paths.mjs';
-import { repoRoot, trackedFiles } from '../tracker/git.mjs';
+import { readLessons, readMemoryState } from './state.mjs';
+import { repoRoot } from '../tracker/git.mjs';
 
 function git(root, args) {
   return execFileSync('git', args, {
@@ -59,11 +57,7 @@ function main() {
     console.log('memory: inactive — there are no lessons to list.');
     return;
   }
-  const logPath = path.join(root, MEMORY_LOG_PATH);
-  const log = existsSync(logPath) ? readFileSync(logPath, 'utf8') : '';
-  const entries = markStale(liveLessons(log, { feature: args[0] ?? null }), () =>
-    trackedFiles(root),
-  );
+  const entries = readLessons(root, { feature: args[0] ?? null }) ?? [];
   console.log(formatLessons(countApplied(entries, appliedSources(root))));
 }
 

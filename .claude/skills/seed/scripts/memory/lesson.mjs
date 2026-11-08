@@ -2,9 +2,9 @@
 /* eslint-disable */
 // `seed.mjs lesson [<id8>]`: the Lesson catalog, or one lesson in full. The text path to memory
 // on a Host whose hooks never delivered the catalog.
-import { SHORT_ID_LENGTH, liveLessons, findLesson } from './digest.mjs';
+import { SHORT_ID_LENGTH, findLesson } from './digest.mjs';
 import { formatCatalog, formatLesson } from './recall/catalog.mjs';
-import { readActiveLog, readMemoryState } from './state.mjs';
+import { readActiveLog, readLessons, readMemoryState } from './state.mjs';
 import path from 'node:path';
 import { markStale } from './recall/paths.mjs';
 import { prune, readRecall, recordOpened, writeRecall } from './recall/recall.mjs';
@@ -39,18 +39,14 @@ function main() {
     console.log('memory: inactive — there are no lessons to show.');
     return;
   }
-  const log = readActiveLog(root) ?? '';
-
-  const listFiles = () => trackedFiles(root);
   if (args.length === 0) {
-    const entries = markStale(liveLessons(log, { feature: null }), listFiles);
-    console.log(formatCatalog(entries) ?? 'memory: no lessons yet.');
+    console.log(formatCatalog(readLessons(root) ?? []) ?? 'memory: no lessons yet.');
     return;
   }
 
-  const found = findLesson(log, args[0]);
+  const found = findLesson(readActiveLog(root) ?? '', args[0]);
   if (found.status === 'live') {
-    console.log(formatLesson(markStale([found.entry], listFiles)[0]));
+    console.log(formatLesson(markStale([found.entry], () => trackedFiles(root))[0]));
     saveOpened(root, found.entry);
   } else if (found.status === 'retracted') {
     const reason = found.reason ? `: ${found.reason}` : '.';
