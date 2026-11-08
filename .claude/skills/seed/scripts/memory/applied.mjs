@@ -3,7 +3,8 @@
 // wrong, read from the `Lessons-shown:` trailers close writes and the verdict lines agents write
 // in Built sections and fix commit bodies. It counts lines that already exist, so the log needs
 // no extra record and nothing is written on read.
-import { SHORT_ID_LENGTH, entryLabel } from './digest.mjs';
+import { SHORT_ID_LENGTH } from './digest.mjs';
+import { lessonLabel } from './recall/catalog.mjs';
 import { shownIn, verdictsIn } from './verdicts.mjs';
 
 /**
@@ -55,8 +56,7 @@ export function formatLessons(rows) {
       row.applied === 0
         ? 'never applied'
         : `applied ${row.applied}, last ${row.lastApplied.slice(0, 10)}`;
-    const label = row.stale ? `${entryLabel(row)} stale` : entryLabel(row);
-    return `- [${label}] ${use}, shown ${row.shown}, wrong ${row.wrong} · ${row.content}`;
+    return `- [${lessonLabel(row)}] ${use}, shown ${row.shown}, wrong ${row.wrong} · ${row.content}`;
   });
   return [header, ...lines].join('\n');
 }

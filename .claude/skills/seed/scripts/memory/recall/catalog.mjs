@@ -24,19 +24,19 @@ export function lessonSummary(content) {
 
 // A stale lesson names files the tree no longer holds: a tombstone candidate, flagged so no agent
 // trusts it unread.
-function label(entry) {
+export function lessonLabel(entry) {
   return entry.stale ? `${entryLabel(entry)} stale` : entryLabel(entry);
 }
 
 export function formatLesson(entry) {
-  const lines = [`[${label(entry)}] feature: ${entry.feature}`];
+  const lines = [`[${lessonLabel(entry)}] feature: ${entry.feature}`];
   if (entry.paths?.length > 0) lines.push(`paths: ${entry.paths.join(', ')}`);
   lines.push(entry.content);
   return lines.join('\n');
 }
 
 export function catalogLine(entry) {
-  return `- [${label(entry)}] ${lessonSummary(entry.content)}`;
+  return `- [${lessonLabel(entry)}] ${lessonSummary(entry.content)}`;
 }
 
 function header(count) {
