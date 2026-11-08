@@ -118,24 +118,24 @@ test('a /seed fix guardrail stop in a Batch review weighs nothing', () => {
   assert.match(body, /Called from a Batch review, weigh nothing/);
 });
 
-test('step 5 asks for an applied line when a memory lesson changed the work', () => {
+test('step 5 asks for an applied line when a lesson changed the work', () => {
   const body = requireSection(IMPLEMENT, '## Each Issue');
   const step = /^5\. (.*)$/m.exec(body)?.[1];
   assert.ok(step, `${IMPLEMENT}'s "## Each Issue" has no step 5`);
   assert.match(step, /`Lesson <id8> applied: <the evidence its Check names>`/);
-  assert.match(step, /memory lesson changed what you did/);
+  assert.match(step, /When a lesson changed what you did/);
   assert.match(step, /`Lesson <id8> wrong: <why>`/);
 });
 
 test('the Built format names the wrong line, and close lists lessons without a verdict', () => {
   const body = requireSection(TRACKER, '## The Built section');
-  assert.match(body, /`Lesson <id8> wrong: <why>` for each shown lesson that was wrong/);
+  assert.match(body, /`Lesson <id8> wrong: <why>` for each Shown lesson that was wrong/);
   assert.match(body, /`seed\.mjs close` lists the lessons shown while the ticket was claimed/);
 });
 
-test('/seed fix from a Batch review writes the wrong line for a shown lesson that was wrong', () => {
+test('/seed fix from a Batch review writes the wrong line for a Shown lesson that was wrong', () => {
   const body = requireSection(FIX, '## 6 — Verify and commit');
-  assert.match(body, /`Lesson <id8> wrong: <why>` line for each shown lesson that was wrong/);
+  assert.match(body, /`Lesson <id8> wrong: <why>` line for each Shown lesson that was wrong/);
 });
 
 test('a Batch on a Host without hooks runs seed.mjs lesson for the catalog', () => {
