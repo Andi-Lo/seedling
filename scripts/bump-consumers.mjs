@@ -1,16 +1,26 @@
 #!/usr/bin/env node
-// `npm run bump-consumers -- <tag>` -- brings every checkout in consumers.json to a seedling
-// release tag; see scripts/lib/bump-consumers.mjs. Never pushes.
+// `npm run bump-consumers -- [vX.Y.Z] [--dry-run]` -- brings every checkout in consumers.json to
+// a seedling release tag, the newest on origin by default; see scripts/lib/bump-consumers.mjs.
+// Never pushes.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseVersionTag } from './lib/release.mjs';
-import { bumpAll, formatSummaryLine, readConsumerList } from './lib/bump-consumers.mjs';
+import {
+  bumpAll,
+  formatSummaryLine,
+  planAll,
+  readConsumerList,
+  resolveTag,
+} from './lib/bump-consumers.mjs';
 
 function main() {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-  const [tag] = process.argv.slice(2);
-  if (!tag || !parseVersionTag(tag)) {
-    console.error('Usage: npm run bump-consumers -- vX.Y.Z');
+  const args = process.argv.slice(2);
+  const dryRun = args.includes('--dry-run');
+  const requested = args.find((arg) => arg !== '--dry-run');
+
+  const { tag, error } = resolveTag(repoRoot, requested);
+  if (error) {
+    console.error(error);
     process.exitCode = 1;
     return;
   }
@@ -22,6 +32,13 @@ function main() {
     return;
   }
 
+  if (dryRun) {
+    console.log(`Dry run for ${tag} -- nothing is changed.`);
+    for (const line of planAll({ checkouts: paths, tag })) console.log(line);
+    return;
+  }
+
+  console.log(`Bumping ${paths.length} consumer(s) to ${tag}.`);
   const outcomes = bumpAll({ checkouts: paths, tag });
   for (const outcome of outcomes) console.log(formatSummaryLine(outcome.checkout, outcome));
   if (outcomes.some((outcome) => outcome.status === 'failed')) process.exitCode = 1;

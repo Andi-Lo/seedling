@@ -196,5 +196,5 @@ test('the release command tags once the installed-package check passes', async (
   assert.equal(result.status, 0);
   assert.deepEqual(result.tags, ['v1.0.0', 'v1.0.1']);
   assert.equal(result.taggedPackage.version, '1.0.1');
-  assert.match(result.stdout, /git push origin master v1\.0\.1/);
+  assert.match(result.stdout, /git push origin master v1\.0\.1\s+\/bump-consumers v1\.0\.1/);
 });

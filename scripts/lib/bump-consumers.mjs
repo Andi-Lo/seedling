@@ -149,13 +149,9 @@ function fastForwardBlocker(checkout, base, baseSha, tag, installed) {
   return null;
 }
 
-/**
- * Brings one consumer checkout to `tag` and returns `{ status, reason, warnings, counts, branch }`.
- * Status is one of `merged`, `already-current`, `branch-left`, `pin-drift`, `needs-migrate`.
- * `fallbackSync(worktree, tag, hosts)` syncs a consumer with no `seed:sync` script; tests replace
- * it, and by default it runs the README's `npx` command.
- */
-export function bumpConsumer({ checkout, tag, fallbackSync = defaultFallbackSync }) {
+// Everything decidable without touching the consumer: a `done` outcome when the bump stops
+// before any branch exists, otherwise what the bump would run and where it would stop.
+export function planConsumer({ checkout, tag }) {
   const base = defaultBranch(checkout);
   const baseSha = git(['rev-parse', base], checkout).trim();
   const branch = `seedling/${tag}`;
@@ -163,17 +159,62 @@ export function bumpConsumer({ checkout, tag, fallbackSync = defaultFallbackSync
   const warnings = olderBumpBranches(checkout, base, branch).map(
     (name) => `unmerged ${name} left alone`,
   );
-  const result = (status, extra = {}) => ({ status, warnings, branch: null, ...extra });
+  const plan = { base, baseSha, branch, installed, warnings };
+  const done = (status, extra = {}) => ({
+    ...plan,
+    done: { status, warnings, branch: null, ...extra },
+  });
 
-  if (installed.v4) return result('needs-migrate', { reason: 'seedling v4 is installed' });
+  if (installed.v4) return done('needs-migrate', { reason: 'seedling v4 is installed' });
   if (installed.version === null) throw new Error('no seedling bundle VERSION file found');
-  if (installed.version === tag) return result('already-current');
+  if (installed.version === tag) return done('already-current');
   if (localBranchExists(checkout, branch)) {
-    return result('branch-left', { reason: `${branch} already exists`, branch });
+    return done('branch-left', { reason: `${branch} already exists`, branch });
   }
 
   const pin = installed.packageJson && rewriteSeedSyncPin(installed.packageJson, tag);
   const missingHosts = pin ? pin.hosts.filter((host) => !installed.hosts.includes(host)) : [];
+  return { ...plan, pin, missingHosts, done: null };
+}
+
+function pinDriftReason(missingHosts) {
+  if (missingHosts.length === 0) return null;
+  return `seed:sync names ${missingHosts.map((h) => `--${h}`).join(' ')} with no installed bundle`;
+}
+
+export function formatDryRunLine(checkout, plan, tag) {
+  if (plan.done) return formatSummaryLine(checkout, { ...plan.done, branch: null });
+  const drift = pinDriftReason(plan.missingHosts);
+  const blocker =
+    drift ?? fastForwardBlocker(checkout, plan.base, plan.baseSha, tag, plan.installed.version);
+  const via = plan.pin ? 'npm run seed:sync' : `npx with --${plan.installed.hosts.join(' --')}`;
+  const outcome = blocker ? `would stop at ${plan.branch}: ${blocker}` : 'would fast-forward';
+  const warnings = plan.warnings.map((warning) => ` -- warning: ${warning}`).join('');
+  return `${checkout}: ${plan.installed.version} -> ${tag} via ${via}, ${outcome}${warnings}`;
+}
+
+// A dry run reads each consumer and prints what a bump would do, touching nothing.
+export function planAll({ checkouts, tag }) {
+  return checkouts.map((checkout) => {
+    try {
+      return formatDryRunLine(checkout, planConsumer({ checkout, tag }), tag);
+    } catch (error) {
+      return `${checkout}: failed -- ${error.message.split('\n')[0]}`;
+    }
+  });
+}
+
+/**
+ * Brings one consumer checkout to `tag` and returns `{ status, reason, warnings, counts, branch }`.
+ * Status is one of `merged`, `already-current`, `branch-left`, `pin-drift`, `needs-migrate`.
+ * `fallbackSync(worktree, tag, hosts)` syncs a consumer with no `seed:sync` script; tests replace
+ * it, and by default it runs the README's `npx` command.
+ */
+export function bumpConsumer({ checkout, tag, fallbackSync = defaultFallbackSync }) {
+  const plan = planConsumer({ checkout, tag });
+  if (plan.done) return plan.done;
+  const { base, baseSha, branch, installed, warnings, pin, missingHosts } = plan;
+  const result = (status, extra = {}) => ({ status, warnings, branch: null, ...extra });
 
   const worktree = mkdtempSync(path.join(tmpdir(), 'seedling-bump-'));
   rmSync(worktree, { recursive: true, force: true });
@@ -195,10 +236,8 @@ export function bumpConsumer({ checkout, tag, fallbackSync = defaultFallbackSync
   }
   const counts = countReport(output);
 
-  if (missingHosts.length > 0) {
-    const reason = `seed:sync names ${missingHosts.map((h) => `--${h}`).join(' ')} with no installed bundle`;
-    return result('pin-drift', { reason, counts, branch });
-  }
+  const drift = pinDriftReason(missingHosts);
+  if (drift) return result('pin-drift', { reason: drift, counts, branch });
   const blocker = fastForwardBlocker(checkout, base, baseSha, tag, installed.version);
   if (blocker) return result('branch-left', { reason: blocker, counts, branch });
 
@@ -237,4 +276,25 @@ export function bumpAll({ checkouts, tag, fallbackSync }) {
       return { checkout, status: 'failed', reason, warnings: [] };
     }
   });
+}
+
+function byVersion(a, b) {
+  const [x, y] = [parseVersionTag(a), parseVersionTag(b)];
+  return x.major - y.major || x.minor - y.minor || x.patch - y.patch;
+}
+
+// Reads the release tags `origin` holds, so no consumer is moved to an unpushed or mistyped ref.
+// Returns `{ tag }`, or `{ error }` when the requested tag is not on origin or none exists.
+export function resolveTag(repoRoot, requested) {
+  const tags = git(['ls-remote', '--tags', '--refs', 'origin', 'v*'], repoRoot)
+    .split('\n')
+    .map((line) => line.trim().split('refs/tags/')[1])
+    .filter((tag) => tag && parseVersionTag(tag))
+    .sort(byVersion);
+  if (requested) {
+    return tags.includes(requested)
+      ? { tag: requested }
+      : { error: `${requested} is not a tag on origin; push it first.` };
+  }
+  return tags.length > 0 ? { tag: tags.at(-1) } : { error: 'origin has no vX.Y.Z tag.' };
 }

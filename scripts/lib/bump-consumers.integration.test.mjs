@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { bumpAll, bumpConsumer, readConsumerList } from './bump-consumers.mjs';
+import { bumpAll, bumpConsumer, planAll, readConsumerList, resolveTag } from './bump-consumers.mjs';
 
 function git(args, cwd) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -229,4 +229,34 @@ test('a worktree reads the consumer list from the main checkout', () => {
   writeFileSync(path.join(seedling, 'consumers.json'), JSON.stringify(['/work/drafty']));
   assert.deepEqual(readConsumerList(worktree), { paths: ['/work/drafty'], hint: null });
   rmSync(worktree, { recursive: true, force: true });
+});
+
+test('a dry run names each plan and leaves the consumer as it was', () => {
+  const clean = makeConsumer();
+  const dirty = makeConsumer();
+  writeFile(dirty, 'notes.txt', 'work in progress\n');
+  const before = [clean, dirty].map((repo) => [head(repo), git(['branch', '--list'], repo)]);
+
+  const lines = planAll({ checkouts: [clean, dirty], tag: 'v5.2.0' });
+
+  assert.match(lines[0], /v5\.1\.2 -> v5\.2\.0 via npm run seed:sync, would fast-forward$/);
+  assert.match(lines[1], /would stop at seedling\/v5\.2\.0: .* has uncommitted changes$/);
+  const after = [clean, dirty].map((repo) => [head(repo), git(['branch', '--list'], repo)]);
+  assert.deepEqual(after, before);
+  assert.equal(worktreeCount(clean), 1);
+  assert.equal(git(['status', '--porcelain'], dirty), '?? notes.txt\n');
+});
+
+test('the tag defaults to the newest release on origin and must exist there', () => {
+  const origin = scratch('bump-origin-');
+  initRepo(origin);
+  git(['commit', '--allow-empty', '-m', 'Initial'], origin);
+  for (const tag of ['v5.1.0', 'v5.10.0', 'v5.2.0', 'not-a-release']) git(['tag', tag], origin);
+  const seedling = scratch('bump-clone-');
+  git(['clone', '-q', origin, seedling], seedling);
+  git(['tag', 'v9.0.0'], seedling);
+
+  assert.deepEqual(resolveTag(seedling), { tag: 'v5.10.0' });
+  assert.deepEqual(resolveTag(seedling, 'v5.2.0'), { tag: 'v5.2.0' });
+  assert.match(resolveTag(seedling, 'v9.0.0').error, /v9\.0\.0 is not a tag on origin/);
 });
