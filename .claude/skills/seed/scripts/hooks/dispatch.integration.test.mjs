@@ -120,6 +120,7 @@ test('PreToolUse hands over a lesson whose paths match the file, once per agent'
       new RegExp(`^Lesson \\[gotcha ${id}\\] from the memory log, about \`README.md\`:`),
     );
     assert.match(first, new RegExp(`\`Lesson ${id} wrong: <why>\``));
+    assert.match(first, /If it does not fit this work, write nothing\./);
     assert.equal(readReadme(repo, 'toolu_1'), first, 'the same tool event gives the same answer');
     assert.equal(readReadme(repo, 'toolu_2'), null);
     assert.equal(readReadme(repo, 'toolu_3', { agent_id: 'agent-a' }), first);

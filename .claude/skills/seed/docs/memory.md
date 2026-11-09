@@ -222,7 +222,8 @@ Underneath, every reader resolves the log the same way:
 When the agent is about to `Read`, `Write`, `Edit`, or `MultiEdit` a file, the `PreToolUse` hook
 matches its repository-relative path against the `paths` of every live lesson, whatever the
 feature or the claimed Issue, and hands over each match in full through `additionalContext`: the
-lesson's label, its content, and the two verdict lines. The tool call proceeds unchanged. A file
+lesson's label, its content, the two verdict lines, and that a lesson which does not fit the work
+needs neither. The tool call proceeds unchanged. A file
 outside the repository, or under `.seed/memory/`, triggers nothing, and the hook tests the tool
 name before the memory state, so other tool calls never touch memory.
 
@@ -239,14 +240,17 @@ name before the memory state, so other tool calls never touch memory.
 
 `.seed/.local/recall.json` records every lesson shown in full — by a Path trigger or by `seed.mjs
 lesson <id8>` — with its id, the time, the session, the agent (`null` for the main agent), the
-ticket bound to the session at that moment (`null` without a claim), how it arrived (`path` with
+ticket bound to the session at that moment (`null` until the session claims one), how it arrived (`path` with
 the matched file, or `lesson`), and the tool event's id. Every write prunes showings older than
 14 days. The file is machine-local; with memory `inactive` nothing reads or writes it.
 
 `seed.mjs close` turns the record into a committed one: the commit that carries the ticket file
 gets a `Lessons-shown: <id8> <id8> …` trailer beside `Ticket:`, naming every lesson shown while
-that ticket was bound, in any session. Lessons shown with no ticket bound — a Batch-review fix, an
-unclaimed session — reach no trailer. Close also prints the Shown lessons whose Issue carries
+that ticket was bound, in any session. `seed.mjs start` binds the claiming session's showings that
+have no ticket to the ticket it claims, so a lesson read while preparing the work counts toward the
+first ticket claimed after it, and toward no later one. A showing a compaction or a clear rearmed
+has left the context, so it stays unbound. Lessons shown after a session's last claim
+— a Batch-review fix, a session that never claims — reach no trailer. Close also prints the Shown lessons whose Issue carries
 neither verdict line, then commits anyway, and after the commit points each `wrong` one at
 `/seed remember`. With memory `inactive`, close ignores the record.
 
@@ -256,8 +260,11 @@ A Shown lesson gets one of two verdicts, in the Issue's Built section or a Batch
 commit's body (`/seed implement` step 5, `/seed fix` step 6):
 
 - `Lesson <id8> applied: <the evidence its Check names>` — it changed what the agent did.
-- `Lesson <id8> wrong: <why>` — it was wrong for the work in front of it; the Lesson sweep
-  sharpens or retracts it.
+- `Lesson <id8> wrong: <why>` — its content was false for work it fits: its step failed, or its
+  claim no longer holds. The Lesson sweep sharpens or retracts it.
+
+A Shown lesson that did not fit the work, a misfire, gets no line. A `wrong` line would send a
+correct lesson to be rewritten; the shown count already exposes a misfire.
 
 `seed.mjs lessons` counts both lines and the `Lessons-shown:` trailers:
 
@@ -268,7 +275,7 @@ seed.mjs lessons [<feature>]   # one feature's lessons and the repo-global ones;
 It prints how many live lessons are in scope, how many were never applied, and how many were
 never shown, then one line per lesson: its type and short id, its applied count and the date of
 the latest, how often it was shown and found wrong, and its content. A lesson shown often and never
-applied calls for sharpening; one never shown calls for a better `paths`.
+applied calls for a narrower `paths` or a sharper When; one never shown calls for a better `paths`.
 Never-applied lessons come first, oldest first — the candidates for a tombstone. A line citing any
 id on a lesson's supersede chain counts toward the record that now holds it. The command reads the
 log, the Issues under `.seed/issues/`, and the commit bodies; it writes nothing. With memory

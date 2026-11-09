@@ -125,17 +125,22 @@ test('step 5 asks for an applied line when a lesson changed the work', () => {
   assert.match(step, /`Lesson <id8> applied: <the evidence its Check names>`/);
   assert.match(step, /When a lesson changed what you did/);
   assert.match(step, /`Lesson <id8> wrong: <why>`/);
+  assert.match(step, /A Shown lesson that did not fit the work needs no line/);
 });
 
 test('the Built format names the wrong line, and close lists lessons without a verdict', () => {
   const body = requireSection(TRACKER, '## The Built section');
-  assert.match(body, /`Lesson <id8> wrong: <why>` for each Shown lesson that was wrong/);
-  assert.match(body, /`seed\.mjs close` lists the lessons shown while the ticket was claimed/);
+  assert.match(body, /`Lesson <id8> wrong: <why>` for each Shown lesson whose content was false/);
+  assert.match(body, /A Shown lesson that did not fit the work needs no line/);
+  assert.match(body, /`seed\.mjs close` lists the lessons shown for the ticket/);
 });
 
-test('/seed fix from a Batch review writes the wrong line for a Shown lesson that was wrong', () => {
+test('/seed fix from a Batch review writes the wrong line for a Shown lesson whose content was false', () => {
   const body = requireSection(FIX, '## 6 — Verify and commit');
-  assert.match(body, /`Lesson <id8> wrong: <why>` line for each Shown lesson that was wrong/);
+  assert.match(
+    body,
+    /`Lesson <id8> wrong: <why>` line for each Shown lesson whose content was false for it, no line for one that did not fit it/,
+  );
 });
 
 test('a Batch on a Host without hooks runs seed.mjs lesson for the catalog', () => {
@@ -160,10 +165,12 @@ test('the Lesson sweep matches each Trackback against the lessons in scope befor
   assert.match(body, /Judge\.\*\* Hold each unmatched Trackback/);
 });
 
-test('the Lesson sweep treats a wrong verdict as a missed lesson and keeps paths current', () => {
+test('the Lesson sweep treats a wrong verdict as a missed lesson and a misfire as a paths fix', () => {
   const body = requireSection(IMPLEMENT, '## The Lesson sweep');
   assert.match(body, /gather every `Lesson <id8> wrong:` line/);
+  assert.match(body, /`Lessons-shown:` trailers since the merge-base name that no `applied` line/);
   assert.match(body, /A `Lesson <id8> wrong:` line is a missed lesson too/);
+  assert.match(body, /A lesson shown and not applied is a misfire, not a missed lesson/);
   assert.match(body, /narrow its `paths` when it reached a file it does not apply to/);
   assert.match(body, /its supersede adds them/);
 });

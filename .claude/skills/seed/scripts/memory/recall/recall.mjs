@@ -1,7 +1,7 @@
 /* eslint-disable */
 // The Shown-lesson record and the Path trigger's decision. A lesson is shown in full once per
-// session and agent; the record keeps each showing with the ticket bound at the time, which close
-// reads for its `Lessons-shown:` trailer.
+// session and agent; the record keeps each showing with the ticket bound at the time, or the ticket
+// the session claims next, which close reads for its `Lessons-shown:` trailer.
 //
 // One exception to pure: `readRecall`/`writeRecall`, the record's file I/O, as `state.mjs` owns
 // its marker reader.
@@ -87,10 +87,14 @@ export function prune(store, now) {
   return kept.length === store.shown.length ? store : { ...store, shown: kept };
 }
 
+// A misfire, a correct lesson on a file it is not about, needs no line: the shown count, set
+// against the applied count, already exposes it, and `wrong` would send a correct lesson to be
+// rewritten.
 function verdictHint(id8) {
   return (
-    `If it changes your work, write \`Lesson ${id8} applied: <the evidence its Check names>\`; ` +
-    `if it is wrong for this work, write \`Lesson ${id8} wrong: <why>\`.`
+    `If it changes your work, write \`Lesson ${id8} applied: <the evidence its Check names>\`. ` +
+    `If its content is false for work it fits, write \`Lesson ${id8} wrong: <why>\`. ` +
+    'If it does not fit this work, write nothing.'
   );
 }
 
@@ -151,6 +155,19 @@ function showing(entry, { session, agent = null, ticket, now }, { via, file, too
 // shown count. Returns the same `store` when this session already opened it.
 export function recordOpened(store, entry, context) {
   return recordShown(store, [showing(entry, context, { via: 'lesson' })]);
+}
+
+// Binds `session`'s showings that have no ticket to the ticket it now claims. A lesson read while
+// preparing the work is shown only once per agent, so this is its one chance to reach a trailer.
+// A rearmed showing left the context before the claim, so it stays unbound. Returns the same
+// `store` when nothing is bound.
+export function claimShown(store, session, ticket) {
+  const unclaimed = (shown) => shown.session === session && shown.ticket === null && !shown.rearmed;
+  if (!store.shown.some(unclaimed)) return store;
+  return {
+    ...store,
+    shown: store.shown.map((shown) => (unclaimed(shown) ? { ...shown, ticket } : shown)),
+  };
 }
 
 // The lesson ids shown while `ticket` was bound, in the order first shown, without repeats.

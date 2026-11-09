@@ -34,7 +34,7 @@ function plan(overrides = {}) {
   });
 }
 
-test('a lesson whose paths match the file is shown in full with both verdict lines', () => {
+test('a lesson whose paths match the file is shown in full with both verdict lines, and a misfire needs none', () => {
   const { context, store } = plan();
   assert.match(
     context,
@@ -42,7 +42,8 @@ test('a lesson whose paths match the file is shown in full with both verdict lin
   );
   assert.match(context, /When: editing/);
   assert.match(context, /`Lesson aaaaaaaa applied: <the evidence its Check names>`/);
-  assert.match(context, /`Lesson aaaaaaaa wrong: <why>`/);
+  assert.match(context, /content is false for work it fits, write `Lesson aaaaaaaa wrong: <why>`/);
+  assert.match(context, /If it does not fit this work, write nothing\./);
   assert.equal(store.shown.length, 1);
   assert.equal(store.shown[0].ticket, '.seed/issues/demo/issues/01-a.md');
 });
