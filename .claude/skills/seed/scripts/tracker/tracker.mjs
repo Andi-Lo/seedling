@@ -286,7 +286,7 @@ const TERMINAL_STATUSES_REQUIRING_AC = new Set(['done', 'resolved']);
 const BUILT_HEADING = '## Built';
 
 // Only `done` claims the work was built; `resolved` answers a question, and `wontfix`/`superseded`
-// built nothing, so none of those three owe the Batch's ledger an entry (ADR 0014).
+// built nothing, so none of those three owe the Batch's ledger an entry (ADR 0016).
 const STATUSES_REQUIRING_BUILT = new Set(['done']);
 
 function sectionBody(body, heading) {
