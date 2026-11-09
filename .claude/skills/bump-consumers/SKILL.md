@@ -8,7 +8,7 @@ argument-hint: '[vX.Y.Z]'
 
 Brings the maintainer's consumer checkouts to a seedling release. The script does every routine bump; this skill handles what it leaves. The spec is `.seed/issues/consumer-bump/spec.md`.
 
-Nothing here pushes, opens a pull request, or edits Claude permissions. Everything the skill does on its own stays local history the maintainer can undo with `git reset --hard origin/<branch>`.
+Everything this skill does stays local: no push, no pull request, no permission edit. The maintainer can undo any of it with `git reset --hard origin/<branch>`.
 
 ## 1. Check the list
 
@@ -38,7 +38,7 @@ Give each consumer from the table's last three rows its own subagent, run in par
 
 **`branch-left`**, by reason:
 
-- **The default branch moved during the bump:** rebase `seedling/<tag>` onto the default branch. A clean rebase is fast-forwarded with `git merge --ff-only seedling/<tag>` in the consumer's main checkout when that checkout has no uncommitted changes; otherwise leave the rebased branch and report it.
+- **The default branch moved during the bump:** rebase `seedling/<tag>` onto the default branch. When the consumer's main checkout has no uncommitted changes, fast-forward the clean rebase there with `git merge --ff-only seedling/<tag>`; otherwise leave the rebased branch and report it.
 - **A rebase conflict on a path seedling writes** (the bundle, `.claude/rules/seedling.md`, `.claude/settings.json`, the pi extension): abort the rebase and report the path with the consumer's edit shown (`git diff <bump-base> <default-branch> -- <path>`), because resolving it keeps the bundle's version and discards that edit.
 - **Uncommitted changes, the default branch not checked out, or an existing `seedling/<tag>` branch:** report it; the maintainer merges once the checkout is ready.
 - **A major release:** report it with the tag's message (`git tag -l --format='%(contents)' <tag>` in seedling); never merge it.
