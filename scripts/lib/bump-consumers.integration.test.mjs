@@ -214,6 +214,18 @@ test('a failing consumer is reported and the run continues', () => {
   assert.equal(outcomes[1].status, 'merged');
 });
 
+test('a failed sync leaves no bump branch behind', () => {
+  const repo = makeConsumer();
+  writeFile(repo, 'fake-sync.mjs', 'process.exit(1);\n');
+  commitAll(repo, 'Break sync');
+
+  const [outcome] = bumpAll({ checkouts: [repo], tag: 'v5.2.0' });
+
+  assert.equal(outcome.status, 'failed');
+  assert.equal(git(['branch', '--list', 'seedling/*'], repo), '');
+  assert.equal(worktreeCount(repo), 1);
+});
+
 test('a worktree reads the consumer list from the main checkout', () => {
   const seedling = scratch('bump-seedling-');
   initRepo(seedling);

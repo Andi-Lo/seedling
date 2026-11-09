@@ -220,6 +220,7 @@ export function bumpConsumer({ checkout, tag, fallbackSync = defaultFallbackSync
   rmSync(worktree, { recursive: true, force: true });
   git(['worktree', 'add', '-b', branch, worktree, baseSha], checkout);
   let output;
+  let committed = false;
   try {
     if (pin) {
       writeFileSync(path.join(worktree, 'package.json'), pin.text);
@@ -231,8 +232,11 @@ export function bumpConsumer({ checkout, tag, fallbackSync = defaultFallbackSync
     if (warning) warnings.push(warning);
     git(['add', '-A'], worktree);
     git(['commit', '-m', `Bump seedling to ${tag}`], worktree);
+    committed = true;
   } finally {
     git(['worktree', 'remove', '--force', worktree], checkout);
+    // An uncommitted bump leaves an empty branch that would read as a held-back bump next run.
+    if (!committed) git(['branch', '-D', branch], checkout);
   }
   const counts = countReport(output);
 
