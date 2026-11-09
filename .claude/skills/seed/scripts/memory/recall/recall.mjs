@@ -1,7 +1,7 @@
 /* eslint-disable */
 // The Shown-lesson record and the Path trigger's decision. A lesson is shown in full once per
-// session and agent; the record keeps each showing with the ticket bound at the time, which close
-// reads for its `Lessons-shown:` trailer.
+// session and agent; the record keeps each showing with the ticket bound at the time, or the ticket
+// the session claims next, which close reads for its `Lessons-shown:` trailer.
 //
 // One exception to pure: `readRecall`/`writeRecall`, the record's file I/O, as `state.mjs` owns
 // its marker reader.
@@ -151,6 +151,21 @@ function showing(entry, { session, agent = null, ticket, now }, { via, file, too
 // shown count. Returns the same `store` when this session already opened it.
 export function recordOpened(store, entry, context) {
   return recordShown(store, [showing(entry, context, { via: 'lesson' })]);
+}
+
+// Binds `session`'s showings that have no ticket to the ticket it now claims. A lesson read while
+// preparing the work is shown only once per agent, so this is its one chance to reach a trailer.
+// Returns the same `store` when there is none.
+export function claimShown(store, session, ticket) {
+  if (!store.shown.some((shown) => shown.session === session && shown.ticket === null)) {
+    return store;
+  }
+  return {
+    ...store,
+    shown: store.shown.map((shown) =>
+      shown.session === session && shown.ticket === null ? { ...shown, ticket } : shown,
+    ),
+  };
 }
 
 // The lesson ids shown while `ticket` was bound, in the order first shown, without repeats.

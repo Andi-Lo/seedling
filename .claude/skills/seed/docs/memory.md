@@ -239,14 +239,16 @@ name before the memory state, so other tool calls never touch memory.
 
 `.seed/.local/recall.json` records every lesson shown in full — by a Path trigger or by `seed.mjs
 lesson <id8>` — with its id, the time, the session, the agent (`null` for the main agent), the
-ticket bound to the session at that moment (`null` without a claim), how it arrived (`path` with
+ticket bound to the session at that moment (`null` until the session claims one), how it arrived (`path` with
 the matched file, or `lesson`), and the tool event's id. Every write prunes showings older than
 14 days. The file is machine-local; with memory `inactive` nothing reads or writes it.
 
 `seed.mjs close` turns the record into a committed one: the commit that carries the ticket file
 gets a `Lessons-shown: <id8> <id8> …` trailer beside `Ticket:`, naming every lesson shown while
-that ticket was bound, in any session. Lessons shown with no ticket bound — a Batch-review fix, an
-unclaimed session — reach no trailer. Close also prints the Shown lessons whose Issue carries
+that ticket was bound, in any session. `seed.mjs start` binds the claiming session's showings that
+have no ticket to the ticket it claims, so a lesson read while preparing the work counts toward the
+first ticket claimed after it, and toward no later one. Lessons shown after a session's last claim
+— a Batch-review fix, a session that never claims — reach no trailer. Close also prints the Shown lessons whose Issue carries
 neither verdict line, then commits anyway, and after the commit points each `wrong` one at
 `/seed remember`. With memory `inactive`, close ignores the record.
 

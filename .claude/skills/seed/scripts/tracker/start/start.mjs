@@ -21,6 +21,7 @@ import { dirtyPaths, isMainWorktree, repoRoot } from '../git.mjs';
 import { mainWorktreeRefusal, openClaimRefusal } from './claim-refusals.mjs';
 import { readLessons } from '../../memory/state.mjs';
 import { lessonCount } from '../../memory/recall/catalog.mjs';
+import { claimShown, readRecall, writeRecall } from '../../memory/recall/recall.mjs';
 
 const USAGE = 'Usage: seed.mjs start <ticket-path>';
 
@@ -37,6 +38,18 @@ function printMemoryLine(root) {
   console.log(
     `  memory:   ${lessonCount(count)}; \`seed.mjs lesson\` lists them, \`seed.mjs lesson <id8>\` prints one in full`,
   );
+}
+
+// Memory never stops a claim: with memory inactive, or the record unwritable, nothing changes.
+function claimLessonsShown(root, sessionId, ticket) {
+  try {
+    if (readLessons(root) === null) return;
+    const store = readRecall(root);
+    const next = claimShown(store, sessionId, ticket);
+    if (next !== store) writeRecall(root, next);
+  } catch {
+    console.error('warning: could not bind the lessons shown before this claim to it');
+  }
 }
 
 function main() {
@@ -95,6 +108,7 @@ function main() {
       now,
     ),
   );
+  claimLessonsShown(root, sessionId, ticket);
 
   console.log(`Claimed ${parts.feature} #${parts.number} - ${title}`);
   console.log(`  ticket:   ${ticket}`);

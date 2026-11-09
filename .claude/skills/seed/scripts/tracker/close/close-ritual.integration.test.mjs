@@ -242,9 +242,9 @@ test('seed-close bundles work and the ticket into one commit with a Ticket trail
   }
 });
 
-// A lesson recorded before the claim, so the log is in the claim-time baseline, then shown while
-// the ticket is claimed.
-function showLessonDuringClaim(repo) {
+// Turns memory on and records one lesson, returning its short id. Called before the claim, so the
+// log is in the claim-time baseline.
+function recordLesson(repo) {
   const entry = path.join(repo, 'entry.json');
   writeFileSync(
     entry,
@@ -255,9 +255,13 @@ function showLessonDuringClaim(repo) {
     }),
   );
   run('memory-state', ['active'], repo);
-  const id8 = run('remember', ['--file', entry], repo)
+  return run('remember', ['--file', entry], repo)
     .match(/Appended gotcha (\S+)/)[1]
     .slice(0, 8);
+}
+
+function showLessonDuringClaim(repo) {
+  const id8 = recordLesson(repo);
   run('start', [TICKET], repo);
   run('lesson', [id8], repo);
   return id8;
@@ -289,6 +293,68 @@ test('seed-close lists nothing for a lesson with a verdict, and points a wrong o
     assert.doesNotMatch(output, /with no applied or wrong line/);
     assert.match(output, new RegExp(`Lesson ${id8} was found wrong: .*/seed remember`));
     assert.match(run('lessons', [], repo), /never applied, shown 1, wrong 1/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close names a lesson this session opened before the claim', () => {
+  const repo = makeRepo();
+  try {
+    const id8 = recordLesson(repo);
+    run('lesson', [id8], repo);
+    run('start', [TICKET], repo);
+    run('close', [TICKET, '-m', 'Do the thing'], repo);
+    const body = git(['log', '-1', '--format=%B'], repo);
+    assert.match(body, new RegExp(`Ticket: ${TICKET}\nLessons-shown: ${id8}\n`));
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close leaves out a lesson another session opened before the claim', () => {
+  const repo = makeRepo();
+  try {
+    const id8 = recordLesson(repo);
+    run('lesson', [id8], repo, { session: 'other-session' });
+    run('start', [TICKET], repo);
+    run('close', [TICKET, '-m', 'Do the thing'], repo);
+    assert.doesNotMatch(git(['log', '-1', '--format=%B'], repo), /Lessons-shown/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('a lesson opened before the first of two claims reaches the first close only', () => {
+  const repo = makeRepo();
+  try {
+    const second = '.seed/issues/demo/issues/02-do-the-next-thing.md';
+    writeFileSync(path.join(repo, second), ticketFile({ title: 'Do the next thing' }));
+    git(['add', second], repo);
+    git(['commit', '-m', 'Add the second ticket'], repo);
+    const id8 = recordLesson(repo);
+    run('lesson', [id8], repo);
+
+    run('start', [TICKET], repo);
+    run('close', [TICKET, '-m', 'Do the thing'], repo);
+    assert.match(git(['log', '-1', '--format=%B'], repo), new RegExp(`Lessons-shown: ${id8}\n`));
+
+    run('start', [second], repo);
+    run('close', [second, '-m', 'Do the next thing'], repo);
+    assert.doesNotMatch(git(['log', '-1', '--format=%B'], repo), /Lessons-shown/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-start leaves the Shown-lesson record untouched while memory is inactive', () => {
+  const repo = makeRepo();
+  try {
+    run('lesson', [recordLesson(repo)], repo);
+    run('memory-state', ['inactive'], repo);
+    const before = read(repo, '.seed/.local/recall.json');
+    run('start', [TICKET], repo);
+    assert.equal(read(repo, '.seed/.local/recall.json'), before);
   } finally {
     cleanup(repo);
   }
