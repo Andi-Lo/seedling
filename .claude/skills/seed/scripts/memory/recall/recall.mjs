@@ -159,16 +159,14 @@ export function recordOpened(store, entry, context) {
 
 // Binds `session`'s showings that have no ticket to the ticket it now claims. A lesson read while
 // preparing the work is shown only once per agent, so this is its one chance to reach a trailer.
-// Returns the same `store` when there is none.
+// A rearmed showing left the context before the claim, so it stays unbound. Returns the same
+// `store` when nothing is bound.
 export function claimShown(store, session, ticket) {
-  if (!store.shown.some((shown) => shown.session === session && shown.ticket === null)) {
-    return store;
-  }
+  const unclaimed = (shown) => shown.session === session && shown.ticket === null && !shown.rearmed;
+  if (!store.shown.some(unclaimed)) return store;
   return {
     ...store,
-    shown: store.shown.map((shown) =>
-      shown.session === session && shown.ticket === null ? { ...shown, ticket } : shown,
-    ),
+    shown: store.shown.map((shown) => (unclaimed(shown) ? { ...shown, ticket } : shown)),
   };
 }
 

@@ -4,11 +4,13 @@
 // cruft guards. Kept apart from ritual.integration.test.mjs so neither file nears the per-file timeout.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { dirtyPaths } from '../git.mjs';
 import {
+  SESSION,
   TICKET,
   cleanup,
   git,
@@ -16,6 +18,7 @@ import {
   read,
   run,
   runExpectingFailure,
+  seedEntry,
   subjects,
   ticketFile,
 } from '../start/ritual-fixture.integration.test.mjs';
@@ -310,6 +313,35 @@ test('seed-close names a lesson this session opened before the claim', () => {
     run('close', [TICKET, '-m', 'Do the thing'], repo);
     const body = git(['log', '-1', '--format=%B'], repo);
     assert.match(body, new RegExp(`Ticket: ${TICKET}\nLessons-shown: ${id8}\n`));
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close leaves out a lesson a compaction cleared before the claim', () => {
+  const repo = makeRepo();
+  try {
+    const id8 = recordLesson(repo);
+    run('lesson', [id8], repo);
+    execFileSync('node', [seedEntry, 'hook', 'SessionStart'], {
+      cwd: repo,
+      input: JSON.stringify({
+        session_id: SESSION,
+        cwd: repo,
+        hook_event_name: 'SessionStart',
+        source: 'compact',
+      }),
+      env: {
+        ...process.env,
+        SEED_SESSION_ID: '',
+        CLAUDE_CODE_SESSION_ID: SESSION,
+        CLAUDE_PROJECT_DIR: repo,
+      },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    run('start', [TICKET], repo);
+    run('close', [TICKET, '-m', 'Do the thing'], repo);
+    assert.doesNotMatch(git(['log', '-1', '--format=%B'], repo), /Lessons-shown/);
   } finally {
     cleanup(repo);
   }
