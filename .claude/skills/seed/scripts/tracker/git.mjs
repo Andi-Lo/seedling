@@ -3,6 +3,8 @@
 // repo's closures use. Every call takes an explicit `cwd` (the repo root) so pathspecs mean the
 // same thing no matter which directory the command was invoked from.
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 
 export function git(args, cwd) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -77,8 +79,13 @@ export function isTracked(cwd, filePath) {
   }
 }
 
+// A path in neither the working tree nor the index is a deletion `git rm` or `git mv` already
+// staged. `git add` rejects such a path and fails the whole call, so it is left out.
 export function stagePaths(cwd, paths) {
-  git(['add', '--', ...paths], cwd);
+  const addable = paths.filter(
+    (filePath) => existsSync(path.join(cwd, filePath)) || isTracked(cwd, filePath),
+  );
+  if (addable.length > 0) git(['add', '--', ...addable], cwd);
 }
 
 // Repo-relative paths (forward slashes) for everything dirty — staged, unstaged, or untracked.
