@@ -63,7 +63,12 @@ test('a release whose installed-package check passes creates the next tag', asyn
       checkInstalled: () => 0,
     });
 
-    assert.deepEqual(result, { ok: true, tag: 'v1.0.1', tagMessage: 'v1.0.1: fix' });
+    assert.deepEqual(result, {
+      ok: true,
+      previousTag: 'v1.0.0',
+      tag: 'v1.0.1',
+      tagMessage: 'v1.0.1: fix',
+    });
     assert.deepEqual(tags(repo), ['v1.0.0', 'v1.0.1']);
     assert.equal(JSON.parse(git(['show', 'v1.0.1:package.json'], repo)).version, '1.0.1');
     const lock = JSON.parse(git(['show', 'v1.0.1:package-lock.json'], repo));
@@ -196,5 +201,6 @@ test('the release command tags once the installed-package check passes', async (
   assert.equal(result.status, 0);
   assert.deepEqual(result.tags, ['v1.0.0', 'v1.0.1']);
   assert.equal(result.taggedPackage.version, '1.0.1');
+  assert.match(result.stdout, /^Released v1\.0\.0 -> v1\.0\.1$/m);
   assert.match(result.stdout, /git push origin master v1\.0\.1\s+\/bump-consumers v1\.0\.1/);
 });

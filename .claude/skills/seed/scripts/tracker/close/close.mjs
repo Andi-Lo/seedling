@@ -154,7 +154,10 @@ function main() {
 
   const lessons = closeLessons(root, ticket, readFileSync(absolute, 'utf8'));
   if (lessons.missing.length > 0) {
-    console.log('Lessons shown while this ticket was claimed, with no applied or wrong line:');
+    console.log(
+      'Lessons shown for this ticket with no verdict line. Write `Lesson <id8> applied:` ' +
+        'for any that changed the work; one that did not fit it needs nothing:',
+    );
     for (const entry of lessons.missing) console.log(`  ${catalogLine(entry)}`);
   }
 
