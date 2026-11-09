@@ -33,6 +33,7 @@ async function main() {
     return;
   }
 
+  console.log(`Released ${result.previousTag ?? '(no earlier tag)'} -> ${result.tag}`);
   console.log(`Created tag ${result.tag} ("${result.tagMessage}").`);
   console.log('');
   console.log('Next step (not performed by this script):');

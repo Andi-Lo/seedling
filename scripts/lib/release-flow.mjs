@@ -19,7 +19,9 @@ export async function releaseRepo({ repoRoot, bumpType, message, checkInstalled 
   if (!isWorkingTreeClean(repoRoot)) {
     return refusal('Refusing to release with a dirty working tree -- commit or stash first.');
   }
-  const tag = formatVersion(bumpVersion(latestVersion(repoRoot), bumpType));
+  const previous = latestVersion(repoRoot);
+  const previousTag = previous ? formatVersion(previous) : null;
+  const tag = formatVersion(bumpVersion(previous, bumpType));
   const version = tag.slice(1);
   const files = ['package.json', 'package-lock.json', '.claude/skills/seed/VERSION'];
   const originals = files.map((file) => readFileSync(path.join(repoRoot, file), 'utf8'));
@@ -52,7 +54,7 @@ export async function releaseRepo({ repoRoot, bumpType, message, checkInstalled 
   git(['add', '--', ...files], repoRoot);
   git(['commit', '-m', `Release ${tag}`, '--', ...files], repoRoot);
   createAnnotatedTag(repoRoot, tag, tagMessage);
-  return { ok: true, tag, tagMessage };
+  return { ok: true, previousTag, tag, tagMessage };
 }
 
 function refusal(reason) {
