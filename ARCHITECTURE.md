@@ -40,7 +40,7 @@ _System context: one consumer repository with seedling installed. The installer 
 - Merging into files the consumer also edits. The **Frozen hook block** in `.claude/settings.json` is the one exception, because Claude Code reads hooks from nowhere else.
 - A build step, a generated bundle, or a mirror of the Skill source.
 - A separately installed plugin or pi package, or publishing to the npm registry. The pi Host shim ships as committed source through `sync --pi`.
-- A general Skill library. Skills outside the workflow leave seedling.
+- A general Skill library shipped to consumers. Skills outside the workflow leave seedling; a maintainer-only project skill stays in its own folder and never ships.
 
 ## Architecture Overview
 
@@ -104,6 +104,7 @@ Seedling never writes `package.json`, `.gitignore`, `.gitattributes`, lint or fo
 | Tests                                                     | Bundle tests beside the code they test; installer tests beside the installer | Beside their subject                   | A check that reads seedling's own repository — its README, ADRs, Harness docs, or manifest — never sits in the bundle, because the files it reads never ship. |
 | `.seed/issues/`, `.seed/memory/`                          | Seedling's own tracker data and memory log                                   | As in any consumer                     | Same as consumer paths.                                                                                                                                       |
 | `docs/adr/`, `CONTEXT.md`, `ARCHITECTURE.md`, `README.md` | Decisions, glossary, this overview, and the condensed workflow tutorial      | Flat; ADRs numbered                    | An ADR is never renumbered. A later change narrows or supersedes it in a dated note.                                                                          |
+| `.claude/skills/<name>/` other than `seed`                | Maintainer-only project Skills, such as `bump-consumers`                     | One folder per Skill                   | Never synced: `sync` copies only the `seed` bundle.                                                                                                           |
 
 #### Test tiers
 
