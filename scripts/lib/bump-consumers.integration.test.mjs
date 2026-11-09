@@ -214,6 +214,15 @@ test('a failing consumer is reported and the run continues', () => {
   assert.equal(outcomes[1].status, 'merged');
 });
 
+test('a package.json with a byte-order mark is bumped like any other', () => {
+  const repo = makeConsumer();
+  const pkg = readFileSync(path.join(repo, 'package.json'), 'utf8');
+  writeFile(repo, 'package.json', `﻿${pkg}`);
+  commitAll(repo, 'BOM');
+
+  assert.equal(bumpConsumer({ checkout: repo, tag: 'v5.2.0' }).status, 'merged');
+});
+
 test('a failed sync leaves no bump branch behind', () => {
   const repo = makeConsumer();
   writeFile(repo, 'fake-sync.mjs', 'process.exit(1);\n');

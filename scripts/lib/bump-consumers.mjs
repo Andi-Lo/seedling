@@ -77,7 +77,13 @@ export function installedState(checkout, ref) {
   const packageJson = showAt(checkout, ref, 'package.json');
   let v4 = false;
   if (packageJson !== null) {
-    const pkg = JSON.parse(packageJson);
+    let pkg;
+    try {
+      // npm accepts a byte-order mark that JSON.parse rejects.
+      pkg = JSON.parse(packageJson.replace(/^﻿/, ''));
+    } catch {
+      throw new Error(`package.json on ${ref} is not valid JSON`);
+    }
     v4 = Boolean(pkg.dependencies?.seedling ?? pkg.devDependencies?.seedling);
   }
   return {
