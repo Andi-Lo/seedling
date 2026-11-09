@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { bumpAll, bumpConsumer, planAll, readConsumerList, resolveTag } from './bump-consumers.mjs';
+import { bumpAll, bumpConsumer, planAll, resolveTag } from './bump-consumers.mjs';
 
 function git(args, cwd) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -24,6 +24,11 @@ for (const [flag, dir] of Object.entries(bundles)) {
   writeFileSync(dir + '/VERSION', tag + '\\n');
   writeFileSync(dir + '/scripts/seed.mjs', process.env.FAKE_VALIDATE_FAILS ? 'process.exit(1);\\n' : '');
   console.log('wrote   ' + dir + '/VERSION');
+}
+if (process.env.FAKE_SYNC_FAILS) {
+  console.error('npm warn a warning printed before the error');
+  console.error('sync: the bundle could not be written');
+  process.exit(1);
 }
 if (process.env.FAKE_MOVE_BASE) {
   execFileSync('git', ['commit', '--allow-empty', '-m', 'moved'], { cwd: process.env.FAKE_MOVE_BASE });
@@ -51,15 +56,23 @@ function writeFile(repo, file, content) {
   writeFileSync(path.join(repo, file), content);
 }
 
-// A v5 consumer on `installed` with the given Hosts and `seed:sync` flags; seedSync false
-// leaves the script out of package.json.
-function makeConsumer({ installed = 'v5.1.2', hosts = ['claude'], seedSync = '--claude' } = {}) {
+// A v5 consumer on `installed` with the given Hosts and `seed:sync` flags, pinned at `pinRef`;
+// seedSync false leaves the script out of package.json, and `script` replaces it whole.
+function makeConsumer({
+  installed = 'v5.1.2',
+  hosts = ['claude'],
+  seedSync = '--claude',
+  pinRef = installed,
+  script,
+} = {}) {
   const repo = scratch('bump-consumer-');
   initRepo(repo);
   writeFile(repo, 'fake-sync.mjs', FAKE_SYNC);
   const scripts = { test: 'node --test' };
-  if (seedSync !== false) {
-    scripts['seed:sync'] = `node fake-sync.mjs github:Andi-Lo/seedling#${installed} ${seedSync}`;
+  if (script) {
+    scripts['seed:sync'] = script;
+  } else if (seedSync !== false) {
+    scripts['seed:sync'] = `node fake-sync.mjs github:Andi-Lo/seedling#${pinRef} ${seedSync}`;
   }
   writeFile(repo, 'package.json', `${JSON.stringify({ name: 'consumer', scripts }, null, 2)}\n`);
   for (const host of hosts) writeFile(repo, `.${host}/skills/seed/VERSION`, `${installed}\n`);
@@ -217,7 +230,7 @@ test('a failing consumer is reported and the run continues', () => {
 test('a package.json with a byte-order mark is bumped like any other', () => {
   const repo = makeConsumer();
   const pkg = readFileSync(path.join(repo, 'package.json'), 'utf8');
-  writeFile(repo, 'package.json', `﻿${pkg}`);
+  writeFile(repo, 'package.json', String.fromCharCode(0xfeff) + pkg);
   commitAll(repo, 'BOM');
 
   assert.equal(bumpConsumer({ checkout: repo, tag: 'v5.2.0' }).status, 'merged');
@@ -235,21 +248,93 @@ test('a failed sync leaves no bump branch behind', () => {
   assert.equal(worktreeCount(repo), 1);
 });
 
-test('a worktree reads the consumer list from the main checkout', () => {
-  const seedling = scratch('bump-seedling-');
-  initRepo(seedling);
-  git(['commit', '--allow-empty', '-m', 'Initial'], seedling);
-  const worktree = path.join(scratch('bump-wt-'), 'wt');
-  git(['worktree', 'add', '-q', '-b', 'work', worktree], seedling);
+test('a pin without the v prefix is moved to the tag', () => {
+  const repo = makeConsumer({ installed: 'v5.1.0', pinRef: '5.1.0' });
+  const before = readFileSync(path.join(repo, 'package.json'), 'utf8');
 
-  const empty = readConsumerList(worktree);
-  assert.deepEqual(empty.paths, []);
-  assert.match(empty.hint, /Copy consumers\.example\.json to consumers\.json in /);
-  assert.ok(empty.hint.includes(seedling.replace(/\\/g, '/')) || empty.hint.includes(seedling));
+  assert.equal(bumpConsumer({ checkout: repo, tag: 'v5.2.0' }).status, 'merged');
+  assert.equal(
+    readFileSync(path.join(repo, 'package.json'), 'utf8'),
+    before.replace('#5.1.0', '#v5.2.0'),
+  );
+});
 
-  writeFileSync(path.join(seedling, 'consumers.json'), JSON.stringify(['/work/drafty']));
-  assert.deepEqual(readConsumerList(worktree), { paths: ['/work/drafty'], hint: null });
-  rmSync(worktree, { recursive: true, force: true });
+test('a pin with the Host flags in reverse order bumps both Hosts', () => {
+  const repo = makeConsumer({ hosts: ['claude', 'pi'], seedSync: '--pi --claude' });
+  const before = readFileSync(path.join(repo, 'package.json'), 'utf8');
+
+  assert.equal(bumpConsumer({ checkout: repo, tag: 'v5.2.0' }).status, 'merged');
+  assert.equal(
+    readFileSync(path.join(repo, 'package.json'), 'utf8'),
+    before.replace('#v5.1.2', '#v5.2.0'),
+  );
+  assert.equal(readFileSync(path.join(repo, '.pi/skills/seed/VERSION'), 'utf8'), 'v5.2.0\n');
+});
+
+test('a tag older than the installed version fails without a branch', () => {
+  const repo = makeConsumer({ installed: 'v5.2.0' });
+
+  const [result] = bumpAll({ checkouts: [repo], tag: 'v5.1.0' });
+
+  assert.equal(result.status, 'failed');
+  assert.match(result.reason, /v5\.1\.0 is older than the installed v5\.2\.0/);
+  assert.equal(git(['branch', '--list', 'seedling/*'], repo), '');
+});
+
+test('a seed:sync script without a seedling pin is synced through npx with a warning', () => {
+  const repo = makeConsumer({ script: 'node fake-sync.mjs --claude' });
+  const fallbackSync = (worktree, tag) => {
+    writeFile(worktree, '.claude/skills/seed/VERSION', `${tag}\n`);
+    return 'wrote   .claude/skills/seed/VERSION\n';
+  };
+
+  const result = bumpConsumer({ checkout: repo, tag: 'v5.2.0', fallbackSync });
+
+  assert.equal(result.status, 'merged');
+  assert.deepEqual(result.warnings, [
+    'seed:sync has no github:Andi-Lo/seedling# pin; synced with npx, script unchanged',
+  ]);
+});
+
+test('a failing seed:sync reports its last error line, not a warning before it', (t) => {
+  const repo = makeConsumer();
+  process.env.FAKE_SYNC_FAILS = '1';
+  t.after(() => delete process.env.FAKE_SYNC_FAILS);
+
+  const [result] = bumpAll({ checkouts: [repo], tag: 'v5.2.0' });
+
+  assert.equal(result.status, 'failed');
+  assert.equal(result.reason, 'sync: the bundle could not be written');
+});
+
+test('a pi-only consumer runs validate from its pi bundle', (t) => {
+  const repo = makeConsumer({ hosts: ['pi'], seedSync: '--pi' });
+  process.env.FAKE_VALIDATE_FAILS = '1';
+  t.after(() => delete process.env.FAKE_VALIDATE_FAILS);
+
+  const result = bumpConsumer({ checkout: repo, tag: 'v5.2.0' });
+
+  assert.equal(result.status, 'merged');
+  assert.match(result.warnings[0], /validate fails/);
+});
+
+test('a Host bundle behind the tag is bumped even when the other is current', () => {
+  const repo = makeConsumer({ hosts: ['claude', 'pi'], seedSync: '--claude --pi' });
+  writeFile(repo, '.claude/skills/seed/VERSION', 'v5.2.0\n');
+  commitAll(repo, 'Claude bundle ahead');
+
+  const result = bumpConsumer({ checkout: repo, tag: 'v5.2.0' });
+
+  assert.equal(result.status, 'merged');
+  assert.equal(readFileSync(path.join(repo, '.pi/skills/seed/VERSION'), 'utf8'), 'v5.2.0\n');
+});
+
+test('an unreadable origin is an error line, not a throw', () => {
+  const repo = scratch('bump-no-origin-');
+  initRepo(repo);
+  git(['remote', 'add', 'origin', path.join(repo, 'missing')], repo);
+
+  assert.match(resolveTag(repo).error, /^could not read tags from origin: /);
 });
 
 test('a dry run names each plan and leaves the consumer as it was', () => {
