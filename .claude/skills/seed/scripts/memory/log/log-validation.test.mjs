@@ -125,6 +125,30 @@ test('tombstone may carry a reason', () => {
   assert.deepEqual(validateRecordSchema(record), { valid: true });
 });
 
+test('a lesson or supersede may carry paths, an empty array included', () => {
+  assert.deepEqual(validateRecordSchema(lesson({ paths: ['scripts/lib/*.mjs'] })), {
+    valid: true,
+  });
+  assert.deepEqual(validateRecordSchema(control({ paths: ['docs/**'] })), { valid: true });
+  assert.deepEqual(validateRecordSchema(control({ paths: [] })), { valid: true });
+});
+
+test('paths must be an array of non-empty strings, and never on a tombstone', () => {
+  for (const paths of ['docs/**', [''], ['  '], [3], null]) {
+    const result = validateRecordSchema(lesson({ paths }));
+    assert.equal(result.valid, false, JSON.stringify(paths));
+    assert.match(result.reason, /"paths" must be an array of non-empty/);
+  }
+  const tombstone = {
+    id: randomUUID(),
+    ts: '2026-08-27T12:00:00.000Z',
+    type: 'tombstone',
+    supersedes: randomUUID(),
+    paths: ['docs/**'],
+  };
+  assert.match(validateRecordSchema(tombstone).reason, /"paths" is not valid on a "tombstone"/);
+});
+
 // --- Schema: violations ------------------------------------------------------------------------
 
 test('content at the length limit validates', () => {

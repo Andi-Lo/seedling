@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import {
@@ -63,6 +63,121 @@ test('SessionStart and SubagentStart pass in a project that declares no formatte
   withRepo((repo) => {
     assert.deepEqual(hookTwice(repo, 'SessionStart', { source: 'startup' }), {});
     assert.deepEqual(hookTwice(repo, 'SubagentStart', { agent_type: 'Explore' }), {});
+  }));
+
+function rememberLesson(repo, state = 'active', fields = {}) {
+  const entry = path.join(repo, 'entry.json');
+  writeFileSync(
+    entry,
+    JSON.stringify({
+      type: 'gotcha',
+      feature: 'demo',
+      content: 'When: editing a file. Do: read it. Check: it was read. Because: it costs a review.',
+      ...fields,
+    }),
+  );
+  run('memory-state', ['active'], repo);
+  const id = run('remember', ['--file', entry], repo).match(/Appended gotcha (\S+)/)[1];
+  if (state !== 'active') run('memory-state', [state], repo);
+  return id.slice(0, 8);
+}
+
+test('SessionStart hands the agent the Lesson catalog on every source; SubagentStart does not', () =>
+  withRepo((repo) => {
+    const id = rememberLesson(repo);
+    for (const source of ['startup', 'resume', 'clear', 'compact']) {
+      const context = hookTwice(repo, 'SessionStart', { source }).hookSpecificOutput
+        ?.additionalContext;
+      assert.match(context, /^Lesson catalog: 1 lesson/);
+      assert.match(context, /a lesson with `paths` arrives in full when you touch a matching file/);
+      assert.match(context, new RegExp(`^- \\[gotcha ${id}\\] editing a file\\.$`, 'm'));
+    }
+    assert.deepEqual(hookTwice(repo, 'SubagentStart', { agent_type: 'Explore' }), {});
+  }));
+
+test('SessionStart adds no catalog while memory is inactive', () =>
+  withRepo((repo) => {
+    rememberLesson(repo, 'inactive');
+    assert.deepEqual(hookTwice(repo, 'SessionStart', { source: 'startup' }), {});
+  }));
+
+function readReadme(repo, toolUseId, extra = {}) {
+  const output = hook(repo, 'PreToolUse', {
+    tool_name: 'Read',
+    tool_input: { file_path: path.join(repo, 'README.md') },
+    tool_use_id: toolUseId,
+    ...extra,
+  });
+  return output.hookSpecificOutput?.additionalContext ?? null;
+}
+
+test('PreToolUse hands over a lesson whose paths match the file, once per agent', () =>
+  withRepo((repo) => {
+    const id = rememberLesson(repo, 'active', { paths: ['README.md'] });
+    const first = readReadme(repo, 'toolu_1');
+    assert.match(
+      first,
+      new RegExp(`^Lesson \\[gotcha ${id}\\] from the memory log, about \`README.md\`:`),
+    );
+    assert.match(first, new RegExp(`\`Lesson ${id} wrong: <why>\``));
+    assert.equal(readReadme(repo, 'toolu_1'), first, 'the same tool event gives the same answer');
+    assert.equal(readReadme(repo, 'toolu_2'), null);
+    assert.equal(readReadme(repo, 'toolu_3', { agent_id: 'agent-a' }), first);
+
+    hook(repo, 'SessionStart', { source: 'compact' });
+    assert.equal(readReadme(repo, 'toolu_4'), first);
+
+    const recall = JSON.parse(readFileSync(path.join(repo, '.seed/.local/recall.json'), 'utf8'));
+    assert.deepEqual(
+      recall.shown.map((shown) => [shown.agent, shown.via, shown.file]),
+      [
+        [null, 'path', 'README.md'],
+        ['agent-a', 'path', 'README.md'],
+        [null, 'path', 'README.md'],
+      ],
+    );
+  }));
+
+test('a lesson on a call another hook denies still arrives on the next match', () =>
+  withRepo((repo) => {
+    const id = rememberLesson(repo, 'active', { paths: ['.env'] });
+    writeFileSync(path.join(repo, '.env'), 'A=1\n');
+    const denied = hook(repo, 'PreToolUse', {
+      tool_name: 'Edit',
+      tool_input: { file_path: path.join(repo, '.env'), old_string: 'A', new_string: 'B' },
+      tool_use_id: 'toolu_1',
+    });
+    assert.equal(denied.hookSpecificOutput.permissionDecision, 'deny');
+    const read = hook(repo, 'PreToolUse', {
+      tool_name: 'Read',
+      tool_input: { file_path: path.join(repo, '.env') },
+      tool_use_id: 'toolu_2',
+    });
+    assert.match(read.hookSpecificOutput?.additionalContext ?? '', new RegExp(`gotcha ${id}`));
+  }));
+
+test('PreToolUse hands over nothing for the memory log, a Bash call, or inactive memory', () =>
+  withRepo((repo) => {
+    rememberLesson(repo, 'active', { paths: ['**'] });
+    const memoryRead = hook(repo, 'PreToolUse', {
+      tool_name: 'Read',
+      tool_input: { file_path: path.join(repo, '.seed/memory/log.jsonl') },
+      tool_use_id: 'toolu_1',
+    });
+    assert.deepEqual(memoryRead, {});
+    const outside = hook(repo, 'PreToolUse', {
+      tool_name: 'Read',
+      tool_input: { file_path: path.join(path.dirname(repo), 'elsewhere.md') },
+      tool_use_id: 'toolu_outside',
+    });
+    assert.deepEqual(outside, {});
+    assert.deepEqual(
+      hook(repo, 'PreToolUse', { tool_name: 'Bash', tool_input: { command: 'cat README.md' } }),
+      {},
+    );
+    run('memory-state', ['inactive'], repo);
+    assert.equal(readReadme(repo, 'toolu_2'), null);
+    assert.equal(existsSync(path.join(repo, '.seed/.local/recall.json')), false);
   }));
 
 test('PreToolUse denies a .env edit', () =>

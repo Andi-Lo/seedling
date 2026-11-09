@@ -116,7 +116,7 @@ inEachLocation('remember refuses an over-long lesson and writes nothing', (cwd) 
   assert.equal(existsSync(path.join(cwd, '.seed/memory/log.jsonl')), false);
 });
 
-function rememberLesson(cwd) {
+function rememberLesson(cwd, fields = {}) {
   const entry = path.join(cwd, 'entry.json');
   writeFileSync(
     entry,
@@ -125,17 +125,46 @@ function rememberLesson(cwd) {
       feature: 'demo',
       content:
         'When: claiming. Do: read the spec. Check: a box per rule. Because: it costs a review.',
+      ...fields,
     }),
   );
   run('memory-state', ['active'], cwd);
   return run('remember', ['--file', entry], cwd).match(/Appended gotcha (\S+)/)[1];
 }
 
-inEachLocation('start prints each digest lesson on one line with its short id', (cwd) => {
+inEachLocation('start prints one memory line and no lesson', (cwd) => {
   const id = rememberLesson(cwd);
   const output = run('start', [TICKET], cwd);
-  assert.match(output, new RegExp(`^- \\[gotcha ${id.slice(0, 8)}\\] When: claiming\\.`, 'm'));
-  assert.doesNotMatch(output, /^\s+\d{4}-\d{2}-\d{2}T/m);
+  assert.match(output, /^ {2}memory: {3}1 lesson; `seed.mjs lesson` lists them/m);
+  assert.doesNotMatch(output, new RegExp(id.slice(0, 8)));
+});
+
+inEachLocation('lesson prints the catalog, and one lesson in full by its short id', (cwd) => {
+  assert.match(run('lesson', [], cwd), /^memory: inactive/);
+  const id = rememberLesson(cwd);
+  const catalog = run('lesson', [], cwd);
+  assert.match(catalog, /^Lesson catalog: 1 lesson/);
+  assert.match(catalog, new RegExp(`^- \\[gotcha ${id.slice(0, 8)}\\] claiming\\.$`, 'm'));
+  const full = run('lesson', [id.slice(0, 8)], cwd);
+  assert.match(full, new RegExp(`^\\[gotcha ${id.slice(0, 8)}\\] feature: demo$`, 'm'));
+  assert.match(full, /Because: it costs a review\./);
+  const recall = JSON.parse(readFileSync(path.join(cwd, '.seed/.local/recall.json'), 'utf8'));
+  assert.deepEqual(
+    recall.shown.map((shown) => [shown.id, shown.via]),
+    [[id, 'lesson']],
+  );
+});
+
+inEachLocation('a lesson whose paths match no tracked file shows stale', (cwd) => {
+  const stale = rememberLesson(cwd, { paths: ['gone/**'] }).slice(0, 8);
+  const live = rememberLesson(cwd, { paths: ['README.md'] }).slice(0, 8);
+  git(['add', '-A'], cwd);
+  git(['commit', '-qm', 'lessons'], cwd);
+  for (const output of [run('lesson', [], cwd), run('lessons', [], cwd)]) {
+    assert.match(output, new RegExp(`\\[gotcha ${stale} stale\\]`));
+    assert.match(output, new RegExp(`\\[gotcha ${live}\\]`));
+  }
+  assert.match(run('lesson', [stale], cwd), /^paths: gone\/\*\*$/m);
 });
 
 inEachLocation('lessons counts the applied lines in commit bodies', (cwd) => {

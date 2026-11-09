@@ -1,28 +1,9 @@
 /* eslint-disable */
 // The structural check's decision: which folders a branch has crowded and which top-level folders
 // it has created. Pure — seed-check-structure.mjs gathers the git facts and prints the result.
+import { globToRegExp } from './glob.mjs';
 
 const DEFAULT_STRUCTURE_CONFIG = { defaultLimit: 7, folderLimits: {}, exempt: [] };
-
-function globToRegExp(glob) {
-  let pattern = '';
-  for (let i = 0; i < glob.length; i++) {
-    const char = glob[i];
-    if (glob.startsWith('/**', i) && i + 3 === glob.length) {
-      pattern += '(?:/.*)?';
-      i += 2;
-    } else if (glob.startsWith('**/', i)) {
-      pattern += '(?:.*/)?';
-      i += 2;
-    } else if (glob.startsWith('**', i)) {
-      pattern += '.*';
-      i += 1;
-    } else if (char === '*') pattern += '[^/]*';
-    else if (char === '?') pattern += '[^/]';
-    else pattern += char.replace(/[.+^${}()|[\]\\]/g, '\\$&');
-  }
-  return new RegExp(`^${pattern}$`);
-}
 
 function folderOf(filePath) {
   const slash = filePath.lastIndexOf('/');

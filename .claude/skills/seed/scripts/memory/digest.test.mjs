@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { buildDigest, formatDigest } from './digest.mjs';
+import { liveLessons, entryLabel, findLesson } from './digest.mjs';
 import { GLOBAL_FEATURE } from './log/log-validation.mjs';
 
 function lesson(overrides = {}) {
@@ -53,7 +53,7 @@ test('only lessons matching the feature filter surface', () => {
   const b = lesson({ feature: 'other-feature', content: 'b' });
   const log = [line(a), line(b)].join('\n');
 
-  const entries = buildDigest(log, { feature: 'agent-memory' });
+  const entries = liveLessons(log, { feature: 'agent-memory' });
   assert.deepEqual(
     entries.map((e) => e.content),
     ['a'],
@@ -66,7 +66,7 @@ test('a lesson tagged with the global feature surfaces in every digest', () => {
   const log = [line(global), line(scoped)].join('\n');
 
   for (const feature of ['agent-memory', 'some-other-feature']) {
-    const entries = buildDigest(log, { feature });
+    const entries = liveLessons(log, { feature });
     assert.deepEqual(
       entries.map((e) => e.content),
       ['global'],
@@ -75,13 +75,13 @@ test('a lesson tagged with the global feature surfaces in every digest', () => {
 });
 
 // Covers a frozen set: the write path refuses new untagged lessons, so only pre-change entries and
-// hand-edits can be in it. See buildDigest's comment for why the read path stays lenient anyway.
+// hand-edits can be in it. See liveLessons's comment for why the read path stays lenient anyway.
 test('a lesson with no feature field at all surfaces on the same footing as a global one', () => {
   const noFeature = lesson({ content: 'no feature' });
   delete noFeature.feature;
   const log = line(noFeature);
 
-  const entries = buildDigest(log, { feature: 'agent-memory' });
+  const entries = liveLessons(log, { feature: 'agent-memory' });
   assert.deepEqual(
     entries.map((e) => e.content),
     ['no feature'],
@@ -96,7 +96,7 @@ test('a superseded lesson surfaces only in its corrected form', () => {
   const correction = supersede({ supersedes: original.id, content: 'corrected content' });
   const log = [line(original), line(correction)].join('\n');
 
-  const entries = buildDigest(log, { feature: 'agent-memory' });
+  const entries = liveLessons(log, { feature: 'agent-memory' });
   assert.equal(entries.length, 1);
   assert.equal(entries[0].content, 'corrected content');
   // Grouping type stays the original lesson's, not "supersede".
@@ -110,7 +110,7 @@ test('a chain of supersedes resolves to the far end', () => {
   const s2 = supersede({ supersedes: s1.id, content: 'v3', ts: '2026-08-22T00:00:00.000Z' });
   const log = [line(original), line(s1), line(s2)].join('\n');
 
-  const entries = buildDigest(log, { feature: 'agent-memory' });
+  const entries = liveLessons(log, { feature: 'agent-memory' });
   assert.equal(entries.length, 1);
   assert.equal(entries[0].content, 'v3');
 });
@@ -120,7 +120,7 @@ test('a supersede whose target is not present in this log is inert, not an error
   const other = lesson({ content: 'unrelated lesson' });
   const log = [line(dangling), line(other)].join('\n');
 
-  const entries = buildDigest(log, { feature: 'agent-memory' });
+  const entries = liveLessons(log, { feature: 'agent-memory' });
   assert.deepEqual(
     entries.map((e) => e.content),
     ['unrelated lesson'],
@@ -134,7 +134,7 @@ test('a tombstoned lesson does not surface at all', () => {
   const retraction = tombstone({ supersedes: original.id, reason: 'no longer true' });
   const log = [line(original), line(retraction)].join('\n');
 
-  const entries = buildDigest(log, { feature: 'agent-memory' });
+  const entries = liveLessons(log, { feature: 'agent-memory' });
   assert.deepEqual(entries, []);
 });
 
@@ -144,7 +144,7 @@ test('a tombstone at the end of a supersede chain removes the whole chain', () =
   const gone = tombstone({ supersedes: s1.id });
   const log = [line(original), line(s1), line(gone)].join('\n');
 
-  const entries = buildDigest(log, { feature: 'agent-memory' });
+  const entries = liveLessons(log, { feature: 'agent-memory' });
   assert.deepEqual(entries, []);
 });
 
@@ -153,7 +153,7 @@ test('a tombstone whose target is not present in this log is inert, not an error
   const other = lesson({ content: 'unrelated lesson' });
   const log = [line(dangling), line(other)].join('\n');
 
-  const entries = buildDigest(log, { feature: 'agent-memory' });
+  const entries = liveLessons(log, { feature: 'agent-memory' });
   assert.deepEqual(
     entries.map((e) => e.content),
     ['unrelated lesson'],
@@ -168,7 +168,7 @@ test('duplicate lines sharing an id (a union-merge artifact) collapse to one ent
   // (e.g. from a common ancestor) would produce.
   const log = [line(original), line(original), line(original)].join('\n');
 
-  const entries = buildDigest(log, { feature: 'agent-memory' });
+  const entries = liveLessons(log, { feature: 'agent-memory' });
   assert.equal(entries.length, 1);
 });
 
@@ -187,7 +187,7 @@ test('a deliberately scrambled input line order still produces the correctly sor
   assert.notDeepEqual(scrambledLines, lessons.map(line));
   assert.notDeepEqual(scrambledLines, [...lessons].reverse().map(line));
 
-  const entries = buildDigest(scrambledLines.join('\n'), { feature: 'agent-memory' });
+  const entries = liveLessons(scrambledLines.join('\n'), { feature: 'agent-memory' });
   assert.deepEqual(
     entries.map((e) => e.content),
     ['newest', 'second-newest', 'middle', 'oldest'],
@@ -210,53 +210,64 @@ test('malformed lines are skipped, never thrown', () => {
     line(good),
   ].join('\n');
 
-  assert.doesNotThrow(() => buildDigest(log, { feature: 'agent-memory' }));
-  const entries = buildDigest(log, { feature: 'agent-memory' });
+  assert.doesNotThrow(() => liveLessons(log, { feature: 'agent-memory' }));
+  const entries = liveLessons(log, { feature: 'agent-memory' });
   assert.deepEqual(
     entries.map((e) => e.content),
     ['survives'],
   );
 });
 
-test('buildDigest also accepts an already-split array of lines', () => {
+test('liveLessons also accepts an already-split array of lines', () => {
   const good = lesson({ content: 'array input' });
-  const entries = buildDigest([line(good)], { feature: 'agent-memory' });
+  const entries = liveLessons([line(good)], { feature: 'agent-memory' });
   assert.deepEqual(
     entries.map((e) => e.content),
     ['array input'],
   );
 });
 
-// --- formatDigest ----------------------------------------------------------------------------
+// --- entryLabel and findLesson ----------------------------------------------------------------
 
-test('formatDigest returns null for an empty digest', () => {
-  assert.equal(formatDigest([]), null);
+test('entryLabel marks a repo-global lesson and carries the short id', () => {
+  const global = lesson({ feature: GLOBAL_FEATURE, type: 'gotcha' });
+  const local = lesson({ type: 'gotcha', ts: '2026-08-19T12:00:00.000Z' });
+  const entries = liveLessons([line(global), line(local)].join('\n'), { feature: null });
+  assert.deepEqual(entries.map(entryLabel), [
+    `repo-global gotcha ${global.id.slice(0, 8)}`,
+    `gotcha ${local.id.slice(0, 8)}`,
+  ]);
 });
 
-test('formatDigest prints one line per lesson with its type and short id, and no timestamp', () => {
-  const record = lesson({ content: 'a real lesson' });
-  const text = formatDigest(buildDigest(line(record), { feature: 'agent-memory' }));
-  assert.equal(text, `- [mistake ${record.id.slice(0, 8)}] a real lesson`);
+test('findLesson resolves the short id of a superseded record to the live lesson', () => {
+  const base = lesson({ content: 'first form' });
+  const fix = supersede({ supersedes: base.id, content: 'second form' });
+  const log = [line(base), line(fix)].join('\n');
+  for (const id of [base.id, fix.id]) {
+    const found = findLesson(log, id.slice(0, 8));
+    assert.equal(found.status, 'live');
+    assert.equal(found.entry.content, 'second form');
+    assert.equal(found.entry.type, 'mistake');
+  }
 });
 
-test('formatDigest marks a global lesson as distinct from the claimed feature', () => {
-  const global = lesson({ feature: GLOBAL_FEATURE, type: 'gotcha', content: 'true everywhere' });
-  const local = lesson({
-    feature: 'agent-memory',
-    type: 'gotcha',
-    content: 'true here only',
-    ts: '2026-08-19T12:00:00.000Z',
+test('findLesson reports a tombstoned lesson as retracted, with the reason', () => {
+  const base = lesson();
+  const log = [line(base), line(tombstone({ supersedes: base.id, reason: 'no longer true' }))];
+  assert.deepEqual(findLesson(log.join('\n'), base.id.slice(0, 8)), {
+    status: 'retracted',
+    id: base.id,
+    reason: 'no longer true',
   });
-  const text = formatDigest(
-    buildDigest([line(global), line(local)].join('\n'), { feature: 'agent-memory' }),
-  );
-  assert.equal(
-    text,
-    [
-      `- [repo-global gotcha ${global.id.slice(0, 8)}] true everywhere`,
-      `- [gotcha ${local.id.slice(0, 8)}] true here only`,
-    ].join('\n'),
-  );
+});
+
+test('findLesson reports a missing id, and a prefix naming two lessons as ambiguous', () => {
+  const a = lesson({ id: 'aaaa1111-0000-4000-8000-000000000000' });
+  const b = lesson({ id: 'aaaa2222-0000-4000-8000-000000000000' });
+  const log = [line(a), line(b)].join('\n');
+  assert.deepEqual(findLesson(log, 'ffffffff'), { status: 'missing' });
+  assert.equal(findLesson(log, 'aaaa').status, 'ambiguous');
+  assert.equal(findLesson(log, 'AAAA1111').entry.id, a.id);
 });
 
 test('a superseded lesson carries the short id of its live record and its whole chain', () => {
@@ -268,13 +279,39 @@ test('a superseded lesson carries the short id of its live record and its whole 
     supersedes: base.id,
     content: 'second form',
   };
-  const [entry] = buildDigest([line(base), line(fix)].join('\n'), { feature: 'agent-memory' });
+  const [entry] = liveLessons([line(base), line(fix)].join('\n'), { feature: 'agent-memory' });
   assert.equal(entry.id, fix.id);
   assert.deepEqual(entry.chain.sort(), [base.id, fix.id].sort());
 });
 
+test('a supersede without paths keeps the original trigger; one with paths sets it', () => {
+  const base = lesson({ paths: ['scripts/a.mjs'] });
+  const sharpen = supersede({ supersedes: base.id, ts: '2026-08-21T12:00:00.000Z' });
+  const retarget = supersede({
+    supersedes: sharpen.id,
+    ts: '2026-08-22T12:00:00.000Z',
+    paths: ['scripts/b.mjs'],
+  });
+  const kept = liveLessons([line(base), line(sharpen)].join('\n'), { feature: null });
+  assert.deepEqual(kept[0].paths, ['scripts/a.mjs']);
+  const moved = liveLessons([line(base), line(sharpen), line(retarget)].join('\n'), {
+    feature: null,
+  });
+  assert.deepEqual(moved[0].paths, ['scripts/b.mjs']);
+});
+
+test('a supersede with an empty paths array clears the trigger, and a lesson without one has none', () => {
+  const base = lesson({ paths: ['scripts/a.mjs'] });
+  const clear = supersede({ supersedes: base.id, paths: [] });
+  assert.deepEqual(
+    liveLessons([line(base), line(clear)].join('\n'), { feature: null })[0].paths,
+    [],
+  );
+  assert.deepEqual(liveLessons(line(lesson()), { feature: null })[0].paths, []);
+});
+
 test('feature null keeps every scope', () => {
   const other = lesson({ feature: 'another-feature', content: 'elsewhere' });
-  const entries = buildDigest([line(lesson()), line(other)].join('\n'), { feature: null });
+  const entries = liveLessons([line(lesson()), line(other)].join('\n'), { feature: null });
   assert.equal(entries.length, 2);
 });

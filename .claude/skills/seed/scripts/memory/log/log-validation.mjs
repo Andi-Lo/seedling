@@ -12,11 +12,11 @@ export const LESSON_TYPES = ['mistake', 'dead-end', 'gotcha', 'recipe'];
 export const CONTROL_TYPES = ['supersede', 'tombstone'];
 export const RECORD_TYPES = [...LESSON_TYPES, ...CONTROL_TYPES];
 
-// The reserved `feature` value marking a lesson as repo-global — one that surfaces in every
-// ticket's digest rather than one feature's. Cannot collide with a real feature slug: `*` is not a
+// The reserved `feature` value marking a lesson as repo-global — one whose truth belongs to the
+// repository rather than one feature. Cannot collide with a real feature slug: `*` is not a
 // legal directory name, so no `.seed/issues/<slug>/` can ever be named it. The bar for using it
-// lives in `skills/remember/SKILL.md`, not here — the schema only enforces that a lesson names
-// something. See CONTEXT.md's "Repo-global lesson".
+// lives in `/seed remember`'s "Which feature?" (`reference/remember.md`), not here — the schema
+// only enforces that a lesson names something. See CONTEXT.md's "Repo-global lesson".
 export const GLOBAL_FEATURE = '*';
 
 // Lesson-only fields — not valid on a control record (`supersede`/`tombstone`), which
@@ -28,8 +28,8 @@ const LESSON_ONLY_FIELDS = ['feature', 'tags', 'session'];
 // (`+02:00`), since "UTC" is the settled requirement, not "any valid ISO-8601 instant".
 const ISO_8601_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 
-// Every digest prints each matching entry in full, so an essay-length lesson taxes every claim.
-// Tombstones are exempt: the digest drops them, so their text is never printed.
+// An agent reads a lesson whole each time it is shown, so an essay-length lesson taxes every
+// reading. Tombstones are exempt: no reader shows their text.
 export const MAX_CONTENT_LENGTH = 400;
 
 // A lesson's content names the moment, the step, its evidence, and the cost it prevents, as four
@@ -143,6 +143,19 @@ export function validateRecordSchema(record, { writeRules = true } = {}) {
   }
   if (record.reason !== undefined && record.type !== 'tombstone') {
     return { valid: false, reason: '"reason" is only valid on "tombstone" records' };
+  }
+
+  // An empty array is valid: on a supersede it clears the trigger the original carried.
+  if (record.paths !== undefined) {
+    if (isTombstone) {
+      return { valid: false, reason: '"paths" is not valid on a "tombstone" record' };
+    }
+    if (!Array.isArray(record.paths) || !record.paths.every(isNonEmptyString)) {
+      return {
+        valid: false,
+        reason: '"paths" must be an array of non-empty repository-relative globs when present',
+      };
+    }
   }
 
   if (isControl) {

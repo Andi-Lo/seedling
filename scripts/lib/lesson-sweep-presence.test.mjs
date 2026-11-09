@@ -12,6 +12,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 
 const IMPLEMENT = '.claude/skills/seed/reference/implement.md';
 const FIX = '.claude/skills/seed/reference/fix.md';
+const TRACKER = '.claude/skills/seed/docs/issue-tracker.md';
 
 function read(relativePath) {
   return readFileSync(path.join(repoRoot, relativePath), 'utf8');
@@ -117,12 +118,29 @@ test('a /seed fix guardrail stop in a Batch review weighs nothing', () => {
   assert.match(body, /Called from a Batch review, weigh nothing/);
 });
 
-test('step 5 asks for an applied line when a digest lesson changed the work', () => {
+test('step 5 asks for an applied line when a lesson changed the work', () => {
   const body = requireSection(IMPLEMENT, '## Each Issue');
   const step = /^5\. (.*)$/m.exec(body)?.[1];
   assert.ok(step, `${IMPLEMENT}'s "## Each Issue" has no step 5`);
   assert.match(step, /`Lesson <id8> applied: <the evidence its Check names>`/);
-  assert.match(step, /digest lesson changed what you did/);
+  assert.match(step, /When a lesson changed what you did/);
+  assert.match(step, /`Lesson <id8> wrong: <why>`/);
+});
+
+test('the Built format names the wrong line, and close lists lessons without a verdict', () => {
+  const body = requireSection(TRACKER, '## The Built section');
+  assert.match(body, /`Lesson <id8> wrong: <why>` for each Shown lesson that was wrong/);
+  assert.match(body, /`seed\.mjs close` lists the lessons shown while the ticket was claimed/);
+});
+
+test('/seed fix from a Batch review writes the wrong line for a Shown lesson that was wrong', () => {
+  const body = requireSection(FIX, '## 6 — Verify and commit');
+  assert.match(body, /`Lesson <id8> wrong: <why>` line for each Shown lesson that was wrong/);
+});
+
+test('a Batch on a Host without hooks runs seed.mjs lesson for the catalog', () => {
+  const body = requireSection(IMPLEMENT, '## Read once');
+  assert.match(body, /When it did not arrive — a Host without hooks — run `seed\.mjs lesson`/);
 });
 
 test('/seed fix from a Batch review writes the applied line beside its Trackbacks: line', () => {
@@ -134,11 +152,20 @@ test('the Lesson sweep matches each Trackback against the lessons in scope befor
   const body = requireSection(IMPLEMENT, '## The Lesson sweep');
   const match = body.indexOf('**Match.**');
   assert.ok(match !== -1 && match < body.indexOf('**Judge.**'), 'Match must come before Judge');
-  assert.match(body, /`seed\.mjs lessons <feature>`/);
+  assert.match(body, /run `seed\.mjs lessons`: it lists every live lesson/);
+  assert.match(body, /whatever feature recorded it/);
   assert.match(body, /is a \*\*missed lesson\*\*/);
   assert.match(body, /never "not recorded because it duplicates a lesson"/);
   assert.match(body, /rewrite the When .* or the Do and Check/);
   assert.match(body, /Judge\.\*\* Hold each unmatched Trackback/);
+});
+
+test('the Lesson sweep treats a wrong verdict as a missed lesson and keeps paths current', () => {
+  const body = requireSection(IMPLEMENT, '## The Lesson sweep');
+  assert.match(body, /gather every `Lesson <id8> wrong:` line/);
+  assert.match(body, /A `Lesson <id8> wrong:` line is a missed lesson too/);
+  assert.match(body, /narrow its `paths` when it reached a file it does not apply to/);
+  assert.match(body, /its supersede adds them/);
 });
 
 test('the end report names a missed lesson and what was sharpened', () => {

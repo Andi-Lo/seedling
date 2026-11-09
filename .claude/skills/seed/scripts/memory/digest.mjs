@@ -1,12 +1,8 @@
 /* eslint-disable */
-// Pure digest-building for the agent-memory read path — the log's only read surface in this
-// version. Given raw log lines and a `feature` filter, resolves live `supersede`/`tombstone`
-// control records into the current, corrected form of each lesson, collapses duplicate lines by
-// `id` (a `union` merge can duplicate an already-committed line — see .gitattributes), and returns
-// the result sorted newest-first by `ts`. `seed-start.mjs`'s digest call is the thin I/O shim:
-// read the log off disk, resolve the state gate, call `buildDigest`/`formatDigest` here, print.
-// See .seed/issues/agent-memory/spec.md's "Read path & digest" and wayfinder ticket
-// .seed/issues/agent-memory/issues/07-the-read-path-and-bloat-control.md's "Answer".
+// Pure reading of the memory log: resolves `supersede`/`tombstone` control records into the
+// current form of each lesson, collapses duplicate lines by `id` (a `union` merge can duplicate a
+// committed line — see .gitattributes), and sorts newest-first by `ts`. The catalog, `seed.mjs
+// lesson`, and `seed.mjs lessons` all read through it.
 import {
   CONTROL_TYPES,
   GLOBAL_FEATURE,
@@ -84,75 +80,103 @@ function resolveLiveId(id, controlsByTarget, seen = new Set()) {
   return resolveLiveId(control.id, controlsByTarget, seen);
 }
 
-// Given raw log lines/content and the claimed ticket's `feature`, returns the live digest:
-// lessons scoped to that feature, with `supersede`/`tombstone` applied, deduplicated by `id`,
-// sorted newest-first by `ts`. A lesson is in scope when its `feature` matches exactly, or when
-// it is repo-global (`GLOBAL_FEATURE`) — one that holds regardless of which feature is claimed.
-//
-// A lesson with no `feature` at all is read as repo-global too. The write path refuses those (see
-// seed-memory-validate.mjs), so they can only be pre-change entries, hand-edits, or another tool's
-// writes — a frozen set that can only shrink. Surfacing them is deliberate: refusing on write is a
-// loud error while the author is present to fix it, whereas refusing on read is silence months
-// later with nobody watching. See ticket 19's "Resolution" for the full argument.
-// `feature: null` keeps every scope, for a listing of the whole log.
-export function buildDigest(input, { feature }) {
-  const byId = parseAndDedupe(input);
-
+// Keys each control record by the id it targets. When two name the same target (a `union` merge
+// of two branches that each corrected one lesson), the newest by `ts` wins.
+function controlsByTargetOf(byId) {
   const controlsByTarget = new Map();
   for (const record of byId.values()) {
     if (!CONTROL_TYPES.includes(record.type)) continue;
     const existing = controlsByTarget.get(record.supersedes);
-    // When more than one control names the same target (shouldn't normally happen, but a `union`
-    // merge of two branches that each corrected the same lesson could produce it), the newest by
-    // `ts` wins — the same recency rule the digest applies everywhere else.
     if (!existing || record.ts > existing.ts) controlsByTarget.set(record.supersedes, record);
   }
+  return controlsByTarget;
+}
+
+// A lesson with no `feature` reads as repo-global. The write path refuses those, so they can only
+// be pre-change entries, hand-edits, or another tool's writes; refusing them on read would turn a
+// loud write-time error into silence months later.
+function scopeOf(record) {
+  return record.feature === undefined ? GLOBAL_FEATURE : record.feature;
+}
+
+// The type and feature are the original lesson's: a `supersede` record's own type is control
+// metadata. `paths` comes from the newest record on the chain that sets it, so a sharpening that
+// omits the field keeps the trigger, and an empty array clears it.
+function toEntry(record, live, chain, byId) {
+  const ids = [...chain];
+  const withPaths = ids
+    .map((id) => byId.get(id))
+    .reverse()
+    .find((link) => Array.isArray(link?.paths));
+  return {
+    id: live.id,
+    type: record.type,
+    content: live.content ?? '',
+    ts: live.ts,
+    chain: ids,
+    feature: scopeOf(record),
+    paths: withPaths ? withPaths.paths : [],
+  };
+}
+
+// Returns the live lessons with `supersede`/`tombstone` applied, deduplicated by `id`, newest
+// first. With a `feature`, keeps that feature's lessons and the repo-global ones; `feature: null`
+// keeps every lesson.
+export function liveLessons(input, { feature }) {
+  const byId = parseAndDedupe(input);
+  const controlsByTarget = controlsByTargetOf(byId);
 
   const entries = [];
   for (const record of byId.values()) {
     if (!LESSON_TYPES.includes(record.type)) continue;
-    const scope = record.feature === undefined ? GLOBAL_FEATURE : record.feature;
+    const scope = scopeOf(record);
     if (feature !== null && scope !== feature && scope !== GLOBAL_FEATURE) continue;
 
     const chain = new Set();
     const liveId = resolveLiveId(record.id, controlsByTarget, chain);
-    if (liveId === null) continue; // tombstoned, directly or via a chain
-
-    const live = byId.get(liveId);
-    if (!live) continue; // defensive — resolveLiveId only ever returns ids present in byId
-
-    entries.push({
-      id: live.id,
-      // The grouping/display type is always the original lesson's — a `supersede` record's own
-      // `type` ("supersede") is control metadata, not a display category.
-      type: record.type,
-      content: live.content ?? '',
-      ts: live.ts,
-      chain: [...chain],
-      // Normalized, not raw: an untagged lesson reports itself as global, so everything downstream
-      // (formatEntry's marker included) has one representation of "shows up everywhere".
-      feature: scope,
-    });
+    if (liveId === null) continue;
+    entries.push(toEntry(record, byId.get(liveId), chain, byId));
   }
 
   entries.sort((a, b) => (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0));
   return entries;
 }
 
-// A global lesson is marked so a reader can tell it apart from the claimed feature's own — it is
-// in this digest because it is in every digest, not because it came from here. The short id is
-// what an agent cites when the lesson changes what it does.
+// Finds the lesson whose supersede chain holds an id starting with `idPrefix`, so an id cited in
+// an old Issue still leads to the current lesson. Returns `{ status: 'live', entry }`,
+// `{ status: 'retracted', id, reason }` for a tombstoned chain, `{ status: 'ambiguous', ids }`
+// when the prefix names more than one lesson, or `{ status: 'missing' }`.
+export function findLesson(input, idPrefix) {
+  const prefix = idPrefix.toLowerCase();
+  const byId = parseAndDedupe(input);
+  const controlsByTarget = controlsByTargetOf(byId);
+
+  const matches = [];
+  for (const record of byId.values()) {
+    if (!LESSON_TYPES.includes(record.type)) continue;
+    const chain = new Set();
+    const liveId = resolveLiveId(record.id, controlsByTarget, chain);
+    if (![...chain].some((id) => id.startsWith(prefix))) continue;
+    if (liveId === null) {
+      const tombstone = controlsByTarget.get([...chain].at(-1));
+      matches.push({ status: 'retracted', id: record.id, reason: tombstone?.reason ?? null });
+    } else {
+      matches.push({ status: 'live', entry: toEntry(record, byId.get(liveId), chain, byId) });
+    }
+  }
+
+  if (matches.length === 0) return { status: 'missing' };
+  if (matches.length > 1) {
+    return { status: 'ambiguous', ids: matches.map((match) => match.entry?.id ?? match.id) };
+  }
+  return matches[0];
+}
+
+// The short id is what an agent cites; `repo-global` marks a lesson whose truth belongs to the
+// repository rather than to the feature that found it.
 export function entryLabel(entry) {
   const id = entry.id.slice(0, SHORT_ID_LENGTH);
   return entry.feature === GLOBAL_FEATURE
     ? `repo-global ${entry.type} ${id}`
     : `${entry.type} ${id}`;
-}
-
-// Renders a digest for an agent reader: one line per lesson, never a JSON dump. Returns `null`
-// for an empty digest — `seed-start.mjs` prints nothing rather than an empty "no lessons" block,
-// keeping quiet the common case (a feature with no memory yet).
-export function formatDigest(entries) {
-  if (entries.length === 0) return null;
-  return entries.map((entry) => `- [${entryLabel(entry)}] ${entry.content}`).join('\n');
 }

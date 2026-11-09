@@ -6,10 +6,14 @@
 // track/untrack the log, edit `.gitignore`). See .seed/issues/agent-memory/spec.md's
 // "Activation state" section for the settled design this mirrors.
 //
-// One exception to pure: `readMemoryState`, the shared marker reader every shim resolves state
-// through — same lib-owned-I/O precedent as `seed-session.mjs`'s store readers.
+// Exceptions to pure: `readMemoryState`, the shared marker reader every shim resolves state
+// through, and `readActiveLog`/`readLessons`, the readers behind it — same lib-owned-I/O
+// precedent as `seed-session.mjs`'s store readers.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { liveLessons } from './digest.mjs';
+import { markStale } from './recall/paths.mjs';
+import { trackedFiles } from '../tracker/git.mjs';
 
 export const MEMORY_DIR = '.seed/memory';
 export const MEMORY_STATE_PATH = '.seed/memory/state.json';
@@ -50,6 +54,22 @@ export function readMemoryState(root) {
   const statePath = path.join(root, MEMORY_STATE_PATH);
   if (!existsSync(statePath)) return DEFAULT_MEMORY_STATE;
   return parseStateFile(readFileSync(statePath, 'utf8')) ?? DEFAULT_MEMORY_STATE;
+}
+
+// The log's text for a reader, or null while memory is `inactive` or the log does not exist. The
+// state is read first, so an inactive memory never opens the log.
+export function readActiveLog(root) {
+  if (readMemoryState(root) === 'inactive') return null;
+  const logPath = path.join(root, MEMORY_LOG_PATH);
+  return existsSync(logPath) ? readFileSync(logPath, 'utf8') : null;
+}
+
+// The live lessons, `stale` marked, with a `feature` keeping that feature's and the repo-global
+// ones; null under the same conditions as `readActiveLog`.
+export function readLessons(root, { feature = null } = {}) {
+  const log = readActiveLog(root);
+  if (log === null) return null;
+  return markStale(liveLessons(log, { feature }), () => trackedFiles(root));
 }
 
 // Given the current state and the requested one, decides what the CLI shim needs to do:

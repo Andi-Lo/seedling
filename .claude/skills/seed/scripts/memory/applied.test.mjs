@@ -65,19 +65,47 @@ test('never-applied lessons come first, oldest first, then the least recently ap
   );
 });
 
+test('shown counts each trailer naming the lesson; wrong counts each wrong line', () => {
+  const lesson = entry();
+  const id8 = lesson.id.slice(0, 8);
+  const [row] = countApplied(
+    [lesson],
+    [
+      {
+        text: `Close it\n\nTicket: t.md\nLessons-shown: ${id8} ffffffff`,
+        date: '2026-11-01T00:00:00Z',
+      },
+      { text: `Lessons-shown: ${id8}`, date: '2026-11-02T00:00:00Z' },
+      { text: `- Lesson ${id8} wrong: the file moved.`, date: '2026-11-02T00:00:00Z' },
+    ],
+  );
+  assert.equal(row.shown, 2);
+  assert.equal(row.wrong, 1);
+  assert.equal(row.applied, 0);
+});
+
 test('formatLessons prints a summary and one line per lesson with its use', () => {
   const lesson = entry({ feature: '*', type: 'recipe' });
   const idle = entry();
   const text = formatLessons(
-    countApplied([lesson, idle], [applied(lesson.id, '2026-11-02T10:00:00Z')]),
+    countApplied(
+      [lesson, idle],
+      [
+        applied(lesson.id, '2026-11-02T10:00:00Z'),
+        { text: `Lessons-shown: ${lesson.id.slice(0, 8)}`, date: '2026-11-02T10:00:00Z' },
+      ],
+    ),
   );
   const [header, first, second] = text.split('\n');
-  assert.equal(header, '2 live lesson(s), 1 never applied');
-  assert.match(first, new RegExp(`^- \\[gotcha ${idle.id.slice(0, 8)}\\] never applied · When:`));
+  assert.equal(header, '2 live lesson(s), 1 never applied, 1 never shown');
+  assert.match(
+    first,
+    new RegExp(`^- \\[gotcha ${idle.id.slice(0, 8)}\\] never applied, shown 0, wrong 0 · When:`),
+  );
   assert.match(
     second,
     new RegExp(
-      `^- \\[repo-global recipe ${lesson.id.slice(0, 8)}\\] applied 1, last 2026-11-02 · `,
+      `^- \\[repo-global recipe ${lesson.id.slice(0, 8)}\\] applied 1, last 2026-11-02, shown 1, wrong 0 · `,
     ),
   );
 });

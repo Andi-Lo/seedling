@@ -7,6 +7,11 @@ import path from 'node:path';
 import { appendClosureNote, setFrontmatterStatus } from '../tracker.mjs';
 import { resolveTicket } from '../ticket.mjs';
 import { runGate } from '../../gate/run-gate.mjs';
+import { catalogLine } from '../../memory/recall/catalog.mjs';
+import { SHORT_ID_LENGTH } from '../../memory/digest.mjs';
+import { readRecall, shownForTicket } from '../../memory/recall/recall.mjs';
+import { readLessons } from '../../memory/state.mjs';
+import { planCloseLessons } from '../../memory/verdicts.mjs';
 import {
   CLOSE_USAGE,
   closureCommitSubject,
@@ -147,6 +152,12 @@ function main() {
 
   runSeedCommand('index', [], root);
 
+  const lessons = closeLessons(root, ticket, readFileSync(absolute, 'utf8'));
+  if (lessons.missing.length > 0) {
+    console.log('Lessons shown while this ticket was claimed, with no applied or wrong line:');
+    for (const entry of lessons.missing) console.log(`  ${catalogLine(entry)}`);
+  }
+
   const subject = message ?? title;
   const trailerTicket = ticket;
   const committed = [];
@@ -177,7 +188,12 @@ function main() {
       const closurePaths = stagedPaths(root);
       commit(
         root,
-        buildCommitMessage({ subject: closureSubject, body: note, ticket: trailerTicket }),
+        buildCommitMessage({
+          subject: closureSubject,
+          body: note,
+          ticket: trailerTicket,
+          lessonsShown: lessons.trailer,
+        }),
       );
       committed.push({ subject: closureSubject, paths: closurePaths });
     } else {
@@ -193,7 +209,10 @@ function main() {
         return fail(`${ticket}: nothing staged to commit — is the work already committed?`);
       }
       const paths = stagedPaths(root);
-      commit(root, buildCommitMessage({ subject, ticket: trailerTicket }));
+      commit(
+        root,
+        buildCommitMessage({ subject, ticket: trailerTicket, lessonsShown: lessons.trailer }),
+      );
       committed.push({ subject, paths });
     }
   } catch (error) {
@@ -222,7 +241,31 @@ function main() {
     for (const filePath of withheld) console.log(`    ${filePath}`);
   }
 
+  for (const entry of lessons.wrong) {
+    console.log(
+      `Lesson ${entry.id.slice(0, SHORT_ID_LENGTH)} was found wrong: sharpen it with a supersede or retract it ` +
+        'with a tombstone through /seed remember.',
+    );
+  }
+
   printStructuralCheck(root);
+}
+
+// Reads nothing while memory is inactive, so showings recorded before it was turned off never
+// reach a trailer. Memory never stops a close: anything unreadable means no lessons.
+function closeLessons(root, ticket, issueText) {
+  const none = { trailer: [], missing: [], wrong: [] };
+  try {
+    const entries = readLessons(root);
+    if (entries === null) return none;
+    return planCloseLessons({
+      entries,
+      shownIds: shownForTicket(readRecall(root), ticket),
+      issueText,
+    });
+  } catch {
+    return none;
+  }
 }
 
 // Warns, never refuses: the close has already committed, and the Batch review is where an

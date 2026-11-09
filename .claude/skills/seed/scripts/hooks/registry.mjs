@@ -5,11 +5,16 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readConsumerConfig } from '../gate/config.mjs';
+import { CONTEXT_BUDGET, formatCatalog } from '../memory/recall/catalog.mjs';
+import { liveLessons } from '../memory/digest.mjs';
+import { planRecall, prune, readRecall, rearm, writeRecall } from '../memory/recall/recall.mjs';
+import { MEMORY_DIR, readActiveLog, readLessons, readMemoryState } from '../memory/state.mjs';
 import { buildGateDecision } from '../gate/stop/decision.mjs';
 import { runGate } from '../gate/run-gate.mjs';
 import { writeIndex } from '../tracker/index/index-markdown.mjs';
 import {
   SESSION_STORE_PATH,
+  boundTicket,
   buildSessionWarning,
   readSessionStore,
 } from '../tracker/session/session.mjs';
@@ -37,6 +42,18 @@ function absoluteFilePath(event) {
   const filePath = event.toolInput.file_path;
   if (!filePath) return null;
   return path.isAbsolute(filePath) ? filePath : path.join(event.root, filePath);
+}
+
+const RECALL_TOOLS = /^(Read|Write|Edit|MultiEdit)$/;
+
+// The repository-relative path a lesson's `paths` match against, or null for a file outside the
+// repository or inside the memory log's own folder, which an agent reads to inspect lessons.
+function recallPath(event) {
+  const filePath = absoluteFilePath(event);
+  if (!filePath) return null;
+  const relative = path.relative(event.root, filePath).split(path.sep).join('/');
+  if (relative === '' || relative.startsWith('../') || path.isAbsolute(relative)) return null;
+  return relative.startsWith(`${MEMORY_DIR}/`) ? null : relative;
 }
 
 // The project's own copy, never one seedling brings: a consumer without Prettier or ESLint gets
@@ -124,6 +141,32 @@ export const HOOKS = [
     },
   },
   {
+    // Every source, compaction included: the catalog left the context with the rest of it. A
+    // subagent gets none; its brief carries what it needs.
+    name: 'lesson catalog',
+    events: ['SessionStart'],
+    run: (event) => {
+      const entries = readLessons(event.root);
+      if (entries === null) return null;
+      const catalog = formatCatalog(entries, { budget: CONTEXT_BUDGET });
+      return catalog ? { hookSpecificOutput: { additionalContext: catalog } } : null;
+    },
+  },
+  {
+    // A compaction or a clear empties the main agent's context, so its Path triggers fire again;
+    // a resumed session keeps its context.
+    name: 'lesson rearm',
+    events: ['SessionStart'],
+    run: (event) => {
+      if (event.source !== 'compact' && event.source !== 'clear') return null;
+      if (readMemoryState(event.root) === 'inactive') return null;
+      const store = readRecall(event.root);
+      const rearmed = rearm(store, event.sessionId);
+      if (rearmed !== store) writeRecall(event.root, rearmed);
+      return null;
+    },
+  },
+  {
     name: '.env edit block',
     events: ['PreToolUse'],
     tools: EDIT_TOOLS,
@@ -140,6 +183,36 @@ export const HOOKS = [
       const filePath = absoluteFilePath(event);
       const plan = planTicketCreationGuard(filePath ?? undefined, existsSync);
       return plan.deny ? deny(plan.reason) : null;
+    },
+  },
+  {
+    // After the guards that deny an edit: a denied call never reaches the agent's context, so its
+    // lesson is neither handed over nor recorded. The tool name is tested before the memory
+    // state, so no other tool call touches memory.
+    name: 'lesson recall',
+    events: ['PreToolUse'],
+    skipIfDenied: true,
+    run: (event) => {
+      if (!RECALL_TOOLS.test(event.toolName)) return null;
+      const file = recallPath(event);
+      if (!file) return null;
+      const log = readActiveLog(event.root);
+      if (log === null) return null;
+      const store = readRecall(event.root);
+      const sessions = readSessionStore(path.join(event.root, SESSION_STORE_PATH));
+      const now = new Date().toISOString();
+      const plan = planRecall({
+        entries: liveLessons(log, { feature: null }),
+        store: prune(store, now),
+        file,
+        session: event.sessionId,
+        agent: event.agentId,
+        ticket: boundTicket(sessions, event.sessionId),
+        toolUseId: event.toolUseId,
+        now,
+      });
+      if (plan.store !== store) writeRecall(event.root, plan.store);
+      return plan.context ? { hookSpecificOutput: { additionalContext: plan.context } } : null;
     },
   },
   {

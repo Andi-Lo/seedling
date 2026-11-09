@@ -13,6 +13,10 @@ export function toHookEvent(name, payload, env = process.env) {
     toolName: payload.tool_name ?? '',
     toolInput: payload.tool_input ?? {},
     sessionId: resolveSessionId(env, payload.session_id),
+    // Set only inside a subagent; the main agent's events carry none.
+    agentId: payload.agent_id ?? null,
+    toolUseId: payload.tool_use_id ?? null,
+    source: payload.source ?? null,
     env,
   };
 }
@@ -73,6 +77,12 @@ export async function dispatch(eventName, payload, env = process.env) {
   const event = toHookEvent(eventName, payload, env);
   const outputs = [];
   for (const hook of hooksFor(event)) {
+    // A deny drops every `additionalContext`, so a hook whose run records what it hands over
+    // must not run once an earlier hook has denied the call.
+    const denied = outputs.some(
+      (output) => output?.hookSpecificOutput?.permissionDecision === 'deny',
+    );
+    if (hook.skipIfDenied && denied) continue;
     try {
       outputs.push(await hook.run(event));
     } catch (error) {
