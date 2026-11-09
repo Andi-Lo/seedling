@@ -87,10 +87,14 @@ export function prune(store, now) {
   return kept.length === store.shown.length ? store : { ...store, shown: kept };
 }
 
+// A misfire, a correct lesson on a file it is not about, needs no line: the shown count, set
+// against the applied count, already exposes it, and `wrong` would send a correct lesson to be
+// rewritten.
 function verdictHint(id8) {
   return (
-    `If it changes your work, write \`Lesson ${id8} applied: <the evidence its Check names>\`; ` +
-    `if it is wrong for this work, write \`Lesson ${id8} wrong: <why>\`.`
+    `If it changes your work, write \`Lesson ${id8} applied: <the evidence its Check names>\`. ` +
+    `If its content is false for work it fits, write \`Lesson ${id8} wrong: <why>\`. ` +
+    'If it does not fit this work, write nothing.'
   );
 }
 

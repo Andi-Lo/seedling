@@ -222,7 +222,8 @@ Underneath, every reader resolves the log the same way:
 When the agent is about to `Read`, `Write`, `Edit`, or `MultiEdit` a file, the `PreToolUse` hook
 matches its repository-relative path against the `paths` of every live lesson, whatever the
 feature or the claimed Issue, and hands over each match in full through `additionalContext`: the
-lesson's label, its content, and the two verdict lines. The tool call proceeds unchanged. A file
+lesson's label, its content, the two verdict lines, and that a lesson which does not fit the work
+needs neither. The tool call proceeds unchanged. A file
 outside the repository, or under `.seed/memory/`, triggers nothing, and the hook tests the tool
 name before the memory state, so other tool calls never touch memory.
 
@@ -258,8 +259,11 @@ A Shown lesson gets one of two verdicts, in the Issue's Built section or a Batch
 commit's body (`/seed implement` step 5, `/seed fix` step 6):
 
 - `Lesson <id8> applied: <the evidence its Check names>` — it changed what the agent did.
-- `Lesson <id8> wrong: <why>` — it was wrong for the work in front of it; the Lesson sweep
-  sharpens or retracts it.
+- `Lesson <id8> wrong: <why>` — its content was false for work it fits: its step failed, or its
+  claim no longer holds. The Lesson sweep sharpens or retracts it.
+
+A Shown lesson that did not fit the work, a misfire, gets no line. A `wrong` line would send a
+correct lesson to be rewritten; the shown count already exposes a misfire.
 
 `seed.mjs lessons` counts both lines and the `Lessons-shown:` trailers:
 
@@ -270,7 +274,7 @@ seed.mjs lessons [<feature>]   # one feature's lessons and the repo-global ones;
 It prints how many live lessons are in scope, how many were never applied, and how many were
 never shown, then one line per lesson: its type and short id, its applied count and the date of
 the latest, how often it was shown and found wrong, and its content. A lesson shown often and never
-applied calls for sharpening; one never shown calls for a better `paths`.
+applied calls for a narrower `paths` or a sharper When; one never shown calls for a better `paths`.
 Never-applied lessons come first, oldest first — the candidates for a tombstone. A line citing any
 id on a lesson's supersede chain counts toward the record that now holds it. The command reads the
 log, the Issues under `.seed/issues/`, and the commit bodies; it writes nothing. With memory

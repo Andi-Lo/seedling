@@ -81,7 +81,7 @@ A lesson that changed what an agent did, recorded as `Lesson <id8> applied: <evi
 _Avoid_: Read lesson — reading a lesson is being shown it; only an applied one changed the work.
 
 **Wrong lesson**:
-A **Shown lesson** an agent found incorrect for the work in front of it, recorded as `Lesson <id8> wrong: <why>` where applied lines go. The **Lesson sweep** sharpens it with a supersede or retracts it with a tombstone.
+A **Shown lesson** whose content an agent found false for work it fits: its step fails, or its claim no longer holds. Recorded as `Lesson <id8> wrong: <why>` where applied lines go. The **Lesson sweep** sharpens it with a supersede or retracts it with a tombstone. A Shown lesson that does not fit the work, a misfire, gets no line; the sweep narrows its `paths` when it reached a file it is not about.
 _Avoid_: Harmful lesson, bad lesson — "wrong" names the verdict line itself.
 
 **Lesson catalog**:

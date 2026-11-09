@@ -44,8 +44,8 @@ export function countApplied(entries, sources) {
 
 /**
  * Renders the rows as a header line and one line per lesson, its content in full. Shown sets the
- * count apart: a lesson shown often and never applied needs sharpening, one never shown a better
- * trigger.
+ * count apart: a lesson shown often and never applied needs a narrower `paths` or a sharper When,
+ * one never shown a better trigger.
  */
 export function formatLessons(rows) {
   const never = rows.filter((row) => row.applied === 0).length;
