@@ -99,6 +99,48 @@ test('seed-close stages a file deleted during the ticket as a deletion, not as w
   }
 });
 
+function commitFile(repo, name) {
+  writeFileSync(path.join(repo, name), 'export const thing = 1;\n');
+  git(['add', name], repo);
+  git(['commit', '-m', `Add ${name}`], repo);
+}
+
+test('seed-close commits a rename that git mv already staged', () => {
+  const repo = makeRepo();
+  try {
+    commitFile(repo, 'old-name.mjs');
+    run('start', [TICKET], repo);
+    git(['mv', 'old-name.mjs', 'new-name.mjs'], repo);
+    run('close', [TICKET, '-m', 'Do the thing'], repo);
+
+    const files = git(['show', '--no-renames', '--name-only', '--format=', 'HEAD'], repo)
+      .trim()
+      .split('\n');
+    assert.ok(files.includes('old-name.mjs'));
+    assert.ok(files.includes('new-name.mjs'));
+    assert.deepEqual(dirtyPaths(repo), []);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close commits a deletion that git rm already staged', () => {
+  const repo = makeRepo();
+  try {
+    commitFile(repo, 'obsolete.mjs');
+    run('start', [TICKET], repo);
+    git(['rm', '-q', 'obsolete.mjs'], repo);
+    run('close', [TICKET, '-m', 'Do the thing'], repo);
+
+    assert.equal(
+      git(['show', '--diff-filter=D', '--name-only', '--format=', 'HEAD'], repo).trim(),
+      'obsolete.mjs',
+    );
+  } finally {
+    cleanup(repo);
+  }
+});
+
 test('seed-close commits both the ticket file and spec.md when the feature directory is brand new at claim time (harness-hardening/42)', () => {
   const repo = makeRepo();
   try {

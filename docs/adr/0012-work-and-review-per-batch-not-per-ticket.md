@@ -1,6 +1,6 @@
 # Work and review per Batch, not per Issue
 
-**Superseded (2026-11-08)** by [ADR 0014](0014-the-batch-is-the-unit-of-work-and-review.md),
+**Superseded (2026-11-08)** by [ADR 0016](0016-the-batch-is-the-unit-of-work-and-review.md),
 which keeps the decisions that still hold. The review's axes live in `review.md`, and its
 verdicts in [ADR 0013](0013-every-review-finding-gets-a-verdict.md). This record still describes
 the workflow as decided on 2026-10-27, with its dated notes.

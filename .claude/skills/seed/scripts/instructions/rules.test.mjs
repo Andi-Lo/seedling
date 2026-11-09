@@ -4,12 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import {
-  CLAUDE_RULES_PATH,
-  INSTRUCTION_SOURCE,
-  renderRules,
-  writeClaudeRules,
-} from './rules.mjs';
+import { CLAUDE_RULES_PATH, INSTRUCTION_SOURCE, renderRules, writeClaudeRules } from './rules.mjs';
 
 const source = readFileSync(INSTRUCTION_SOURCE, 'utf8');
 

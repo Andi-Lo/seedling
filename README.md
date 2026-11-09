@@ -243,5 +243,5 @@ These are the scripts in seedling's own `package.json`. A consumer's `package.js
 - [docs/adr/](docs/adr/) — architecture decision records, added as decisions get made
 - [ADR 0010](docs/adr/0010-seedling-writes-only-paths-it-owns.md) — why seedling writes only paths it owns and replaces them wholesale on every `sync`, instead of merging into your files
 - [ADR 0011](docs/adr/0011-the-workflow-ships-as-one-seed-skill-bundle.md) — why the whole workflow ships as one committed Skill, the Seed bundle
-- [ADR 0014](docs/adr/0014-the-batch-is-the-unit-of-work-and-review.md) — why one session works a Batch of Issues and one review covers its whole diff
+- [ADR 0016](docs/adr/0016-the-batch-is-the-unit-of-work-and-review.md) — why one session works a Batch of Issues and one review covers its whole diff
 - [ADR 0004](docs/adr/0004-seedling-owns-skill-content.md) — why seedling vendors the Skill set itself rather than shipping just a mechanism for fetching it
