@@ -205,7 +205,8 @@ Underneath, every reader resolves the log the same way:
   accepted stays reachable.
 - Applies live `supersede`/`tombstone` control records: a superseded lesson surfaces only in its
   corrected (superseding) form, following a chain of corrections to its end; a tombstoned lesson
-  (directly, or via a chain that ends in a tombstone) doesn't surface at all. A control whose
+  (directly, or via a chain that ends in a tombstone) doesn't surface at all. Two controls on one
+  target are a fork, and each branch ends on its own (see "Merging" below). A control whose
   target isn't present in this log is inert, never an error (see "Schema" above for why an
   unresolved target is legal).
 - Collapses duplicate lines by `id` and sorts newest-first by `ts` — file order is never trusted,
@@ -290,7 +291,15 @@ sides rather than leaving conflict markers. Two branches both appending is the c
 append-only log, so every reader here (schema/guardrail validation above, and the catalog above)
 treats file order as untrustworthy by construction.
 
-## Limits
+Two branches that each sharpen the same lesson leave two `supersede` records with one target: a
+fork. Each branch stays a live lesson, so neither sharpening is lost, and a tombstone retracts only
+its own branch. `seed.mjs lessons` marks each branch `forked with <id8>`, `seed.mjs lesson` with an
+id the branches share names both, and a line citing a shared id counts toward each. The Lesson
+sweep ends the fork with one supersede holding both sharpenings and one tombstone for the other.
+
+## What's not built yet
+
+> > > > > > > bb9b8c6 (Two sharpenings of one lesson both stay live, marked forked, until the Lesson sweep merges them)
 
 - **No checkpoint or rotation** — no command shrinks the log file itself. A stale lesson leaves the
   catalog through a `supersede` or `tombstone` written by `/seed remember`, and `seed.mjs lessons`

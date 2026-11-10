@@ -13,6 +13,7 @@ function entry(overrides = {}) {
     content: 'When: a. Do: b. Check: c. Because: d.',
     ts: '2026-10-01T00:00:00.000Z',
     chain: [id],
+    forkedWith: [],
     ...overrides,
   };
 }
@@ -137,4 +138,11 @@ test('formatLessons prints each lesson in full, so the sweep can match against i
   const content = `When: a. Do: ${'b'.repeat(150)}. Check: c. Because: d.`;
   const text = formatLessons(countApplied([entry({ content })], []));
   assert.ok(text.endsWith(content));
+});
+
+test('formatLessons marks a forked lesson with the short id of its other branch', () => {
+  const other = randomUUID();
+  const text = formatLessons(countApplied([entry({ forkedWith: [other] })], []));
+  assert.match(text, new RegExp(`wrong 0, forked with ${other.slice(0, 8)} · When:`));
+  assert.doesNotMatch(formatLessons(countApplied([entry()], [])), /forked/);
 });

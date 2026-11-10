@@ -127,6 +127,56 @@ test('a supersede whose target is not present in this log is inert, not an error
   );
 });
 
+// Two branches each sharpened `original`, and a `union` merge kept both supersedes.
+function forkedLog() {
+  const original = lesson({ content: 'v1' });
+  const left = supersede({ supersedes: original.id, content: 'left', ts: '2026-08-21T00:00:00Z' });
+  const right = supersede({
+    supersedes: original.id,
+    content: 'right',
+    ts: '2026-08-22T00:00:00Z',
+  });
+  return { original, left, right, log: [line(original), line(left), line(right)].join('\n') };
+}
+
+test('two supersedes of one lesson both stay live, each marked forked with the other', () => {
+  const { left, right, log } = forkedLog();
+  const entries = liveLessons(log, { feature: 'agent-memory' });
+  assert.deepEqual(
+    entries.map((e) => [e.content, e.forkedWith]),
+    [
+      ['right', [left.id]],
+      ['left', [right.id]],
+    ],
+  );
+});
+
+test('a tombstone on one branch of a fork retracts that branch only', () => {
+  const { left, log } = forkedLog();
+  const gone = tombstone({ supersedes: left.id });
+  const entries = liveLessons([log, line(gone)].join('\n'), { feature: 'agent-memory' });
+  assert.deepEqual(
+    entries.map((e) => [e.content, e.forkedWith]),
+    [['right', []]],
+  );
+});
+
+test('findLesson finds either branch of a fork, and the shared original names both', () => {
+  const { original, left, right, log } = forkedLog();
+  assert.equal(findLesson(log, left.id.slice(0, 8)).entry.content, 'left');
+  assert.equal(findLesson(log, right.id.slice(0, 8)).entry.content, 'right');
+  const shared = findLesson(log, original.id.slice(0, 8));
+  assert.equal(shared.status, 'ambiguous');
+  assert.deepEqual(shared.ids.sort(), [left.id, right.id].sort());
+});
+
+test('a lesson with one line of corrections is not forked', () => {
+  const original = lesson();
+  const correction = supersede({ supersedes: original.id });
+  const [entry] = liveLessons([line(original), line(correction)].join('\n'), { feature: null });
+  assert.deepEqual(entry.forkedWith, []);
+});
+
 // --- Tombstone application ----------------------------------------------------------------------
 
 test('a tombstoned lesson does not surface at all', () => {
