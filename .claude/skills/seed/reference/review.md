@@ -68,7 +68,7 @@ Look for the originating spec, in this order:
 3. A spec file matching the branch name or feature.
 4. If nothing is found, ask the user where the spec is. If they say there isn't one, the **Correctness** axis skips its spec read, hunts bugs only, and says "no spec available" in its first line.
 
-Collect each Issue's ledger entry, in the order the Issues closed: its `## Built` section plus the later commits carrying its `Ticket:` trailer (`git log --grep='Ticket: <issue path>' <fixed-point>..HEAD`). A closed Issue's Built section stays as it was at close, so a fix made after close, typically from an earlier review, appears only in those commits. Together the entries are the Batch's ledger. Correctness and Architecture both read it.
+Collect each Issue's [ledger entry](../docs/issue-tracker.md#the-built-section), in the order the Issues closed: its `## Built` section plus the later commits carrying its `Ticket:` trailer (`git log --grep='Ticket: <issue path>' <fixed-point>..HEAD`). Together the entries are the Batch's ledger. Correctness and Architecture both read it.
 
 ### 4. Identify the standards sources
 
@@ -104,7 +104,7 @@ Every sub-agent gets the diff command, the commit list, and the brief below. Giv
 
 **Standards** — point it at the standards sources from step 4, this skill's smell baseline (step 4), and [code-comments](code-comments.md). Brief: "Report: (a) every place the diff breaks a documented standard, quoting the rule; (b) any baseline smell, naming it and quoting the hunk, always advisory; (c) any code-comments violation, citing the specific rule and quoting the hunk, always blocking. Skip anything tooling enforces."
 
-**Architecture** — only when step 2 turned it on. Point it at [review](review.md#architecture-axis), [codebase-design](codebase-design.md), the resolved architecture document path or explicit absence (use [Architecture document](../docs/instructions.md#architecture-document)), the spec's `## Placement` and `## Seams`, and the ledger entries from step 3.
+**Architecture** — only when step 2 turned it on. Point it at [review](review.md#architecture-axis), [codebase-design](codebase-design.md), the resolved architecture document path or explicit absence (use [Architecture document](../docs/architecture-document.md)), the spec's `## Placement` and `## Seams`, and the ledger entries from step 3.
 
 Sub-agents inherit the session's model; never pin one.
 
@@ -168,11 +168,11 @@ Report one line per finding.
 
 ## Architecture axis
 
-Judge the diff against the structure the repo has written down, in [codebase-design](codebase-design.md)'s vocabulary ([codebase-design](codebase-design.md)). Read, in this order:
+Judge the diff against the structure the repo has written down, in [codebase-design](codebase-design.md)'s vocabulary. Read, in this order:
 
 1. **The architecture document's conventions,** if the repo has one: how each area is laid out and when a folder groups by sub-concern. A new file that breaks a stated convention is blocking; quote the convention.
 2. **The spec's `## Placement` and `## Seams`.** A file outside the declared area, an export the declared interface doesn't name, or a seam the Seams section doesn't list is blocking; quote the section.
-3. **The ledger entries,** in close order: each Issue's `## Built` section plus the later commits carrying its `Ticket:` trailer. Each names the files an Issue created and the convention each follows; a post-close commit's body states what it changed in the same terms. A file whose stated convention doesn't match where it sits, or an entry describing code the diff no longer contains, is advisory; quote the Built line.
+3. **The ledger entries** from step 3, in close order. Each Issue's `## Built` section names the files it created and the convention each follows; a post-close commit's body states what it changed in the same terms. A file whose stated convention doesn't match where it sits, or an entry describing code the diff no longer contains, is advisory; quote the Built line.
 
 Then apply [codebase-design](codebase-design.md)'s deletion test to each new module. A shallow module is advisory unless a written convention forbids it.
 

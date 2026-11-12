@@ -1,6 +1,6 @@
 # /seed implement — work a Batch
 
-A **Batch** is the Issues one worktree's branch carries to one PR (ADR 0016). This skill works one in this session: one start gate, then each Issue in dependency order, then one review over the whole diff, then land or stop.
+A **Batch** is the Issues one worktree's branch carries to one PR. This skill works one in this session: one start gate, then each Issue in dependency order, then one review over the whole diff, then land or stop.
 
 The tracker and its ritual are documented in `.claude/skills/seed/docs/issue-tracker.md`.
 
@@ -17,11 +17,11 @@ Free text in the invocation is read for answers to the start gate, given ahead o
 
 ## Read once
 
-Before the gate, read the spec in full, every Issue in the Batch, the ledger entries of Issues under the same spec that are already done (each Built section plus the later commits carrying its `Ticket:` trailer), the architecture document if present (resolve it using [Architecture document](../docs/instructions.md#architecture-document)), `CONTEXT.md` if present, and the ADRs that touch the area. Keep them: the Batch reads the spec once, not per Issue.
+Before the gate, read the spec in full, every Issue in the Batch, the [ledger entries](../docs/issue-tracker.md#the-built-section) of Issues under the same spec that are already done, the architecture document if present (resolve it using [Architecture document](../docs/architecture-document.md)), `CONTEXT.md` if present, and the ADRs that touch the area. Keep them: the Batch reads the spec once, not per Issue.
 
 With memory on, the session starts with the Lesson catalog, one line per lesson. When it did not arrive — a Host without hooks — run `seed.mjs lesson` for it, and `seed.mjs lesson <id8>` for any lesson whose line fits the Batch.
 
-The session must be in a worktree on its own branch; `seed:start` refuses the main worktree.
+The session must be in a worktree on its own branch; `seed.mjs start` refuses the main worktree.
 
 ## The start gate
 
@@ -36,18 +36,18 @@ A reply that only confirms ("go") takes every default. This is the only check-in
 
 ## Each Issue
 
-One claim at a time: `seed:start` refuses a second claim while the session's current Issue is open, so never claim the next Issue before the current one is closed. For each Issue, in order:
+One claim at a time: `seed.mjs start` refuses a second claim while the session's current Issue is open, so never claim the next Issue before the current one is closed. For each Issue, in order:
 
 1. Announce it: `▶️ Starting #<N> <title>`.
 2. Claim it: `seed.mjs start <issue path>`.
 3. Build it at the seams the spec names, holding every test to [testing](testing.md). Run single test files as you go. Every code comment follows [code-comments](code-comments.md).
-4. Run the gate before closing: the repo's format, lint, and test commands (`.claude/rules/` and `.claude/skills/seed/docs/quality-gate-hooks.md` name them).
+4. Leave the gate to the close: `seed.mjs close` (step 7) runs the built-in checks and the project's steps before it commits, and refuses on a failing step (`.claude/skills/seed/docs/quality-gate-hooks.md`).
 5. Tick every acceptance criterion the work satisfies, and write the Issue's `## Built` section in the format `.claude/skills/seed/docs/issue-tracker.md` gives: each file created with the convention it follows, the entry points and seams added, any Issue split off or added with its number, and any placement decision with its reason. When a lesson changed what you did, add `Lesson <id8> applied: <the evidence its Check names>`, citing the short id the Lesson catalog printed beside it; when a Shown lesson's content was false for this work, add `Lesson <id8> wrong: <why>`. A Shown lesson that did not fit the work needs no line.
 6. Write the Issue's `## Trackbacks` section, after `## Built`, when a Trackback happened while working it. A Trackback is one of four kinds: a step that failed and needed a manual workaround; a wrong first attempt, such as a test failing for an unexpected reason or a change that had to be redesigned; a blocking review finding; a stop or halt. List each as a fact, one bullet per Trackback, without weighing it: the [Lesson sweep](#the-lesson-sweep) judges them once, after the Batch review. An Issue without a Trackback carries no section. A clear, verified lesson may still go through `/seed remember` on the spot.
 7. Close it: `seed.mjs close <issue path>`. Read the structural warnings it prints; restructure now if the Issue caused one, or carry it to the review.
 8. Post one line and continue: `✅ #<N> <title> — done. Continuing with #<M> <next title>.` A close on another terminal status swaps `✅` for `⚠️` and names the status. No `/clear` between Issues.
 
-An Issue's ledger entry is its `## Built` section plus the later commits carrying its `Ticket:` trailer — a closed Issue's Built section stays as it was at close, so a post-close `/seed fix` shows up only in those commits (`.claude/skills/seed/docs/issue-tracker.md`). Before claiming each Issue, read the ledger entries of the Issues closed before it. The entries, in close order, are the Batch's ledger. When the context runs long, continue in a fresh session on the same worktree: re-invoke `/seed implement` with the same arguments; it reads the ledger and resumes at the first open Issue.
+An Issue's ledger entry is its `## Built` section plus the later commits carrying its `Ticket:` trailer ([definition](../docs/issue-tracker.md#the-built-section)). Before claiming each Issue, read the ledger entries of the Issues closed before it. The entries, in close order, are the Batch's ledger. When the context runs long, continue in a fresh session on the same worktree: re-invoke `/seed implement` with the same arguments; it reads the ledger and resumes at the first open Issue.
 
 A finding that would exist without the spec follows the findings rule in `.claude/rules/seedling.md`: collect it for the end report, or stop if it blocks the Batch.
 
@@ -71,13 +71,11 @@ A stop is a brief report led by `🛑`: **where we stand** (the Issue's number a
 
 ## Re-planning
 
-A Batch may split one of its Issues or add a prerequisite without asking when the work is in scope — work that would not exist without the spec. Use `seed.mjs new-issue` with the next free number and `--blocks` naming the Issues it gates; when splitting, narrow the original Issue's acceptance criteria to what stays. Record each change in the discovering Issue's Built section and list it in the end report.
-
-Anything that would exist without the spec is a finding, not re-planning: it needs the user's decision.
+A Batch may split one of its Issues or add a prerequisite without asking when the work would not exist without the spec ([the rule](../docs/issue-tracker.md#does-this-need-a-ticket)). `seed.mjs new-issue` takes the next free number; `--blocks` names the Issues it gates. Record each change in the discovering Issue's Built section and list it in the end report. Anything else is a finding: it needs the user's decision.
 
 ## Delegation
 
-The main session builds, so what one Issue built informs the next. Delegate only noisy work — broad searches, large reads, wide mechanical changes — or a large self-contained Issue, and only where the host has subagents; otherwise do that work inline, in sequence. Give a delegated agent pointers, not prose: the Issue path, the resolved architecture document path or explicit absence, the Batch's one-sentence goal, and the earlier ledger entries (Built sections plus their later trailer commits). Run parallel work only in separate worktrees on disjoint areas. Pin no model; delegated agents inherit the session's.
+The main session builds, so what one Issue built informs the next. Delegate only noisy work — broad searches, large reads, wide mechanical changes — or a large self-contained Issue, and only where the host has subagents; otherwise do that work inline, in sequence. Give a delegated agent pointers, not prose: the Issue path, the resolved architecture document path or explicit absence, the Batch's one-sentence goal, and the earlier ledger entries. Run parallel work only in separate worktrees on disjoint areas. Pin no model; delegated agents inherit the session's.
 
 ## The Batch review
 

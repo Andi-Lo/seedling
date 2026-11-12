@@ -4,9 +4,9 @@ Surface architectural friction on two fronts: **deepening opportunities** — re
 
 This command is _informed_ by the project's domain model and built on a shared design vocabulary:
 
-- Run the [codebase-design](codebase-design.md) method for the architecture vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and its principles (the deletion test, "the interface is the test surface", "one adapter = hypothetical seam, two = real"). Use these terms exactly in every suggestion — don't drift into "component," "service," "API," or "boundary."
+- Run the [codebase-design](codebase-design.md) method for the architecture vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and its principles. Use its terms exactly in every suggestion.
 - The domain language in `CONTEXT.md` gives names to good seams; ADRs in `docs/adr/` record decisions this command should not re-litigate.
-- The architecture document's Structural Conventions (resolve the path using [Architecture document](../docs/instructions.md#architecture-document)) — written by the [document-architecture](document-architecture.md) method — say how each area groups its files and when a folder must split. Placement drift is measured against them, never against a taste of your own. No conventions written? Say so in the report, and recommend writing them before judging placement.
+- The architecture document's Structural Conventions (resolve the path using [Architecture document](../docs/architecture-document.md)) — written by the [document-architecture](document-architecture.md) method — say how each area groups its files and when a folder must split. Placement drift is measured against them, never against a taste of your own. No conventions written? Say so in the report, and recommend writing them before judging placement.
 
 ## Process
 
@@ -43,22 +43,13 @@ The report uses **Tailwind via CDN** for layout and styling, and **Mermaid via C
 
 Placement drift gets its own section of the report, beside the deepening candidates: one row per finding, naming the files, the convention row it breaks (quoted), and the move that restores it. Deepening and placement often share a cause — when a flat dump is also a shallow module, say so on both.
 
-For each deepening candidate, render a card with:
+Render each deepening candidate as a [candidate card](#candidate-card) and end the report with the [top recommendation](#top-recommendation-section).
 
-- **Files** — which files/modules are involved
-- **Problem** — why the current architecture is causing friction
-- **Solution** — plain English description of what would change
-- **Benefits** — explained in terms of locality and leverage, and how tests would improve
-- **Before / After diagram** — side-by-side, custom-drawn, illustrating the shallowness and the deepening
-- **Recommendation strength** — one of `Strong`, `Worth exploring`, `Speculative`, rendered as a badge
-
-End the report with a **Top recommendation** section: which candidate you'd tackle first and why.
-
-**Use CONTEXT.md vocabulary for the domain, and the [codebase-design](codebase-design.md) vocabulary for the architecture.** If `CONTEXT.md` defines "Order," talk about "the Order intake module" — not "the FooBarHandler," and not "the Order service."
+**Name domain concepts from `CONTEXT.md`.** If it defines "Order," talk about "the Order intake module" — not "the FooBarHandler."
 
 **ADR conflicts**: if a candidate contradicts an existing ADR, only surface it when the friction is real enough to warrant revisiting the ADR. Mark it clearly in the card (e.g. a warning callout: _"contradicts ADR-0007 — but worth reopening because…"_). Don't list every theoretical refactor an ADR forbids.
 
-See [HTML-REPORT.md](#html-report-format) for the full HTML scaffold, diagram patterns, and styling guidance.
+See [HTML Report Format](#html-report-format) for the full HTML scaffold, diagram patterns, and styling guidance.
 
 Do NOT propose interfaces yet. After the file is written, ask the user: "Which of these would you like to explore?"
 
@@ -186,19 +177,6 @@ One larger card. Candidate name, one sentence on why, anchor link to its card. T
 
 ### Tone
 
-Plain English, concise — but the architectural nouns and verbs come straight from the [codebase-design](codebase-design.md) method. Concision is not an excuse to drift.
+Plain English, concise, in the [Glossary](codebase-design.md#glossary)'s terms — concision is no excuse to drift. No hedging, no throat-clearing: if a sentence could be a bullet, make it a bullet; if a bullet could be cut, cut it.
 
-**Use exactly:** module, interface, implementation, depth, deep, shallow, seam, adapter, leverage, locality.
-
-**Never substitute:** component, service, unit (for module) · API, signature (for interface) · boundary (for seam) · layer, wrapper (for module, when you mean module).
-
-**Phrasings that fit the style:**
-
-- "Order intake module is shallow — interface nearly matches the implementation."
-- "Pricing leaks across the seam."
-- "Deepen: one interface, one place to test."
-- "Two adapters justify the seam: HTTP in prod, in-memory in tests."
-
-**Wins bullets** name the gain in glossary terms: _"locality: bugs concentrate in one module"_, _"leverage: one interface, N call sites"_, _"interface shrinks; implementation absorbs the wrappers"_. Don't write _"easier to maintain"_ or _"cleaner code"_ — those terms aren't in the glossary and don't earn their place.
-
-No hedging, no throat-clearing, no "it's worth noting that…". If a sentence could be a bullet, make it a bullet. If a bullet could be cut, cut it. If a term isn't in the [codebase-design](codebase-design.md) glossary, reach for one that is before inventing a new one.
+Wins bullets name the gain in glossary terms: _"locality: bugs concentrate in one module"_, _"leverage: one interface, N call sites"_. Never "easier to maintain" or "cleaner code" — those terms are not in the glossary.

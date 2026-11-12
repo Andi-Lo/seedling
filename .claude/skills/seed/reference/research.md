@@ -1,4 +1,4 @@
-Where the host has subagents, spin up a **background agent** to do the research, so you keep working while it reads. Otherwise do the research yourself, inline, in sequence, before you carry on.
+Where the host has subagents, spin up a **background agent** to do the research, so you keep working while it reads. Where the host lets you pick its model, give it the faster tier (Claude Code: `model: sonnet`). Otherwise do the research yourself, inline, in sequence, before you carry on.
 
 The job:
 

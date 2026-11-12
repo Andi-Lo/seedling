@@ -32,7 +32,7 @@ Write with clarity and vigor: one idea per sentence, direct verbs, every word lo
 
 **Describe the state, not the transition.** Docs describe the state; git describes the transition. Write every sentence to be true for a reader who arrived today, with no memory of what came before.
 
-[RULES.md](#clean-english-examples-diagnostics) holds the before/after examples, a symptom-to-rule diagnostic table for review passes, and the sources behind each rule.
+[Examples and diagnostics](#clean-english-examples-diagnostics) below hold the before/after examples, a symptom-to-rule diagnostic table for review passes, and the sources behind each rule.
 
 ## Reporting back
 
@@ -44,7 +44,7 @@ Only name a rule if it changed something in this pass. If the user wants the spe
 
 ## Clean English: examples, diagnostics
 
-Each section below takes one rule from [SKILL.md](clean-english.md) and shows it working and where it comes from. The rule itself is the heading — read SKILL.md for the statement and the mechanism behind it, this file for the evidence.
+Each section below takes one rule from [The rules](#the-rules) above and shows it working and where it comes from. The rule itself is the heading — read The rules for the statement and the mechanism behind it, this section for the evidence.
 
 ### The rules in practice
 
@@ -81,7 +81,7 @@ Each section below takes one rule from [SKILL.md](clean-english.md) and shows it
 
 #### Keep every word load-bearing
 
-Beyond the single words SKILL.md lists, whole phrases fail the same test: "in order to", "it is the case that", "for the purposes of", "at this point in time".
+Beyond the single words The rules lists, whole phrases fail the same test: "in order to", "it is the case that", "for the purposes of", "at this point in time".
 
 - "It is important to note that you basically just need to run the script in order to really see the effect." → "Run the script to see the effect."
 - "The system can easily perform validation of the input." → "The system validates the input."

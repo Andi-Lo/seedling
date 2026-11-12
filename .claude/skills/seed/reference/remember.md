@@ -1,14 +1,14 @@
 # /seed remember — the agent-memory write path
 
-`.seed/memory/log.jsonl` is a per-project, append-only log of lessons a past session paid for. Every session with memory on starts with its Lesson catalog, one line per lesson, and `seed.mjs lesson <id8>` prints a lesson in full. This skill is the log's **single write path** — see `.claude/skills/seed/docs/memory.md` for the schema and guardrail this wraps, and `.seed/issues/agent-memory/spec.md` for the full design. Ad hoc, by your own judgment; never unattended, and never in a loop that writes on every ticket regardless of whether anything worth keeping actually happened.
+`.seed/memory/log.jsonl` is a per-project, append-only log of lessons a past session paid for. Every session with memory on starts with its Lesson catalog, one line per lesson, and `seed.mjs lesson <id8>` prints a lesson in full. This skill is the log's **single write path** — see `.claude/skills/seed/docs/memory.md` for the schema and guardrail this wraps. Ad hoc, by your own judgment; never unattended, and never in a loop that writes on every ticket regardless of whether anything worth keeping actually happened.
 
 ## 0 — Confirm the log is on
 
-Read `.seed/memory/state.json`. Missing, unreadable, or `{"state": "inactive"}`/`{"state": "paused"}` all mean: stop here, tell the user briefly why (memory is off or frozen), and point at `seed.mjs memory-state active` (or `-- local`) if they want to turn it on. Don't spend effort assembling an entry that the backing script (step 4) is only going to refuse anyway — the state check is one small file read, do it first. `active` and `local` both proceed.
+Read `.seed/memory/state.json`. Missing, unreadable, or `{"state": "inactive"}`/`{"state": "paused"}` all mean: stop here, tell the user briefly why (memory is off or frozen), and point at `seed.mjs memory-state active` (or `local`) if they want to turn it on. Don't spend effort assembling an entry that the backing script (step 4) is only going to refuse anyway — the state check is one small file read, do it first. `active` and `local` both proceed.
 
 ## 1 — Apply the capture-worthiness test
 
-An entry earns its place only if **all four** hold (from wayfinder ticket `.seed/issues/agent-memory/issues/03-*.md`):
+An entry earns its place only if **all four** hold:
 
 1. **Costly** — rediscovering this would cost real work, not a two-second lookup.
 2. **Non-derivable** — not already sitting in `CONTEXT.md`, an ADR, a closure note, `git log`, or the code itself.
@@ -65,7 +65,7 @@ Write `content` in four labelled parts, in this order:
 
 ### Worked example
 
-The velato digest held this lesson, and an agent read it at claim and still shipped a spec rule unbuilt:
+A lesson that states a goal, and an agent who reads it at claim still ships a spec rule unbuilt:
 
 > Build every rule in the spec section an Issue points at, or stop and ask.
 
@@ -77,16 +77,18 @@ It states a goal. It names no moment the agent would notice, no step that change
 
 Fields you set (the backing script fills in `id`/`ts` itself — don't include them):
 
-| Field        | Required on                     | Notes                                                                                                                                               |
-| ------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`       | every record                    | one value from step 2                                                                                                                               |
-| `content`    | every type except `tombstone`   | When / Do / Check / Because                                                                                                                         |
-| `feature`    | every lesson record             | the feature slug this came from; `seed.mjs lessons <feature>` filters on it. See "Which feature?" below; the script refuses a lesson without one    |
-| `paths`      | lesson or `supersede`, optional | repository-relative globs (`*`, `**`, `?`) of the files the lesson is about; a supersede without `paths` keeps the original's, and `[]` clears them |
-| `tags`       | lesson records, optional        | free-form, lowercase-kebab convention                                                                                                               |
-| `session`    | lesson records, optional        | your session id, if you know it                                                                                                                     |
-| `supersedes` | `supersede`/`tombstone` only    | the id of the entry being corrected or retracted                                                                                                    |
-| `reason`     | `tombstone` only, optional      | why the entry is being retracted                                                                                                                    |
+The [schema](../docs/memory.md#schema) defines each field; the entry JSON sets these:
+
+| Field        | Required on                     | Notes                                                      |
+| ------------ | ------------------------------- | ---------------------------------------------------------- |
+| `type`       | every record                    | one value from step 2                                      |
+| `content`    | every type except `tombstone`   | When / Do / Check / Because                                |
+| `feature`    | every lesson record             | see "Which feature?" below                                 |
+| `paths`      | lesson or `supersede`, optional | repository-relative globs of the files the lesson is about |
+| `tags`       | lesson records, optional        | free-form, lowercase-kebab convention                      |
+| `session`    | lesson records, optional        | your session id, if you know it                            |
+| `supersedes` | `supersede`/`tombstone` only    | the id of the entry being corrected or retracted           |
+| `reason`     | `tombstone` only, optional      | why the entry is being retracted                           |
 
 ### Which feature?
 
@@ -100,7 +102,7 @@ Fields you set (the backing script fills in `id`/`ts` itself — don't include t
 
 ## 4 — Write it through the backing script — never hand-edit the log
 
-`npm run <script> -- <args>` mangles a multi-word or multi-line value (a real `content` field routinely has both) at the shell layer, and truncates silently at the first newline on Windows — the same trap `.claude/skills/seed/docs/issue-tracker.md` documents for `seed:close`'s `--note-file`. So the entry never goes on the command line: write it as a JSON file, then pass the path.
+A multi-word or multi-line value (a real `content` field routinely has both) is mangled at the shell layer and truncates silently at the first newline on Windows — the same trap `.claude/skills/seed/docs/issue-tracker.md` documents for `seed.mjs close`'s `--note-file`. So the entry never goes on the command line: write it as a JSON file, then pass the path.
 
 ```bash
 node .claude/skills/seed/scripts/seed.mjs remember --file <path-to-entry.json>

@@ -22,9 +22,9 @@ This is the only thing worth blocking on before handoff; everything else is the 
 
 ### 2. Hand off to a background agent
 
-Where the host has subagents, spin up a **background agent** (`general-purpose` — it needs `Write`, unlike a read-only `Explore` agent) so you keep working while it explores. Give it the brief below verbatim, filling in the idea, the tier, and the slug. Otherwise follow the brief yourself, inline, in sequence, and report back to the user in step 3's terms.
+Where the host has subagents, spin up a **background agent** (`general-purpose` — it needs `Write`, unlike a read-only `Explore` agent) so you keep working while it explores. Where the host lets you pick its model, give it the faster tier (Claude Code: `model: sonnet`). Give it the brief below verbatim, filling in the idea, the tier, and the slug. Otherwise follow the brief yourself, inline, in sequence, and report back to the user in step 3's terms.
 
-Resolve the architecture document using [Architecture document](../docs/instructions.md#architecture-document); include its path or explicit absence in the brief.
+Resolve the architecture document using [Architecture document](../docs/architecture-document.md); include its path or explicit absence in the brief.
 
 <agent-brief>
 
@@ -45,7 +45,7 @@ You are drafting a first-cut {{spec for a feature idea / ticket for an addition 
 
 5. **Write the draft.**
    - **Spec tier:** read [explore](explore.md#spec-draft-template) for the exact shape, then write to `.seed/issues/<slug>/spec.md` matching it. In the Placement section, name the feature's area and interface and the conventions it follows, grounded in what you found in step 2; don't predict folders or a module list.
-   - **Ticket tier:** read [explore](explore.md#ticket-draft-template) for the exact shape. List `.seed/issues/<slug>/issues/` and pick the next unused `NN`. Set `Blocked by:` from the sibling tickets you read in step 1 — name any that genuinely gate this one, "none" only if you checked and found none do; don't leave it defaulted without checking. If this new ticket is itself a late prerequisite for an existing sibling, don't hand-edit that sibling here — flag it in your report-back (step 7) so the human applies `seed:new-issue --blocks` (`.claude/skills/seed/docs/issue-tracker.md`). Set `Status: needs-triage` if any Open Questions remain, `Status: ready-for-agent` if none do — the same fully-specified-or-not distinction `.claude/skills/seed/docs/triage-labels.md` uses everywhere else. Write to `.seed/issues/<slug>/issues/<NN>-<ticket-slug>.md`.
+   - **Ticket tier:** read [explore](explore.md#ticket-draft-template) for the exact shape. List `.seed/issues/<slug>/issues/` and pick the next unused `NN`. Set `Blocked by:` from the sibling tickets you read in step 1 — name any that genuinely gate this one, "none" only if you checked and found none do; don't leave it defaulted without checking. If this new ticket is itself a late prerequisite for an existing sibling, don't hand-edit that sibling here — flag it in your report-back (step 7) so the human applies `seed.mjs new-issue --blocks` (`.claude/skills/seed/docs/issue-tracker.md`). Set `Status: needs-triage` if any Open Questions remain, `Status: ready-for-agent` if none do — the same fully-specified-or-not distinction `.claude/skills/seed/docs/triage-labels.md` uses everywhere else. Write to `.seed/issues/<slug>/issues/<NN>-<ticket-slug>.md`.
 
    Either way, do not commit the draft — it's for the user to react to, not a finished artifact.
 
@@ -78,7 +78,7 @@ Don't commit the draft yourself. It's unreviewed until a human has looked at it.
 
 ## Spec draft template
 
-Use for **spec tier**. Write the draft to `.seed/issues/<slug>/spec.md` matching this shape exactly.
+Use for **spec tier**. Write the draft to `.seed/issues/<slug>/spec.md` with [spec](spec.md)'s sections, plus `## Approach` after Solution and `## Open Questions` before Further Notes. The headings below sit one level deeper to nest under this section; write them as `##` in the file.
 
 ### Problem Statement
 
@@ -136,26 +136,27 @@ Anything else worth flagging — including which parts of this draft are firmest
 
 ## Ticket draft template
 
-Use for **ticket tier**. Matches `/seed tickets`'s local ticket template, plus an optional Open Questions section this repo's other draft templates already use the same way. Write the draft to `.seed/issues/<slug>/issues/<NN>-<ticket-slug>.md` matching this shape exactly.
+Use for **ticket tier**: the Issue shape `/seed tickets` writes, plus an optional `## Open Questions` section. Write the draft to `.seed/issues/<slug>/issues/<NN>-<ticket-slug>.md`, filling the placeholders.
 
+```markdown
 ---
-
 Title: <human title, no number prefix>
 Status: <needs-triage | ready-for-agent — set per the brief's step 5>
 Blocked by: <the sibling tickets you read in step 1 that genuinely gate this one, or "none">
 ---
 
-### What to build
+## What to build
 
 The end-to-end behaviour this ticket makes work, from the user's perspective. Name the recommended approach and, briefly, the alternatives you weighed — a sentence or two each, not the full spec-tier breakdown.
 
-### Acceptance criteria
+## Acceptance criteria
 
 - [ ] Criterion 1
 - [ ] Criterion 2
 
-### Open Questions
+## Open Questions
 
 Only include this section if questions remain — omit it once every question is resolved.
 
 - **[Question]** — recommended default: [what you'd pick and why, one sentence]. [Why this needs a human.]
+```

@@ -10,7 +10,7 @@ assumed: `.seed/memory/state.json` is a manifest **stub**, so a consumer receive
 no matter what state seedling's own tree is in, and the log itself never ships at all. Your own
 choice survives upgrades — `dist-apply` sees a marker you have changed as locally edited and
 leaves it alone. The full design lives in
-`.seed/issues/agent-memory/spec.md`; this page covers what's built — the schema, the secret
+`.seed/issues/agent-memory/spec.md`; this page covers the schema, the secret
 guardrail, validation, the `/seed remember` write path, the Lesson catalog, the `seed.mjs lessons` count, and the
 leak-remediation runbook.
 
@@ -198,8 +198,8 @@ The catalog:
 Underneath, every reader resolves the log the same way:
 
 - Reads a lesson with no `feature` field at all as repo-global too, on the same footing as `"*"`.
-  The write path refuses those (see "Schema" above), so they can only be pre-change entries,
-  hand-edits, or another tool's writes — a frozen set that can only shrink. The asymmetry is
+  The write path refuses those (see "Schema" above), so they can only be legacy entries,
+  hand-edits, or another tool's writes. The asymmetry is
   deliberate: refusing on write is a loud error while the author is present to fix it, whereas
   refusing on read is silence months later with nobody watching. An entry the write path ever
   accepted stays reachable.
@@ -290,8 +290,8 @@ sides rather than leaving conflict markers. Two branches both appending is the c
 append-only log, so every reader here (schema/guardrail validation above, and the catalog above)
 treats file order as untrustworthy by construction.
 
-## What's not built yet
+## Limits
 
-- **Checkpoint and rotation** — no command shrinks the log file itself. A stale lesson leaves the
+- **No checkpoint or rotation** — no command shrinks the log file itself. A stale lesson leaves the
   catalog through a `supersede` or `tombstone` written by `/seed remember`, and `seed.mjs lessons`
   shows which lessons were never applied. See `docs/adr/0005-agent-memory-is-self-contained.md`.
