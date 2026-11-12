@@ -28,6 +28,10 @@ function requireSection(file, heading) {
 }
 
 const CODE_REVIEW = '.claude/skills/seed/reference/review.md';
+const REVIEW_CORRECTNESS = '.claude/skills/seed/reference/review-correctness.md';
+const REVIEW_ARCHITECTURE = '.claude/skills/seed/reference/review-architecture.md';
+const REVIEW_STANDARDS = '.claude/skills/seed/reference/review-standards.md';
+const REVIEW_FILES = [CODE_REVIEW, REVIEW_CORRECTNESS, REVIEW_STANDARDS, REVIEW_ARCHITECTURE];
 
 test('the review names three axes, Correctness reads the spec, and each axis reports separately', () => {
   const body = requireSection(CODE_REVIEW, '## Axes');
@@ -66,7 +70,7 @@ test('every finding gets one of four verdicts, fix by default, and leave only wi
   assert.match(body, /\*\*The default is fix\.\*\*/);
   assert.match(body, /A blocking finding's verdict is always fix/);
   assert.match(body, /\*\*A Correctness suspicion without a reproducer is an ask\*\*/);
-  assert.doesNotMatch(read(CODE_REVIEW), /never acted on/);
+  for (const file of REVIEW_FILES) assert.doesNotMatch(read(file), /never acted on/);
 });
 
 test('each axis proposes a change, and the verdict step follows the skeptics', () => {
@@ -122,7 +126,7 @@ test('each requirement-quoting Correctness and Architecture blocking candidate m
 });
 
 test('the Architecture brief reads the conventions and the Built sections', () => {
-  const brief = requireSection(CODE_REVIEW, '## Architecture axis');
+  const brief = requireSection(REVIEW_ARCHITECTURE, '# Architecture axis');
   assert.match(brief, /architecture document's conventions/);
   assert.match(brief, /## Built/);
   assert.match(
@@ -135,7 +139,9 @@ test('review sub-agents get pointers to codebase-design and code-comments, never
   const body = requireSection(CODE_REVIEW, '### 5\\. Spawn every axis, in parallel');
   assert.match(body, /codebase-design\.md/);
   assert.match(body, /code-comments\.md/);
-  assert.doesNotMatch(read(CODE_REVIEW), /pasted in full|full content of `skills\/code-/);
+  for (const file of REVIEW_FILES) {
+    assert.doesNotMatch(read(file), /pasted in full|full content of `skills\/code-/);
+  }
 });
 
 test('the testing method says when property-based tests fit', () => {
@@ -149,12 +155,14 @@ test('the testing method says when property-based tests fit', () => {
 });
 
 test('the Correctness axis writes no files and proposes each reproducer as a blocking candidate', () => {
-  const brief = requireSection(CODE_REVIEW, '## Correctness axis');
+  const brief = requireSection(REVIEW_CORRECTNESS, '# Correctness axis');
   assert.match(brief, /Write no files/);
   assert.match(brief, /propose a reproducer/);
   assert.match(brief, /path.*source.*failure you expect/);
   assert.match(brief, /\*\*blocking candidate\*\*/);
-  assert.doesNotMatch(read(CODE_REVIEW), /reproducer\.test|`\{ todo \}`|xfail/);
+  for (const file of [CODE_REVIEW, REVIEW_CORRECTNESS]) {
+    assert.doesNotMatch(read(file), /reproducer\.test|`\{ todo \}`|xfail/);
+  }
 
   const verdicts = requireSection(CODE_REVIEW, '## Verdicts');
   assert.match(

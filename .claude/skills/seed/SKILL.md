@@ -48,7 +48,7 @@ Commands load these; load one directly when its subject is the question.
 
 ## Context handling
 
-Keep `/seed grill`, `/seed spec`, and `/seed tickets` in one window and give each Batch of `/seed implement` its own; [the phase-boundary tree](reference/help.md#the-phase-boundary-tree) decides every other boundary.
+Keep `/seed grill`, `/seed spec`, and `/seed tickets` in one window and give each Batch of `/seed implement` its own; [the phase-boundary tree](reference/help-phase-boundary-tree.md) decides every other boundary.
 
 ## The tracker
 

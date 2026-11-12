@@ -29,7 +29,7 @@
       },
       {
         "glob": ".claude/skills/seed/reference",
-        "reason": "One file per Seed command or method, flat by design: the router's command table is its index (ARCHITECTURE.md)."
+        "reason": "One file per Seed command, method, or branch, flat by design: the router's command table is its index and each branch file hangs off a listed file (ARCHITECTURE.md)."
       },
       {
         "glob": ".claude/skills/seed/docs",

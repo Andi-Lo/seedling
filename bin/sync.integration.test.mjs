@@ -430,9 +430,14 @@ test('--claude --pi writes both hosts, and the pi rewrite leaves the .claude cop
       assert.equal(read(dir, '.seed/config.json'), config);
       assert.equal(read(dir, 'docs/architecture.md'), '# Consumer architecture\n');
       assert.equal(existsSync(path.join(dir, 'ARCHITECTURE.md')), false);
-      for (const rules of ['.claude/rules/seedling.md', PI_RULES]) {
-        assert.match(read(dir, rules), /resolve `docs\.architecture` from `\.seed\/config\.json`/);
-        assert.match(read(dir, rules), /configured file is missing.*configuration error/);
+      for (const [rules, bundle] of [
+        ['.claude/rules/seedling.md', '.claude/skills/seed'],
+        [PI_RULES, PI_BUNDLE],
+      ]) {
+        assert.ok(read(dir, rules).includes(`${bundle}/docs/architecture-document.md`));
+        const rule = read(dir, `${bundle}/docs/architecture-document.md`);
+        assert.match(rule, /resolve `docs\.architecture` from `\.seed\/config\.json`/);
+        assert.match(rule, /configured file is missing.*configuration error/);
       }
     },
   );

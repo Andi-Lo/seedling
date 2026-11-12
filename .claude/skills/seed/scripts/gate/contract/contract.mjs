@@ -33,6 +33,13 @@ function anchorsOf(text) {
   return anchors;
 }
 
+function linkTargets(text) {
+  return [...withoutCode(text).matchAll(LINK)].map(([, target]) => {
+    const [filePart, anchor] = target.split('#');
+    return { target, filePart, anchor };
+  });
+}
+
 function tableRows(text, heading) {
   const start = text.indexOf(`\n## ${heading}\n`);
   if (start < 0) return [];
@@ -88,10 +95,32 @@ export function checkBundle(bundleDir) {
     listed.add(`${name}.md`);
   }
 
+  // A branch file holds one path of a listed reference, which links to it and lends it its name.
   const referenceDir = path.join(bundleDir, 'reference');
+  const parentsOf = new Map();
+  for (const name of listed) {
+    const file = path.join(referenceDir, name);
+    if (!existsSync(file)) continue;
+    for (const { filePart } of linkTargets(readFileSync(file, 'utf8'))) {
+      if (!filePart) continue;
+      const sibling = path.posix.normalize(filePart);
+      if (sibling.includes('/')) continue;
+      if (!parentsOf.has(sibling)) parentsOf.set(sibling, []);
+      parentsOf.get(sibling).push(path.basename(name, '.md'));
+    }
+  }
   for (const file of markdownFiles(referenceDir)) {
-    if (!listed.has(path.basename(file))) {
-      problems.push(`reference/${path.basename(file)}: not listed in the router`);
+    const name = path.basename(file);
+    if (listed.has(name)) continue;
+    const parents = parentsOf.get(name);
+    if (!parents) {
+      problems.push(
+        `reference/${name}: not listed in the router or linked from a listed reference`,
+      );
+    } else if (!parents.some((parent) => name.startsWith(`${parent}-`))) {
+      problems.push(
+        `reference/${name}: a branch file is named <parent>-<branch>.md after a listed file that links to it`,
+      );
     }
   }
 
@@ -104,9 +133,8 @@ export function checkBundle(bundleDir) {
   for (const file of documents) {
     const label = path.relative(bundleDir, file).split(path.sep).join('/');
     const text = readFileSync(file, 'utf8');
-    for (const [, target] of withoutCode(text).matchAll(LINK)) {
+    for (const { target, filePart, anchor } of linkTargets(text)) {
       if (/^[a-z]+:/i.test(target)) continue;
-      const [filePart, anchor] = target.split('#');
       const resolved = filePart ? path.resolve(path.dirname(file), filePart) : file;
       if (!existsSync(resolved)) {
         problems.push(`${label}: link to ${target} does not resolve`);

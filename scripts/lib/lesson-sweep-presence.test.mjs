@@ -100,7 +100,10 @@ test('/seed fix from a Batch review writes a Trackbacks: line, and a standalone 
   const body = requireSection(FIX, '## 6 — Verify and commit');
   assert.match(body, /Batch review, weigh nothing/);
   assert.match(body, /`Trackbacks:` line in the commit body/);
-  assert.match(body, /weigh the same #03 test before committing, and `\/seed remember` it/);
+  assert.match(
+    body,
+    /weigh it against the \[capture-worthiness test\]\(remember\.md#1--apply-the-capture-worthiness-test\) before committing, and `\/seed remember` it/,
+  );
 });
 
 test('a halt in the Batch review is named in the 🛑 report by the agent', () => {
