@@ -79,6 +79,14 @@ test('a branch file a listed reference links to passes', () => {
   assert.deepEqual(problemsOf({ references }), []);
 });
 
+test('a branch file linked with a ./ prefix passes', () => {
+  const references = {
+    'fix.md': '# Fix\n\nA rare case reads [the branch](./fix-rare.md).\n',
+    'fix-rare.md': '# Rare case\n',
+  };
+  assert.deepEqual(problemsOf({ references }), []);
+});
+
 test('a file only an unlisted file links to fails', () => {
   const references = {
     'stray.md': '# Stray\n\n[orphan](orphan.md)\n',

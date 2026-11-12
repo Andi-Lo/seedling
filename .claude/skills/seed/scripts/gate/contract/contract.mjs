@@ -96,7 +96,9 @@ export function checkBundle(bundleDir) {
     if (!existsSync(file)) continue;
     for (const [, target] of withoutCode(readFileSync(file, 'utf8')).matchAll(LINK)) {
       const filePart = target.split('#')[0];
-      if (filePart && !filePart.includes('/')) branches.add(filePart);
+      if (!filePart) continue;
+      const sibling = path.posix.normalize(filePart);
+      if (!sibling.includes('/')) branches.add(sibling);
     }
   }
   for (const file of markdownFiles(referenceDir)) {
