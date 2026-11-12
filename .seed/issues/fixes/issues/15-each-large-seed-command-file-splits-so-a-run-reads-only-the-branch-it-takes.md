@@ -49,8 +49,8 @@ Two leftovers from the doctor pass ride along, both blocked by test pins:
 - `ARCHITECTURE.md`'s `reference/` row names branch files and their naming convention.
 - `explore.md`'s spec draft template defers to `spec.md`'s and keeps only Approach and Open Questions.
 - `fix.md` weighs a root-cause trace against the capture-worthiness test link.
-- The test pins that followed their text:
-  - the axis-brief pins in `batch-review-presence.test.mjs` now read `review-correctness.md` and `review-architecture.md`, and the no-`xfail` check covers both `review.md` and `review-correctness.md`;
+- Test pins:
+  - the axis-brief pins in `batch-review-presence.test.mjs` read `review-correctness.md` and `review-architecture.md`, and the no-`xfail` check covers both `review.md` and `review-correctness.md`;
   - `implement-batch-presence.test.mjs` pins Placement in `spec.md` and pins `explore.md`'s deferral;
   - `lesson-sweep-presence.test.mjs` pins the capture-worthiness link.
 - Split off: fixes/16 repins the sync integration test that was already failing on `master` and blocked this close.
