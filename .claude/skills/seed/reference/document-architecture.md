@@ -17,8 +17,8 @@ If none of these hold, say so — a good README may already be enough.
 
 ## Step 2: Scope it
 
-- One system = one doc. Resolve its destination using [Architecture document](../docs/instructions.md#architecture-document), including the creation rule when the file does not exist.
-- Multi-context repos (a `CONTEXT-MAP.md` at the root, per the [grill](grill.md) convention): write one root-level overview that names and links each context's concerns. Only give a context its own architecture doc if its architecture is genuinely independent (own deployment, own datastore, own team).
+- One system = one doc. Resolve its destination using [Architecture document](../docs/architecture-document.md), including the creation rule when the file does not exist.
+- Multi-context repos (a `CONTEXT-MAP.md` at the root, per the [domain-modeling](domain-modeling.md#single-vs-multi-context-repos) convention): write one root-level overview that names and links each context's concerns. Only give a context its own architecture doc if its architecture is genuinely independent (own deployment, own datastore, own team).
 - Don't create separate documents per stakeholder — use a reading-path note inside the one doc instead (see template).
 
 ## Step 3: Gather facts, don't invent them
@@ -33,11 +33,11 @@ If none of these hold, say so — a good README may already be enough.
 
 ## Step 4: Draft using the template
 
-See [TEMPLATE.md](#architecturemd-template) for the full section-by-section structure: a C4-inspired context/component diagram, an arc42-style cross-cutting-concerns list, and the design-doc emphasis on goals, non-goals, and trade-offs over alternatives.
+See the [ARCHITECTURE.md template](#architecturemd-template) below for the full section-by-section structure: a C4-inspired context/component diagram, an arc42-style cross-cutting-concerns list, and the design-doc emphasis on goals, non-goals, and trade-offs over alternatives.
 
 - Keep it short: aim for something a new hire reads in 15–30 minutes (roughly 2–6 printed pages). A ballooning section is a sign it belongs in its own ADR or linked doc, not more prose in the overview.
 - Prefer one small diagram per view (system context, then components) over a paragraph of prose describing connections. Mermaid diagrams in the markdown file are fine.
-- Write decisions as trade-offs, not verdicts: what was chosen, what else was considered, and why — the same discipline as an ADR (see [ADR-FORMAT.md](grill.md#adr-format) if this project uses them).
+- Write decisions as trade-offs, not verdicts: what was chosen, what else was considered, and why — the same discipline as an ADR (see the [ADR format](domain-modeling.md#adr-format) if this project uses them).
 - Skip sections that don't apply rather than filling them with filler ("N/A" is fine, but prefer deleting the section).
 
 ## Step 5: Review before calling it done
@@ -59,7 +59,7 @@ Treat this as a living document, not a snapshot: update it when a major decision
 
 Copy the structure below into the resolved architecture document destination and fill it in. Delete any section that doesn't apply — an absent section is better than a filler one. HTML comments show what each section is for; remove them once filled in.
 
-````markdown
+````text
 # Architecture Overview: <System name>
 
 > **New to the team?** Read Context, Goals, and Overview.
@@ -104,7 +104,7 @@ flowchart LR
     API --> DB[(Postgres)]
     API --> Queue[[Job queue]]
     Queue --> Worker
-````
+```
 
 Follow with one short paragraph per block: its responsibility, not its implementation
 detail. If a block's internals need explaining, that's a candidate for its own doc —
@@ -159,15 +159,14 @@ Optional. Naming what's unresolved is more useful to a reader than staying silen
 about it — but don't manufacture content here if there's nothing worth flagging.
 -->
 
-```
+````
 
 ### Sizing guide
 
-| Scope | Length |
-|---|---|
-| Whole system / product | 2–6 pages |
-| Single service in a larger system | 1–3 pages |
+| Scope                                          | Length                                                                  |
+| ---------------------------------------------- | ----------------------------------------------------------------------- |
+| Whole system / product                         | 2–6 pages                                                               |
+| Single service in a larger system              | 1–3 pages                                                               |
 | Incremental change to an existing architecture | Add a row to Key Decisions, or a short ADR — don't rewrite the overview |
 
 Consistently overflowing these budgets is a signal to split — extract a decision into an ADR or a component's internals into its own linked doc — rather than letting the overview itself grow without bound.
-```

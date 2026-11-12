@@ -8,7 +8,7 @@ When exploring the codebase, read `CONTEXT.md` (if it exists) so test names and 
 
 Tests verify behavior through public interfaces, not implementation details. Code can change entirely; tests shouldn't. A good test reads like a specification — "user can checkout with valid cart" tells you exactly what capability exists — and survives refactors because it doesn't care about internal structure.
 
-See [tests.md](#good-and-bad-tests) for examples and [mocking.md](#when-to-mock) for mocking guidelines.
+See [Good and bad tests](#good-and-bad-tests) below for examples and [When to mock](#when-to-mock) for mocking guidelines.
 
 ## Seams — where tests go
 

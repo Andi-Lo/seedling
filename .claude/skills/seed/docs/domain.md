@@ -46,10 +46,7 @@ If the concept you need isn't in the glossary yet, that's a signal — either yo
 
 ## Explainers are snapshots, not reference
 
-`docs/explainers/` (where present) holds human-facing explanation docs produced by `/seed explain` —
-see `.claude/skills/seed/docs/explainers.md` for the convention. Read them for a mental model if it helps, but
-never cite one as an authority or update one to track a code change: each is a dated snapshot, and
-the living reference it links to (a `.claude/skills/seed/docs/*.md` page, a spec, an ADR) wins on any conflict.
+`docs/explainers/` (where present) holds dated snapshots from `/seed explain`; never cite one as an authority. See `.claude/skills/seed/docs/explainers.md`.
 
 ## Flag ADR conflicts
 

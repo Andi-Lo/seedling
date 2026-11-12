@@ -1,6 +1,6 @@
-This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user — just synthesize what you already know.
+This skill takes the current conversation context and codebase understanding and produces a spec. Don't interview the user — synthesize what you already know, and confirm only the seams and placement (step 2).
 
-The issue tracker and triage label vocabulary are documented in `.claude/skills/seed/docs/issue-tracker.md` and `.claude/skills/seed/docs/triage-labels.md`.
+The tracker layout is documented in `.claude/skills/seed/docs/issue-tracker.md`.
 
 ## Process
 
@@ -8,11 +8,11 @@ The issue tracker and triage label vocabulary are documented in `.claude/skills/
 
 2. Sketch out the seams at which you're going to test the feature. Existing seams should be preferred to new ones. Use the highest seam possible. If new seams are needed, propose them at the highest point you can. The fewer seams across the codebase, the better - the ideal number is one.
 
-Then decide placement: name the feature's area — the existing part of the codebase it belongs to — and its interface, the one or two things callers use. Name the conventions it follows, from the architecture document if present, resolved using [Architecture document](../docs/instructions.md#architecture-document). Don't predict folders or a module list: the code doesn't exist yet, and structure inside the area is governed by the conventions and checked when the Batch is reviewed.
+Then decide placement: name the feature's area — the existing part of the codebase it belongs to — and its interface, the one or two things callers use. Name the conventions it follows, from the architecture document if present, resolved using [Architecture document](../docs/architecture-document.md). Don't predict folders or a module list: the code doesn't exist yet, and structure inside the area is governed by the conventions and checked when the Batch is reviewed.
 
-Check with the user that both the seams and the placement match their expectations.
+Confirm with the user that both the seams and the placement match their expectations.
 
-3. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage.
+3. Write the spec to `.seed/issues/<feature-slug>/spec.md` using the template below.
 
 <spec-template>
 

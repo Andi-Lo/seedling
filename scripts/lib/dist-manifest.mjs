@@ -404,7 +404,7 @@ export const MANIFEST = {
     'scripts/lib/interactive-resolver.test.mjs',
     'scripts/lib/ticket-path-parity.test.mjs',
     'scripts/lib/node-version-parity.test.mjs',
-    // Asserts that .claude/rules/seedling.md's "Code quality gates" section names every
+    // Asserts that .claude/rules/seedling.md's "Quality gate" section names every
     // GATE_STEPS step. A consumer's own quality-gate-steps.mjs is expected to diverge from
     // seedling's (see the comment below on why that file itself never ships), so this would
     // fail a test they never wrote — same reason the *-parity.test.mjs family stays home.

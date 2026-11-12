@@ -37,10 +37,7 @@ function markdownFilesUnder(relativeDir) {
 const IMPLEMENT = '.claude/skills/seed/reference/implement.md';
 
 test('architecture guidance resolves a configured path and distinguishes missing defaults from errors', () => {
-  const body = requireSection(
-    '.claude/skills/seed/docs/instructions.md',
-    '### Architecture document',
-  );
+  const body = read('.claude/skills/seed/docs/architecture-document.md');
   assert.match(body, /`docs\.architecture`.*`\.seed\/config\.json`/);
   assert.match(body, /relative to the repository root/);
   assert.match(body, /non-empty.*file path/);
@@ -61,7 +58,7 @@ for (const command of [
 ]) {
   test(`${command} uses the shared architecture-document rule instead of a fixed filename`, () => {
     const markdown = read(`.claude/skills/seed/reference/${command}.md`);
-    assert.match(markdown, /\.\.\/docs\/instructions\.md#architecture-document/);
+    assert.match(markdown, /\.\.\/docs\/architecture-document\.md/);
     assert.doesNotMatch(markdown, /`(?:docs\/)?ARCHITECTURE\.md`/);
   });
 }
@@ -206,12 +203,10 @@ for (const template of [
 
 test('/to-tickets writes Issues that name their slice and the spec sections they deliver', () => {
   const markdown = read('.claude/skills/seed/reference/tickets.md');
-  for (const template of ['local-ticket-template', 'issue-template']) {
-    const body = new RegExp(`<${template}>([\\s\\S]*?)</${template}>`).exec(markdown)?.[1];
-    assert.ok(body, `.claude/skills/seed/reference/tickets.md has no <${template}> block`);
-    assert.match(body, /ames the slice and the spec sections it delivers/);
-    assert.match(body, /only what the spec does not say/);
-  }
+  assert.match(markdown, /ames the slice and the spec sections it delivers/);
+  assert.match(markdown, /only what the spec does not say/);
+  assert.match(markdown, /seed\.mjs new-issue/);
+  assert.doesNotMatch(markdown, /local-ticket-template|issue-template/);
 });
 
 for (const file of ['.claude/skills/seed/reference/help.md', 'README.md']) {

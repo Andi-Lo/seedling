@@ -18,4 +18,4 @@ A typed ticket from `seed.mjs new-issue --type` starts at the ordinary `needs-tr
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
-Edit the right-hand column to match whatever vocabulary you actually use.
+A project that uses different label strings records its mapping in `docs/agents/triage-labels.md`, read alongside this file.

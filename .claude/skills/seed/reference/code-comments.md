@@ -4,7 +4,7 @@ Two comment kinds exist here, nothing else does. Every comment you're about to w
 
 A JSDoc/docstring block on an **exported** function, class, or type. States the contract a caller depends on: what it does, params, return, thrown errors — not how it's implemented.
 
-- Exported/public signature → surface comment. Internal helper, private method, local function → skip it; the name and a glance at the body are the contract.
+- Exported/public signature → surface comment when the contract is not evident from the name and signature. Internal helper, private method, local function → skip it; the name and a glance at the body are the contract.
 - Document behavior a reader can't get from the signature alone (units, ranges, side effects, error conditions) — not a restatement of the parameter names.
 
 ## Why comments — the inline exception
