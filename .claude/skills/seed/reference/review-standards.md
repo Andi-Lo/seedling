@@ -4,7 +4,7 @@ Judge the diff against this repo's documented standards, the smell baseline, and
 
 - (a) every place the diff breaks a documented standard, quoting the rule;
 - (b) any baseline smell, naming it and quoting the hunk, always advisory;
-- (c) any code-comments violation, citing the specific rule and quoting the hunk, always blocking.
+- (c) any code-comments violation, citing the specific rule and quoting the hunk, always blocking ([review](review.md#severity)).
 
 Skip anything tooling enforces.
 
@@ -13,7 +13,7 @@ Skip anything tooling enforces.
 On top of whatever the repo documents, the Standards axis always carries the **smell baseline** — a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
 
 - **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
-- **Always advisory.** Each smell is a labelled heuristic ("possible Feature Envy"), never a blocking finding — and, like any standard here, skip anything tooling already enforces.
+- **Always advisory.** Each smell is a labelled heuristic ("possible Feature Envy"), never a blocking finding.
 
 Each smell reads _what it is_ → _how to fix_; match it against the diff:
 
@@ -32,4 +32,4 @@ Each smell reads _what it is_ → _how to fix_; match it against the diff:
 
 ## Comment baseline
 
-The Standards axis also carries the **comment baseline**: the rules in [code-comments](code-comments.md). Its findings are blocking ([review](review.md#severity)).
+The Standards axis also carries the **comment baseline**: the rules in [code-comments](code-comments.md).
