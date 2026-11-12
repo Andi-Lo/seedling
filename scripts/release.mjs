@@ -36,8 +36,9 @@ async function main() {
   console.log(`Released ${result.previousTag ?? '(no earlier tag)'} -> ${result.tag}`);
   console.log(`Created tag ${result.tag} ("${result.tagMessage}").`);
   console.log('');
-  console.log('Next step (not performed by this script):');
+  console.log('Next steps (not performed by this script):');
   console.log(`  git push origin master ${result.tag}`);
+  console.log(`  /bump-consumers ${result.tag}   (or npm run bump-consumers -- ${result.tag})`);
 }
 
 await main();
