@@ -221,10 +221,22 @@ test('a failing consumer is reported and the run continues', () => {
   const missing = path.join(scratch('bump-missing-'), 'gone');
   const repo = makeConsumer();
 
-  const outcomes = bumpAll({ checkouts: [missing, repo], tag: 'v5.2.0' });
+  const events = [];
+  const outcomes = bumpAll({
+    checkouts: [missing, repo],
+    tag: 'v5.2.0',
+    onStart: (checkout, index) => events.push(`start ${index}`),
+    progress: (message) => events.push(message),
+    onDone: (outcome) => events.push(`done ${outcome.status}`),
+  });
 
   assert.equal(outcomes[0].status, 'failed');
   assert.equal(outcomes[1].status, 'merged');
+  assert.equal(events[0], 'start 0');
+  assert.ok(events.includes('done failed'));
+  assert.ok(events.indexOf('start 1') > events.indexOf('done failed'));
+  assert.ok(events.includes('committing "Bump seedling to v5.2.0"'));
+  assert.equal(events.at(-1), 'done merged');
 });
 
 test('a package.json with a byte-order mark is bumped like any other', () => {
