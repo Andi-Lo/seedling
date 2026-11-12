@@ -13,7 +13,7 @@ Every comment or Issue written to the tracker during triage **must** start with 
 Read each only when its outcome comes up:
 
 - [Writing Agent Briefs](triage-agent-brief.md) — how to write durable agent briefs, for `ready-for-agent` and `ready-for-human`
-- [Out-of-Scope Knowledge Base](triage-out-of-scope.md) — how the `.out-of-scope/` knowledge base works, for a rejected enhancement
+- [Out-of-Scope Knowledge Base](triage-out-of-scope.md) — how the `.out-of-scope/` knowledge base works, for a prior-rejection match or a rejected enhancement
 
 ## Roles
 
@@ -62,7 +62,7 @@ Show counts and a one-line summary per item. Let the maintainer pick.
 
 ## Triage a specific Issue
 
-1. **Gather context.** Read the full Issue file (frontmatter, body, `## Comments`). Parse any prior triage notes so you don't re-ask resolved questions. Explore the codebase using the project's domain glossary, respecting ADRs in the area. Run two checks against the codebase: (a) **redundancy** — search for an existing implementation of the requested behavior by domain concept (not just the request's wording), and report where you looked. If found, it's an already-implemented `wontfix` (step 5). (b) **prior rejection** — read `.out-of-scope/*.md` and surface any that resembles this request.
+1. **Gather context.** Read the full Issue file (frontmatter, body, `## Comments`). Parse any prior triage notes so you don't re-ask resolved questions. Explore the codebase using the project's domain glossary, respecting ADRs in the area. Run two checks against the codebase: (a) **redundancy** — search for an existing implementation of the requested behavior by domain concept (not just the request's wording), and report where you looked. If found, it's an already-implemented `wontfix` (step 5). (b) **prior rejection** — read `.out-of-scope/*.md` and surface any that resembles this request ([matching a prior rejection](triage-out-of-scope.md#when-to-check-out-of-scope)).
 
 2. **Recommend.** Tell the maintainer your category and state recommendation with reasoning, plus a brief codebase summary relevant to the request — including whether it's already implemented. Wait for direction.
 
