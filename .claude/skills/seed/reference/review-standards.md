@@ -10,7 +10,7 @@ Skip anything tooling enforces.
 
 ## Smell baseline
 
-On top of whatever the repo documents, the Standards axis always carries the **smell baseline** — a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
+On top of whatever the repo documents, you always carry the **smell baseline** — a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
 
 - **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
 - **Always advisory.** Each smell is a labelled heuristic ("possible Feature Envy"), never a blocking finding.
@@ -32,4 +32,4 @@ Each smell reads _what it is_ → _how to fix_; match it against the diff:
 
 ## Comment baseline
 
-The Standards axis also carries the **comment baseline**: the rules in [code-comments](code-comments.md).
+You also carry the **comment baseline**: the rules in [code-comments](code-comments.md).
