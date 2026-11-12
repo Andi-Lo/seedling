@@ -80,11 +80,11 @@ On top of whatever the repo documents, the Standards axis always carries the **s
 
 Every sub-agent gets the diff command, the commit list, and the brief below. Give pointers, not pasted text: a sub-agent reads the files it is pointed at itself, so the briefs and the skills they lean on cannot drift apart. Each brief ends the same way: "Label every finding **blocking** or **advisory** per the Severity section of [review](review.md), with the evidence a blocking finding needs, and attach a proposed change in the shape of a **fix** verdict in [review](review.md#verdicts). One line per finding, no preamble."
 
-**Correctness** — point it at [review](review-correctness.md), the spec path, the Issue paths, and their ledger entries from step 3.
+**Correctness** — point it at [review-correctness](review-correctness.md), the spec path, the Issue paths, and their ledger entries from step 3.
 
 **Standards** — point it at [review-standards](review-standards.md), which holds its brief and both baselines, the standards sources from step 4, and [code-comments](code-comments.md).
 
-**Architecture** — only when step 2 turned it on. Point it at [review](review-architecture.md), [codebase-design](codebase-design.md), the resolved architecture document path or explicit absence (use [Architecture document](../docs/architecture-document.md)), the spec's `## Placement` and `## Seams`, and the ledger entries from step 3.
+**Architecture** — only when step 2 turned it on. Point it at [review-architecture](review-architecture.md), [codebase-design](codebase-design.md), the resolved architecture document path or explicit absence (use [Architecture document](../docs/architecture-document.md)), the spec's `## Placement` and `## Seams`, and the ledger entries from step 3.
 
 Sub-agents inherit the session's model; never pin one.
 
