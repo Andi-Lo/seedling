@@ -35,7 +35,7 @@ Two leftovers from the doctor pass ride along, both blocked by test pins:
 
 ## Built
 
-- Branch files in `reference/`, each named `<command>-<branch>.md` and linked from the point that takes it:
+- Branch files in `reference/`, each named `<parent>-<branch>.md` and linked from the point that takes it:
   - `triage-agent-brief.md`, with the template and one example, the bug brief;
   - `triage-out-of-scope.md`;
   - `prototype-logic.md` and `prototype-ui.md`;
