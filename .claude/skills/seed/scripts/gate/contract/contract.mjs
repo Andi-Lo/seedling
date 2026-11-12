@@ -33,6 +33,13 @@ function anchorsOf(text) {
   return anchors;
 }
 
+function linkTargets(text) {
+  return [...withoutCode(text).matchAll(LINK)].map(([, target]) => {
+    const [filePart, anchor] = target.split('#');
+    return { target, filePart, anchor };
+  });
+}
+
 function tableRows(text, heading) {
   const start = text.indexOf(`\n## ${heading}\n`);
   if (start < 0) return [];
@@ -94,8 +101,7 @@ export function checkBundle(bundleDir) {
   for (const name of listed) {
     const file = path.join(referenceDir, name);
     if (!existsSync(file)) continue;
-    for (const [, target] of withoutCode(readFileSync(file, 'utf8')).matchAll(LINK)) {
-      const filePart = target.split('#')[0];
+    for (const { filePart } of linkTargets(readFileSync(file, 'utf8'))) {
       if (!filePart) continue;
       const sibling = path.posix.normalize(filePart);
       if (!sibling.includes('/')) branches.add(sibling);
@@ -119,9 +125,8 @@ export function checkBundle(bundleDir) {
   for (const file of documents) {
     const label = path.relative(bundleDir, file).split(path.sep).join('/');
     const text = readFileSync(file, 'utf8');
-    for (const [, target] of withoutCode(text).matchAll(LINK)) {
+    for (const { target, filePart, anchor } of linkTargets(text)) {
       if (/^[a-z]+:/i.test(target)) continue;
-      const [filePart, anchor] = target.split('#');
       const resolved = filePart ? path.resolve(path.dirname(file), filePart) : file;
       if (!existsSync(resolved)) {
         problems.push(`${label}: link to ${target} does not resolve`);
