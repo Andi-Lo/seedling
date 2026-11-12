@@ -95,23 +95,31 @@ export function checkBundle(bundleDir) {
     listed.add(`${name}.md`);
   }
 
-  // A branch file holds one rare path of a listed reference, which links to it.
+  // A branch file holds one path of a listed reference, which links to it and lends it its name.
   const referenceDir = path.join(bundleDir, 'reference');
-  const branches = new Set();
+  const parentsOf = new Map();
   for (const name of listed) {
     const file = path.join(referenceDir, name);
     if (!existsSync(file)) continue;
     for (const { filePart } of linkTargets(readFileSync(file, 'utf8'))) {
       if (!filePart) continue;
       const sibling = path.posix.normalize(filePart);
-      if (!sibling.includes('/')) branches.add(sibling);
+      if (sibling.includes('/')) continue;
+      if (!parentsOf.has(sibling)) parentsOf.set(sibling, []);
+      parentsOf.get(sibling).push(path.basename(name, '.md'));
     }
   }
   for (const file of markdownFiles(referenceDir)) {
     const name = path.basename(file);
-    if (!listed.has(name) && !branches.has(name)) {
+    if (listed.has(name)) continue;
+    const parents = parentsOf.get(name);
+    if (!parents) {
       problems.push(
         `reference/${name}: not listed in the router or linked from a listed reference`,
+      );
+    } else if (!parents.some((parent) => name.startsWith(`${parent}-`))) {
+      problems.push(
+        `reference/${name}: a branch file is named <parent>-<branch>.md after a listed file that links to it`,
       );
     }
   }

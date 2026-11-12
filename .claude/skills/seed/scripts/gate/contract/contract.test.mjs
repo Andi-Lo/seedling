@@ -87,6 +87,17 @@ test('a branch file linked with a ./ prefix passes', () => {
   assert.deepEqual(problemsOf({ references }), []);
 });
 
+test('a linked branch file not named after its parent fails', () => {
+  const references = {
+    'fix.md': '# Fix\n\nA rare case reads [the branch](rare.md).\n',
+    'rare.md': '# Rare case\n',
+  };
+  assert.match(
+    problemsOf({ references }).join('\n'),
+    /reference\/rare\.md: a branch file is named <parent>-<branch>\.md after a listed file that links to it/,
+  );
+});
+
 test('a file only an unlisted file links to fails', () => {
   const references = {
     'stray.md': '# Stray\n\n[orphan](orphan.md)\n',
