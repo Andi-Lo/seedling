@@ -1,0 +1,34 @@
+---
+Title: Each large Seed command file splits so a run reads only the branch it takes
+Status: ready-for-agent
+Blocked by: none
+---
+
+## What to build
+
+A command reads its whole reference file on every run, yet several files carry branches that only one outcome or one sub-agent needs. Move each rare branch into its own file under `.claude/skills/seed/reference/`, linked from the point that takes it, so a run reads the core flow plus the one branch it follows.
+
+The splits, with current sizes:
+
+- `triage.md` (17 KB): "Writing Agent Briefs" and its example briefs go to one file, and "Out-of-Scope Knowledge Base" goes to another. Each is read only on the `ready-for-agent` or `wontfix` outcome. Keep one example brief, not four.
+- `prototype.md` (16 KB): "Logic Prototype" and "UI Prototype" go to separate files. "Pick a branch" and "Rules that apply to both" stay in `prototype.md`.
+- `help.md` (12 KB): "The phase-boundary tree" gets its own file. `SKILL.md` links to `help.md#the-phase-boundary-tree`, so repoint that link.
+- `architecture.md` (12.5 KB): the HTML report format, needed only when the report is written, gets its own file.
+- `codebase-design.md` (11 KB): "Deepening" and "Design It Twice" get their own file. The Architecture axis of `review.md` and `testing.md` need only the glossary and principles.
+- `review.md` (19 KB): each axis's sub-agent brief and the smell baseline go to per-axis files, so each sub-agent reads only its own brief.
+
+Tests pin phrases and headings in these files (`scripts/lib/*-presence.test.mjs`, `batch-review-presence.test.mjs`, `spike-presence.test.mjs`, `lesson-sweep-presence.test.mjs`). Move each pin to the file that holds the text after the split; do not loosen a pin. `.seed/config.json` exempts the flat `reference/` directory from the structure check, so new files need no exemption. Confirm `seed.mjs check-bundle` accepts each new file, and register any that the dist manifest requires.
+
+Two leftovers from the doctor pass ride along, both blocked by test pins:
+
+- `explore.md`'s spec template duplicates `spec.md`'s. `implement-batch-presence.test.mjs` (around lines 190-205) requires `### Placement` with Area/Interface/Conventions inside `explore.md`. Point the test at `spec.md`, then replace the template with "spec.md's template, plus `## Approach` after Solution and `## Open Questions` before Further Notes".
+- `fix.md` says "weigh the same #03 test", which `lesson-sweep-presence.test.mjs:103` pins. Re-pin the test to the capture-worthiness link, then drop the "#03" wording.
+
+## Acceptance criteria
+
+- [ ] `triage.md`, `prototype.md`, `help.md`, `architecture.md`, `codebase-design.md` and `review.md` each keep only their core flow, and link to a separate file for each branch listed above.
+- [ ] Every link and anchor into a moved section resolves, including `SKILL.md`'s link to the phase-boundary tree.
+- [ ] Each test pin follows its text into the new file, with no pin removed or loosened.
+- [ ] `explore.md` defers to `spec.md`'s template, and the test pins `spec.md`.
+- [ ] `fix.md` no longer says "#03 test", and the test pins the capture-worthiness link.
+- [ ] `seed.mjs check-bundle`, `seed.mjs validate`, lint and `npm run test:scripts:fast` pass.
