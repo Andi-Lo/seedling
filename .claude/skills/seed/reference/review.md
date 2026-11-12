@@ -74,7 +74,7 @@ Collect each Issue's [ledger entry](../docs/issue-tracker.md#the-built-section),
 
 Anything in the repo that documents how code should be written, such as `CODING_STANDARDS.md`, `CONTRIBUTING.md`, or `.claude/rules/`. The Standards and Correctness axes also load [testing](testing.md) for every test in the diff.
 
-On top of whatever the repo documents, the Standards axis always carries the **smell baseline**, a fixed set of Fowler code smells, and the **comment baseline**, the rules in [code-comments](code-comments.md). Both live in [review-standards](review-standards.md).
+On top of whatever the repo documents, the Standards axis always carries the **smell baseline**, a fixed set of Fowler code smells, and the **comment baseline**, the rules in [code-comments](code-comments.md). [review-standards](review-standards.md) holds the smell baseline and points the axis at code-comments.
 
 ### 5. Spawn every axis, in parallel
 
