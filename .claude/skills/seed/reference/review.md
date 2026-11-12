@@ -82,7 +82,7 @@ Every sub-agent gets the diff command, the commit list, and the brief below. Giv
 
 **Correctness** — point it at [review-correctness](review-correctness.md), the spec path, the Issue paths, and their ledger entries from step 3.
 
-**Standards** — point it at [review-standards](review-standards.md), which holds its brief and both baselines, the standards sources from step 4, and [code-comments](code-comments.md).
+**Standards** — point it at [review-standards](review-standards.md), the standards sources from step 4, and [code-comments](code-comments.md). review-standards holds its brief and the smell baseline.
 
 **Architecture** — only when step 2 turned it on. Point it at [review-architecture](review-architecture.md), [codebase-design](codebase-design.md), the resolved architecture document path or explicit absence (use [Architecture document](../docs/architecture-document.md)), the spec's `## Placement` and `## Seams`, and the ledger entries from step 3.
 
