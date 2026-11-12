@@ -28,7 +28,7 @@ The route most work travels. You have an idea and want it built.
 
 ### Context hygiene
 
-Keep steps 1–3 in **one unbroken context window**, and a Batch in one session; [the router's context handling](../SKILL.md#context-handling) gives the reasons. The limit is the **[smart zone](https://www.aihero.dev/ai-coding-dictionary/smart-zone)**: the window within which the model still reasons sharply. A session that approaches it `/compact`s at the nearest [phase boundary](phase-boundary-tree.md) rather than pushing on degraded.
+Keep steps 1–3 in **one unbroken context window**, and a Batch in one session; [the router's context handling](../SKILL.md#context-handling) gives the reasons. The limit is the **[smart zone](https://www.aihero.dev/ai-coding-dictionary/smart-zone)**: the window within which the model still reasons sharply. A session that approaches it `/compact`s at the nearest [phase boundary](help-phase-boundary-tree.md) rather than pushing on degraded.
 
 ## On-ramps
 
@@ -55,7 +55,7 @@ Two methods that run _beneath_ the commands — each the single source of truth 
 
 ## Phase boundaries
 
-At the boundary between two phases you choose among continue, `/clear`, `/seed handoff`, a subagent, and `/compact`, and the choice is the fuzziest decision in this map. [The phase-boundary tree](phase-boundary-tree.md) orders the five questions and the reasoning behind each. Decide **at** a boundary; mid-phase, continue or split the rest into subagents.
+At the boundary between two phases you choose among continue, `/clear`, `/seed handoff`, a subagent, and `/compact`, and the choice is the fuzziest decision in this map. [The phase-boundary tree](help-phase-boundary-tree.md) orders the five questions and the reasoning behind each. Decide **at** a boundary; mid-phase, continue or split the rest into subagents.
 
 ## Standalone
 

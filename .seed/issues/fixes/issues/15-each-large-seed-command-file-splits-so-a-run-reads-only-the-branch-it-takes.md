@@ -39,11 +39,11 @@ Two leftovers from the doctor pass ride along, both blocked by test pins:
   - `triage-agent-brief.md`, with the template and one example, the bug brief;
   - `triage-out-of-scope.md`;
   - `prototype-logic.md` and `prototype-ui.md`;
-  - `phase-boundary-tree.md`;
+  - `help-phase-boundary-tree.md`;
   - `architecture-report.md`;
   - `codebase-design-deepening.md`, holding Deepening and Design It Twice;
   - `review-correctness.md`, `review-standards.md` and `review-architecture.md`, one brief per axis sub-agent. `review-standards.md` holds the Standards brief, the smell baseline and the comment baseline.
-- `SKILL.md` and `docs/issue-tracker.md` link to `reference/phase-boundary-tree.md`.
+- `SKILL.md` and `docs/issue-tracker.md` link to `reference/help-phase-boundary-tree.md`.
 - `triage.md`'s "Branch files" section names the outcome that reads each branch.
 - The bundle contract (`scripts/gate/contract/contract.mjs`) accepts a reference file that a listed reference links to, besides one the router lists, so branch files stay off `SKILL.md`. The alternatives were a router table, which every run reads, and a subdirectory per command, which the contract's link check does not cover. `contract.test.mjs` covers a linked branch file and an orphan linked only from an unlisted file.
 - `ARCHITECTURE.md`'s `reference/` row names branch files and their naming convention.
