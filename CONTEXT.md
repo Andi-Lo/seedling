@@ -100,6 +100,10 @@ _Avoid_: Surfaced lesson, fired lesson, read lesson — "shown" is what the trai
 A lesson whose **Path trigger** matches no tracked file: the files it warns about are gone. A tombstone candidate, never retracted automatically.
 _Avoid_: Expired lesson — nothing expires by date; staleness is evidence from the tree.
 
+**Promoted lesson**:
+A lesson whose rule now lives in a guard plus a line of always-loaded text, retired by a tombstone whose reason names the guard. A **Missed lesson** that keeps missing after sharpening is the candidate.
+_Avoid_: Enforced lesson, hardened lesson — the lesson itself is gone; the guard and the text carry its rule.
+
 **Trackback**:
 A traceable event during **Batch** work where effort went astray: a step that failed and needed a manual workaround, a wrong first attempt, a blocking review finding, or a stop or halt. Written down as a fact, never judged on the spot — in the **Issue**'s `## Trackbacks` section, or in a fix commit's `Trackbacks:` line.
 _Avoid_: Cost event, setback, memory event, surprise — "cost" reads as token cost, "memory event" promises a memory-log write that most Trackbacks never make, and "surprise" has no boundary.
