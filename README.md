@@ -200,6 +200,18 @@ npm run release:template-branch
 git push origin template
 ```
 
+### Bump the consumers
+
+List your consumer checkouts as absolute paths in `consumers.json` in the main seedling checkout; `consumers.example.json` shows the shape, and every worktree reads the main checkout's copy.
+
+```bash
+npm run bump-consumers -- --dry-run   # what each consumer would do; changes nothing
+npm run bump-consumers                # the newest tag on origin
+npm run bump-consumers -- v5.2.1      # a specific tag
+```
+
+Each consumer gets the tag on a `seedling/vX.Y.Z` branch: its `seed:sync` pin moves to the tag, `npm run seed:sync` runs, and the result is committed. The default branch fast-forwards onto it when it is checked out, clean and unmoved, and the release is not major. The script never pushes, so push each consumer that reports `merged`. Any other status leaves the branch with its reason; `/bump-consumers` runs the same command and settles those with an agent.
+
 ## Available scripts
 
 These are the scripts in seedling's own `package.json`. A consumer's `package.json` gets none; it reaches the same commands as `node .claude/skills/seed/scripts/seed.mjs <command>`.
