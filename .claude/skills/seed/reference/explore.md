@@ -78,7 +78,7 @@ Don't commit the draft yourself. It's unreviewed until a human has looked at it.
 
 ## Spec draft template
 
-Use for **spec tier**. Write the draft to `.seed/issues/<slug>/spec.md` with [spec](spec.md)'s template, plus `## Approach` after Solution and `## Open Questions` before Further Notes, both shaped below. Behaviours may stay thin wherever an Open Question still gates them, and Further Notes says which parts of the draft are firmest (grounded in strong precedent) and which are shakiest (thin exploration, worth a second look). The headings below sit one level deeper to nest under this section; write them as `##` in the file.
+Use for **spec tier**. Write the draft to `.seed/issues/<slug>/spec.md` with [spec](spec.md)'s template, plus `## Approach` after Solution and `## Open Questions` before Further Notes, both shaped below. Behaviours may stay thin wherever an Open Question still gates them. Further Notes names the firmest parts of the draft (grounded in strong precedent) and the shakiest (thin exploration, worth a second look). The headings below sit one level deeper to nest under this section; write them as `##` in the file.
 
 ### Approach
 
