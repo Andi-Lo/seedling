@@ -88,10 +88,23 @@ export function checkBundle(bundleDir) {
     listed.add(`${name}.md`);
   }
 
+  // A branch file holds one rare path of a listed reference, which links to it.
   const referenceDir = path.join(bundleDir, 'reference');
+  const branches = new Set();
+  for (const name of listed) {
+    const file = path.join(referenceDir, name);
+    if (!existsSync(file)) continue;
+    for (const [, target] of withoutCode(readFileSync(file, 'utf8')).matchAll(LINK)) {
+      const filePart = target.split('#')[0];
+      if (filePart && !filePart.includes('/')) branches.add(filePart);
+    }
+  }
   for (const file of markdownFiles(referenceDir)) {
-    if (!listed.has(path.basename(file))) {
-      problems.push(`reference/${path.basename(file)}: not listed in the router`);
+    const name = path.basename(file);
+    if (!listed.has(name) && !branches.has(name)) {
+      problems.push(
+        `reference/${name}: not listed in the router or linked from a listed reference`,
+      );
     }
   }
 

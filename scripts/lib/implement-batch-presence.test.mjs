@@ -185,21 +185,19 @@ test('no live Skill or doc mentions /orchestrate', () => {
   assert.deepEqual(mentions, []);
 });
 
-for (const template of [
-  '.claude/skills/seed/reference/spec.md',
-  '.claude/skills/seed/reference/explore.md',
-]) {
-  test(`${template}'s Placement asks only for area, interface, and conventions`, () => {
-    const body = requireSection(
-      template,
-      template.endsWith('spec.md') ? '## Placement' : '### Placement',
-    );
-    assert.match(body, /\*\*Area\.\*\*/);
-    assert.match(body, /\*\*Interface\.\*\*/);
-    assert.match(body, /\*\*Conventions it follows\.\*\*/);
-    assert.doesNotMatch(body, /Home|module list/);
-  });
-}
+test("spec.md's Placement asks only for area, interface, and conventions", () => {
+  const body = requireSection('.claude/skills/seed/reference/spec.md', '## Placement');
+  assert.match(body, /\*\*Area\.\*\*/);
+  assert.match(body, /\*\*Interface\.\*\*/);
+  assert.match(body, /\*\*Conventions it follows\.\*\*/);
+  assert.doesNotMatch(body, /Home|module list/);
+});
+
+test("explore.md's spec draft defers to spec.md's template", () => {
+  const body = requireSection('.claude/skills/seed/reference/explore.md', '## Spec draft template');
+  assert.match(body, /\[spec\]\(spec\.md\)'s template, plus `## Approach` after Solution/);
+  assert.doesNotMatch(body, /### Placement/);
+});
 
 test('/to-tickets writes Issues that name their slice and the spec sections they deliver', () => {
   const markdown = read('.claude/skills/seed/reference/tickets.md');

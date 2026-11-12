@@ -4,9 +4,9 @@ The issue tracker is documented in `.claude/skills/seed/docs/issue-tracker.md`.
 
 ## Axes
 
-- **Correctness** — does the code do what the spec and its Issues asked, and does it do it without bugs? A read against the spec, then a bug hunt: edge cases, error paths, races, broken invariants. Brief: [Correctness axis](#correctness-axis).
-- **Standards** — does the code follow this repo's documented standards, the smell baseline, and the code-comments rules?
-- **Architecture** — does the change follow the architecture document's structural conventions and what the Built sections say was built? Brief: [Architecture axis](#architecture-axis). Runs only when step 2 turns it on.
+- **Correctness** — does the code do what the spec and its Issues asked, and does it do it without bugs? A read against the spec, then a bug hunt: edge cases, error paths, races, broken invariants. Brief: [Correctness axis](review-correctness.md).
+- **Standards** — does the code follow this repo's documented standards, the smell baseline, and the code-comments rules? Brief: [Standards axis](review-standards.md).
+- **Architecture** — does the change follow the architecture document's structural conventions and what the Built sections say was built? Brief: [Architecture axis](review-architecture.md). Runs only when step 2 turns it on.
 
 The **structural check** (`seed.mjs check-structure`) is mechanical, so no axis runs it: the session runs it in step 5 and reports its warnings under `## Architecture`.
 
@@ -74,37 +74,17 @@ Collect each Issue's [ledger entry](../docs/issue-tracker.md#the-built-section),
 
 Anything in the repo that documents how code should be written, such as `CODING_STANDARDS.md`, `CONTRIBUTING.md`, or `.claude/rules/`. The Standards and Correctness axes also load [testing](testing.md) for every test in the diff.
 
-On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below — a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
-
-- **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
-- **Always advisory.** Each smell is a labelled heuristic ("possible Feature Envy"), never a blocking finding — and, like any standard here, skip anything tooling already enforces.
-
-Each smell reads _what it is_ → _how to fix_; match it against the diff:
-
-- **Mysterious Name** — a function, variable, or type whose name doesn't reveal what it does or holds. → rename it; if no honest name comes, the design's murky.
-- **Duplicated Code** — the same logic shape appears in more than one hunk or file in the change. → extract the shared shape, call it from both.
-- **Feature Envy** — a method that reaches into another object's data more than its own. → move the method onto the data it envies.
-- **Data Clumps** — the same few fields or params keep travelling together (a type wanting to be born). → bundle them into one type, pass that.
-- **Primitive Obsession** — a primitive or string standing in for a domain concept that deserves its own type. → give the concept its own small type.
-- **Repeated Switches** — the same `switch`/`if`-cascade on the same type recurs across the change. → replace with polymorphism, or one map both sites share.
-- **Shotgun Surgery** — one logical change forces scattered edits across many files in the diff. → gather what changes together into one module.
-- **Divergent Change** — one file or module is edited for several unrelated reasons. → split so each module changes for one reason.
-- **Speculative Generality** — abstraction, parameters, or hooks added for needs the spec doesn't have. → delete it; inline back until a real need shows.
-- **Message Chains** — long `a.b().c().d()` navigation the caller shouldn't depend on. → hide the walk behind one method on the first object.
-- **Middle Man** — a class or function that mostly just delegates onward. → cut it, call the real target direct.
-- **Refused Bequest** — a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
-
-The Standards axis also carries the **comment baseline**: the rules in [code-comments](code-comments.md). Its findings are blocking (see Severity).
+On top of whatever the repo documents, the Standards axis always carries the **smell baseline**, a fixed set of Fowler code smells, and the **comment baseline**, the rules in [code-comments](code-comments.md). Both live in [review-standards](review-standards.md).
 
 ### 5. Spawn every axis, in parallel
 
 Every sub-agent gets the diff command, the commit list, and the brief below. Give pointers, not pasted text: a sub-agent reads the files it is pointed at itself, so the briefs and the skills they lean on cannot drift apart. Each brief ends the same way: "Label every finding **blocking** or **advisory** per the Severity section of [review](review.md), with the evidence a blocking finding needs, and attach a proposed change in the shape of a **fix** verdict in [review](review.md#verdicts). One line per finding, no preamble."
 
-**Correctness** — point it at [review](review.md#correctness-axis), the spec path, the Issue paths, and their ledger entries from step 3.
+**Correctness** — point it at [review](review-correctness.md), the spec path, the Issue paths, and their ledger entries from step 3.
 
-**Standards** — point it at the standards sources from step 4, this skill's smell baseline (step 4), and [code-comments](code-comments.md). Brief: "Report: (a) every place the diff breaks a documented standard, quoting the rule; (b) any baseline smell, naming it and quoting the hunk, always advisory; (c) any code-comments violation, citing the specific rule and quoting the hunk, always blocking. Skip anything tooling enforces."
+**Standards** — point it at [review-standards](review-standards.md), which holds its brief and both baselines, the standards sources from step 4, and [code-comments](code-comments.md).
 
-**Architecture** — only when step 2 turned it on. Point it at [review](review.md#architecture-axis), [codebase-design](codebase-design.md), the resolved architecture document path or explicit absence (use [Architecture document](../docs/architecture-document.md)), the spec's `## Placement` and `## Seams`, and the ledger entries from step 3.
+**Architecture** — only when step 2 turned it on. Point it at [review](review-architecture.md), [codebase-design](codebase-design.md), the resolved architecture document path or explicit absence (use [Architecture document](../docs/architecture-document.md)), the spec's `## Placement` and `## Seams`, and the ledger entries from step 3.
 
 Sub-agents inherit the session's model; never pin one.
 
@@ -144,38 +124,3 @@ A change can pass one axis and fail another:
 - Code that's standards-clean and correct but spread across files the spec's Placement never named → **Standards pass, Correctness pass, Architecture fail.**
 
 Reporting them separately stops one axis from masking another.
-
-## Correctness axis
-
-Read the spec and the Issues for what the code is meant to do, then read the changed code against them. Report, quoting the requirement for each:
-
-- requirements the spec or an Issue asked for that are missing or partial;
-- behaviour in the diff nobody asked for;
-- requirements that look implemented but wrong.
-
-Then hunt for bugs the diff introduces. Look for:
-
-- **Edge cases** — empty input, one element, the boundary value, a missing optional field, unexpected types or encodings, paths with spaces.
-- **Error paths** — a failure that is swallowed, a partial write left behind, a cleanup that never runs, an error message that names the wrong cause.
-- **Races and ordering** — two processes on one file, a read-modify-write without a lock, an assumption about which step ran first.
-- **Broken invariants** — a property the rest of the code relies on that the change no longer guarantees.
-
-Write no files: the working tree belongs to the repo's gate while the review runs. For each suspected bug, propose a reproducer: a test in the repo's own test layout and framework that should fail on `HEAD` because of the bug. Under the finding's line, add a fenced block holding the path of the existing test file it belongs in (the one for the entry point it exercises), the test source, and the failure you expect it to show. That finding is a **blocking candidate**; `/seed fix` adds the test to that file and runs it ([Verdicts](#verdicts)).
-
-A suspicion you cannot express as a test is **advisory**: say what you tried.
-
-Report one line per finding.
-
-## Architecture axis
-
-Judge the diff against the structure the repo has written down, in [codebase-design](codebase-design.md)'s vocabulary. Read, in this order:
-
-1. **The architecture document's conventions,** if the repo has one: how each area is laid out and when a folder groups by sub-concern. A new file that breaks a stated convention is blocking; quote the convention.
-2. **The spec's `## Placement` and `## Seams`.** A file outside the declared area, an export the declared interface doesn't name, or a seam the Seams section doesn't list is blocking; quote the section.
-3. **The ledger entries** from step 3, in close order. Each Issue's `## Built` section names the files it created and the convention each follows; a post-close commit's body states what it changed in the same terms. A file whose stated convention doesn't match where it sits, or an entry describing code the diff no longer contains, is advisory; quote the Built line.
-
-Then apply [codebase-design](codebase-design.md)'s deletion test to each new module. A shallow module is advisory unless a written convention forbids it.
-
-With no architecture document and no Placement section, say so in the first line of the report and judge only the Built sections.
-
-Report one line per finding: the severity, the quoted convention or Built line, and the diff hunk it conflicts with.

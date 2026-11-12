@@ -108,6 +108,6 @@ The trade-offs, so you don't re-litigate them:
 - **Tickets on master, work on branches.** Branches are usually worktrees, and they come home through a PR. The one exception: a finding's ticket is born where the finding was.
 - **A trailer, not a branch name.** Branch names die at merge; the `Ticket:` trailer survives in history, so `git log` can answer "why does this code exist".
 - **One-way close.** A reopenable ticket becomes a thread, and threads grow until nobody reads them. Records stay small because they're immutable.
-- **One window for grill → tickets, one per Batch.** See [the phase-boundary tree](../reference/help.md#the-phase-boundary-tree); the Built sections carry a Batch across a fresh session.
+- **One window for grill → tickets, one per Batch.** See [the phase-boundary tree](../reference/phase-boundary-tree.md); the Built sections carry a Batch across a fresh session.
 - **The counterfactual test, not a size test.** "Small enough to just fix?" invites a fresh argument every time and gives similar findings different answers. "Did this ticket cause it?" has one answer, the same one tomorrow.
 - **No `seed.mjs finding` command.** The two existing scripts already do the work, and the load-bearing part is the rule, not machinery. `/seed fix` is a procedure around the rule and those scripts, not a third script.

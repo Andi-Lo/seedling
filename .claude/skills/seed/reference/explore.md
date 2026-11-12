@@ -78,15 +78,7 @@ Don't commit the draft yourself. It's unreviewed until a human has looked at it.
 
 ## Spec draft template
 
-Use for **spec tier**. Write the draft to `.seed/issues/<slug>/spec.md` with [spec](spec.md)'s sections, plus `## Approach` after Solution and `## Open Questions` before Further Notes. The headings below sit one level deeper to nest under this section; write them as `##` in the file.
-
-### Problem Statement
-
-The problem the user is facing, from the user's perspective.
-
-### Solution
-
-The solution to the problem, from the user's perspective.
+Use for **spec tier**. Write the draft to `.seed/issues/<slug>/spec.md` with [spec](spec.md)'s template, plus `## Approach` after Solution and `## Open Questions` before Further Notes, both shaped below. Behaviours may stay thin wherever an Open Question still gates them, and Further Notes says which parts of the draft are firmest (grounded in strong precedent) and which are shakiest (thin exploration, worth a second look). The headings below sit one level deeper to nest under this section; write them as `##` in the file.
 
 ### Approach
 
@@ -98,41 +90,11 @@ The solution to the problem, from the user's perspective.
 - **[Name]** — [how it works, 2-3 sentences] — trade-off: [X at the cost of Y]
 - **[Name]** — [how it works, 2-3 sentences] — trade-off: [X at the cost of Y]
 
-### Behaviours
-
-A numbered list of what the feature does, one rule a reviewer can check per line, each stated once in the spec, with a reason after "so that" only where a reader would not guess it. Cover every behaviour you can already see from exploration; thin coverage here is fine wherever an Open Question below still gates it.
-
-### Seams
-
-The seams to test the feature at. Prefer existing seams over new ones, and the highest seam possible; the fewer across the codebase, the better.
-
-### Placement
-
-- **Area.** The existing part of the codebase the feature belongs to.
-- **Interface.** The one or two things callers use; everything else internal.
-- **Conventions it follows.** The structural conventions that apply, from the resolved architecture document or the grouping exploration found.
-
-### Implementation Decisions
-
-Decisions the exploration already settled on how the Behaviours are built — modules to build/modify, interfaces, schema, API contracts. A decision restates no Behaviour. No file paths or code snippets (they go stale) unless a decision genuinely needs one to be unambiguous.
-
-### Testing Decisions
-
-What makes a good test here, which modules will be tested, and prior art — similar tests already in the codebase.
-
-### Out of Scope
-
-Things deliberately not covered, including anything a reasonable reader might assume is in scope.
-
 ### Open Questions
 
 Only include this section if questions remain — omit it entirely once every question is resolved, the same way every other conditional section in this repo's docs is dropped once it has nothing to say.
 
 - **[Question]** — recommended default: [what the exploring agent would pick and why, one sentence]. [Why this needs a human: priority trade-off / scope boundary / behavior the code doesn't already imply.]
-
-### Further Notes
-
-Anything else worth flagging — including which parts of this draft are firmest (grounded in strong precedent) versus shakiest (thin exploration, worth a second look).
 
 ## Ticket draft template
 

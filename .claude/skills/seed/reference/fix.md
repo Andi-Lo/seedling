@@ -73,7 +73,7 @@ Run the reproducing test — it must pass. The gate runs when the turn ends and 
 
 Prove the **original symptom is gone at the level it was observed** — re-run the command, interaction, or scenario from the bug description, not just the new unit test. Say what you ran and what it showed.
 
-A root-cause trace is exactly the kind of dead-end or gotcha memory exists for — weigh the same #03 test before committing, and `/seed remember` it if it clears the bar ([capture-worthiness test](remember.md#1--apply-the-capture-worthiness-test)).
+A root-cause trace is exactly the kind of dead-end or gotcha memory exists for — weigh it against the [capture-worthiness test](remember.md#1--apply-the-capture-worthiness-test) before committing, and `/seed remember` it if it clears the bar.
 
 Called from a Batch review, weigh nothing: write a `Trackbacks:` line in the commit body naming the blocking finding and any wrong first attempt, and a `Lesson <id8> applied: <the evidence its Check names>` line for each lesson that changed what the fix did, a `Lesson <id8> wrong: <why>` line for each Shown lesson whose content was false for it, no line for one that did not fit it, and leave the verdict to the Batch's Lesson sweep ([implement](implement.md#the-lesson-sweep)). A receipt's commit comes from `seed.mjs close`, so a receipt carries the same facts in its own `## Trackbacks` section.
 

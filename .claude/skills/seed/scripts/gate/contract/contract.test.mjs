@@ -71,6 +71,22 @@ test('a reference file the router does not list fails', () => {
   );
 });
 
+test('a branch file a listed reference links to passes', () => {
+  const references = {
+    'fix.md': '# Fix\n\nA rare case reads [the branch](fix-rare.md).\n',
+    'fix-rare.md': '# Rare case\n',
+  };
+  assert.deepEqual(problemsOf({ references }), []);
+});
+
+test('a file only an unlisted file links to fails', () => {
+  const references = {
+    'stray.md': '# Stray\n\n[orphan](orphan.md)\n',
+    'orphan.md': '# Orphan\n',
+  };
+  assert.match(problemsOf({ references }).join('\n'), /reference\/orphan\.md: not listed/);
+});
+
 test('a dead internal link fails, by file and by heading', () => {
   const byFile = problemsOf({ references: { 'grill.md': '# Grill\n\n[gone](gone.md)\n' } });
   assert.match(byFile.join('\n'), /grill\.md: link to gone\.md does not resolve/);
