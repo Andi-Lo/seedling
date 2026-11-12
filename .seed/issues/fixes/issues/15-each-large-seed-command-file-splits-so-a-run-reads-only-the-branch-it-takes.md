@@ -57,6 +57,6 @@ Two leftovers from the doctor pass ride along, both blocked by test pins:
 
 ## Trackbacks
 
-- The first `seed.mjs check-bundle` run refused every branch file as "not listed in the router". The Issue assumed only the dist manifest might need registering, so the bundle contract had to learn about branch files.
+- The first `seed.mjs check-bundle` run refused every branch file as "not listed in the router". The Issue expected only the dist manifest to need registering; the bundle contract's router-listing check refused branch files, so it learned to accept a file a listed reference links to.
 - The first `seed.mjs close` failed the integration gate step. `bin/sync.integration.test.mjs` still checked the generated rules file for the architecture-document wording that PR #81 moved out of it; that PR ran only the fast tests. fixes/16 repinned it.
 - `git stash push -u` refused while the new files were intent-to-add (`git add -N`). `git reset` on those paths cleared it.
