@@ -381,6 +381,12 @@ export const MANIFEST = {
     'scripts/lib/installed-package-check.mjs',
     'scripts/lib/installed-package-check.test.mjs',
     'scripts/test-installed.mjs',
+    // Bumps the maintainer's own consumer checkouts to a seedling release; it runs only from
+    // seedling's checkout, against the gitignored consumers.json there.
+    'scripts/bump-consumers.mjs',
+    'scripts/lib/bump-consumers.mjs',
+    'scripts/lib/bump-consumers.test.mjs',
+    'scripts/lib/bump-consumers.integration.test.mjs',
     'scripts/lib/dist-build.test.mjs',
     'scripts/lib/dist-apply.mjs',
     'scripts/lib/dist-apply.test.mjs',

@@ -24,17 +24,19 @@ The problem that the user is facing, from the user's perspective.
 
 The solution to the problem, from the user's perspective.
 
-## User Stories
+## Behaviours
 
-A LONG, numbered list of user stories. Each user story should be in the format of:
+A numbered list of what the feature does. Each line is one rule a reviewer can check from outside: who or what acts, and what happens.
 
-1. As an <actor>, I want a <feature>, so that <benefit>
+<behaviour-example>
+1. The overview shows the balance of each of the customer's accounts.
+2. A transfer above the daily limit is refused before any money moves, so that a typo cannot empty an account.
+</behaviour-example>
 
-<user-story-example>
-1. As a mobile bank customer, I want to see balance on my accounts, so that I can make better informed decisions about my spending
-</user-story-example>
-
-This list of user stories should be extremely extensive and cover all aspects of the feature.
+- State each rule once. A rule in this list appears nowhere else in the spec.
+- Add a reason after "so that" only where a reader would not guess it.
+- The list is complete when every behaviour a reviewer could check has a line. Length is no goal.
+- Tickets cite these lines by number. Once tickets exist, add a new line at the end and renumber nothing.
 
 ## Seams
 
@@ -48,7 +50,7 @@ The seams sketched in step 2, and why each was chosen over the alternatives.
 
 ## Implementation Decisions
 
-A list of implementation decisions that were made. This can include:
+How the Behaviours are built. A decision restates no Behaviour: what the feature does lives in that list, and how it does it lives here. This can include:
 
 - The modules that will be built/modified
 - The interfaces of those modules that will be modified
@@ -76,7 +78,7 @@ A description of the things that are out of scope for this spec.
 
 ## Further Notes
 
-Any further notes about the feature.
+Any further notes about the feature. Evidence — counts, measurements, a replayed incident — goes to a research file or an ADR, and the spec cites it.
 
 </spec-template>
 

@@ -98,9 +98,9 @@ The solution to the problem, from the user's perspective.
 - **[Name]** — [how it works, 2-3 sentences] — trade-off: [X at the cost of Y]
 - **[Name]** — [how it works, 2-3 sentences] — trade-off: [X at the cost of Y]
 
-### User Stories
+### Behaviours
 
-A long, numbered list, each: `As an <actor>, I want a <feature>, so that <benefit>`. Extensive — cover all aspects of the feature you can already see from exploration; thin coverage here is fine wherever an Open Question below still gates it.
+A numbered list of what the feature does, one rule a reviewer can check per line, each stated once in the spec, with a reason after "so that" only where a reader would not guess it. Cover every behaviour you can already see from exploration; thin coverage here is fine wherever an Open Question below still gates it.
 
 ### Seams
 
@@ -114,7 +114,7 @@ The seams to test the feature at. Prefer existing seams over new ones, and the h
 
 ### Implementation Decisions
 
-Decisions the exploration already settled — modules to build/modify, interfaces, schema, API contracts. No file paths or code snippets (they go stale) unless a decision genuinely needs one to be unambiguous.
+Decisions the exploration already settled on how the Behaviours are built — modules to build/modify, interfaces, schema, API contracts. A decision restates no Behaviour. No file paths or code snippets (they go stale) unless a decision genuinely needs one to be unambiguous.
 
 ### Testing Decisions
 
