@@ -295,9 +295,7 @@ function readsOnlyStdin(segment, args) {
   return fileOperands(args).length === 0 && segment.inputs.length === 0;
 }
 
-// The text a segment reads from the command itself: its own heredocs and here-strings, or an
-// upstream `echo`, `printf` or heredoc-fed `cat` in the same pipeline.
-function authoredInput(segment) {
+function textTypedIntoCommand(segment) {
   if (isFed(segment)) {
     return [...segment.heredocs.map((heredoc) => heredoc.body), ...segment.hereStrings].join('\n');
   }
@@ -306,7 +304,7 @@ function authoredInput(segment) {
   const { name, args } = commandOf(upstream);
   if (name === 'echo' || name === 'printf') return args.join(' ');
   if (name === 'cat' && readsOnlyStdin(upstream, args) && isFed(upstream)) {
-    return authoredInput({ ...upstream, pipedFrom: null });
+    return textTypedIntoCommand({ ...upstream, pipedFrom: null });
   }
   return null;
 }
@@ -337,10 +335,10 @@ function nodeScript(segment, args) {
     const joined = /^--(?:eval|print)=([\s\S]*)$/.exec(arg);
     if (joined) return joined[1];
     if (NODE_VALUE_OPTIONS.has(arg)) index++;
-    else if (arg === '-') return authoredInput(segment);
+    else if (arg === '-') return textTypedIntoCommand(segment);
     else if (!arg.startsWith('-')) return null;
   }
-  return authoredInput(segment);
+  return textTypedIntoCommand(segment);
 }
 
 function pythonScript(segment, args) {
@@ -348,10 +346,10 @@ function pythonScript(segment, args) {
     const arg = args[index];
     if (/^-[A-Za-z]*c$/.test(arg)) return args[index + 1] ?? '';
     if (arg === '-W' || arg === '-X') index++;
-    else if (arg === '-') return authoredInput(segment);
+    else if (arg === '-') return textTypedIntoCommand(segment);
     else if (arg === '-m' || !arg.startsWith('-')) return null;
   }
-  return authoredInput(segment);
+  return textTypedIntoCommand(segment);
 }
 
 function writesFromInlineScript(segment, { name, args }) {
@@ -392,7 +390,7 @@ const FORMS = [
   {
     name: '`tee` fed from the command',
     matches: (segment, { name, args }) =>
-      name === 'tee' && fileOperands(args).length > 0 && authoredInput(segment) !== null,
+      name === 'tee' && fileOperands(args).length > 0 && textTypedIntoCommand(segment) !== null,
   },
   {
     name: '`echo`/`printf` into a file',
