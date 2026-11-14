@@ -175,6 +175,17 @@ test('denies python -c or a python heredoc whose script writes a file', () => {
   );
 });
 
+test('denies a python open whose path argument is itself a call', () => {
+  assertDenied(`python -c "import os; open(os.path.join('d', 'f.txt'), 'w').write('x')"`, SCRIPT);
+  assertDenied(`python3 -c "from pathlib import Path; open(Path('f'), 'w').write('x')"`, SCRIPT);
+  assertDenied(`python3 -c "from pathlib import Path; Path('f').open('a').write('x')"`, SCRIPT);
+});
+
+test('allows a python open whose one-letter file name looks like a mode', () => {
+  assertAllowed(`python -c "print(open('a').read())"`);
+  assertAllowed(`python3 -c "import json; print(json.load(open('x')))"`);
+});
+
 test('denies an inline script whose output is redirected into a file', () => {
   assertDenied('node -e "console.log(1)" > out.txt', SCRIPT);
   assertDenied('python -c "print(1)" >> out.txt', SCRIPT);

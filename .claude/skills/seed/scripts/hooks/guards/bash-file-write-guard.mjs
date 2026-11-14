@@ -312,7 +312,9 @@ function authoredInput(segment) {
 }
 
 const NODE_WRITE_API = /\b(?:write|append)File(?:Sync)?\b|\bcreateWriteStream\b/;
-const PYTHON_WRITE_API = /\bopen\s*\([^)]*['"][rbtU+]*[wax][rbt+]*['"]|\bwrite_(?:text|bytes)\s*\(/;
+// `open(path, mode)` with a call allowed in the path; `Path.open(mode)` takes the mode first.
+const PYTHON_WRITE_API =
+  /\bopen\s*\((?:[^()]|\([^()]*\))*?,\s*(?:mode\s*=\s*)?['"][rbt+]*[wax][rbt+]*['"]|\.open\s*\(\s*(?:mode\s*=\s*)?['"][rbt+]*[wax][rbt+]*['"]|\bwrite_(?:text|bytes)\s*\(/;
 const PYTHON = /^(?:python[\d.]*|py)$/;
 const NODE_VALUE_OPTIONS = new Set([
   '-r',
