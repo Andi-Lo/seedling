@@ -230,6 +230,7 @@ export const HOOKS = [
     events: ['PreToolUse'],
     tools: /^Bash$/,
     run: (event) => {
+      if (readConsumerConfig(event.root).guards.bashFileWrite === false) return null;
       const plan = planBashFileWriteGuard(event.toolInput.command);
       return plan.deny ? deny(plan.reason) : null;
     },

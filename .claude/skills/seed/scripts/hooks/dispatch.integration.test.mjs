@@ -224,6 +224,23 @@ test('PreToolUse denies a heredoc into a file, and the deny wins over the noise 
     assert.equal(decision.hookSpecificOutput.updatedInput, undefined);
   }));
 
+test('PreToolUse lets a heredoc into a file through when .seed/config.json turns the guard off', () =>
+  withRepo((repo) => {
+    const payload = {
+      tool_name: 'Bash',
+      tool_input: { command: "cat > notes.md <<'EOF'\nhello\nEOF" },
+    };
+    assert.equal(
+      hookTwice(repo, 'PreToolUse', payload).hookSpecificOutput.permissionDecision,
+      'deny',
+    );
+    writeFileSync(
+      path.join(repo, '.seed', 'config.json'),
+      JSON.stringify({ guards: { bashFileWrite: false } }),
+    );
+    assert.deepEqual(hookTwice(repo, 'PreToolUse', payload), {});
+  }));
+
 test('PreToolUse trims a noisy test command, keeping the rest of the tool input', () =>
   withRepo((repo) => {
     const decision = hookTwice(repo, 'PreToolUse', {
