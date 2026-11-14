@@ -19,6 +19,7 @@ const RESERVED_WORDS = new Set([
   'until',
   'time',
 ]);
+const PRINTERS = new Set(['echo', 'printf']);
 const ASSIGNMENT = /^[A-Za-z_]\w*=/;
 const WORD_END = /[ \t\r\n;&|<>()]/;
 
@@ -302,7 +303,7 @@ function textTypedIntoCommand(segment) {
   const upstream = segment.pipedFrom;
   if (!upstream) return null;
   const { name, args } = commandOf(upstream);
-  if (name === 'echo' || name === 'printf') return args.join(' ');
+  if (PRINTERS.has(name)) return args.join(' ');
   if (name === 'cat' && readsOnlyStdin(upstream, args) && hasHeredocInput(upstream)) {
     return textTypedIntoCommand({ ...upstream, pipedFrom: null });
   }
@@ -395,7 +396,7 @@ const FORMS = [
   },
   {
     name: '`echo`/`printf` into a file',
-    matches: (segment, { name }) => (name === 'echo' || name === 'printf') && writesToFile(segment),
+    matches: (segment, { name }) => PRINTERS.has(name) && writesToFile(segment),
   },
   {
     name: 'an inline script that writes a file',
