@@ -1,6 +1,6 @@
 ---
 Title: Integration tests spawn fewer processes and the slowest file splits
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -34,8 +34,16 @@ The `executor.mjs` comment's "about 105s healthy" figure predates commit `de68f3
 
 ## Acceptance criteria
 
-- [ ] No integration file takes more than 35 s on its own.
-- [ ] `npm run test:scripts:integration` finishes in under 75 s on a 16-core Windows machine, half the gate's step limit.
-- [ ] A test that closes in a scratch repository runs the built-in gate only where the gate is its subject.
-- [ ] The `executor.mjs` timeout comment states the tier's measured time.
-- [ ] Every integration test still passes, with no assertion weakened.
+- [x] No integration file takes more than 35 s on its own.
+- [x] `npm run test:scripts:integration` finishes in under 75 s on a 16-core Windows machine, half the gate's step limit.
+- [x] A test that closes in a scratch repository runs the built-in gate only where the gate is its subject.
+- [x] The `executor.mjs` timeout comment states the tier's measured time.
+- [x] Every integration test still passes, with no assertion weakened.
+
+## Built
+
+- `runGate` in `gate/run-gate.mjs` leaves out the built-in checks when its `env` sets `SKIP_BUILT_IN_STEPS_ENV` (`SEED_SKIP_BUILT_IN_GATE_STEPS`) to `1`; `run-gate.test.mjs` covers both sides.
+- The ritual fixture's `run()` sets that variable unless a test passes `builtInGate: true`; the close-ritual test that asserts the bundled commit is the one end-to-end close through the real gate.
+- The fixture's `makeRepo` builds one template repository per ticket content per test file and copies it per test.
+- `close-ritual.integration.test.mjs` keeps staging, withholding and `--note-file` commits; `close-lessons.integration.test.mjs` takes the Lessons-shown cases and `close-refusals.integration.test.mjs` the refusals and gate failures.
+- Measured on 16 cores: the tier dropped from 100 s to 70 s; the slowest files are migrate and bump-consumers at 31 s, close-ritual and dispatch at 30 s. Moving dispatch cases to the fast tier was not needed to meet either budget.

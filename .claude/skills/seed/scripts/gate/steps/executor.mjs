@@ -23,7 +23,7 @@ function checkoutRootOf(dir) {
   }
 }
 
-// Seedling's slowest step is test:scripts:integration at close, about 105s healthy;
+// Seedling's slowest step is test:scripts:integration at close, about 70s healthy on 16 cores;
 // test:scripts:fast, the Stop hook's test step, takes about 10s. Must leave room to fire before
 // the Stop hook's own outer `timeout` in .claude/settings.json, since that outer kill isn't
 // reliable on Windows (anthropics/claude-code#77078).

@@ -6,6 +6,10 @@ import { runGateSteps } from './stop/runner.mjs';
 
 const SEED_ENTRY = path.join(import.meta.dirname, '..', 'seed.mjs');
 
+// Set to `1` by test fixtures whose scratch repository closes or stops dozens of times: the
+// built-in checks spawn three processes each time and are not what those tests check.
+export const SKIP_BUILT_IN_STEPS_ENV = 'SEED_SKIP_BUILT_IN_GATE_STEPS';
+
 export function builtInSteps() {
   return [
     { name: 'issue frontmatter', command: `node "${SEED_ENTRY}" validate` },
@@ -14,8 +18,9 @@ export function builtInSteps() {
   ];
 }
 
-export function gateSteps(config) {
-  return [...builtInSteps(), ...config.gate.steps];
+export function gateSteps(config, env = process.env) {
+  const builtIns = env[SKIP_BUILT_IN_STEPS_ENV] === '1' ? [] : builtInSteps();
+  return [...builtIns, ...config.gate.steps];
 }
 
 const MOMENTS = ['stop', 'close'];
@@ -39,8 +44,12 @@ function momentsError({ name, on }) {
  * `moment` is `'stop'` or `'close'`. A step whose `on` list names other moments is skipped; a step
  * without `on`, and every built-in check, runs at both. Without a `moment`, every step runs. A
  * malformed `on` fails the gate as a `consumer config` error naming the step, at either moment.
+ * `env` naming SKIP_BUILT_IN_STEPS_ENV leaves the built-in checks out.
  */
-export function runGate(root, { moment, executeStep = makeExecuteStep(root) } = {}) {
+export function runGate(
+  root,
+  { moment, executeStep = makeExecuteStep(root), env = process.env } = {},
+) {
   let config;
   try {
     config = readConsumerConfig(root);
@@ -57,7 +66,7 @@ export function runGate(root, { moment, executeStep = makeExecuteStep(root) } = 
   const invalid = config.gate.steps.map(momentsError).find(Boolean);
   if (invalid) return { ok: false, stepName: 'consumer config', output: invalid };
   return runGateSteps(
-    gateSteps(config).filter((step) => runsAt(step, moment)),
+    gateSteps(config, env).filter((step) => runsAt(step, moment)),
     executeStep,
   );
 }
