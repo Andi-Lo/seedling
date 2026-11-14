@@ -383,7 +383,10 @@ const FORMS = [
   {
     name: '`cat` into a file',
     matches: (segment, { name, args }) =>
-      name === 'cat' && readsOnlyStdin(segment, args) && writesToFile(segment),
+      name === 'cat' &&
+      readsOnlyStdin(segment, args) &&
+      writesToFile(segment) &&
+      (!segment.pipedFrom || textTypedIntoCommand(segment) !== null),
   },
   {
     name: '`tee` fed from the command',

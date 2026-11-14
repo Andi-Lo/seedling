@@ -124,6 +124,7 @@ test('allows copying files with cat, tee on program output, and running a script
   assertAllowed('cat a b > c');
   assertAllowed('cat < a.txt > b.txt');
   assertAllowed('npm test | tee log.txt');
+  assertAllowed('npm test | cat > log.txt');
   assertAllowed('node script.mjs');
   assertAllowed('echo hello');
   assertAllowed("cat <<'EOF'\nprinted only\nEOF");
