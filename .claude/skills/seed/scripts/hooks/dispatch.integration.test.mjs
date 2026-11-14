@@ -213,6 +213,17 @@ test('PreToolUse denies an unbounded find, and the deny wins over the noise trim
     assert.equal(decision.hookSpecificOutput.updatedInput, undefined);
   }));
 
+test('PreToolUse denies a heredoc into a file, and the deny wins over the noise trim', () =>
+  withRepo((repo) => {
+    const decision = hookTwice(repo, 'PreToolUse', {
+      tool_name: 'Bash',
+      tool_input: { command: "npm test && cat > notes.md <<'EOF'\nRun `npm test`.\nEOF" },
+    });
+    assert.equal(decision.hookSpecificOutput.permissionDecision, 'deny');
+    assert.match(decision.hookSpecificOutput.permissionDecisionReason, /heredoc/);
+    assert.equal(decision.hookSpecificOutput.updatedInput, undefined);
+  }));
+
 test('PreToolUse trims a noisy test command, keeping the rest of the tool input', () =>
   withRepo((repo) => {
     const decision = hookTwice(repo, 'PreToolUse', {
