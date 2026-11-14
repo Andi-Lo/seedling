@@ -18,6 +18,9 @@ function main() {
   const dryRun = args.includes('--dry-run');
   const requested = args.find((arg) => arg !== '--dry-run');
 
+  console.log(
+    requested ? `Checking ${requested} on origin...` : 'Finding the newest tag on origin...',
+  );
   const { tag, error } = resolveTag(repoRoot, requested);
   if (error) {
     console.error(error);
@@ -39,7 +42,22 @@ function main() {
   }
 
   console.log(`Bumping ${paths.length} consumer(s) to ${tag}.`);
-  const outcomes = bumpAll({ checkouts: paths, tag });
+  let startedAt;
+  const outcomes = bumpAll({
+    checkouts: paths,
+    tag,
+    onStart: (checkout, index) => {
+      startedAt = Date.now();
+      console.log(`\n[${index + 1}/${paths.length}] ${checkout}`);
+    },
+    progress: (message) => console.log(`  - ${message}`),
+    onDone: (outcome) => {
+      const seconds = ((Date.now() - startedAt) / 1000).toFixed(1);
+      console.log(`  => ${outcome.status} (${seconds}s)`);
+    },
+  });
+
+  console.log('\nSummary:');
   for (const outcome of outcomes) console.log(formatSummaryLine(outcome.checkout, outcome));
   if (outcomes.some((outcome) => outcome.status === 'failed')) process.exitCode = 1;
 

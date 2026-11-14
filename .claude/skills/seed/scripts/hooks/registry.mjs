@@ -25,6 +25,7 @@ import { planSeedNewIssueContext } from './bash/new-issue-context.mjs';
 import { shouldRegenIndexAfterCommand } from './bash/regen-index-after-merge.mjs';
 import { planCommentRatioGate } from './edits/comment-ratio.mjs';
 import { planFormatAndIndex, runBestEffortStep } from './edits/format-and-index.mjs';
+import { planBashFileWriteGuard } from './guards/bash-file-write-guard.mjs';
 import { planEnvBlock } from './guards/env-block.mjs';
 import { planTicketCreationGuard } from './guards/ticket-creation-guard.mjs';
 import { planUnboundedFindGuard } from './guards/unbounded-find-guard.mjs';
@@ -221,6 +222,16 @@ export const HOOKS = [
     tools: /^Bash$/,
     run: (event) => {
       const plan = planUnboundedFindGuard(event.toolInput.command);
+      return plan.deny ? deny(plan.reason) : null;
+    },
+  },
+  {
+    name: 'Bash file-write guard',
+    events: ['PreToolUse'],
+    tools: /^Bash$/,
+    run: (event) => {
+      if (readConsumerConfig(event.root).guards.bashFileWrite === false) return null;
+      const plan = planBashFileWriteGuard(event.toolInput.command);
       return plan.deny ? deny(plan.reason) : null;
     },
   },

@@ -258,13 +258,22 @@ function cleanUp(checkout, worktree, branch, committed, warnings) {
  * Throws when the checkout has no bundle VERSION file, the tag is older than what is installed,
  * or a git or sync step fails; `bumpAll` turns that into a `failed` outcome.
  * `fallbackSync(worktree, tag, hosts)` syncs a consumer with no `seed:sync` pin; tests replace
- * it, and by default it runs the README's `npx` command.
+ * it, and by default it runs the README's `npx` command. `progress(message)` receives one line
+ * as each step starts.
  */
-export function bumpConsumer({ checkout, tag, fallbackSync = defaultFallbackSync }) {
+export function bumpConsumer({
+  checkout,
+  tag,
+  fallbackSync = defaultFallbackSync,
+  progress = () => {},
+}) {
+  progress('reading the installed seedling version');
   const plan = planConsumer({ checkout, tag });
   if (plan.done) return plan.done;
-  const { baseSha, branch, installed, warnings, pin } = plan;
+  const { base, baseSha, branch, installed, warnings, pin } = plan;
+  progress(`${installed.version} installed on ${base}`);
 
+  progress(`creating ${branch} in a temporary worktree`);
   const worktree = mkdtempSync(path.join(tmpdir(), 'seedling-bump-'));
   rmSync(worktree, { recursive: true, force: true });
   git(['worktree', 'add', '-b', branch, worktree, baseSha], checkout);
@@ -272,13 +281,20 @@ export function bumpConsumer({ checkout, tag, fallbackSync = defaultFallbackSync
   let committed = false;
   try {
     if (pin) {
+      progress('running npm run seed:sync -- fetches the release, can take a minute');
       writeFileSync(path.join(worktree, 'package.json'), pin.text);
       output = runShell('npm run seed:sync', worktree);
     } else {
+      const flags = installed.hosts.map((host) => `--${host}`).join(' ');
+      progress(`running npx seedling#${tag} sync ${flags} -- can take a minute`);
       output = fallbackSync(worktree, tag, installed.hosts);
     }
+    const synced = countReport(output);
+    progress(`synced: ${REPORT_OUTCOMES.map((key) => `${synced[key]} ${key}`).join(', ')}`);
+    progress('validating the new bundle');
     const warning = validateWarning(worktree);
     if (warning) warnings.push(warning);
+    progress(`committing "Bump seedling to ${tag}"`);
     git(['add', '-A'], worktree);
     git(['commit', '-m', `Bump seedling to ${tag}`], worktree);
     committed = true;
@@ -288,8 +304,12 @@ export function bumpConsumer({ checkout, tag, fallbackSync = defaultFallbackSync
   const counts = countReport(output);
 
   const stop = stopReason(checkout, plan, tag);
-  if (stop) return outcome(stop.status, warnings, { reason: stop.reason, counts, branch });
+  if (stop) {
+    progress(`leaving ${branch} unmerged: ${stop.reason}`);
+    return outcome(stop.status, warnings, { reason: stop.reason, counts, branch });
+  }
 
+  progress(`fast-forwarding ${base}`);
   const [main] = listWorktrees(checkout);
   git(['merge', '--ff-only', branch], main.path);
   return outcome('merged', warnings, { counts, branch });
@@ -326,14 +346,26 @@ function failureReason(error) {
   return npmError ?? lines.at(-1) ?? error.message.split('\n')[0];
 }
 
-// One consumer's failure is reported and the run moves on to the next.
-export function bumpAll({ checkouts, tag, fallbackSync }) {
-  return checkouts.map((checkout) => {
+// One consumer's failure is reported and the run moves on to the next. `onStart(checkout, index)`
+// fires before each consumer and `onDone(outcome)` after it; `progress` goes to bumpConsumer.
+export function bumpAll({
+  checkouts,
+  tag,
+  fallbackSync,
+  progress,
+  onStart = () => {},
+  onDone = () => {},
+}) {
+  return checkouts.map((checkout, index) => {
+    onStart(checkout, index);
+    let result;
     try {
-      return { checkout, ...bumpConsumer({ checkout, tag, fallbackSync }) };
+      result = { checkout, ...bumpConsumer({ checkout, tag, fallbackSync, progress }) };
     } catch (error) {
-      return { checkout, status: 'failed', reason: failureReason(error), warnings: [] };
+      result = { checkout, status: 'failed', reason: failureReason(error), warnings: [] };
     }
+    onDone(result);
+    return result;
   });
 }
 

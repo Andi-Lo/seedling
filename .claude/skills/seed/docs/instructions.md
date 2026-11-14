@@ -32,3 +32,4 @@ Hooks run every check through `seed.mjs hook <Event>`. Before a turn ends, the g
 - Write prose for the reader who arrives today: describe the current state, never the change that produced it. The commit message holds the transition.
 - Use the active voice, positive form, and the concrete word. Cut every word that carries nothing.
 - Add a code comment only where the intent is not obvious from the code or the code handles a tricky case. Prefer a precise name to a comment, and write for a senior engineer who knows the language.
+- A file's text goes through the Write or Edit tool; Bash only redirects a program's output, and a scripted change is a script file run with node.
