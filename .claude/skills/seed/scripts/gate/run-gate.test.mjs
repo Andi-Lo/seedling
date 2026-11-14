@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { runGate } from './run-gate.mjs';
+import { SKIP_BUILT_IN_STEPS_ENV, builtInSteps, runGate } from './run-gate.mjs';
 
 function withConfig(config, body) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'seed-gate-'));
@@ -72,6 +72,23 @@ test('a consumer gate runs only the issue frontmatter and memory log checks at s
 
 test('every step runs when the caller names no moment', () => {
   assert.deepEqual(stepsRunAt(undefined, GATE_STEPS), ['slow', 'quick', 'always', 'both']);
+});
+
+function stepsHanded(env) {
+  return withConfig({ gate: { steps: [{ name: 'always', command: 'x' }] } }, (root) => {
+    const handed = [];
+    runGate(root, { env, executeStep: (step) => handed.push(step.name) && { ok: true } });
+    return handed;
+  });
+}
+
+test('the built-in checks run ahead of the consumer steps', () => {
+  assert.deepEqual(stepsHanded({}), [...builtInSteps().map((step) => step.name), 'always']);
+});
+
+test('SKIP_BUILT_IN_STEPS_ENV set to 1 leaves only the consumer steps', () => {
+  assert.deepEqual(stepsHanded({ [SKIP_BUILT_IN_STEPS_ENV]: '1' }), ['always']);
+  assert.equal(stepsHanded({ [SKIP_BUILT_IN_STEPS_ENV]: '0' }).length, 4);
 });
 
 test('an on list with an unknown or no moment fails the gate as a consumer config error naming the step', () => {

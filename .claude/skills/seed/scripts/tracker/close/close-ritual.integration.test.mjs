@@ -1,41 +1,23 @@
 /* eslint-disable */
-// The ritual's closing half end to end: what seed-close.mjs stages, withholds, refuses, and
-// commits in a scratch repository, including the --note-file split and the foreign-claim and
-// cruft guards. Kept apart from ritual.integration.test.mjs so neither file nears the per-file timeout.
+// The ritual's closing half end to end: what seed-close.mjs stages, withholds, and commits in a
+// scratch repository, including the --note-file split. Lessons and refusals have files of their
+// own, so no file nears the per-file timeout.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { dirtyPaths } from '../git.mjs';
 import {
-  SESSION,
   TICKET,
   cleanup,
   git,
   makeRepo,
   read,
   run,
-  runExpectingFailure,
-  seedEntry,
   subjects,
   ticketFile,
 } from '../start/ritual-fixture.integration.test.mjs';
-
-const NOW = '2026-08-27T00:00:00.000Z';
-
-function writeForeignClaim(repo, ticket = '.seed/issues/demo/issues/99-other.md') {
-  mkdirSync(path.join(repo, '.seed', '.local'), { recursive: true });
-  writeFileSync(
-    path.join(repo, '.seed', '.local', 'sessions.json'),
-    JSON.stringify(
-      { sessions: { 'other-session': { ticket, claimedAt: NOW, updatedAt: NOW } } },
-      null,
-      2,
-    ) + '\n',
-  );
-}
 
 test('seed-close withholds a path dirty before claim, stages what changed since, and reports the withheld path', () => {
   const repo = makeRepo();
@@ -224,12 +206,12 @@ test('with a clean tree at claim time, seed-close behaves exactly as before: sam
   }
 });
 
-test('seed-close bundles work and the ticket into one commit with a Ticket trailer, never staging INDEX.md', () => {
+test('seed-close passes the built-in gate, then bundles work and the ticket into one commit with a Ticket trailer, never staging INDEX.md', () => {
   const repo = makeRepo();
   try {
     run('start', [TICKET], repo);
     writeFileSync(path.join(repo, 'src.mjs'), 'export const thing = 1;\n');
-    run('close', [TICKET, '-m', 'Do the thing'], repo);
+    run('close', [TICKET, '-m', 'Do the thing'], repo, { builtInGate: true });
 
     assert.match(read(repo, TICKET), /Status: done/);
     assert.deepEqual(subjects(repo), ['Do the thing', 'Initial']);
@@ -245,305 +227,12 @@ test('seed-close bundles work and the ticket into one commit with a Ticket trail
   }
 });
 
-// Turns memory on and records one lesson, returning its short id. Called before the claim, so the
-// log is in the claim-time baseline.
-function recordLesson(repo) {
-  const entry = path.join(repo, 'entry.json');
-  writeFileSync(
-    entry,
-    JSON.stringify({
-      type: 'gotcha',
-      feature: 'demo',
-      content: 'When: closing. Do: read it. Check: it was read. Because: it costs a review.',
-    }),
-  );
-  run('memory-state', ['active'], repo);
-  return run('remember', ['--file', entry], repo)
-    .match(/Appended gotcha (\S+)/)[1]
-    .slice(0, 8);
-}
-
-function showLessonDuringClaim(repo) {
-  const id8 = recordLesson(repo);
-  run('start', [TICKET], repo);
-  run('lesson', [id8], repo);
-  return id8;
-}
-
-function appendToTicket(repo, line) {
-  writeFileSync(path.join(repo, TICKET), `${read(repo, TICKET)}\n${line}\n`);
-}
-
-test('seed-close names the Shown lessons in a trailer and lists those without a verdict', () => {
-  const repo = makeRepo();
-  try {
-    const id8 = showLessonDuringClaim(repo);
-    const output = run('close', [TICKET, '-m', 'Do the thing'], repo);
-    assert.match(
-      output,
-      /with no verdict line\. .*did not fit it needs nothing:\n {2}- \[gotcha [0-9a-f]{8}\] closing\./,
-    );
-    const body = git(['log', '-1', '--format=%B'], repo);
-    assert.match(body, new RegExp(`Ticket: ${TICKET}\nLessons-shown: ${id8}\n`));
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close lists nothing for a lesson with a verdict, and points a wrong one at /seed remember', () => {
-  const repo = makeRepo();
-  try {
-    const id8 = showLessonDuringClaim(repo);
-    appendToTicket(repo, `- Lesson ${id8} wrong: the step no longer applies.`);
-    const output = run('close', [TICKET, '-m', 'Do the thing'], repo);
-    assert.doesNotMatch(output, /with no verdict line/);
-    assert.match(output, new RegExp(`Lesson ${id8} was found wrong: .*/seed remember`));
-    assert.match(run('lessons', [], repo), /never applied, shown 1, wrong 1/);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close names a lesson this session opened before the claim', () => {
-  const repo = makeRepo();
-  try {
-    const id8 = recordLesson(repo);
-    run('lesson', [id8], repo);
-    run('start', [TICKET], repo);
-    run('close', [TICKET, '-m', 'Do the thing'], repo);
-    const body = git(['log', '-1', '--format=%B'], repo);
-    assert.match(body, new RegExp(`Ticket: ${TICKET}\nLessons-shown: ${id8}\n`));
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close leaves out a lesson a compaction cleared before the claim', () => {
-  const repo = makeRepo();
-  try {
-    const id8 = recordLesson(repo);
-    run('lesson', [id8], repo);
-    execFileSync('node', [seedEntry, 'hook', 'SessionStart'], {
-      cwd: repo,
-      input: JSON.stringify({
-        session_id: SESSION,
-        cwd: repo,
-        hook_event_name: 'SessionStart',
-        source: 'compact',
-      }),
-      env: {
-        ...process.env,
-        SEED_SESSION_ID: '',
-        CLAUDE_CODE_SESSION_ID: SESSION,
-        CLAUDE_PROJECT_DIR: repo,
-      },
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
-    run('start', [TICKET], repo);
-    run('close', [TICKET, '-m', 'Do the thing'], repo);
-    assert.doesNotMatch(git(['log', '-1', '--format=%B'], repo), /Lessons-shown/);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close leaves out a lesson another session opened before the claim', () => {
-  const repo = makeRepo();
-  try {
-    const id8 = recordLesson(repo);
-    run('lesson', [id8], repo, { session: 'other-session' });
-    run('start', [TICKET], repo);
-    run('close', [TICKET, '-m', 'Do the thing'], repo);
-    assert.doesNotMatch(git(['log', '-1', '--format=%B'], repo), /Lessons-shown/);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('a lesson opened before the first of two claims reaches the first close only', () => {
-  const repo = makeRepo();
-  try {
-    const second = '.seed/issues/demo/issues/02-do-the-next-thing.md';
-    writeFileSync(path.join(repo, second), ticketFile({ title: 'Do the next thing' }));
-    git(['add', second], repo);
-    git(['commit', '-m', 'Add the second ticket'], repo);
-    const id8 = recordLesson(repo);
-    run('lesson', [id8], repo);
-
-    run('start', [TICKET], repo);
-    run('close', [TICKET, '-m', 'Do the thing'], repo);
-    assert.match(git(['log', '-1', '--format=%B'], repo), new RegExp(`Lessons-shown: ${id8}\n`));
-
-    run('start', [second], repo);
-    run('close', [second, '-m', 'Do the next thing'], repo);
-    assert.doesNotMatch(git(['log', '-1', '--format=%B'], repo), /Lessons-shown/);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-start leaves the Shown-lesson record untouched while memory is inactive', () => {
-  const repo = makeRepo();
-  try {
-    run('lesson', [recordLesson(repo)], repo);
-    run('memory-state', ['inactive'], repo);
-    const before = read(repo, '.seed/.local/recall.json');
-    run('start', [TICKET], repo);
-    assert.equal(read(repo, '.seed/.local/recall.json'), before);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close adds no trailer once memory is inactive, whatever was shown before', () => {
-  const repo = makeRepo();
-  try {
-    showLessonDuringClaim(repo);
-    run('memory-state', ['inactive'], repo);
-    const output = run('close', [TICKET, '-m', 'Do the thing'], repo);
-    assert.doesNotMatch(output, /with no verdict line/);
-    assert.doesNotMatch(git(['log', '-1', '--format=%B'], repo), /Lessons-shown/);
-  } finally {
-    cleanup(repo);
-  }
-});
-
 test('seed-close keeps local state out of the commit', () => {
   const repo = makeRepo();
   try {
     run('start', [TICKET], repo);
     run('close', [TICKET, '-m', 'Do the thing'], repo);
     assert.doesNotMatch(git(['show', '--name-only', '--format=', 'HEAD'], repo), /\.seed\/\.local/);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close refuses when a live foreign claim meets an unrelated modified file', () => {
-  const repo = makeRepo();
-  try {
-    writeForeignClaim(repo);
-    writeFileSync(path.join(repo, 'README.md'), 'changed\n');
-    const output = runExpectingFailure('close', [TICKET, '-m', 'Do the thing'], repo);
-    assert.match(output, /99-other\.md/);
-    assert.match(output, /README\.md/);
-    assert.match(read(repo, TICKET), /Status: ready-for-agent/);
-    assert.deepEqual(subjects(repo), ['Initial']);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close refuses when a live foreign claim meets an unrelated untracked file', () => {
-  const repo = makeRepo();
-  try {
-    writeForeignClaim(repo);
-    writeFileSync(path.join(repo, 'new-file.mjs'), 'export const thing = 1;\n');
-    const output = runExpectingFailure('close', [TICKET, '-m', 'Do the thing'], repo);
-    assert.match(output, /new-file\.mjs/);
-    assert.deepEqual(subjects(repo), ['Initial']);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close proceeds when a live foreign claim exists but nothing unrelated is dirty', () => {
-  const repo = makeRepo();
-  try {
-    writeForeignClaim(repo);
-    run('close', [TICKET, '-m', 'Do the thing'], repo);
-    assert.match(read(repo, TICKET), /Status: done/);
-    assert.deepEqual(subjects(repo), ['Do the thing', 'Initial']);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close refuses when known machine cruft sits untracked in the tree, no foreign claim needed', () => {
-  const repo = makeRepo();
-  try {
-    writeFileSync(path.join(repo, 'debug.log'), '[crashpad] connection lost\n');
-    writeFileSync(path.join(repo, 'src.mjs'), 'export const thing = 1;\n');
-    const output = runExpectingFailure('close', [TICKET, '-m', 'Do the thing'], repo);
-    assert.match(output, /debug\.log/);
-    assert.doesNotMatch(output, /src\.mjs/);
-    assert.match(read(repo, TICKET), /Status: ready-for-agent/);
-    assert.deepEqual(subjects(repo), ['Initial']);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close proceeds when a deliberately tracked debug.log is merely modified (ticket 29)', () => {
-  const repo = makeRepo();
-  try {
-    // A repo that already, on purpose, tracks a denylist-matching path — a fixture, a vendored
-    // crashpad/ source tree — has made that call once; the guard shouldn't re-litigate it on
-    // every close.
-    writeFileSync(path.join(repo, 'debug.log'), 'fixture content\n');
-    git(['add', 'debug.log'], repo);
-    git(['commit', '-m', 'Track debug.log fixture on purpose'], repo);
-
-    writeFileSync(path.join(repo, 'debug.log'), 'fixture content, updated by this ticket\n');
-    run('close', [TICKET, '-m', 'Do the thing'], repo);
-
-    assert.match(read(repo, TICKET), /Status: done/);
-    const files = git(['show', '--name-only', '--format=', 'HEAD'], repo);
-    assert.match(files, /debug\.log/);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test("seed-close still commits a ticket's own new files once the cruft is gone", () => {
-  const repo = makeRepo();
-  try {
-    writeFileSync(path.join(repo, 'debug.log'), '[crashpad] connection lost\n');
-    writeFileSync(path.join(repo, 'src.mjs'), 'export const thing = 1;\n');
-    runExpectingFailure('close', [TICKET, '-m', 'Do the thing'], repo);
-    rmSync(path.join(repo, 'debug.log'));
-    run('close', [TICKET, '-m', 'Do the thing'], repo);
-    const files = git(['show', '--name-only', '--format=', 'HEAD'], repo);
-    assert.match(files, /src\.mjs/);
-    assert.doesNotMatch(files, /debug\.log/);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close --note-file is refused by the cruft guard before either commit', () => {
-  const repo = makeRepo();
-  try {
-    writeFileSync(path.join(repo, 'debug.log'), '[crashpad] connection lost\n');
-    const notePath = path.join(repo, 'note.md');
-    writeFileSync(notePath, 'Verified on staging.\n');
-    const output = runExpectingFailure(
-      'close',
-      [TICKET, '-m', 'Do the thing', '--note-file', notePath],
-      repo,
-    );
-    assert.match(output, /debug\.log/);
-    assert.deepEqual(subjects(repo), ['Initial']);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close --note-file is refused by the same foreign-claim guard, before either commit', () => {
-  const repo = makeRepo();
-  try {
-    writeForeignClaim(repo);
-    writeFileSync(path.join(repo, 'src.mjs'), 'export const thing = 1;\n');
-    const notePath = path.join(repo, 'note.md');
-    writeFileSync(notePath, 'Verified on staging.\n');
-    const output = runExpectingFailure(
-      'close',
-      [TICKET, '-m', 'Do the thing', '--note-file', notePath],
-      repo,
-    );
-    assert.match(output, /99-other\.md/);
-    assert.match(output, /src\.mjs/);
-    assert.deepEqual(subjects(repo), ['Initial']);
   } finally {
     cleanup(repo);
   }
@@ -622,29 +311,6 @@ test('seed-close falls back to the ticket Title as the commit subject', () => {
   try {
     run('close', [TICKET], repo);
     assert.equal(subjects(repo)[0], 'Do the thing');
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close refuses a terminal status while acceptance criteria are unmet, leaving the ticket untouched', () => {
-  const repo = makeRepo(ticketFile({ checked: false }));
-  try {
-    const output = runExpectingFailure('close', [TICKET, '-m', 'Do the thing'], repo);
-    assert.match(output, /0\/1 checked/);
-    assert.match(read(repo, TICKET), /Status: ready-for-agent/);
-    assert.deepEqual(subjects(repo), ['Initial']);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close allows wontfix with unmet acceptance criteria, matching the existing gate', () => {
-  const repo = makeRepo(ticketFile({ checked: false }));
-  try {
-    run('close', [TICKET, '--status', 'wontfix', '-m', 'Abandon the thing'], repo);
-    assert.match(read(repo, TICKET), /Status: wontfix/);
-    assert.deepEqual(subjects(repo), ['Abandon the thing', 'Initial']);
   } finally {
     cleanup(repo);
   }
@@ -731,113 +397,5 @@ test('seed-close accepts a --note-file kept outside the repository', () => {
   } finally {
     cleanup(repo);
     rmSync(noteDir, { recursive: true, force: true });
-  }
-});
-
-test('seed-close refuses a ticket that is already closed, pointing at a new ticket instead', () => {
-  const repo = makeRepo();
-  try {
-    run('close', [TICKET, '-m', 'Do the thing'], repo);
-    const output = runExpectingFailure('close', [TICKET, '-m', 'Again'], repo);
-    assert.match(output, /already "done"/);
-    assert.match(output, /seed:new-issue/);
-    assert.deepEqual(subjects(repo), ['Do the thing', 'Initial']);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close failing in its git step tells the agent to record the failure as a Trackback', () => {
-  const repo = makeRepo();
-  try {
-    const hooks = path.join(repo, '.git', 'test-hooks');
-    mkdirSync(hooks);
-    writeFileSync(path.join(hooks, 'pre-commit'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
-    git(['config', 'core.hooksPath', hooks], repo);
-
-    const output = runExpectingFailure('close', [TICKET, '-m', 'Do the thing'], repo);
-    assert.match(output, /git failed during close/);
-    assert.match(output, /add this failure to the ticket's `## Trackbacks` section/);
-    assert.match(read(repo, TICKET), /Status: done/);
-    assert.deepEqual(subjects(repo), ['Initial']);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close reports a --note-file that is missing or empty', () => {
-  const repo = makeRepo();
-  try {
-    const missing = path.join(repo, 'nope.md');
-    assert.match(
-      runExpectingFailure('close', [TICKET, '--note-file', missing], repo),
-      /no such file/,
-    );
-    const empty = path.join(repo, 'empty.md');
-    writeFileSync(empty, '   \n');
-    assert.match(runExpectingFailure('close', [TICKET, '--note-file', empty], repo), /is empty/);
-    assert.match(read(repo, TICKET), /Status: ready-for-agent/);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close refuses to commit, and restores the Status, when a gate step fails', () => {
-  const repo = makeRepo();
-  try {
-    writeFileSync(
-      path.join(repo, '.seed', 'config.json'),
-      JSON.stringify({
-        gate: { steps: [{ name: 'always fails', command: 'node -e "process.exit(1)"' }] },
-      }),
-    );
-    git(['add', '-A'], repo);
-    git(['commit', '-m', 'Add a failing gate step'], repo);
-    run('start', [TICKET], repo);
-    const headBefore = git(['rev-parse', 'HEAD'], repo);
-
-    const output = runExpectingFailure('close', [TICKET], repo);
-    assert.match(output, /gate step "always fails" failed/);
-    assert.equal(git(['rev-parse', 'HEAD'], repo), headBefore);
-    assert.match(read(repo, TICKET), /^Status: claimed$/m);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-function configureFailingStep(repo, on) {
-  writeFileSync(
-    path.join(repo, '.seed', 'config.json'),
-    JSON.stringify({
-      gate: { steps: [{ name: 'always fails', command: 'node -e "process.exit(1)"', on }] },
-    }),
-  );
-  git(['add', '-A'], repo);
-  git(['commit', '-m', 'Add a failing gate step'], repo);
-  run('start', [TICKET], repo);
-}
-
-test('seed-close runs a failing step that runs at close', () => {
-  const repo = makeRepo();
-  try {
-    configureFailingStep(repo, ['close']);
-
-    assert.match(runExpectingFailure('close', [TICKET], repo), /gate step "always fails" failed/);
-    assert.match(read(repo, TICKET), /^Status: claimed$/m);
-  } finally {
-    cleanup(repo);
-  }
-});
-
-test('seed-close skips a failing step that runs only at stop', () => {
-  const repo = makeRepo();
-  try {
-    configureFailingStep(repo, ['stop']);
-
-    run('close', [TICKET], repo);
-
-    assert.match(read(repo, TICKET), /^Status: done$/m);
-  } finally {
-    cleanup(repo);
   }
 });
