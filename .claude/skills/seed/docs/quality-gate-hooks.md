@@ -29,7 +29,7 @@ The registry is `hooks/registry.mjs`. Each hook's decision logic is a pure funct
 
 ## `Stop`
 
-The gate runs seedling's built-in checks, then the consumer's steps from `gate.steps` in **Consumer config** (`.seed/config.json`), in order, stopping at the first failure. `builtInSteps()` in `.claude/skills/seed/scripts/gate/run-gate.mjs` lists the built-in checks; `.seed/config.json` holds seedling's own steps.
+The gate runs seedling's two built-in checks, `seed.mjs validate` and `seed.mjs validate-memory`, then the consumer's steps from `gate.steps` in **Consumer config** (`.seed/config.json`), in order, stopping at the first failure. `builtInSteps()` in `.claude/skills/seed/scripts/gate/run-gate.mjs` lists the built-in checks; `.seed/config.json` holds seedling's own steps, among them `seed.mjs check-bundle`, which checks the bundle seedling authors. A consumer's bundle is a copy **Sync** overwrites, so its gate leaves that check out; `seed.mjs check-bundle` still runs by hand or as a consumer step.
 
 A step is `{ "name", "command", "skipIfUnchanged"?, "on"? }`. On a failure the hook returns `{"decision": "block", "reason": "<that step's own output>"}`, carrying only the failing step's output. This is the enforcement: `.claude/rules/seedling.md` alone is guidance an agent could ignore.
 

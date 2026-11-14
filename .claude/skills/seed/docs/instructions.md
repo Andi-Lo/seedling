@@ -25,7 +25,7 @@ A command that reads or creates the architecture document resolves its path per 
 
 ## Quality gate
 
-Hooks run every check through `seed.mjs hook <Event>`. Before a turn ends, the gate runs the built-in checks — `seed.mjs validate`, `seed.mjs validate-memory` and `seed.mjs check-bundle` — then the project's own steps from `.seed/config.json`, and blocks until they pass. `seed.mjs close` runs the same gate before it commits.
+Hooks run every check through `seed.mjs hook <Event>`. Before a turn ends, the gate runs the built-in checks — `seed.mjs validate` and `seed.mjs validate-memory` — then the project's own steps from `.seed/config.json`, and blocks until they pass. `seed.mjs close` runs the same gate before it commits.
 
 ## Writing
 
