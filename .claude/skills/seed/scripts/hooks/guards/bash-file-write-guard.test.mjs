@@ -129,6 +129,92 @@ test('allows copying files with cat, tee on program output, and running a script
   assertAllowed("cat <<'EOF'\nprinted only\nEOF");
 });
 
+const SCRIPT = 'an inline script that writes a file';
+const IN_PLACE = 'an in-place edit';
+
+test('denies node -e with writeFileSync and backtick spans', () => {
+  assertDenied(
+    "node -e \"require('fs').writeFileSync('README.md', `Run \\`npm test\\` first.`)\"",
+    SCRIPT,
+  );
+});
+
+test('denies an inline node script that calls any file-write API', () => {
+  for (const call of [
+    'writeFileSync',
+    'appendFileSync',
+    'writeFile',
+    'appendFile',
+    'createWriteStream',
+  ]) {
+    assertDenied(`node --eval "require('fs').${call}('a.txt', 'x')"`, SCRIPT);
+  }
+  assertDenied(`node -p "fs.writeFileSync('a.txt', 'x')"`, SCRIPT);
+  assertDenied(
+    `node --input-type=module -e "import fs from 'node:fs'; fs.writeFileSync('a', 'b')"`,
+    SCRIPT,
+  );
+});
+
+test('denies node - or node fed a heredoc whose script writes a file', () => {
+  assertDenied("node - <<'EOF'\nrequire('fs').writeFileSync('a.mjs', 'x');\nEOF", SCRIPT);
+  assertDenied(
+    "node <<'EOF'\nconst fs = require('fs');\nfs.appendFileSync('log', 'x');\nEOF",
+    SCRIPT,
+  );
+  assertDenied("cat <<'EOF' | node -\nrequire('fs').createWriteStream('out');\nEOF", SCRIPT);
+});
+
+test('denies python -c or a python heredoc whose script writes a file', () => {
+  assertDenied(`python -c "open('notes.md', 'w').write('x')"`, SCRIPT);
+  assertDenied(`python3 -c "open('notes.md', mode='a').write('x')"`, SCRIPT);
+  assertDenied(`py -c "from pathlib import Path; Path('a').write_bytes(b'x')"`, SCRIPT);
+  assertDenied(
+    "python3 - <<'EOF'\nfrom pathlib import Path\nPath('a.md').write_text('x')\nEOF",
+    SCRIPT,
+  );
+});
+
+test('denies an inline script whose output is redirected into a file', () => {
+  assertDenied('node -e "console.log(1)" > out.txt', SCRIPT);
+  assertDenied('python -c "print(1)" >> out.txt', SCRIPT);
+});
+
+test('denies sed -i in any spelling and perl -i', () => {
+  assertDenied(String.raw`sed -i 's/\\n/\n/g' src/join.mjs`, IN_PLACE);
+  for (const flag of ['-i', '-i.bak', '--in-place', '--in-place=.bak', '-Ei', '-ni']) {
+    assertDenied(`sed ${flag} 's/a/b/' f.txt`, IN_PLACE);
+  }
+  assertDenied("sed -e 's/a/b/' -i f.txt", IN_PLACE);
+  for (const flag of ['-i', '-pi', '-i.bak']) {
+    assertDenied(`perl ${flag} -e 's/a/b/' f.txt`, IN_PLACE);
+  }
+});
+
+test('allows an inline script that writes no file, and a script file run by path', () => {
+  assertAllowed('node -e "console.log(process.version)"');
+  assertAllowed('python -c "print(1)"');
+  assertAllowed(`python -c "print(open('a.txt').read())"`);
+  assertAllowed('node script.mjs');
+  assertAllowed('node scripts/rewrite.mjs > out.txt');
+  assertAllowed('node -r dotenv/config script.mjs');
+  assertAllowed('python tool.py');
+  assertAllowed('python -m pytest > log.txt');
+  assertAllowed('node --version');
+});
+
+test('allows sed without -i and perl without -i', () => {
+  assertAllowed("sed -n '1,20p' f");
+  assertAllowed("sed -e 's/i/x/' f > g");
+  assertAllowed('perl -Ilib script.pl');
+  assertAllowed("perl -ne 'print if /x/' f");
+});
+
+test('allows a heredoc that mentions writeFileSync fed to a command that is not an interpreter', () => {
+  assertAllowed("wc -l <<'EOF'\nfs.writeFileSync('a', 'b');\nEOF");
+  assertAllowed("git commit -F - <<'EOF'\nDeny node -e writeFileSync.\nEOF");
+});
+
 test('no-ops when no command is given', () => {
   assertAllowed(undefined);
   assertAllowed('');

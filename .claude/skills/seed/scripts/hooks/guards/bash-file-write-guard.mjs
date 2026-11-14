@@ -311,6 +311,72 @@ function authoredInput(segment) {
   return null;
 }
 
+const NODE_WRITE_API = /\b(?:write|append)File(?:Sync)?\b|\bcreateWriteStream\b/;
+const PYTHON_WRITE_API = /\bopen\s*\([^)]*['"][rbtU+]*[wax][rbt+]*['"]|\bwrite_(?:text|bytes)\s*\(/;
+const PYTHON = /^(?:python[\d.]*|py)$/;
+const NODE_VALUE_OPTIONS = new Set([
+  '-r',
+  '--require',
+  '--import',
+  '--loader',
+  '--experimental-loader',
+  '-C',
+  '--conditions',
+  '--input-type',
+  '--env-file',
+]);
+
+// The script text of an inline `node` or python run: an `-e`/`-c` argument, or text the command
+// itself feeds to stdin. Null for a script file, a module, or no script at all.
+function nodeScript(segment, args) {
+  for (let index = 0; index < args.length; index++) {
+    const arg = args[index];
+    if (/^-(?:e|p|pe|ep)$|^--(?:eval|print)$/.test(arg)) return args[index + 1] ?? '';
+    const joined = /^--(?:eval|print)=([\s\S]*)$/.exec(arg);
+    if (joined) return joined[1];
+    if (NODE_VALUE_OPTIONS.has(arg)) index++;
+    else if (arg === '-') return authoredInput(segment);
+    else if (!arg.startsWith('-')) return null;
+  }
+  return authoredInput(segment);
+}
+
+function pythonScript(segment, args) {
+  for (let index = 0; index < args.length; index++) {
+    const arg = args[index];
+    if (/^-[A-Za-z]*c$/.test(arg)) return args[index + 1] ?? '';
+    if (arg === '-W' || arg === '-X') index++;
+    else if (arg === '-') return authoredInput(segment);
+    else if (arg === '-m' || !arg.startsWith('-')) return null;
+  }
+  return authoredInput(segment);
+}
+
+function writesFromInlineScript(segment, { name, args }) {
+  if (name === 'node' || name === 'nodejs') {
+    const script = nodeScript(segment, args);
+    return script !== null && (writesToFile(segment) || NODE_WRITE_API.test(script));
+  }
+  if (PYTHON.test(name ?? '')) {
+    const script = pythonScript(segment, args);
+    return script !== null && (writesToFile(segment) || PYTHON_WRITE_API.test(script));
+  }
+  return false;
+}
+
+// Short options that take a value end the flag cluster: `-Ilib` and `-e` hold no `i` flag.
+const VALUE_FLAGS = { sed: 'efl', perl: 'eEIMmxdCV' };
+
+function editsInPlace(name, arg) {
+  if (name === 'sed' && /^--in-place(?:=|$)/.test(arg)) return true;
+  if (!/^-[^-]/.test(arg)) return false;
+  for (const flag of arg.slice(1)) {
+    if (flag === 'i') return true;
+    if (VALUE_FLAGS[name].includes(flag)) return false;
+  }
+  return false;
+}
+
 const FORMS = [
   {
     name: 'a heredoc or here-string into a file',
@@ -329,6 +395,15 @@ const FORMS = [
   {
     name: '`echo`/`printf` into a file',
     matches: (segment, { name }) => (name === 'echo' || name === 'printf') && writesToFile(segment),
+  },
+  {
+    name: 'an inline script that writes a file',
+    matches: writesFromInlineScript,
+  },
+  {
+    name: 'an in-place edit (`sed -i` or `perl -i`)',
+    matches: (segment, { name, args }) =>
+      (name === 'sed' || name === 'perl') && args.some((arg) => editsInPlace(name, arg)),
   },
 ];
 
