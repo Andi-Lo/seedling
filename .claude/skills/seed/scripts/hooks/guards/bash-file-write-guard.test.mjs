@@ -17,6 +17,8 @@ const HEREDOC = 'a heredoc or here-string into a file';
 const CAT = '`cat` into a file';
 const TEE = '`tee` fed from the command';
 const ECHO = '`echo`/`printf` into a file';
+const SCRIPT = 'an inline script that writes a file';
+const IN_PLACE = 'an in-place edit';
 
 test('denies a heredoc into a file, with the redirect before or after the marker', () => {
   assertDenied("cat > notes.md <<'EOF'\nhello\nEOF", HEREDOC);
@@ -129,9 +131,6 @@ test('allows copying files with cat, tee on program output, and running a script
   assertAllowed('echo hello');
   assertAllowed("cat <<'EOF'\nprinted only\nEOF");
 });
-
-const SCRIPT = 'an inline script that writes a file';
-const IN_PLACE = 'an in-place edit';
 
 test('denies node -e with writeFileSync and backtick spans', () => {
   assertDenied(
