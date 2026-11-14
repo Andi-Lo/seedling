@@ -60,36 +60,38 @@ function parseAndDedupe(input) {
   return byId;
 }
 
-// Resolves a base lesson id to whichever id currently holds its live content: itself, if nothing
-// targets it; the far end of a chain of `supersede` records; or `null` if the chain ends in a
-// `tombstone`. `controlsByTarget` holds at most one control per target id (the caller already
-// picked a winner for a doubly-targeted id). A control whose own target isn't a record known to
-// this log (e.g. it lives on a branch that hasn't merged here yet) is simply inert — nothing to
-// redirect away from, so resolution never reaches it; that's this function's "no error" handling
-// for an absent target. A cycle (which valid data should never produce) is broken by `seen`
-// rather than looping forever.
-// `seen` collects every id on the chain, so the caller also learns which ids an applied line may
-// cite for this lesson.
-function resolveLiveId(id, controlsByTarget, seen = new Set()) {
-  if (seen.has(id)) return null;
-  seen.add(id);
-
-  const control = controlsByTarget.get(id);
-  if (!control) return id;
-  if (control.type === 'tombstone') return null;
-  return resolveLiveId(control.id, controlsByTarget, seen);
+// Walks a base lesson's corrections to every end. `live` holds each id nothing targets with the
+// chain from the lesson to it, the ids an applied line may cite for it; `dead` holds each chain a
+// tombstone ended. Two controls on one target are a fork: two branches corrected the lesson and a
+// `union` merge kept both, so each branch ends on its own and a tombstone retracts only its own.
+// A control whose target this log lacks is never reached, and a cycle, which valid data never
+// produces, ends its branch.
+function walk(id, controlsByTarget, chain = [], ends = { live: [], dead: [] }) {
+  if (chain.includes(id)) return ends;
+  const path = [...chain, id];
+  const controls = controlsByTarget.get(id) ?? [];
+  if (controls.length === 0) ends.live.push({ liveId: id, chain: path });
+  for (const control of controls) {
+    if (control.type === 'tombstone') ends.dead.push({ chain: path, tombstone: control });
+    else walk(control.id, controlsByTarget, path, ends);
+  }
+  return ends;
 }
 
-// Keys each control record by the id it targets. When two name the same target (a `union` merge
-// of two branches that each corrected one lesson), the newest by `ts` wins.
+// Groups the control records by the id they target.
 function controlsByTargetOf(byId) {
   const controlsByTarget = new Map();
   for (const record of byId.values()) {
     if (!CONTROL_TYPES.includes(record.type)) continue;
-    const existing = controlsByTarget.get(record.supersedes);
-    if (!existing || record.ts > existing.ts) controlsByTarget.set(record.supersedes, record);
+    const siblings = controlsByTarget.get(record.supersedes) ?? [];
+    controlsByTarget.set(record.supersedes, [...siblings, record]);
   }
   return controlsByTarget;
+}
+
+// The other live ends of the same lesson: a fork the Lesson sweep merges.
+function forkedWith(live, end) {
+  return live.filter((other) => other !== end).map((other) => other.liveId);
 }
 
 // A lesson with no `feature` reads as repo-global. The write path refuses those, so they can only
@@ -102,7 +104,7 @@ function scopeOf(record) {
 // The type and feature are the original lesson's: a `supersede` record's own type is control
 // metadata. `paths` comes from the newest record on the chain that sets it, so a sharpening that
 // omits the field keeps the trigger, and an empty array clears it.
-function toEntry(record, live, chain, byId) {
+function toEntry(record, live, chain, byId, forks) {
   const ids = [...chain];
   const withPaths = ids
     .map((id) => byId.get(id))
@@ -116,6 +118,7 @@ function toEntry(record, live, chain, byId) {
     chain: ids,
     feature: scopeOf(record),
     paths: withPaths ? withPaths.paths : [],
+    forkedWith: forks,
   };
 }
 
@@ -132,10 +135,10 @@ export function liveLessons(input, { feature }) {
     const scope = scopeOf(record);
     if (feature !== null && scope !== feature && scope !== GLOBAL_FEATURE) continue;
 
-    const chain = new Set();
-    const liveId = resolveLiveId(record.id, controlsByTarget, chain);
-    if (liveId === null) continue;
-    entries.push(toEntry(record, byId.get(liveId), chain, byId));
+    const { live } = walk(record.id, controlsByTarget);
+    for (const end of live) {
+      entries.push(toEntry(record, byId.get(end.liveId), end.chain, byId, forkedWith(live, end)));
+    }
   }
 
   entries.sort((a, b) => (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0));
@@ -145,23 +148,30 @@ export function liveLessons(input, { feature }) {
 // Finds the lesson whose supersede chain holds an id starting with `idPrefix`, so an id cited in
 // an old Issue still leads to the current lesson. Returns `{ status: 'live', entry }`,
 // `{ status: 'retracted', id, reason }` for a tombstoned chain, `{ status: 'ambiguous', ids }`
-// when the prefix names more than one lesson, or `{ status: 'missing' }`.
+// when the prefix names more than one lesson, as an id both branches of a fork share does, or
+// `{ status: 'missing' }`. A retraction counts only when no live branch holds the prefix.
 export function findLesson(input, idPrefix) {
   const prefix = idPrefix.toLowerCase();
   const byId = parseAndDedupe(input);
   const controlsByTarget = controlsByTargetOf(byId);
+  const holdsPrefix = (end) => end.chain.some((id) => id.startsWith(prefix));
 
   const matches = [];
   for (const record of byId.values()) {
     if (!LESSON_TYPES.includes(record.type)) continue;
-    const chain = new Set();
-    const liveId = resolveLiveId(record.id, controlsByTarget, chain);
-    if (![...chain].some((id) => id.startsWith(prefix))) continue;
-    if (liveId === null) {
-      const tombstone = controlsByTarget.get([...chain].at(-1));
-      matches.push({ status: 'retracted', id: record.id, reason: tombstone?.reason ?? null });
-    } else {
-      matches.push({ status: 'live', entry: toEntry(record, byId.get(liveId), chain, byId) });
+    const { live, dead } = walk(record.id, controlsByTarget);
+    const hits = live.filter(holdsPrefix);
+    for (const end of hits) {
+      const entry = toEntry(record, byId.get(end.liveId), end.chain, byId, forkedWith(live, end));
+      matches.push({ status: 'live', entry });
+    }
+    const retracted = hits.length === 0 ? dead.find(holdsPrefix) : undefined;
+    if (retracted) {
+      matches.push({
+        status: 'retracted',
+        id: record.id,
+        reason: retracted.tombstone.reason ?? null,
+      });
     }
   }
 

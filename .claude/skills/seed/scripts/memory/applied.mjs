@@ -45,7 +45,8 @@ export function countApplied(entries, sources) {
 /**
  * Renders the rows as a header line and one line per lesson, its content in full. Shown sets the
  * count apart: a lesson shown often and never applied needs a narrower `paths` or a sharper When,
- * one never shown a better trigger.
+ * one never shown a better trigger. A forked lesson names its other branches for the Lesson sweep
+ * to merge.
  */
 export function formatLessons(rows) {
   const never = rows.filter((row) => row.applied === 0).length;
@@ -56,7 +57,9 @@ export function formatLessons(rows) {
       row.applied === 0
         ? 'never applied'
         : `applied ${row.applied}, last ${row.lastApplied.slice(0, 10)}`;
-    return `- [${lessonLabel(row)}] ${use}, shown ${row.shown}, wrong ${row.wrong} · ${row.content}`;
+    const forks = (row.forkedWith ?? []).map((id) => id.slice(0, SHORT_ID_LENGTH));
+    const fork = forks.length > 0 ? `, forked with ${forks.join(', ')}` : '';
+    return `- [${lessonLabel(row)}] ${use}, shown ${row.shown}, wrong ${row.wrong}${fork} · ${row.content}`;
   });
   return [header, ...lines].join('\n');
 }
