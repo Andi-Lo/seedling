@@ -52,6 +52,24 @@ test('a step with an on list runs only at the moments it names', () => {
   assert.deepEqual(stepsRunAt('close', GATE_STEPS), ['slow', 'always', 'both']);
 });
 
+test('a consumer gate runs only the issue frontmatter and memory log checks at stop and close', () => {
+  for (const moment of ['stop', 'close']) {
+    withConfig({ gate: { steps: [] } }, (root) => {
+      const handed = [];
+      runGate(root, {
+        moment,
+        executeStep: (step) => {
+          handed.push(step.command);
+          return { ok: true };
+        },
+      });
+      assert.equal(handed.length, 2, moment);
+      assert.match(handed[0], / validate$/);
+      assert.match(handed[1], / validate-memory$/);
+    });
+  }
+});
+
 test('every step runs when the caller names no moment', () => {
   assert.deepEqual(stepsRunAt(undefined, GATE_STEPS), ['slow', 'quick', 'always', 'both']);
 });

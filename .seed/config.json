@@ -2,6 +2,10 @@
   "gate": {
     "steps": [
       {
+        "name": "bundle contract",
+        "command": "node .claude/skills/seed/scripts/seed.mjs check-bundle"
+      },
+      {
         "name": "lint",
         "command": "npm run lint"
       },

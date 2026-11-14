@@ -5,29 +5,33 @@ import path from 'node:path';
 import { builtInSteps } from '../../.claude/skills/seed/scripts/gate/run-gate.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '..', '..');
-const seedlingRulesPath = path.join(repoRoot, '.claude', 'rules', 'seedling.md');
+const DOCS = [
+  path.join('.claude', 'rules', 'seedling.md'),
+  path.join('.claude', 'skills', 'seed', 'docs', 'quality-gate-hooks.md'),
+];
 
-// seedling.md's prose names each gate step by its command, not by the step's `name` field, so
-// this maps each step to the substring its "Quality gate" section should contain -- forcing
-// an intentional doc update whenever a step is added or renamed.
+// The docs name each built-in check by its command, not by the step's `name` field.
 const EXPECTED_MENTION = {
   'issue frontmatter': 'seed.mjs validate',
   'memory log': 'seed.mjs validate-memory',
-  'bundle contract': 'seed.mjs check-bundle',
 };
 
-test('the generated rules file names every built-in gate step', () => {
-  const seedlingRules = readFileSync(seedlingRulesPath, 'utf8');
-  for (const step of builtInSteps()) {
-    const mention = EXPECTED_MENTION[step.name];
+test('the built-in checks are the issue frontmatter and memory log checks', () => {
+  assert.deepEqual(
+    builtInSteps().map((step) => step.name),
+    Object.keys(EXPECTED_MENTION),
+  );
+});
+
+test('the rules file and the quality gate doc name every built-in check', () => {
+  for (const doc of DOCS) {
+    const text = readFileSync(path.join(repoRoot, doc), 'utf8');
+    for (const mention of Object.values(EXPECTED_MENTION)) {
+      assert.ok(text.includes(mention), `${doc} is missing '${mention}'`);
+    }
     assert.ok(
-      mention,
-      `the gate has a step named '${step.name}' with no entry in this test's EXPECTED_MENTION map -- ` +
-        `add one, and update .claude/rules/seedling.md's "Quality gate" section to name it`,
-    );
-    assert.ok(
-      seedlingRules.includes(mention),
-      `.claude/rules/seedling.md's "Quality gate" section is missing '${mention}' (the '${step.name}' Stop gate step)`,
+      !text.includes('`seed.mjs check-bundle` —'),
+      `${doc} still lists check-bundle as built in`,
     );
   }
 });

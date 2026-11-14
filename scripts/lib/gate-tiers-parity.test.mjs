@@ -34,6 +34,12 @@ test('the close runs lint and both tiers', () => {
   );
 });
 
+test('the Stop hook and the close both check the bundle seedling authors', () => {
+  for (const moment of ['stop', 'close']) {
+    assert.ok(stepsRunAt(moment).ran.includes('bundle contract'), moment);
+  }
+});
+
 test('the close refuses when either tier fails', () => {
   for (const tier of ['test:scripts:fast', 'test:scripts:integration']) {
     const { result } = stepsRunAt('close', tier);
