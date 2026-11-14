@@ -283,7 +283,7 @@ function writesToFile(segment) {
   return segment.redirects.some((target) => !DISCARD_TARGETS.has(target));
 }
 
-function isFed(segment) {
+function hasHeredocInput(segment) {
   return segment.heredocs.length > 0 || segment.hereStrings.length > 0;
 }
 
@@ -296,14 +296,14 @@ function readsOnlyStdin(segment, args) {
 }
 
 function textTypedIntoCommand(segment) {
-  if (isFed(segment)) {
+  if (hasHeredocInput(segment)) {
     return [...segment.heredocs.map((heredoc) => heredoc.body), ...segment.hereStrings].join('\n');
   }
   const upstream = segment.pipedFrom;
   if (!upstream) return null;
   const { name, args } = commandOf(upstream);
   if (name === 'echo' || name === 'printf') return args.join(' ');
-  if (name === 'cat' && readsOnlyStdin(upstream, args) && isFed(upstream)) {
+  if (name === 'cat' && readsOnlyStdin(upstream, args) && hasHeredocInput(upstream)) {
     return textTypedIntoCommand({ ...upstream, pipedFrom: null });
   }
   return null;
@@ -378,7 +378,7 @@ function editsInPlace(name, arg) {
 const FORMS = [
   {
     name: 'a heredoc or here-string into a file',
-    matches: (segment) => isFed(segment) && writesToFile(segment),
+    matches: (segment) => hasHeredocInput(segment) && writesToFile(segment),
   },
   {
     name: '`cat` into a file',
