@@ -326,9 +326,7 @@ const NODE_VALUE_OPTIONS = new Set([
   '--env-file',
 ]);
 
-// The script text of an inline `node` or python run: an `-e`/`-c` argument, or text the command
-// itself feeds to stdin. Null for a script file, a module, or no script at all.
-function nodeScript(segment, args) {
+function inlineNodeScript(segment, args) {
   for (let index = 0; index < args.length; index++) {
     const arg = args[index];
     if (/^-(?:e|p|pe|ep)$|^--(?:eval|print)$/.test(arg)) return args[index + 1] ?? '';
@@ -341,7 +339,7 @@ function nodeScript(segment, args) {
   return textTypedIntoCommand(segment);
 }
 
-function pythonScript(segment, args) {
+function inlinePythonScript(segment, args) {
   for (let index = 0; index < args.length; index++) {
     const arg = args[index];
     if (/^-[A-Za-z]*c$/.test(arg)) return args[index + 1] ?? '';
@@ -354,11 +352,11 @@ function pythonScript(segment, args) {
 
 function writesFromInlineScript(segment, { name, args }) {
   if (name === 'node' || name === 'nodejs') {
-    const script = nodeScript(segment, args);
+    const script = inlineNodeScript(segment, args);
     return script !== null && (writesToFile(segment) || NODE_WRITE_API.test(script));
   }
   if (PYTHON.test(name ?? '')) {
-    const script = pythonScript(segment, args);
+    const script = inlinePythonScript(segment, args);
     return script !== null && (writesToFile(segment) || PYTHON_WRITE_API.test(script));
   }
   return false;
