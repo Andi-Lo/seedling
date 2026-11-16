@@ -61,6 +61,8 @@ Every run reported where the reference was unclear. The ones several runs hit:
 
 ## Changes 03 needs
 
+All five are in `improve.md` and `challenging.md`, with a review's corrections: the consumer skip still covers closed work that settled the pitfall, and a recorded miss is one dated after the lesson, never its origin. The evaluation has not been run against them.
+
 1. **"Works as a lesson" needs a bar a run can check.** Decline a candidate with no `wrong` verdict and no recorded miss — a Trackback, a fix commit, or a supersede after the agent hit the pitfall — unless its text describes wrong behaviour; applied lines alone are a lesson doing its job (ADR 0014). Add the same test to the skeptic's first question.
 2. **Order the several-logs tier by evidence.** Rank groups by their members' summed `wrong`, then `applied`, then size, and say so; file order decided every run.
 3. **Narrow the consumer skip to work on the pitfall.** Skip a consumer's candidate only when a non-terminal Issue or a spec without Issues names it and would settle it, read as the own-log rule reads it.
