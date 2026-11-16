@@ -124,7 +124,7 @@ A named Issue's discard writes no declined record: the claim never reached the d
 
 **With `land` off**, the run stops with the branch local and the description drafted in its report, `/seed implement`'s own default. The maintainer keeps or discards the branch as a Spike's:
 
-- **`/seed improve keep`** pushes the waiting branch and opens the pull request, as `land` on would, after the maintainer confirms.
+- **`/seed improve keep`** pushes the waiting branch and opens the pull request, as `land` on would, after the maintainer confirms. It rebuilds the description from the branch's spec, Built sections, and commits, as `/seed implement`'s end report does, since the run that left the branch wrote no file.
 - **`/seed improve discard`** removes its worktree and branch — `git worktree remove`, then `git branch -D`, since the branch was never merged — after the maintainer confirms. Name both before asking; neither can be undone.
 
 Both take the lock. Neither takes an argument: each acts on the one waiting branch.
