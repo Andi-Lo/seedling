@@ -22,6 +22,9 @@
       }
     ]
   },
+  "improve": {
+    "bundleSource": true
+  },
   "commentRatio": {
     "exemptFiles": ["eslint.config.js"]
   },

@@ -387,6 +387,13 @@ export const MANIFEST = {
     'scripts/lib/bump-consumers.mjs',
     'scripts/lib/bump-consumers.test.mjs',
     'scripts/lib/bump-consumers.integration.test.mjs',
+    // Merges the improvement candidates of the same consumers.json checkouts for seedling's own
+    // `/seed improve`; maintainer-only like the bump.
+    'scripts/collect-candidates.mjs',
+    'scripts/lib/collect-candidates.mjs',
+    'scripts/lib/collect-candidates.integration.test.mjs',
+    // Reads seedling's own copy of the `/seed improve` reference.
+    'scripts/lib/improve-presence.test.mjs',
     'scripts/lib/dist-build.test.mjs',
     'scripts/lib/dist-apply.mjs',
     'scripts/lib/dist-apply.test.mjs',

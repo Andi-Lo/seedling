@@ -26,6 +26,15 @@ test('a key the file omits takes its default, section by section', () => {
   assert.deepEqual(merged.setup, { steps: [] });
 });
 
+test('no improve section reads as land off, and setting land keeps every other default', () => {
+  assert.deepEqual(mergeConsumerConfig({}).improve, { land: false, bundleSource: false });
+  const merged = mergeConsumerConfig({ improve: { land: true } });
+  assert.deepEqual(merged.improve, { land: true, bundleSource: false });
+  for (const section of Object.keys(DEFAULT_CONFIG).filter((name) => name !== 'improve')) {
+    assert.deepEqual(merged[section], DEFAULT_CONFIG[section], section);
+  }
+});
+
 test('an unreadable config file names itself', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'seed-config-'));
   try {

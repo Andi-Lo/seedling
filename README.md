@@ -42,6 +42,7 @@ Grill, spec and tickets are conversations: the agent asks, you decide. Keep them
 | See everything outstanding                          | `.seed/.local/INDEX.md`, or `seed.mjs ui`               |
 | Work a spec's Issues as one Batch                   | `/seed implement <spec-path>`, in a worktree off master |
 | Work just some Issues, or one                       | `/seed implement #N #M`, or Issue paths                 |
+| Have ready Issues built unattended, up to a PR      | `/seed improve <issue path>`, from a trigger            |
 | Record something you found but aren't fixing now    | a `seed.mjs new-issue` receipt, then move on            |
 | Fix something that doesn't work as intended         | `/seed fix "<bug description>"`, pre- or post-close     |
 | Review a branch or PR                               | `/seed review <fixed point>`                            |

@@ -30,6 +30,7 @@ Paths in a reference are relative to `reference/`. The commands write `seed.mjs 
 | `spike`        | [spike.md](reference/spike.md)               | Builds an idea unattended on its own branch, then keeps or discards it.    |
 | `explain`      | [explain.md](reference/explain.md)           | Writes a learning document about a branch or a subsystem.                  |
 | `architecture` | [architecture.md](reference/architecture.md) | Surveys deepening opportunities and placement drift.                       |
+| `improve`      | [improve.md](reference/improve.md)           | Builds named Issues unattended, from lock to pull request.                 |
 
 ## Methods
 

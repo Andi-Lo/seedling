@@ -45,6 +45,7 @@ A starting situation that generates work, then merges onto the main flow.
 Not feature work — upkeep.
 
 - **`/seed architecture`** — run whenever you have a spare moment to keep the codebase good for agents to operate in. It surfaces **deepening opportunities**; picking one _generates an idea_ you can take into the main flow at `/seed grill`. It's the survey that finds the candidates; **[codebase-design](codebase-design.md)** (below) is the bench you design the chosen one on.
+- **`/seed improve`** — builds work unattended, from the tracker to a pull request, for a trigger such as a scheduled task to start. Given `ready-for-agent` Issue paths, it builds them as one Batch on a branch of its own; the merge stays yours.
 
 ## Vocabulary underneath
 
