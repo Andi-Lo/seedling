@@ -208,6 +208,11 @@ test('the proposal routes by two questions, declines settled work, and writes on
   assert.match(body, /"already specified" and the Issue's path/);
   assert.match(body, /"fixed in" and the release.*needs a sync/);
   assert.match(body, /"works as a lesson"/);
+  assert.match(
+    body,
+    /no release carries yet is declined \*\*with the reason "fixed on the default branch" and the commit\*\*/,
+  );
+  assert.match(body, /\*\*The code at `HEAD`\.\*\*.*A defect the code no longer has is declined/);
   assert.match(body, /proposed only with a recorded miss: a `wrong` verdict, a Trackback/);
   assert.match(
     body,
