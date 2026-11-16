@@ -176,6 +176,11 @@ test('the skips, the several-logs order, and <id8>', () => {
   assert.match(body, /platform other than the one the run is on is skipped and reported/);
   assert.match(body, /recorded in two or more logs is examined before any single-log candidate/);
   assert.match(body, /groups candidates from several logs that describe one pitfall/);
+  assert.match(body, /as work on its pitfall: a non-terminal Issue, or a spec without Issues/);
+  assert.match(
+    body,
+    /a mention as test data, an example, or a closed Issue's history skips nothing/,
+  );
   assert.match(
     body,
     /Groups are examined by their members' summed `wrong` count, then summed `applied` count, then the number of logs/,
