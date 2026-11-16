@@ -98,11 +98,11 @@ Read the candidates: `seed.mjs lessons --candidates` without arguments, the one 
 
 **Writing the proposal.** Once it has picked one, the run creates a worktree and a branch named for that lesson's short id under the cycle's prefix — `improve/lesson-<id8>`, off the default branch, as [Building a named Issue](#building-a-named-issue) step 3 creates one — and writes the proposal there:
 
-- **The fix route** writes a receipt: `seed.mjs new-issue` in the Feature whose area the defect lives in, or `fixes`, with the lesson as its bug description and `Status: ready-for-agent`, committed.
+- **The fix route** writes a receipt: `seed.mjs new-issue` in the Feature whose area the defect lives in, or `fixes`, with the lesson as its bug description — for a consumer's lesson, its restatement in harness terms — and `Status: ready-for-agent`, committed.
 - **The spec tier** writes `.seed/issues/<slug>/spec.md` in `/seed explore`'s spec template, with a `## Decided without you` section as a Spike's spec carries.
 - **The ticket tier** adds Issues to the Feature whose spec covers the area, with `seed.mjs new-issue`; the first carries `## Decided without you`.
 
-A proposal opens with the lesson and its evidence. **A proposal that reverses an ADR or a spec's Out of Scope says so**, quoting the line. **A spec built from a consumer's lesson names the consumer and the short id and restates the pitfall in harness terms. It quotes no consumer text.**
+A proposal opens with the lesson and its evidence. **A proposal that reverses an ADR or a spec's Out of Scope says so**, quoting the line. **A spec built from a consumer's lesson names the consumer and the short id and restates the pitfall in harness terms. It quotes no consumer text.** A receipt built from one does the same.
 
 ### The skeptic
 
