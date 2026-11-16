@@ -178,6 +178,30 @@ inEachLocation('lessons counts the applied lines in commit bodies', (cwd) => {
   assert.match(output, new RegExp(`\\[gotcha ${id.slice(0, 8)}\\] applied 1, last \\d{4}-`));
 });
 
+inEachLocation(
+  'lessons --candidates prints one ranked record per lesson and writes nothing',
+  (cwd) => {
+    assert.match(run('lessons', ['--candidates'], cwd), /^memory: inactive/);
+    const idle = rememberLesson(cwd).slice(0, 8);
+    const used = rememberLesson(cwd, { feature: '*' }).slice(0, 8);
+    git(['add', '-A'], cwd);
+    git(['commit', '-qm', `Fix it\n\nLesson ${used} applied: a box per rule.`], cwd);
+    const output = run('lessons', ['--candidates'], cwd);
+    const records = output
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line));
+    assert.deepEqual(
+      records.map(({ id, applied, wrong, repoGlobal }) => [id, applied, wrong, repoGlobal]),
+      [
+        [used, 1, 0, true],
+        [idle, 0, 0, false],
+      ],
+    );
+    assert.equal(git(['status', '--porcelain', '--ignored'], cwd), '');
+  },
+);
+
 test('lessons reads a history whose commit bodies pass 1 MB', () => {
   const repo = makeRepo();
   try {

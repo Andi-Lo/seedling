@@ -22,6 +22,7 @@
     "reap": "node scripts/reap.mjs",
     "sync-default-branch": "node scripts/sync-default-branch.mjs",
     "bump-consumers": "node scripts/bump-consumers.mjs",
+    "collect-candidates": "node scripts/collect-candidates.mjs",
     "build": "node scripts/build.mjs",
     "release": "node scripts/release.mjs",
     "test:scripts": "node scripts/run-tests.mjs all",

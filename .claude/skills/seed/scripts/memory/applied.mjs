@@ -7,6 +7,15 @@ import { SHORT_ID_LENGTH } from './digest.mjs';
 import { lessonLabel } from './recall/catalog.mjs';
 import { shownIn, verdictsIn } from './verdicts.mjs';
 
+// Commit dates carry the committer's offset, so compare instants, never strings.
+function latestDate(citations) {
+  return citations.reduce(
+    (latest, { date }) =>
+      latest === null || Date.parse(date) > Date.parse(latest) ? date : latest,
+    null,
+  );
+}
+
 /**
  * Counts per entry. `sources` are `{ text, date }` pieces of text (an Issue file, a commit body)
  * with the ISO date they were written. A line citing any id on a lesson's supersede chain counts
@@ -26,13 +35,15 @@ export function countApplied(entries, sources) {
     const cited = mine.filter((citation) => citation.verdict === 'applied');
     const wrong = mine.length - cited.length;
     const shown = shownIds.filter((id8) => ids.has(id8)).length;
-    // Commit dates carry the committer's offset, so compare instants, never strings.
-    const last = cited.reduce(
-      (latest, { date }) =>
-        latest === null || Date.parse(date) > Date.parse(latest) ? date : latest,
-      null,
-    );
-    return { ...entry, applied: cited.length, lastApplied: last, shown, wrong };
+    const lastWrong = latestDate(mine.filter((citation) => citation.verdict !== 'applied'));
+    return {
+      ...entry,
+      applied: cited.length,
+      lastApplied: latestDate(cited),
+      lastWrong,
+      shown,
+      wrong,
+    };
   });
   return rows.sort((a, b) => {
     if ((a.applied === 0) !== (b.applied === 0)) return a.applied === 0 ? -1 : 1;
