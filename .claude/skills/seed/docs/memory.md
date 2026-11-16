@@ -287,10 +287,9 @@ log, the Issues under `.seed/issues/`, and the commit bodies; it writes nothing.
 an improvement cycle: one JSON record per line, with the short `id`, `type`, `feature`, `repoGlobal`,
 `paths`, `applied`, `lastApplied`, `shown`, `wrong`, `lastWrong`, `chain` (the number of records on
 its supersede chain), and `content`. The order is the `wrong` count, then the applied count, then
-the latest dated verdict, so a lesson with neither comes last; no lesson is left out for lack of
-evidence, and the chain length never orders. A file of these records is a candidates file. It
-reads and writes what `seed.mjs lessons` does, and prints the same one line with memory
-`inactive`. The ranking lives in `.claude/skills/seed/scripts/memory/candidates.mjs`.
+the latest dated verdict, so a lesson with neither comes last. Every live lesson is listed. The
+chain length never orders. A file of these records is a candidates file. It reads what
+`seed.mjs lessons` reads and writes nothing, and prints the same one line with memory `inactive`. The ranking lives in `.claude/skills/seed/scripts/memory/candidates.mjs`.
 
 ## Merging
 
