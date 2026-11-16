@@ -120,7 +120,7 @@ A named Issue's discard writes no declined record: the claim never reached the d
 
 ## Hand-over
 
-**With `land` on and a clean finish**, the run checks `origin` again before it pushes, and removes its own worktree and branch when another branch with the prefix is there: two machines can pass the waiting-branch check at once. Otherwise it pushes its branch and opens a pull request with `gh pr create`. With an ask or a blocking finding standing, it opens with `--draft`, each listed at the top of the description. The description then follows `/seed implement`'s end report.
+**With `land` on and a clean finish**, the run checks `origin` again before it pushes, and removes its own worktree and branch when another branch with the prefix waits there, by [the waiting-branch rule](#the-waiting-branch): two machines can pass the waiting-branch check at once. A merged or closed one does not count. Otherwise it pushes its branch and opens a pull request with `gh pr create`. With an ask or a blocking finding standing, it opens with `--draft`, each listed at the top of the description. The description then follows `/seed implement`'s end report.
 
 **With `land` off**, the run stops with the branch local and the description drafted in its report, `/seed implement`'s own default. The maintainer keeps or discards the branch as a Spike's:
 
