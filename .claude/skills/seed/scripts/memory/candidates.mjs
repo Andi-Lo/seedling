@@ -1,7 +1,7 @@
 /* eslint-disable */
 // The candidates mode of `seed.mjs lessons`: one JSON record per live lesson, ranked by the
-// evidence that a lesson calls for a change. `/seed improve` reads the records, and the
-// maintainer's collection across consumer checkouts merges them in the same format.
+// evidence that a lesson calls for a change. `/seed improve` reads the records, and a candidates
+// file it is given holds records in the same format.
 import { SHORT_ID_LENGTH } from './digest.mjs';
 import { GLOBAL_FEATURE } from './log/log-validation.mjs';
 
@@ -29,7 +29,7 @@ export function rankCandidates(rows) {
   );
 }
 
-// A `countApplied` row as a record; a record from a consumer's collection keeps its tags.
+// A `countApplied` row as a candidates record.
 export function candidateRecord(row) {
   return {
     id: row.id.slice(0, SHORT_ID_LENGTH),
