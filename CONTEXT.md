@@ -108,6 +108,10 @@ _Avoid_: Enforced lesson, hardened lesson — the lesson itself is gone; the gua
 A live lesson as `seed.mjs lessons --candidates` lists it for an improvement cycle: its short id, scope, `paths`, and counts, ranked by how often it was found wrong, then applied. A rank only orders the examination; whether a candidate indicates a shortcoming is judged afterwards.
 _Avoid_: Promotion candidate — most candidates stay lessons.
 
+**Declined record**:
+One line in the main checkout's `.seed/.local/improve-declined.jsonl`: a **Candidate** an improvement cycle examined and turned down, with its counts at that moment, the reason, and the date. A later run skips the candidate until its counts grow. Machine-local and never pruned.
+_Avoid_: Rejection log — a skeptic's reject is one reason among several.
+
 **Trackback**:
 A traceable event during **Batch** work where effort went astray: a step that failed and needed a manual workaround, a wrong first attempt, a blocking review finding, or a stop or halt. Written down as a fact, never judged on the spot — in the **Issue**'s `## Trackbacks` section, or in a fix commit's `Trackbacks:` line.
 _Avoid_: Cost event, setback, memory event, surprise — "cost" reads as token cost, "memory event" promises a memory-log write that most Trackbacks never make, and "surprise" has no boundary.
