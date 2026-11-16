@@ -16,7 +16,7 @@ It receives **none of the proposer's reasoning**: no transcript, no notes, no dr
 
 Try to refute the proposal. Spend effort where it is weakest, in this order:
 
-1. **Does the evidence show a recurring cost or one incident?** Run the counts; read the Issues and commits that cite the lesson.
+1. **Does the evidence show a recurring cost or one incident?** Run the counts; read the Issues and commits that cite the lesson. A proposal for right-but-easy-to-miss behaviour must name a recorded miss — a `wrong` verdict, a Trackback, a fix commit, or a supersede after an agent hit the pitfall. Without one, reject: applied lines show a lesson that works.
 2. **Would the change have prevented the recorded cases?** Replay each against the proposal's text.
 3. **Does the tracker already hold this work, built or specified?** Search `.seed/issues/` for the lesson's ids and the files the proposal touches.
 4. **Does a smaller change — a sharper lesson, one line of always-loaded text — do the same?** Name it concretely, including doing nothing.

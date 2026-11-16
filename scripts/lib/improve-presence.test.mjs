@@ -199,6 +199,11 @@ test('the proposal routes by two questions, declines settled work, and writes on
   assert.match(body, /"already specified" and the Issue's path/);
   assert.match(body, /"fixed in" and the release.*needs a sync/);
   assert.match(body, /"works as a lesson"/);
+  assert.match(body, /proposed only with a recorded miss: a `wrong` verdict, a Trackback/);
+  assert.match(
+    body,
+    /A candidate without one is declined with the reason "works as a lesson", however often it was applied/,
+  );
   assert.match(
     body,
     /a harness candidate is reported and the run moves to the next candidate.*writes no file/,
@@ -269,6 +274,7 @@ test('challenging is a router method holding the brief, the evidence bar, and th
     brief,
     /\*\*approve\*\*, \*\*revise\*\* with the changes required, or \*\*reject\*\* with the reason/,
   );
+  assert.match(brief, /must name a recorded miss.*Without one, reject/);
   const bar = requireSection(CHALLENGING, '## Evidence bar');
   assert.match(bar, /A blocking objection quotes its evidence/);
   assert.match(bar, /An objection without one is advisory/);
