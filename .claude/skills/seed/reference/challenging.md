@@ -10,7 +10,7 @@ The skeptic's job is to refute the proposal, not to improve its prose. It works 
 - **The evidence verbatim:** the lesson with every wording on its supersede chain, its counts, and the Issues and commits that cite it. For a consumer's lesson, the consumer, the short id, the counts, and the restatement in harness terms.
 - **Pointers:** `CONTEXT.md`, the ADRs, the architecture document if present, and the tracker under `.seed/issues/`.
 
-It receives **none of the proposer's reasoning**: no transcript, no notes, no draft history. It reads the repository and runs read-only commands itself (`seed.mjs lessons`, `seed.mjs lesson <id8>`, `git log`, searches), and writes nothing.
+It receives **none of the proposer's reasoning**: no transcript, no notes, no draft history. It reads the repository and runs read-only commands itself (`seed.mjs lessons`, `seed.mjs lessons --candidates`, `git log`, searches), and writes nothing. It reads a lesson's text from the log file or the candidates output, never through `seed.mjs lesson <id8>`, which records the showing in `.seed/.local/recall.json`.
 
 ## The brief
 
