@@ -49,16 +49,8 @@ This rule caps the cycle at one improvement awaiting review and keeps it from bu
 
 A declined candidate leaves one line in `.seed/.local/improve-declined.jsonl` in the main checkout, appended with the Write or Edit tool. **A declined record holds the lesson id, its counts at that moment, the reason, and the date. It lives in the main checkout's `.seed/.local/` and is never pruned.**
 
-```json
-{
-  "lesson": "<id8>",
-  "consumer": null,
-  "applied": 0,
-  "wrong": 2,
-  "shown": 5,
-  "reason": "works as a lesson",
-  "date": "2026-11-16"
-}
+```text
+{"lesson":"<id8>","consumer":null,"applied":0,"wrong":2,"shown":5,"reason":"works as a lesson","date":"2026-11-16"}
 ```
 
 `consumer` names the checkout of a consumer's lesson, `null` for this repository's own. Every decline writes one, a skeptic's reject included. The file is machine-local: a lost record costs one repeated proposal.
