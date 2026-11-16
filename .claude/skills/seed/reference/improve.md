@@ -9,7 +9,7 @@ The tracker is documented in `.claude/skills/seed/docs/issue-tracker.md`.
 ## Invocation
 
 - **`/seed improve`** ranks this repository's own lessons and examines the top candidates ([A lesson run](#a-lesson-run)).
-- **`/seed improve <id8>`**, given a lesson's short id, examines that lesson alone and ignores the declined record and the skip ([Candidates](#candidates)).
+- **`/seed improve <id8>`**, given a lesson's short id, examines that lesson alone and ignores the declined record and the skip ([Candidates](#candidates)). The short id names a lesson of this repository's own log; one that matches no record ends the run in one line, no candidate. A consumer's lesson is examined through a candidates file.
 - **`/seed improve <candidates file>`** examines the records in a file of `seed.mjs lessons --candidates` output in place of the command's own ranking. A record's `consumer` names the checkout whose log it came from; a record without one, or whose `consumer` is this main checkout's folder name, is a lesson of this repository's own log.
 - **`/seed improve <issue path> [<issue path>…]`** builds the named Issues as one Batch ([Building a named Issue](#building-a-named-issue)).
 - **`/seed improve keep`** and **`/seed improve discard`** settle the waiting branch ([Hand-over](#hand-over)). Neither takes an argument: one branch waits at a time.
@@ -26,7 +26,7 @@ The default branch is `git symbolic-ref --short refs/remotes/origin/HEAD` withou
 
 ### The lock
 
-The lock is `.seed/.local/improve.lock` in the main checkout — the parent of `git rev-parse --path-format=absolute --git-common-dir` — holding the run's start time. Create it exclusively, so a second run cannot also take it:
+The lock is `.seed/.local/improve.lock` in the main checkout — the parent of `git rev-parse --path-format=absolute --git-common-dir` — holding the run's start time. `.seed/.local/` may not exist yet in a fresh checkout: run `node .claude/skills/seed/scripts/seed.mjs index` there first, which creates the folder and the `.gitignore` that keeps it out of git. Then create the lock exclusively, so a second run cannot also take it:
 
 ```bash
 (set -C; date -u +%Y-%m-%dT%H:%M:%SZ > "<main checkout>/.seed/.local/improve.lock")
@@ -55,7 +55,7 @@ A declined candidate leaves one line in `.seed/.local/improve-declined.jsonl` in
 {"lesson":"<id8>","consumer":null,"applied":0,"wrong":2,"shown":5,"reason":"works as a lesson","date":"2026-11-16"}
 ```
 
-`consumer` names the checkout of a consumer's lesson, `null` for this repository's own. Every decline writes one, a skeptic's reject included. The file is machine-local: a lost record costs one repeated proposal.
+`consumer` names the checkout of a consumer's lesson, `null` for this repository's own. Every decline writes one, a skeptic's reject included, and a declined group writes one per member, so each member's own counts decide when it returns. The file is machine-local: a lost record costs one repeated proposal.
 
 ## A lesson run
 
@@ -63,7 +63,7 @@ A run without arguments, with a lesson's short id, or with a candidates file tak
 
 ### Before the candidates
 
-1. **Memory.** With memory `inactive` there are no lessons: say so in one line and stop.
+1. **Memory.** Read the state from `.seed/memory/state.json`; a missing or unreadable file means `inactive`. With memory `inactive` there are no lessons: say so in one line and stop.
 2. **The default branch.** The ranking counts what the default branch holds, so an unmerged improvement cannot raise the counts that rank the next one. **A run started in a checkout on another branch says so in one line and stops.**
 3. **Lock and wait.** Take [the lock](#the-lock) and obey [the waiting-branch rule](#the-waiting-branch) before examining a candidate.
 
@@ -73,7 +73,7 @@ Read the candidates: `seed.mjs lessons --candidates` without arguments, the one 
 
 **Skipped before examination: a declined candidate whose counts have not grown, and a consumer's candidate that a spec or Issue in the tracker already names by consumer and short id** as work on its pitfall: a non-terminal Issue, or a spec without Issues, whose change would settle it. Read the naming text: a mention as test data, an example, or a closed Issue's history skips nothing. A declined candidate's counts have grown when its `applied` or `wrong` count is higher than its newest declined record holds. **A lesson of the repository's own log is never skipped for being named in the tracker**: verdict lines and unrelated Issues name lessons too, so the proposal judges prior work instead. `/seed improve <id8>` skips nothing.
 
-**A run examines the top 3 candidates** in order, after the skips, and proposes **the first that indicates** a shortcoming — 1 proposal per run at most. A candidate that names a platform other than the one the run is on is skipped and reported, and does not count toward the three.
+**A run examines the top 3 candidates** in order, after the skips, and proposes **the first that indicates** a shortcoming — 1 proposal per run at most. Examination stops there, and the report names the rest of the three as not examined. A candidate that names a platform other than the one the run is on is skipped and reported, and does not count toward the three.
 
 **Several logs first.** In a candidates file from several logs, a pitfall recorded in two or more logs is examined before any single-log candidate, whatever its counts. The proposal groups candidates from several logs that describe one pitfall, by reading each lesson's text: no field marks a group. A group counts as one candidate, named by its first record's short id. Groups are examined by their members' summed `wrong` count, then summed `applied` count, then the number of logs, each descending, never by their order in the file.
 
@@ -115,7 +115,7 @@ A lesson run ends at the verdict. An approved proposal, or a fix-route receipt, 
 
 1. **Lock and wait.** Take [the lock](#the-lock) and obey [the waiting-branch rule](#the-waiting-branch).
 2. **Read `land`.** `land` is read from the default branch's committed Consumer config when the run starts, never from the run's own worktree: `git show <default branch>:.seed/config.json`, `improve.land`, `false` when the file or the key is missing.
-3. **Worktree and branch.** Create a worktree and a branch under the cycle's prefix, named for the Feature and the first Issue's number — `improve/<feature-slug>-<NN>` — off the default branch: `git worktree add <path> -b improve/<feature-slug>-<NN> <default branch>`, or the Host's own worktree tool where it names the branch. Everything below happens there.
+3. **Worktree and branch.** Create a worktree and a branch under the cycle's prefix, named for the Feature and the first Issue's number — `improve/<feature-slug>-<NN>` — off the default branch: `git -c core.longpaths=true worktree add <path> -b improve/<feature-slug>-<NN> <default branch>` (Windows refuses the tracker's longer paths without the setting), or the Host's own worktree tool where it names the branch. Everything below happens there.
 4. **Batch.** Read [implement](implement.md) and work the Issues by `/seed implement`, with the start gate posted as a record and landing read from `improve.land`. A choice `/seed implement` would stop for is made, recorded in that Issue's Built section, and listed as an ask, so the pull request opens as a draft. The Batch review and the Lesson sweep run as usual. The cycle's [Stops](#stops) hold.
 5. **Hand over** ([Hand-over](#hand-over)), then report ([The report](#the-report)).
 

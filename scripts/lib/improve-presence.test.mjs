@@ -143,6 +143,30 @@ test("seedling's own Consumer config marks it as the bundle's source", () => {
   assert.equal(JSON.parse(read('.seed/config.json')).improve.bundleSource, true);
 });
 
+test('the steps an unattended run tripped on are named where it takes them', () => {
+  assert.match(
+    requireSection(IMPROVE, '### Before the candidates'),
+    /`\.seed\/memory\/state\.json`; a missing or unreadable file means `inactive`/,
+  );
+  assert.match(
+    requireSection(IMPROVE, '### The lock'),
+    /`node \.claude\/skills\/seed\/scripts\/seed\.mjs index` there first/,
+  );
+  assert.match(
+    requireSection(IMPROVE, '## Building a named Issue'),
+    /git -c core\.longpaths=true worktree add/,
+  );
+  assert.match(
+    requireSection(IMPROVE, '### The declined record'),
+    /a declined group writes one per member/,
+  );
+  assert.match(requireSection(IMPROVE, '### Candidates'), /Examination stops there/);
+  assert.match(
+    requireSection(IMPROVE, '## Invocation'),
+    /one that matches no record ends the run in one line, no candidate/,
+  );
+});
+
 test('the reference states the two constants as the code does', () => {
   const body = requireSection(IMPROVE, '### Candidates');
   assert.match(body, new RegExp(`examines the top ${CANDIDATES_EXAMINED} candidates`));
