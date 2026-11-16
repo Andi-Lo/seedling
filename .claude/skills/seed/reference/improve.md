@@ -18,7 +18,7 @@ The tracker is documented in `.claude/skills/seed/docs/issue-tracker.md`.
 
 ## One run at a time
 
-Every run takes the lock and checks for a waiting branch before it reads anything else, and ends with the run's report.
+Every run takes the lock before it examines a candidate or creates a worktree, and ends with the run's report. Every run except `keep` and `discard` then checks for a waiting branch; those two act on it.
 
 ### The lock
 
@@ -28,7 +28,7 @@ The lock is `.seed/.local/improve.lock` in the main checkout — the parent of `
 (set -C; date -u +%Y-%m-%dT%H:%M:%SZ > "<main checkout>/.seed/.local/improve.lock")
 ```
 
-When the file already exists, read its time. A lock older than a day belongs to a run that died: remove it and take it again. A younger one belongs to a running run: report the lock and stop. Remove the lock when the run ends, however it ends.
+When the file already exists, read its time. A lock older than a day belongs to a run that died: remove it and take it again. A younger one belongs to a running run: report the lock and stop, leaving it in place. Remove the lock this run took when the run ends, however it ends.
 
 ### The waiting branch
 
