@@ -26,12 +26,12 @@ function installedVersion(checkout) {
 
 // Seedling's own candidates code runs with the checkout as its working directory, since bundle
 // code resolves the repository from there, so every consumer is ranked by the same code.
-function readCheckout(checkout, seedEntry) {
+function readCheckout(checkout) {
   const consumer = path.basename(checkout);
   if (!existsSync(checkout)) return { report: { checkout, consumer, error: 'no checkout here' } };
   const branch = git(['rev-parse', '--abbrev-ref', 'HEAD'], checkout).trim();
   const version = installedVersion(checkout);
-  const output = execFileSync(process.execPath, [seedEntry, 'lessons', '--candidates'], {
+  const output = execFileSync(process.execPath, [SEED_ENTRY, 'lessons', '--candidates'], {
     cwd: checkout,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -52,12 +52,12 @@ function readCheckout(checkout, seedEntry) {
  * and `version`, ranked as one list, and one report per checkout. A checkout that is missing or
  * fails reports an `error` and the rest still run.
  */
-export function collectCandidates(checkouts, { seedEntry = SEED_ENTRY } = {}) {
+export function collectCandidates(checkouts) {
   const candidates = [];
   const reports = [];
   for (const checkout of checkouts) {
     try {
-      const { records = [], report } = readCheckout(checkout, seedEntry);
+      const { records = [], report } = readCheckout(checkout);
       candidates.push(...records);
       reports.push(report);
     } catch (error) {
