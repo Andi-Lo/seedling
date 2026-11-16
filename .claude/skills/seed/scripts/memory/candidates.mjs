@@ -5,8 +5,8 @@
 import { SHORT_ID_LENGTH } from './digest.mjs';
 import { GLOBAL_FEATURE } from './log/log-validation.mjs';
 
-// A lesson run examines this many candidates from the top and builds at most this many; the
-// `/seed improve` reference states both, and a parity test holds them equal.
+// A lesson run examines this many candidates from the top and takes at most this many to a
+// proposal; the `/seed improve` reference states both, and a parity test holds them equal.
 export const CANDIDATES_EXAMINED = 3;
 export const BUILDS_PER_RUN = 1;
 
