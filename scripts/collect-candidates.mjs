@@ -5,9 +5,8 @@
 // to stderr. Writes nothing.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readConsumerList } from './lib/bump-consumers.mjs';
+import { mainCheckout, readConsumerList } from './lib/bump-consumers.mjs';
 import { collectCandidates, formatReport } from './lib/collect-candidates.mjs';
-import { git } from './lib/reap.mjs';
 import { formatCandidates } from '../.claude/skills/seed/scripts/memory/candidates.mjs';
 
 function main() {
@@ -18,9 +17,8 @@ function main() {
     process.exitCode = 1;
     return;
   }
-  // Seedling's own log comes first, so a pitfall recorded here and in a consumer is one group.
-  const commonDir = git(['rev-parse', '--path-format=absolute', '--git-common-dir'], repoRoot);
-  const { candidates, reports } = collectCandidates([path.dirname(commonDir.trim()), ...paths]);
+  // Seedling's own log comes first, so on equal counts its record ranks first and names a group.
+  const { candidates, reports } = collectCandidates([mainCheckout(repoRoot), ...paths]);
   for (const report of reports) console.error(formatReport(report));
   const text = formatCandidates(candidates);
   if (text) console.log(text);
