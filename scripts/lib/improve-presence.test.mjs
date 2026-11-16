@@ -53,6 +53,7 @@ test('a run takes an exclusive lock in the main checkout, replaced after a day',
   assert.match(body, /older than a day belongs to a run that died/);
   assert.match(body, /report the lock and stop, leaving it in place/);
   assert.match(body, /Remove the lock this run took when the run ends/);
+  assert.match(body, /`node \.claude\/skills\/seed\/scripts\/seed\.mjs index` there first/);
 });
 
 test('a run does nothing while a branch with the prefix waits; ancestry does not decide', () => {
@@ -82,6 +83,7 @@ test('a named Issue builds as one Batch, with no ranking, from land on the defau
     /default branch's committed Consumer config .*never from the run's own worktree/,
   );
   assert.match(body, /discard writes no declined record/);
+  assert.match(body, /git -c core\.longpaths=true worktree add/);
 });
 
 test('land on pushes after re-checking origin and opens a draft over an ask; land off keeps it local', () => {
@@ -143,30 +145,6 @@ test("seedling's own Consumer config marks it as the bundle's source", () => {
   assert.equal(JSON.parse(read('.seed/config.json')).improve.bundleSource, true);
 });
 
-test('the steps an unattended run tripped on are named where it takes them', () => {
-  assert.match(
-    requireSection(IMPROVE, '### Before the candidates'),
-    /`\.seed\/memory\/state\.json`; a missing or unreadable file means `inactive`/,
-  );
-  assert.match(
-    requireSection(IMPROVE, '### The lock'),
-    /`node \.claude\/skills\/seed\/scripts\/seed\.mjs index` there first/,
-  );
-  assert.match(
-    requireSection(IMPROVE, '## Building a named Issue'),
-    /git -c core\.longpaths=true worktree add/,
-  );
-  assert.match(
-    requireSection(IMPROVE, '### The declined record'),
-    /a declined group writes one per member/,
-  );
-  assert.match(requireSection(IMPROVE, '### Candidates'), /Examination stops there/);
-  assert.match(
-    requireSection(IMPROVE, '## Invocation'),
-    /one that matches no record ends the run in one line, no candidate/,
-  );
-});
-
 test('the reference states the two constants as the code does', () => {
   const body = requireSection(IMPROVE, '### Candidates');
   assert.match(body, new RegExp(`examines the top ${CANDIDATES_EXAMINED} candidates`));
@@ -177,6 +155,10 @@ test('the reference states the two constants as the code does', () => {
 test('a lesson run stops off the default branch or with memory inactive, then locks', () => {
   const body = requireSection(IMPROVE, '### Before the candidates');
   assert.match(body, /memory `inactive`.*one line and stop/);
+  assert.match(
+    body,
+    /`\.seed\/memory\/state\.json`; a missing or unreadable file means `inactive`/,
+  );
   assert.match(body, /The ranking counts what the default branch holds/);
   assert.match(body, /on another branch says so in one line and stops/);
   assert.match(
@@ -200,11 +182,16 @@ test('the skips, the several-logs order, and <id8>', () => {
   assert.match(body, /platform other than the one the run is on is skipped and reported/);
   assert.match(body, /recorded in two or more logs is examined before any single-log candidate/);
   assert.match(body, /groups candidates from several logs that describe one pitfall/);
-  assert.match(body, /as work on its pitfall: a non-terminal Issue, or a spec without Issues/);
   assert.match(
     body,
-    /a mention as test data, an example, or a closed Issue's history skips nothing/,
+    /as work on its pitfall: an Issue or spec whose change would settle it, open, or settled it, closed/,
   );
+  assert.match(body, /a mention as test data or an example skips nothing/);
+  assert.match(
+    body,
+    /an examined group counts toward the three whether it is proposed or declined/,
+  );
+  assert.match(body, /Examination stops there/);
   assert.match(
     body,
     /Groups are examined by their members' summed `wrong` count, then summed `applied` count, then the number of logs/,
@@ -212,6 +199,10 @@ test('the skips, the several-logs order, and <id8>', () => {
   assert.match(
     requireSection(IMPROVE, '## Invocation'),
     /examines that lesson alone and ignores the declined record and the skip/,
+  );
+  assert.match(
+    requireSection(IMPROVE, '## Invocation'),
+    /A short id that matches no record ends the run with a one-line report naming it/,
   );
   assert.match(
     requireSection(IMPROVE, '## Invocation'),
@@ -236,8 +227,15 @@ test('the proposal routes by two questions, declines settled work, and writes on
     body,
     /no release carries yet is declined \*\*with the reason "fixed on the default branch" and the commit\*\*/,
   );
-  assert.match(body, /\*\*The code at `HEAD`\.\*\*.*A defect the code no longer has is declined/);
-  assert.match(body, /proposed only with a recorded miss: a `wrong` verdict, a Trackback/);
+  assert.match(
+    body,
+    /\*\*The code on the default branch\.\*\*.*A defect the code no longer has is declined \*\*with the reason "fixed on the default branch"\*\*/,
+  );
+  assert.match(
+    body,
+    /proposed only with a recorded miss: an agent hit the pitfall while the lesson was live/,
+  );
+  assert.match(body, /not the Trackback or fix that gave rise to the lesson, which is its origin/);
   assert.match(
     body,
     /A candidate without one is declined with the reason "works as a lesson", however often it was applied/,
@@ -278,13 +276,16 @@ test('the declined record holds the id, counts, reason, and date in local state'
     /holds the lesson id, its counts at that moment, the reason, and the date.*never pruned/,
   );
   assert.match(body, /Every decline writes one/);
+  assert.match(body, /a declined group writes one per member/);
+  assert.match(body, /A returning member brings its group's declined members back with it/);
   assert.match(read('CONTEXT.md'), /^\*\*Declined record\*\*:/m);
 });
 
 test('the lesson run reports the candidate, route, verdict, branch, and each skip', () => {
   const body = requireSection(IMPROVE, '## The report');
   assert.match(body, /the candidate, the route, the skeptic's verdict, the branch/);
-  assert.match(body, /each candidate skipped or declined with its reason/);
+  assert.match(body, /each candidate skipped, declined, or not examined, with its reason/);
+  assert.match(body, /only the default branch fixed, that it needs the next release/);
   assert.match(body, /memory `inactive`, no candidate, a lock held, or a branch waiting/);
 });
 
@@ -312,7 +313,10 @@ test('challenging is a router method holding the brief, the evidence bar, and th
     brief,
     /\*\*approve\*\*, \*\*revise\*\* with the changes required, or \*\*reject\*\* with the reason/,
   );
-  assert.match(brief, /must name a recorded miss.*Without one, reject/);
+  assert.match(
+    brief,
+    /must name a recorded miss, as `\/seed improve` defines it.*not the lesson's own origin\. Without one, reject/,
+  );
   const bar = requireSection(CHALLENGING, '## Evidence bar');
   assert.match(bar, /A blocking objection quotes its evidence/);
   assert.match(bar, /An objection without one is advisory/);
