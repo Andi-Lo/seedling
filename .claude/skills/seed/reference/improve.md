@@ -75,7 +75,7 @@ Read the candidates: `seed.mjs lessons --candidates` without arguments, the one 
 
 **A run examines the top 3 candidates** in order, after the skips, and proposes **the first that indicates** a shortcoming — 1 proposal per run at most. A candidate that names a platform other than the one the run is on is skipped and reported, and does not count toward the three.
 
-**Several logs first.** In a candidates file from several logs, a pitfall recorded in two or more logs is examined before any single-log candidate, whatever its counts. The proposal groups candidates from several logs that describe one pitfall, by reading each lesson's text: no field marks a group. A group counts as one candidate, named by its first record's short id.
+**Several logs first.** In a candidates file from several logs, a pitfall recorded in two or more logs is examined before any single-log candidate, whatever its counts. The proposal groups candidates from several logs that describe one pitfall, by reading each lesson's text: no field marks a group. A group counts as one candidate, named by its first record's short id. Groups are examined by their members' summed `wrong` count, then summed `applied` count, then the number of logs, each descending, never by their order in the file.
 
 ### The proposal
 

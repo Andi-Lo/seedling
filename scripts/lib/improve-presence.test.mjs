@@ -177,6 +177,10 @@ test('the skips, the several-logs order, and <id8>', () => {
   assert.match(body, /recorded in two or more logs is examined before any single-log candidate/);
   assert.match(body, /groups candidates from several logs that describe one pitfall/);
   assert.match(
+    body,
+    /Groups are examined by their members' summed `wrong` count, then summed `applied` count, then the number of logs/,
+  );
+  assert.match(
     requireSection(IMPROVE, '## Invocation'),
     /examines that lesson alone and ignores the declined record and the skip/,
   );
