@@ -51,8 +51,8 @@ test('a run takes an exclusive lock in the main checkout, replaced after a day',
   assert.match(body, /`\.seed\/\.local\/improve\.lock` in the main checkout/);
   assert.match(body, /set -C/);
   assert.match(body, /older than a day belongs to a run that died/);
-  assert.match(body, /report the lock and stop/);
-  assert.match(body, /Remove the lock when the run ends/);
+  assert.match(body, /report the lock and stop, leaving it in place/);
+  assert.match(body, /Remove the lock this run took when the run ends/);
 });
 
 test('a run does nothing while a branch with the prefix waits; ancestry does not decide', () => {
