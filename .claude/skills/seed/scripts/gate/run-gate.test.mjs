@@ -88,7 +88,7 @@ test('the built-in checks run ahead of the consumer steps', () => {
 
 test('SKIP_BUILT_IN_STEPS_ENV set to 1 leaves only the consumer steps', () => {
   assert.deepEqual(stepsHanded({ [SKIP_BUILT_IN_STEPS_ENV]: '1' }), ['always']);
-  assert.equal(stepsHanded({ [SKIP_BUILT_IN_STEPS_ENV]: '0' }).length, builtInSteps().length + 1);
+  assert.deepEqual(stepsHanded({ [SKIP_BUILT_IN_STEPS_ENV]: '0' }), stepsHanded({}));
 });
 
 test('an on list with an unknown or no moment fails the gate as a consumer config error naming the step', () => {
