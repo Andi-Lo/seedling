@@ -22,6 +22,8 @@ A path under `.seed/issues/*/issues/` is an Issue path; any other file is a cand
 
 Every run takes the lock before it examines a candidate or creates a worktree, and ends with the run's report. Every run except `keep` and `discard` then checks for a waiting branch; those two act on it.
 
+The default branch is `git symbolic-ref --short refs/remotes/origin/HEAD` without its `origin/` prefix, or, where that fails, the local `main` or `master`.
+
 ### The lock
 
 The lock is `.seed/.local/improve.lock` in the main checkout — the parent of `git rev-parse --path-format=absolute --git-common-dir` — holding the run's start time. Create it exclusively, so a second run cannot also take it:
@@ -41,7 +43,7 @@ git branch --list 'improve/*'
 git ls-remote --heads origin 'refs/heads/improve/*'
 ```
 
-A branch waits until its pull request is merged or closed, read through `gh` (`gh pr list --head <branch> --state all --json state`), or, with no pull request, until the maintainer keeps or discards it. Ancestry does not decide: a squash merge leaves the branch unmerged in git's eyes. Where `gh` cannot answer, the branch waits. With `land` off there is no pull request, so each run reports the waiting branch in one line and stops, until the maintainer keeps or discards it.
+A branch waits until its pull request is merged or closed, read through `gh` (`gh pr list --head <branch> --state all --json state`), or, with no pull request, until the maintainer keeps or discards it. Ancestry does not decide: a squash merge leaves the branch unmerged in git's eyes. Where `gh` cannot answer, the branch waits. Without an `origin`, only local branches wait. With `land` off there is no pull request, so each run reports the waiting branch in one line and stops, until the maintainer keeps or discards it.
 
 This rule caps the cycle at one improvement awaiting review and keeps it from building one piece of work twice.
 
@@ -80,7 +82,7 @@ Read the candidates: `seed.mjs lessons --candidates` without arguments, the one 
 **The run examines candidates in the checkout it was invoked in, read-only.** For each, gather the lesson with every wording on its supersede chain — the `supersede` records in that log whose `supersedes` leads to it — its counts, and the Issues and commits that cite any id on the chain. Then:
 
 1. **Prior work.** **Before it routes a candidate, the proposal searches the tracker for the lesson's ids and reads each non-terminal Issue, and each spec without Issues, that names one.** Where that work would settle the pitfall, decline the candidate **with the reason "already specified" and the Issue's path**. A name alone settles nothing; read the Issue.
-2. **A consumer's release.** For a consumer's candidate, read the bundle `VERSION` the record names and seedling's history since that release (`git log <version>..HEAD`). A pitfall a later release fixed is declined **with the reason "fixed in" and the release**, and the run's report says the consumer needs a sync.
+2. **A consumer's release.** For a consumer's candidate, read the bundle `VERSION` the record names and seedling's history since that release (`git log <version>..HEAD`). A pitfall a later release fixed is declined **with the reason "fixed in" and the release**, and the run's report says the consumer needs a sync. A record without a `version` skips this check, and the report says so.
 3. **Route.** Two questions route a candidate:
    - **Is the behaviour wrong, or right and easy to get wrong?** Wrong behaviour is a defect: the fix route, `/seed fix` with the lesson as its bug description. Right but easy to miss calls for a guard, a check, a tool, or a design change: `/seed explore`'s brief with the evidence, at the spec tier, or at the ticket tier when an existing Feature's spec covers the area.
    - **Whose pitfall is it?** A pitfall of the harness, the Host, or agent tooling would bite any project that runs the Seed bundle; a pitfall of this project's code would not. A change under a seedling-owned path ([Stops](#stops)) is always the first kind.
