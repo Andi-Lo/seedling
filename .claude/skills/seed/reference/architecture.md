@@ -1,65 +1,53 @@
 # Improve Codebase Architecture
 
-Surface architectural friction on two fronts: **deepening opportunities** — refactors that turn shallow modules into deep ones — and **placement drift** — files that sit where the project's own conventions say they should not. The aim is testability and AI-navigability.
+Surface two kinds of architectural friction, for testability and AI-navigability: **deepening opportunities**, refactors that turn shallow modules into deep ones, and **placement drift**, files that sit where the project's own conventions say they should not.
 
-This command is _informed_ by the project's domain model and built on a shared design vocabulary:
-
-- Run the [codebase-design](codebase-design.md) method for the architecture vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and its principles. Use its terms exactly in every suggestion.
-- The domain language in `CONTEXT.md` gives names to good seams; ADRs in `docs/adr/` record decisions this command should not re-litigate.
-- The architecture document's Structural Conventions (resolve the path using [Architecture document](../docs/architecture-document.md)) — written by the [document-architecture](document-architecture.md) method — say how each area groups its files and when a folder must split. Placement drift is measured against them, never against a taste of your own. No conventions written? Say so in the report, and recommend writing them before judging placement.
+- The [codebase-design](codebase-design.md) method supplies the vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and principles. Use its terms exactly in every suggestion.
+- `CONTEXT.md` names the domain concepts that make good seams. ADRs in `docs/adr/` record decisions this command does not re-litigate.
+- The architecture document's Structural Conventions, written by the [document-architecture](document-architecture.md) method, say how each area groups its files and when a folder must split. Resolve its path per [Architecture document](../docs/architecture-document.md). Judge placement drift against these conventions only, never your own taste. With no conventions written, say so in the report and recommend writing them before judging placement.
 
 ## Process
 
 ### 1. Explore
 
-**Scope before you scan — YAGNI.** Deepening a module pays off by making future changes to it easier, so put extra weight on the parts of the codebase that have recently changed. Decide _where_ to look before you look:
+Scope before you scan, and weight recently changed code: deepening pays off in future changes.
 
-- If the user named a direction — a module, a subsystem, a pain point — take it, and skip the inference below.
-- Otherwise, walk back a good stretch of the commit history (`git log --oneline`) to find the codebase's hot spots — the files and areas that keep coming up — and let those paths pull your attention first. If the changes are scattered with no clear hot spot, widen the net.
+- If the user named a direction (a module, a subsystem, a pain point), take it.
+- Otherwise, find the hot spots, files and areas that keep recurring, in a long stretch of `git log --oneline`, and look there first. If the changes scatter with no clear hot spot, widen the net.
 
-Read the project's domain glossary (`CONTEXT.md`) and any ADRs in the area you're touching first.
+Read `CONTEXT.md` and the area's ADRs first. Then spawn a sub-agent to walk the codebase organically, passing the resolved architecture document path or explicit absence. It notes friction:
 
-Then spawn a sub-agent to walk the codebase, passing the resolved architecture document path or explicit absence. Don't follow rigid heuristics — explore organically and note where you experience friction:
+- one concept that needs bouncing between many small modules;
+- **shallow** modules, with an interface nearly as complex as the implementation;
+- pure functions extracted for testability while the real bugs hide in how they're called (no **locality**);
+- tightly-coupled modules leaking across their seams;
+- code that is untested, or hard to test through its current interface.
 
-- Where does understanding one concept require bouncing between many small modules?
-- Where are modules **shallow** — interface nearly as complex as the implementation?
-- Where have pure functions been extracted just for testability, but the real bugs hide in how they're called (no **locality**)?
-- Where do tightly-coupled modules leak across their seams?
-- Which parts of the codebase are untested, or hard to test through their current interface?
+A suspected shallow module is a candidate when it passes the **deletion test**: deleting it would concentrate complexity, not just move it.
 
-Apply the **deletion test** to anything you suspect is shallow: would deleting it concentrate complexity, or just move it? A "yes, concentrates" is the signal you want.
+The same walk surveys **placement drift** against the Structural Conventions:
 
-In the same walk, survey **placement drift** against the Structural Conventions:
-
-- **Files outside their area** — a module whose concern belongs to another area's row.
-- **Flat dumps** — a folder past its convention's limit that has not grouped its files by sub-concern. `seed.mjs check-structure` reports the counts on a branch; here, look at the whole tree.
-- **Junk drawers** — a folder named after a kind of file (`utils/`, `helpers/`, `lib/`, `misc/`) or holding unrelated concerns, where the conventions group by feature.
+- **Files outside their area**: a module whose concern belongs to another area's row.
+- **Flat dumps**: a folder past its convention's limit, its files not grouped by sub-concern. `seed.mjs check-structure` counts a branch; this survey covers the whole tree.
+- **Junk drawers**: a folder named for a kind of file (`utils/`, `helpers/`, `lib/`, `misc/`) or holding unrelated concerns, where the conventions group by feature.
 
 ### 2. Present candidates as an HTML report
 
-Write a self-contained HTML file to the OS temp directory so nothing lands in the repo. Resolve the temp dir from `$TMPDIR`, falling back to `/tmp` (or `%TEMP%` on Windows), and write to `<tmpdir>/architecture-review-<timestamp>.html` so each run gets a fresh file. Open it for the user — `xdg-open <path>` on Linux, `open <path>` on macOS, `start <path>` on Windows — and tell them the absolute path.
+Write a self-contained HTML file to `<tmpdir>/architecture-review-<timestamp>.html`, outside the repo and fresh each run. `<tmpdir>` is `$TMPDIR`, else `/tmp` (`%TEMP%` on Windows). Open it (`xdg-open <path>` on Linux, `open <path>` on macOS, `start <path>` on Windows) and tell the user its absolute path.
 
-The report uses **Tailwind via CDN** for layout and styling, and **Mermaid via CDN** for diagrams where a graph/flow/sequence reliably communicates the structure. Mix Mermaid with hand-crafted CSS/SVG visuals — use Mermaid when relationships are graph-shaped (call graphs, dependencies, sequences), and hand-built divs/SVG when you want something more editorial (mass diagrams, cross-sections, collapse animations). Each candidate gets a **before/after visualisation**. Be visual.
+Follow [HTML Report Format](architecture-report.md). Each deepening candidate is a [candidate card](architecture-report.md#candidate-card) with a before/after visualisation, and the report ends with the [top recommendation](architecture-report.md#top-recommendation-section). Placement drift gets its own section, one row per finding: the files, the convention row it breaks (quoted), and the move that restores it. When a flat dump is also a shallow module, say so in both places.
 
-Placement drift gets its own section of the report, beside the deepening candidates: one row per finding, naming the files, the convention row it breaks (quoted), and the move that restores it. Deepening and placement often share a cause — when a flat dump is also a shallow module, say so on both.
+Name things by the concepts in `CONTEXT.md`: "the Order intake module", not "the FooBarHandler".
 
-Render each deepening candidate as a [candidate card](architecture-report.md#candidate-card) and end the report with the [top recommendation](architecture-report.md#top-recommendation-section).
+Surface a candidate that contradicts an ADR only when its friction warrants reopening the ADR, and flag it in the card: _"contradicts ADR-0007 — but worth reopening because…"_. Omit theoretical refactors an ADR forbids.
 
-**Name domain concepts from `CONTEXT.md`.** If it defines "Order," talk about "the Order intake module" — not "the FooBarHandler."
-
-**ADR conflicts**: if a candidate contradicts an existing ADR, only surface it when the friction is real enough to warrant revisiting the ADR. Mark it clearly in the card (e.g. a warning callout: _"contradicts ADR-0007 — but worth reopening because…"_). Don't list every theoretical refactor an ADR forbids.
-
-See [HTML Report Format](architecture-report.md) for the full HTML scaffold, diagram patterns, and styling guidance.
-
-Do NOT propose interfaces yet. After the file is written, ask the user: "Which of these would you like to explore?"
+Propose no interfaces yet. Once the file is written, ask the user: "Which of these would you like to explore?"
 
 ### 3. Grilling loop
 
-Once the user picks a candidate, run the [grilling](grilling.md) method to walk the decision tree with them — constraints, dependencies, the shape of the deepened module, what sits behind the seam, what tests survive.
+For the chosen candidate, run the [grilling](grilling.md) method over constraints, dependencies, the deepened module's shape, what sits behind the seam, and which tests survive. As decisions crystallize, run the [domain-modeling](domain-modeling.md) method:
 
-Side effects happen inline as decisions crystallize — run the [domain-modeling](domain-modeling.md) method to keep the domain model current as you go:
-
-- **Naming a deepened module after a concept not in `CONTEXT.md`?** Add the term to `CONTEXT.md`. Create the file lazily if it doesn't exist.
-- **Sharpening a fuzzy term during the conversation?** Update `CONTEXT.md` right there.
-- **User rejects the candidate with a load-bearing reason?** Offer an ADR, framed as: _"Want me to record this as an ADR so future architecture reviews don't re-suggest it?"_ Only offer when the reason would actually be needed by a future explorer to avoid re-suggesting the same thing — skip ephemeral reasons ("not worth it right now") and self-evident ones.
-- **Want to explore alternative interfaces for the deepened module?** Run the [codebase-design](codebase-design.md) method and use its [design-it-twice](codebase-design-deepening.md#design-it-twice) parallel sub-agent pattern.
+- **A deepened module is named after a concept missing from `CONTEXT.md`:** add the term, creating the file if needed.
+- **A fuzzy term sharpens:** update `CONTEXT.md` on the spot.
+- **The user rejects the candidate with a load-bearing reason:** offer _"Want me to record this as an ADR so future architecture reviews don't re-suggest it?"_ only when a future explorer would need that reason. Skip ephemeral reasons ("not worth it right now") and self-evident ones.
+- **The user wants alternative interfaces for the deepened module:** run the [design-it-twice](codebase-design-deepening.md#design-it-twice) parallel sub-agent pattern.
