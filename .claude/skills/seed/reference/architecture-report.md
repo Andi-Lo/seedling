@@ -1,7 +1,5 @@
 # HTML Report Format
 
-The architectural review is rendered as a single self-contained HTML file in the OS temp directory. Tailwind and Mermaid both come from CDNs. Mermaid handles graph-shaped diagrams reliably; hand-built divs and inline SVG handle the more editorial visuals (mass diagrams, cross-sections). Mix the two — don't lean on Mermaid for everything, it'll start to look generic.
-
 ## Scaffold
 
 ```html
@@ -41,32 +39,30 @@ The architectural review is rendered as a single self-contained HTML file in the
 
 ## Header
 
-Repo name, date, and a compact legend: solid box = module, dashed line = seam, red arrow = leakage, thick dark box = deep module. No introduction paragraph — straight into the candidates.
+Repo name, date, and a compact legend: solid box = module, dashed line = seam, red arrow = leakage, thick dark box = deep module. No introduction paragraph.
 
 ## Candidate card
 
-The diagrams carry the weight. Prose is sparse, plain, and uses the glossary terms (from the [codebase-design](codebase-design.md) method) without ceremony.
-
 Each candidate is one `<article>`:
 
-- **Title** — short, names the deepening (e.g. "Collapse the Order intake pipeline").
-- **Badge row** — recommendation strength (`Strong` = emerald, `Worth exploring` = amber, `Speculative` = slate), plus a tag for the dependency category (`in-process`, `local-substitutable`, `ports & adapters`, `mock`).
-- **Files** — monospaced list, `font-mono text-sm`.
-- **Before / After diagram** — the centrepiece. Two columns, side by side. See patterns below.
-- **Problem** — one sentence. What hurts.
-- **Solution** — one sentence. What changes.
-- **Wins** — bullets, ≤6 words each. e.g. "Tests hit one interface", "Pricing logic stops leaking", "Delete 4 shallow wrappers".
-- **ADR callout** (if applicable) — one line in an amber-tinted box.
+- **Title**: short, names the deepening (e.g. "Collapse the Order intake pipeline").
+- **Badge row**: recommendation strength (`Strong` = emerald, `Worth exploring` = amber, `Speculative` = slate), plus a tag for the dependency category (`in-process`, `local-substitutable`, `ports & adapters`, `mock`).
+- **Files**: monospaced list, `font-mono text-sm`.
+- **Before / After diagram**: the centrepiece, two columns side by side.
+- **Problem**: one sentence on what hurts.
+- **Solution**: one sentence on what changes.
+- **Wins**: bullets of ≤6 words naming the gain in glossary terms, e.g. _"locality: bugs concentrate in one module"_, _"leverage: one interface, N call sites"_. Never "easier to maintain" or "cleaner code".
+- **ADR callout** (if applicable): one line in an amber-tinted box.
 
-No paragraphs of explanation. If the diagram needs a paragraph to be understood, redraw the diagram.
+No explanatory paragraphs. If a diagram needs one, redraw the diagram.
 
 ## Diagram patterns
 
-Pick the pattern that fits the candidate. Mix them. Don't make every diagram look the same — variety is part of the point.
+Pick the pattern that fits each candidate, and vary them: an all-Mermaid report looks generic.
 
-### Mermaid graph (the workhorse for dependencies / call flow)
+### Mermaid graph
 
-Use a Mermaid `flowchart` or `graph` when the point is "X calls Y calls Z, and look at the mess." Wrap it in a Tailwind-styled card so it doesn't feel parachuted in. Style with classDef to colour leakage edges red and the deep module dark. Sequence diagrams work well for "before: 6 round-trips; after: 1."
+For dependencies and call flow: a `flowchart` or `graph` in a Tailwind-styled card, with `classDef` colouring leakage edges red and the deep module dark. A sequence diagram suits "before: 6 round-trips; after: 1."
 
 ```html
 <div class="rounded-lg border border-slate-200 bg-white p-4">
@@ -81,36 +77,34 @@ Use a Mermaid `flowchart` or `graph` when the point is "X calls Y calls Z, and l
 </div>
 ```
 
-### Hand-built boxes-and-arrows (when Mermaid's layout fights you)
+### Hand-built boxes-and-arrows
 
-Modules as `<div>`s with borders and labels. Arrows as inline SVG `<line>` or `<path>` elements positioned absolutely over a relative container. Reach for this when you want the "after" diagram to feel like one thick-bordered deep module with greyed-out internals — Mermaid won't render that with the right weight.
+Bordered `<div>` modules, with inline SVG `<line>` or `<path>` arrows positioned absolutely over a relative container. Use it when Mermaid's layout fights you, or for an "after" showing one thick-bordered deep module around greyed-out internals.
 
-### Cross-section (good for layered shallowness)
+### Cross-section
 
-Stack horizontal bands (`h-12 border-l-4`) to show layers a call passes through. Before: 6 thin layers each doing nothing. After: 1 thick band labelled with the consolidated responsibility.
+For layered shallowness: horizontal bands (`h-12 border-l-4`), one per layer a call passes through. Before: 6 thin layers each doing nothing. After: 1 thick band labelled with the consolidated responsibility.
 
-### Mass diagram (good for "interface as wide as implementation")
+### Mass diagram
 
-Two rectangles per module — one for interface surface area, one for implementation. Before: interface rectangle is nearly as tall as the implementation rectangle (shallow). After: interface rectangle is short, implementation rectangle is tall (deep).
+For an interface as wide as its implementation: one rectangle for each module's interface, one for its implementation. Before: nearly equal heights (shallow). After: a short interface over a tall implementation (deep).
 
 ### Call-graph collapse
 
-Before: a tree of function calls rendered as nested boxes. After: the same tree collapsed into one box, with the now-internal calls shown faded inside it.
+Before: a tree of function calls as nested boxes. After: one box, the now-internal calls faded inside it.
 
 ## Style guidance
 
-- Lean editorial, not corporate-dashboard. Generous whitespace. Serif optional for headings (`font-serif` works well with stone/slate).
-- Colour sparingly: one accent (emerald or indigo) plus red for leakage and amber for warnings.
-- Keep diagrams ~320px tall so before/after sits comfortably side by side without scrolling.
-- Use `text-xs uppercase tracking-wider` for module labels inside diagrams — they should read as schematic, not as UI.
-- The only scripts are the Tailwind CDN and the Mermaid ESM import. The report is otherwise static — no app code, no interactivity beyond Mermaid's own rendering.
+- Editorial, not corporate dashboard, with generous whitespace. Serif headings are optional (`font-serif` suits stone/slate).
+- One accent colour (emerald or indigo), plus red for leakage and amber for warnings.
+- Diagrams ~320px tall, so before and after sit side by side without scrolling.
+- Module labels inside diagrams in `text-xs uppercase tracking-wider`, so they read as schematic.
+- No scripts beyond the Tailwind CDN and the Mermaid ESM import, and no interactivity beyond Mermaid's rendering.
 
 ## Top recommendation section
 
-One larger card. Candidate name, one sentence on why, anchor link to its card. That's it.
+One larger card: the candidate name, one sentence on why, and an anchor link to its card. Nothing else.
 
 ## Tone
 
-Plain English, concise, in the [Glossary](codebase-design.md#glossary)'s terms — concision is no excuse to drift. No hedging, no throat-clearing: if a sentence could be a bullet, make it a bullet; if a bullet could be cut, cut it.
-
-Wins bullets name the gain in glossary terms: _"locality: bugs concentrate in one module"_, _"leverage: one interface, N call sites"_. Never "easier to maintain" or "cleaner code" — those terms are not in the glossary.
+Plain, concise English, strictly in the [Glossary](codebase-design.md#glossary)'s terms. No hedging or throat-clearing; prefer a bullet to a sentence, and cut every bullet you can.
