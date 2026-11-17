@@ -126,6 +126,51 @@ test('seed-close commits a deletion that git rm already staged', () => {
   }
 });
 
+test('seed-close commits a directory that git rm -r already staged, and reports every removed file', () => {
+  const repo = makeRepo();
+  try {
+    mkdirSync(path.join(repo, 'old-dir'));
+    commitFile(repo, 'old-dir/one.mjs');
+    commitFile(repo, 'old-dir/two.mjs');
+    run('start', [TICKET], repo);
+    git(['rm', '-r', '-q', 'old-dir'], repo);
+    const output = run('close', [TICKET, '-m', 'Do the thing'], repo);
+
+    const removed = git(['show', '--diff-filter=D', '--name-only', '--format=', 'HEAD'], repo)
+      .trim()
+      .split('\n');
+    assert.deepEqual(removed, ['old-dir/one.mjs', 'old-dir/two.mjs']);
+    assert.match(output, /old-dir\/one\.mjs/);
+    assert.match(output, /old-dir\/two\.mjs/);
+    assert.deepEqual(dirtyPaths(repo), []);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('seed-close commits a git rm --cached file that .gitignore now covers, leaving it on disk', () => {
+  const repo = makeRepo();
+  try {
+    commitFile(repo, 'generated.json');
+    run('start', [TICKET], repo);
+    git(['rm', '--cached', '-q', 'generated.json'], repo);
+    writeFileSync(path.join(repo, '.gitignore'), 'generated.json\n');
+    run('close', [TICKET, '-m', 'Do the thing'], repo);
+
+    const files = git(['show', '--name-only', '--format=', 'HEAD'], repo).trim().split('\n');
+    assert.ok(files.includes('generated.json'));
+    assert.ok(files.includes('.gitignore'));
+    assert.equal(
+      git(['show', '--diff-filter=D', '--name-only', '--format=', 'HEAD'], repo).trim(),
+      'generated.json',
+    );
+    assert.match(read(repo, 'generated.json'), /export const thing/);
+    assert.deepEqual(dirtyPaths(repo), []);
+  } finally {
+    cleanup(repo);
+  }
+});
+
 test('seed-close commits both the ticket file and spec.md when the feature directory is brand new at claim time (harness-hardening/42)', () => {
   const repo = makeRepo();
   try {

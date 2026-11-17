@@ -3,8 +3,6 @@
 // repo's closures use. Every call takes an explicit `cwd` (the repo root) so pathspecs mean the
 // same thing no matter which directory the command was invoked from.
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import path from 'node:path';
 
 export function git(args, cwd) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -79,13 +77,22 @@ export function isTracked(cwd, filePath) {
   }
 }
 
-// A path in neither the working tree nor the index is a deletion `git rm` or `git mv` already
-// staged. `git add` rejects such a path and fails the whole call, so it is left out.
 export function stagePaths(cwd, paths) {
-  const addable = paths.filter(
-    (filePath) => existsSync(path.join(cwd, filePath)) || isTracked(cwd, filePath),
-  );
-  if (addable.length > 0) git(['add', '--', ...addable], cwd);
+  if (paths.length > 0) git(['add', '--', ...paths], cwd);
+}
+
+// Paths whose removal the index already records, as `git rm`, `git rm --cached` or `git mv`
+// (the old path) leave them. `git add` rejects such a path, whether it is gone from the working
+// tree or only ignored there, and fails the whole call. A removal can span a whole directory, so
+// the read lifts the 1 MB default buffer.
+export function stagedRemovals(cwd) {
+  return execFileSync(
+    'git',
+    ['diff', '--cached', '--no-renames', '--name-only', '--diff-filter=D', '-z'],
+    { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 },
+  )
+    .split('\0')
+    .filter(Boolean);
 }
 
 // Repo-relative paths (forward slashes) for everything dirty — staged, unstaged, or untracked.
