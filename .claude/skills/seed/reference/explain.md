@@ -1,35 +1,37 @@
 # Explain
 
-Turn either a branch's changes or an existing, already-merged subsystem into a short learning document for developers who didn't write the code — a single self-contained document that answers "what does this do, how does it work, and why should I understand it".
+Turn a branch's changes or an existing subsystem into one short, self-contained learning document for developers who didn't write the code: what it does, how it works, and why it matters.
 
 ## Workflow
 
-1. **Decide what's being explained.** Two shapes, and the rest of this workflow forks on which one applies:
-   - **A branch's changes** — "explain this branch", "explain what was implemented", "help the team understand this PR". There's a diff to walk.
-   - **An existing subsystem** — "explain how the routing algorithm works", "explain the caching layer" — code that's been sitting in the repo across many commits, not something a diff can show. If it's unclear which one was asked for, try the diff first (step 2): an empty diff against the default branch is itself the signal to switch to the subsystem shape.
+1. **Decide what's being explained.**
+   - **A branch's changes**: "explain this branch", "help the team understand this PR". There is a diff to walk.
+   - **An existing subsystem**: "explain how the routing algorithm works", "explain the caching layer". Code built up over many commits, which no diff shows.
+
+   When unclear, try the diff first (step 2); an empty diff against the default branch means the subsystem shape.
 
 2. **Gather context**
-   - Read `CONTEXT.md` at the repo root if it exists — domain language, architecture decisions, terminology. Reuse its terms; don't invent new ones.
-   - Skim `docs/adr/*` for decisions touching the relevant area.
-   - Note the project's primary language/framework (from `CONTEXT.md`, `package.json`, `go.mod`, `Cargo.toml`, `pyproject.toml`, or similar) — this sets the baseline of what the reader already knows, so the doc explains what's specific to _this_ change or subsystem, not the stack itself.
-   - **Branch shape**: compute the diff — `git diff <default-branch>...HEAD --stat` then the full diff for changed files. If no diff (nothing committed yet), fall back to what's fresh in the conversation/context window.
-   - **Subsystem shape**: there's no diff to compute, so find the relevant files by keyword/symbol search (Grep/Glob), starting from whatever CONTEXT.md and the ADRs point at, then read outward from there. Weight the ADRs more heavily than in the branch shape: a subsystem's current shape is usually the accumulated sum of several past corrections, each documented in its own ADR — surface all of them relevant to the area, not just the newest one.
+   - Read `CONTEXT.md` at the repo root if it exists, and reuse its terms.
+   - Skim `docs/adr/*` for decisions touching the area.
+   - Note the primary language and framework (from `CONTEXT.md`, `package.json`, `go.mod`, `Cargo.toml`, `pyproject.toml` or similar). The reader knows that stack; explain only what is specific to _this_ change or subsystem.
+   - **Branch shape**: run `git diff <default-branch>...HEAD --stat`, then read the full diff of the changed files. With nothing committed, use what is fresh in the conversation.
+   - **Subsystem shape**: find the files by keyword and symbol search, starting from what `CONTEXT.md` and the ADRs point at, and read outward. Surface every relevant ADR, not only the newest: a subsystem's shape is usually the sum of several past corrections.
 
 3. **Understand before explaining**
-   - Group the relevant files by concern (e.g. UI, service/business logic, data/state, routing, tests — adapt the groupings to what the codebase actually has).
-   - For each non-trivial piece, apply the Feynman technique: try to explain it in one plain sentence. If that fails, read the actual code (not just the diff) until it's clear — never paraphrase code that isn't understood yet.
-   - Identify the 2-4 concepts/patterns that carry the most explanatory weight (e.g. a new concurrency/async pattern, a state-management approach, a dependency-injection pattern, a language feature or library idiom used for the first time). Ignore boilerplate and mechanical changes.
+   - Group the files by concern (UI, business logic, data and state, routing, tests; whatever the codebase has).
+   - Feynman check: explain each non-trivial piece in one plain sentence. If you can't, read the actual code (not just the diff) until you can; never paraphrase code you don't understand.
+   - Pick the 2–4 concepts or patterns that carry the most explanatory weight (a new concurrency pattern, a state-management approach, a library idiom used for the first time). Ignore boilerplate and mechanical changes.
 
-4. **Draft the document** using the structure below. Target a developer who knows the project's language/stack but not this specific feature or subsystem. See [Why this structure](#why-this-structure) for the pedagogy it is based on.
+4. **Draft the document** in the structure below, for a developer who knows the project's stack but not this feature or subsystem.
 
 5. **Save and hand off**
-   - Write the doc to the session artifacts folder as `explain-<branch-or-feature-slug>.md` (branch shape) or `explain-<subsystem-name>.md` (subsystem shape) — the working copy, outside the repo.
-   - If the repo has a `docs/explainers/` shelf, also offer to commit the doc there as `docs/explainers/<slug>.md`, opening with the snapshot header and linking the living reference, per [explainers](../docs/explainers.md). Never create the shelf on your own; without one, the artifacts copy is the deliverable.
-   - Tell the user the path(s). Offer to open the doc in the editor canvas.
+   - Write it to the session artifacts folder, outside the repo, as `explain-<branch-or-feature-slug>.md` or `explain-<subsystem-name>.md`.
+   - If the repo has a `docs/explainers/` shelf, also offer to commit it as `docs/explainers/<slug>.md`, opening with the snapshot header and linking the living reference, per [explainers](../docs/explainers.md). Never create the shelf yourself; without one, the artifacts copy is the deliverable.
+   - Tell the user the path(s) and offer to open the doc in the editor canvas.
 
 ## Document structure
 
-Keep it scannable — headings over prose walls. No line-by-line code walkthroughs; link to files/symbols by name instead of pasting whole functions.
+Headings over prose walls. No line-by-line walkthroughs; name files and symbols instead of pasting functions.
 
 ```md
 # <Feature or subsystem name>
@@ -76,16 +78,8 @@ docs/ADRs, for concepts used.
 
 ## Guardrails
 
-- Don't explain what's obvious to any developer familiar with the project's stack (e.g. "a function takes arguments"). Explain what's specific to _this_ change or subsystem.
-- If CONTEXT.md defines a term, use that term — don't introduce a synonym.
-- If you're not confident why a decision was made, say so explicitly rather than guessing ("Why this over an alternative isn't clear from the code/ADRs — worth asking the author").
-- Keep the whole doc short enough to read in under 10 minutes.
-
-## Why this structure
-
-- **Few concepts, no mechanical detail.** Working memory is small: strip imports, boilerplate, and obvious getters so attention goes to the 2-4 concepts that carry the explanatory weight.
-- **Why, then What, then How.** Motivation gives each later detail something to attach to; each section should be answerable without reading the next.
-- **Real files and symbols over abstract patterns.** Name each concept's file and symbol.
-- **Why, not only what.** Each pattern in How says why it was chosen over the obvious alternative.
-- **Feynman check on the author.** One plain sentence per concept before it goes in the doc; if that fails, read the code again.
-- **Short enough to finish.** A document read in one sitting beats an exhaustive one the reader abandons.
+- Skip what any developer on the stack already knows ("a function takes arguments").
+- Use the `CONTEXT.md` term, never a synonym.
+- When unsure why a decision was made, say so instead of guessing: "Why this over an alternative isn't clear from the code/ADRs — worth asking the author."
+- The whole document reads in under 10 minutes; one finished sitting beats an exhaustive document the reader abandons.
+- Each section answers without the next, in the order Why, What, How, so each detail has motivation to attach to.
