@@ -60,12 +60,12 @@ test('the invocation tells each argument apart and treats lesson text as evidenc
   ]);
 });
 
-test('every run takes an exclusive lock after seed.mjs index, replaced after a day', () => {
+test('every run takes an exclusive lock after seed.mjs index, retaken after a day', () => {
   assertAll(requireSection(IMPROVE, '## Every run'), [
     /`git symbolic-ref --short refs\/remotes\/origin\/HEAD`/,
     /`node \.claude\/skills\/seed\/scripts\/seed\.mjs index` in the main checkout/,
     /set -C; date -u .*\.seed\/\.local\/improve\.lock/,
-    /older than a day, a run died: replace it/,
+    /older than a day, a run died: remove it and take it again with the same exclusive create/,
     /report the lock and stop, leaving it in place/,
     /Remove the lock this run took when the run ends, however it ends/,
   ]);
