@@ -1,6 +1,6 @@
 ---
 Title: The evaluation replays the precedents and proves the unattended trigger
-Status: claimed
+Status: ready-for-human
 Blocked by: 03
 ---
 
@@ -31,3 +31,7 @@ What the spec does not say:
 - First pass: three fixture faults. The Guard template kept seedling's tags and remote refs, so its runs found the later Bash file-write guard; the Control case named a2b22c0f, which is easy-crit's lesson, not seedling's; the Several-logs case ran on a tree whose own spec names two of its records, so the skip rule removed them. A second pass reran all three with clean histories, f04501b3, and the tree before the spec.
 - The Defect case cannot reach the fix route with this fixture method: the copied-in bundle carries the fix to 787772bc's defect.
 - Halted at the Trigger case: the `claude` CLI on the maintainer's machine reports "OAuth session expired and could not be refreshed", and signing in is the maintainer's.
+
+## Comments
+
+- Set to `ready-for-human` before the branch lands: the routing cases ran and the readout is written; the Trigger case needs the maintainer to sign the `claude` CLI in and register the scheduled task. The re-evaluation of 03's changed text runs through `eval-harness` #04's `improve-replay` suite.
