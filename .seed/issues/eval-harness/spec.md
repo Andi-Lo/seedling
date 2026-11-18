@@ -35,6 +35,7 @@ A maintainer-only eval harness. A **suite** is a folder of **cases** stored as d
 19. The harness ships with three suites: `doc-comprehension`, frozen from the doc-trim evaluation's scenarios; `improve-replay`, the precedent cases of `improvement-cycle` #04; and `ticket-replay`, holding `harness-hardening` #58 replayed from its pre-fix commit.
 20. `improve-replay` also carries planted cases with a known right answer: a proposal the skeptic must reject, and a lesson that works as a lesson and must get no proposal. Its report states the cycle's rejection rate and its false-proposal rate.
 21. Nothing in the eval harness reaches a consumer: `sync` never copies it, and no consumer checkout is written by a run.
+22. A comprehension case records the version of its doc it was written against. The report lists every case whose doc differs in the first variant from that version as possibly stale, so the maintainer sees which expected answers to recheck.
 
 ## Seams
 
@@ -56,13 +57,14 @@ A maintainer-only eval harness. A **suite** is a folder of **cases** stored as d
 - **Blinding.** Prepare assigns neutral labels by a seeded shuffle and records the mapping in the plan. The Workflow reads only the labels, and report unblinds.
 - **Grading.** The grader runs on the session's default model, whatever the variants under test use, and only with read-only git commands. Comprehension grading compares each answer with the frozen expected answer. Task grading scores criteria met, process (0–10) and quality (0–10), and judges whether the code is worth reusing.
 - **Cost estimate.** Each finished run records its agent count and token use in the run folder. Prepare estimates from the suite's last recorded run, and a suite with no history estimates from its agent count alone.
+- **Doc version.** A comprehension case stores the git blob id of its doc as it stood when the case was written. Staleness compares that id with the doc's blob in the first variant, the reference a run measures against. A later variant that differs from it is the change under test, not staleness.
 - **Run id.** `<suite>-<yyyymmdd>-<n>`, passed to the Workflow as an argument, because a Workflow script cannot read the clock.
-- **Seeding `doc-comprehension`.** The doc-trim evaluation's 320 scenarios become its cases. Their expected answers come from the pre-trim text, so a case whose doc changed on purpose since then is regenerated (Behaviour 4) before the suite is first used as a baseline.
+- **Seeding `doc-comprehension`.** The doc-trim evaluation's 320 scenarios become its cases. Their expected answers come from the pre-trim text, so each records the pre-trim blob, and a case whose doc changed on purpose since then is regenerated (Behaviour 4) before the suite is first used as a baseline.
 
 ## Testing Decisions
 
 - Test through the node command's exported functions at the run-folder seam: given a suite and variant specs, prepare writes the expected plan; given a run folder with results, report writes the expected scores and regressions; given a run with branches, clean names exactly those branches. Assert on files written and decisions made, never on internals.
-- Fast tests cover case validation, label blinding and unblinding, scoring and the regression rule, the cost estimate, and report rendering, all against fixture run folders.
+- Fast tests cover case validation, label blinding and unblinding, scoring and the regression rule, the staleness flag, the cost estimate, and report rendering, all against fixture run folders.
 - One integration test builds two variants in a scratch repository and asserts the overlay carries the bundle and its presence tests, so each variant's presence tests pass on its own text.
 - The Workflow is tested by a smoke suite of one comprehension case and one trivial task case, run by hand when the Workflow changes. Its result is recorded in the Issue's Built section.
 - Prior art: `scripts/lib/collect-candidates.integration.test.mjs` and `bump-consumers.integration.test.mjs` for scratch-repository git work; `scripts/lib/test-tiers.test.mjs` for pure listing logic.
