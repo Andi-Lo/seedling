@@ -10,20 +10,27 @@ import {
   rankCandidates,
 } from './candidates.mjs';
 
-function entry(content, overrides = {}) {
+const TS = '2026-10-01T00:00:00.000Z';
+
+// `earlier` are the wordings the lesson's supersedes replaced, oldest first.
+function entry(content, { earlier = [], ...overrides } = {}) {
   const id = randomUUID();
+  const history = [...earlier, { id, ts: TS, content }];
   return {
     id,
     type: 'gotcha',
     feature: 'demo',
     content,
-    ts: '2026-10-01T00:00:00.000Z',
-    chain: [id],
+    ts: TS,
+    chain: history.map((link) => link.id),
+    history,
     forkedWith: [],
     paths: [],
     ...overrides,
   };
 }
+
+const wording = (content, ts) => ({ id: randomUUID(), ts, content });
 
 const verdict = (lesson, word, date) => ({
   text: `- Lesson ${lesson.id.slice(0, 8)} ${word}: the evidence.`,
@@ -84,30 +91,49 @@ test('a lesson with no evidence is listed, last', () => {
   assert.equal(records[1].wrong, 0);
 });
 
-test('the chain length is printed and never orders', () => {
-  const base = randomUUID();
-  const sharpened = entry('sharpened', { chain: [base, randomUUID(), randomUUID()] });
-  sharpened.chain.push(sharpened.id);
+test('every wording on the chain is printed, oldest first, and never orders', () => {
+  const first = wording('first', '2026-08-01T00:00:00.000Z');
+  const second = wording('second', '2026-09-01T00:00:00.000Z');
+  const sharpened = entry('sharpened', { earlier: [first, second] });
   const plain = entry('plain');
   const records = ranked([sharpened, plain], [verdict(plain, 'applied', '2026-11-01T00:00:00Z')]);
   assert.deepEqual(
-    records.map((record) => [record.content, record.chain]),
+    records.map((record) => [record.content, record.history.map((link) => link.content)]),
     [
-      ['plain', 1],
-      ['sharpened', 4],
+      ['plain', [undefined]],
+      ['sharpened', ['first', 'second', undefined]],
     ],
+  );
+  assert.deepEqual(records[1].history[0], { ...first, id: first.id.slice(0, 8), wrong: 0 });
+});
+
+test('each history link counts the wrong lines that cite its id', () => {
+  const base = wording('base', '2026-09-01T00:00:00.000Z');
+  const live = entry('live', { earlier: [base] });
+  const [record] = ranked(
+    [live],
+    [
+      verdict(base, 'wrong', '2026-09-02T00:00:00Z'),
+      verdict(live, 'wrong', '2026-11-01T00:00:00Z'),
+      verdict(live, 'wrong', '2026-11-02T00:00:00Z'),
+      verdict(live, 'applied', '2026-11-03T00:00:00Z'),
+    ],
+  );
+  assert.equal(record.wrong, 3);
+  assert.deepEqual(
+    record.history.map((link) => link.wrong),
+    [1, 2],
   );
 });
 
 test('counts follow a supersede chain to the record that holds it', () => {
-  const base = randomUUID();
-  const live = entry('live', { chain: [base] });
-  live.chain.push(live.id);
+  const base = wording('base', '2026-09-01T00:00:00.000Z');
+  const live = entry('live', { earlier: [base] });
   const [record] = ranked(
     [live],
     [
-      { text: `- Lesson ${base.slice(0, 8)} wrong: moved.`, date: '2026-11-01T00:00:00Z' },
-      { text: `Lessons-shown: ${base.slice(0, 8)}`, date: '2026-11-01T00:00:00Z' },
+      { text: `- Lesson ${base.id.slice(0, 8)} wrong: moved.`, date: '2026-11-01T00:00:00Z' },
+      { text: `Lessons-shown: ${base.id.slice(0, 8)}`, date: '2026-11-01T00:00:00Z' },
     ],
   );
   assert.equal(record.id, live.id.slice(0, 8));
@@ -134,7 +160,7 @@ test('a record carries the short id, scope, paths, counts, and content, and roun
       shown: 0,
       wrong: 0,
       lastWrong: null,
-      chain: 1,
+      history: [{ id: lesson.id.slice(0, 8), ts: TS, wrong: 0 }],
       content: 'When: a. Do: b. Check: c. Because: d.',
     },
   ]);

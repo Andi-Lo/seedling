@@ -19,7 +19,7 @@ function latestDate(citations) {
 /**
  * Counts per entry. `sources` are `{ text, date }` pieces of text (an Issue file, a commit body)
  * with the ISO date they were written. A line citing any id on a lesson's supersede chain counts
- * toward the record that now holds it. Returns rows sorted with never-applied lessons first,
+ * toward the record that now holds it; `wrongIds` keeps the id each wrong line cited. Returns rows sorted with never-applied lessons first,
  * oldest first, then by the date of their latest application.
  */
 export function countApplied(entries, sources) {
@@ -33,16 +33,16 @@ export function countApplied(entries, sources) {
     const ids = new Set(entry.chain.map((id) => id.slice(0, SHORT_ID_LENGTH)));
     const mine = citations.filter((citation) => ids.has(citation.id8));
     const cited = mine.filter((citation) => citation.verdict === 'applied');
-    const wrong = mine.length - cited.length;
+    const misses = mine.filter((citation) => citation.verdict !== 'applied');
     const shown = shownIds.filter((id8) => ids.has(id8)).length;
-    const lastWrong = latestDate(mine.filter((citation) => citation.verdict !== 'applied'));
     return {
       ...entry,
       applied: cited.length,
       lastApplied: latestDate(cited),
-      lastWrong,
+      lastWrong: latestDate(misses),
       shown,
-      wrong,
+      wrong: misses.length,
+      wrongIds: misses.map((citation) => citation.id8),
     };
   });
   return rows.sort((a, b) => {

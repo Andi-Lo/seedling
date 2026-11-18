@@ -103,19 +103,19 @@ function scopeOf(record) {
 
 // The type and feature are the original lesson's: a `supersede` record's own type is control
 // metadata. `paths` comes from the newest record on the chain that sets it, so a sharpening that
-// omits the field keeps the trigger, and an empty array clears it.
+// omits the field keeps the trigger, and an empty array clears it. `history` holds every record on
+// the chain, oldest first, so a reader can date a miss against the wording that was live.
 function toEntry(record, live, chain, byId, forks) {
   const ids = [...chain];
-  const withPaths = ids
-    .map((id) => byId.get(id))
-    .reverse()
-    .find((link) => Array.isArray(link?.paths));
+  const links = ids.map((id) => byId.get(id));
+  const withPaths = [...links].reverse().find((link) => Array.isArray(link?.paths));
   return {
     id: live.id,
     type: record.type,
     content: live.content ?? '',
     ts: live.ts,
     chain: ids,
+    history: links.map(({ id, ts, content }) => ({ id, ts, content: content ?? null })),
     feature: scopeOf(record),
     paths: withPaths ? withPaths.paths : [],
     forkedWith: forks,

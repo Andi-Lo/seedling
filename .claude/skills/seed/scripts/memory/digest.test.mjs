@@ -113,6 +113,11 @@ test('a chain of supersedes resolves to the far end', () => {
   const entries = liveLessons(log, { feature: 'agent-memory' });
   assert.equal(entries.length, 1);
   assert.equal(entries[0].content, 'v3');
+  assert.deepEqual(entries[0].history, [
+    { id: original.id, ts: original.ts, content: 'v1' },
+    { id: s1.id, ts: s1.ts, content: 'v2' },
+    { id: s2.id, ts: s2.ts, content: 'v3' },
+  ]);
 });
 
 test('a supersede whose target is not present in this log is inert, not an error', () => {

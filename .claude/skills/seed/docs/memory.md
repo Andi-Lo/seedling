@@ -221,8 +221,10 @@ and writes nothing. With memory `inactive` it prints one line saying so. Code:
 
 `seed.mjs lessons --candidates [<feature>]` prints every live lesson as one JSON record per line
 (a candidates file) with `id`, `type`, `feature`, `repoGlobal`, `paths`, `applied`, `lastApplied`,
-`shown`, `wrong`, `lastWrong`, `chain` (records on its supersede chain), and `content`. It orders by
-`wrong` count, then applied count, then the latest dated verdict; `chain` never orders. It reads
+`shown`, `wrong`, `lastWrong`, `history` (every record on its supersede chain, oldest first, with
+short `id`, `ts`, `wrong` (the count of wrong lines citing that id), and `content` on all but the newest, whose
+wording is the record's), and `content`. It orders by `wrong` count, then applied count, then the
+latest dated verdict; the chain never orders. It reads
 and prints the same as `seed.mjs lessons`. Code: `.claude/skills/seed/scripts/memory/candidates.mjs`.
 
 ## Merging

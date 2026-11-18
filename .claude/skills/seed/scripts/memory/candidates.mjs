@@ -20,13 +20,24 @@ function latestEvidence(row) {
 
 /**
  * Orders rows by `wrong`, then `applied`, then the latest dated verdict, each descending, so a
- * lesson with neither count comes last. The supersede chain's length never orders: a sharpening
- * that only adds `paths` lengthens it as a miss does. Ties keep their input order.
+ * lesson with neither count comes last. The supersede chain never orders: a sharpening that only
+ * adds `paths` lengthens it as a miss does. Ties keep their input order.
  */
 export function rankCandidates(rows) {
   return [...rows].sort(
     (a, b) => b.wrong - a.wrong || b.applied - a.applied || latestEvidence(b) - latestEvidence(a),
   );
+}
+
+// Each record on the supersede chain, oldest first, with the count of wrong lines citing it. The
+// newest wording is the record's `content`, so the last link leaves it out.
+function historyOf(row) {
+  return row.history.map((link, index, links) => {
+    const id = link.id.slice(0, SHORT_ID_LENGTH);
+    const wrong = row.wrongIds.filter((cited) => cited === id).length;
+    const newest = index === links.length - 1;
+    return newest ? { id, ts: link.ts, wrong } : { id, ts: link.ts, wrong, content: link.content };
+  });
 }
 
 // A `countApplied` row as a candidates record.
@@ -42,7 +53,7 @@ export function candidateRecord(row) {
     shown: row.shown,
     wrong: row.wrong,
     lastWrong: row.lastWrong,
-    chain: row.chain.length,
+    history: historyOf(row),
     content: row.content,
   };
 }
