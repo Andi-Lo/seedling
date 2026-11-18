@@ -25,9 +25,9 @@ Break the work into **tracer bullet** Issues.
 
 </vertical-slice-rules>
 
-Give each Issue its **blocking edges**: the Issues that must complete before it starts. A prerequisite found after publishing is a `seed.mjs new-issue … --blocks` run, not a rewrite of this breakdown.
+Give each Issue its **blocking edges**: the Issues that must complete before it starts. A prerequisite found after publishing is a `seed.mjs new-issue … --blocks <NN,NN>` run, not a rewrite of this breakdown: it takes the next free number and joins the `Blocked by:` of each Issue it blocks (`.claude/skills/seed/docs/issue-tracker.md`).
 
-**Cover the spec's Behaviours.** When the source spec has a Behaviours list, an Issue delivers every Behaviour and one of that Issue's acceptance criteria checks it. A Behaviour split across Issues names the part each delivers. Name any uncovered Behaviour when you quiz the user.
+**Cover the spec's Behaviours.** When the source spec has a Behaviours list, every Behaviour is delivered by some Issue, one of whose acceptance criteria checks it, and the quiz lists each Issue's Behaviours by number. A Behaviour split across Issues names the part each delivers. Name any uncovered Behaviour when you quiz the user.
 
 **Wide refactors are the exception to vertical slicing.** A **wide refactor** is one mechanical change (rename a column, retype a shared symbol) whose **blast radius** spans the codebase, so no vertical slice can land green. Sequence it as **expand–contract**:
 
@@ -35,7 +35,7 @@ Give each Issue its **blocking edges**: the Issues that must complete before it 
 2. Migrate the call sites in batches sized by blast radius (per package, per directory). Each batch is its own Issue, blocked by the expand, and keeps CI green because the old form still exists.
 3. Contract: delete the old form once no caller remains, in an Issue blocked by every migrate batch.
 
-When even the batches cannot stay green alone, they share an integration branch and all block a final integrate-and-verify Issue, the only one that promises green.
+When even the batches cannot stay green alone, keep the expand–migrate–contract sequence, but the batches share an integration branch and all block a final integrate-and-verify Issue, the only one that promises green.
 
 ### 4. Quiz the user
 
