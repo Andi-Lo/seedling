@@ -18,7 +18,7 @@ Dependencies with local test stand-ins (PGLite for Postgres, an in-memory filesy
 
 #### 3. Remote but owned (Ports & Adapters)
 
-Your own services across a network boundary (microservices, internal APIs). Define a **port** (interface) at the seam: the deep module owns the logic and takes the transport as an injected **adapter**, in-memory in tests and HTTP, gRPC or queue in production.
+Your own services across a network boundary (microservices, internal APIs). Define a **port** (interface) at the seam: the deep module owns the logic and takes the transport as an injected **adapter**, in-memory in tests and HTTP, gRPC or queue in production. Recommend it as: "Define a port at the seam, with an HTTP adapter for production and an in-memory adapter for tests, so the logic sits in one deep module though it is deployed across a network."
 
 #### 4. True external (Mock)
 
