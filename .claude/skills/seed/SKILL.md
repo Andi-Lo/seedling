@@ -56,7 +56,7 @@ Run `/seed grill`, `/seed spec`, and `/seed tickets` in one window, and each `/s
 
 `.claude/skills/seed/docs/issue-tracker.md` holds the full rules.
 
-- **Where it lives.** A Feature is a folder `.seed/issues/<feature-slug>/` holding `spec.md` and one `issues/NN-<slug>.md` per Issue. Local state (session bindings, the gate cache, the generated `INDEX.md`) lives in the self-ignoring `.seed/.local/`.
+- **Where it lives.** A Feature is a folder `.seed/issues/<feature-slug>/` holding `spec.md` and one `issues/NN-<slug>.md` per Issue. The files are the tracker; there is no GitHub issue to find or close. Local state (session bindings, the gate cache, the generated `INDEX.md`) lives in the self-ignoring `.seed/.local/`.
 - **`Status:`** in an Issue's frontmatter is one of `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `claimed`, `done`, `resolved`, `wontfix`, `superseded`; the last four are terminal. `Blocked by:` is `none` or free text; a leading `NN` or `#NN` in a comma-separated segment names an Issue that must close first.
 - **Create an Issue** with `seed.mjs new-issue <feature-slug> "<title>"`, never a direct write.
-- **The start/close ritual.** `seed.mjs start <issue path>` claims an Issue for this session; a session holds one claim at a time. `seed.mjs close <issue path>` requires every acceptance criterion ticked (for `done` and `resolved`) and a `## Built` section (for `done`), runs the quality gate, and commits with a `Ticket:` trailer.
+- **The start/close ritual.** Work on an Issue opens with `seed.mjs start <issue path>` and ends with `seed.mjs close <issue path>`. `start` claims the Issue for this session; a session holds one claim at a time. `close` requires every acceptance criterion ticked (for `done` and `resolved`) and a `## Built` section (for `done`), runs the quality gate, and commits with a `Ticket:` trailer.
