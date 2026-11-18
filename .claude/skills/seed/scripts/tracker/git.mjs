@@ -102,11 +102,17 @@ export function stagedRemovals(cwd) {
 // instead of collapsing it to one `?? dir/` line — without it, a brand-new directory's files
 // are indistinguishable from each other to every exact-path check downstream (harness-hardening/
 // 42: a ticket's own bookkeeping path can never match a collapsed directory string).
-export function dirtyPaths(cwd) {
-  return git(['status', '--porcelain', '--no-renames', '--untracked-files=all'], cwd)
-    .split('\n')
+// `-z` prints each path verbatim; without it git C-quotes a path holding a space or a non-ASCII
+// byte, which then matches neither `stagedRemovals` nor a `git add` pathspec.
+function statusEntries(cwd) {
+  return git(['status', '--porcelain', '--no-renames', '--untracked-files=all', '-z'], cwd)
+    .split('\0')
     .filter(Boolean)
-    .map((line) => line.slice(3));
+    .map((entry) => ({ code: entry.slice(0, 2), path: entry.slice(3) }));
+}
+
+export function dirtyPaths(cwd) {
+  return statusEntries(cwd).map((entry) => entry.path);
 }
 
 // The `??` subset of dirtyPaths: files git has never been told to track. Kept separate from
@@ -114,10 +120,9 @@ export function dirtyPaths(cwd) {
 // because the cruft guard (see cruftPaths in seed-close.mjs) means to catch machine droppings
 // `git add -A` would sweep in unasked, not a deliberate edit to a path someone chose to track.
 export function untrackedPaths(cwd) {
-  return git(['status', '--porcelain', '--no-renames', '--untracked-files=all'], cwd)
-    .split('\n')
-    .filter((line) => line.startsWith('??'))
-    .map((line) => line.slice(3));
+  return statusEntries(cwd)
+    .filter((entry) => entry.code === '??')
+    .map((entry) => entry.path);
 }
 
 // Every tracked path, repo-relative. A large repository lists more than the 1 MB default buffer.
@@ -136,7 +141,7 @@ export function trackedFiles(cwd) {
 // staging and committing are separate steps here specifically so a caller can capture this
 // in between (see seed-close.mjs's close-report output).
 export function stagedPaths(cwd) {
-  return git(['diff', '--cached', '--name-only'], cwd).split('\n').filter(Boolean);
+  return git(['diff', '--cached', '--name-only', '-z'], cwd).split('\0').filter(Boolean);
 }
 
 export function hasStagedChanges(cwd) {

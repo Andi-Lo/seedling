@@ -171,6 +171,28 @@ test('seed-close commits a git rm --cached file that .gitignore now covers, leav
   }
 });
 
+// Plain `git status --porcelain` C-quotes a path with a space or a non-ASCII byte, and a quoted
+// path matches neither the staged-removals filter nor a `git add` pathspec.
+test('seed-close commits a removal and a new file whose paths hold spaces and non-ASCII bytes', () => {
+  const repo = makeRepo();
+  try {
+    commitFile(repo, 'café data.json');
+    run('start', [TICKET], repo);
+    git(['rm', '--cached', '-q', 'café data.json'], repo);
+    writeFileSync(path.join(repo, '.gitignore'), 'café data.json\n');
+    writeFileSync(path.join(repo, 'notes ü.md'), 'new\n');
+    const output = run('close', [TICKET, '-m', 'Do the thing'], repo);
+
+    const files = git(['show', '--name-only', '-z', '--format=', 'HEAD'], repo).split('\0');
+    assert.ok(files.includes('café data.json'));
+    assert.ok(files.includes('notes ü.md'));
+    assert.match(output, /café data\.json/);
+    assert.deepEqual(dirtyPaths(repo), []);
+  } finally {
+    cleanup(repo);
+  }
+});
+
 test('seed-close commits both the ticket file and spec.md when the feature directory is brand new at claim time (harness-hardening/42)', () => {
   const repo = makeRepo();
   try {
