@@ -1,6 +1,6 @@
 ---
 Title: The evaluation replays the precedents and proves the unattended trigger
-Status: ready-for-human
+Status: superseded
 Blocked by: 03
 ---
 
@@ -35,3 +35,7 @@ What the spec does not say:
 ## Comments
 
 - Set to `ready-for-human` before the branch lands: the routing cases ran and the readout is written; the Trigger case needs the maintainer to sign the `claude` CLI in and register the scheduled task. The re-evaluation of 03's changed text runs through `eval-harness` #04's `improve-replay` suite.
+
+Superseded by a redesign of the cycle. This evaluation was to decide whether 05 builds an approved proposal in the same run. The maintainer chose instead a cycle that stops at the proposal and builds only after their go, behind an acceptance test with real agents. Commit 8c754c6 removes the run flow until that redesign is specified, and the tag `improvement-cycle-v1` keeps it.
+
+The Trigger case ran in part on 2026-11-18. Three headless `claude -p "/seed improve ..."` sessions ran in clones of easy-crit and seedling, each about 7 minutes and $2.40, with no permission prompt left unanswered in auto mode. Both lesson runs on real lessons (04d93d92, 0448a556) ended in a proposal the skeptic approved after one revision. The named-Issue trigger run and the README trigger line were not done.
