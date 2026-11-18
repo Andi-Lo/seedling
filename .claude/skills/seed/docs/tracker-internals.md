@@ -4,7 +4,7 @@ Why the tracker behaves as it does: citing a spec, where a feature lands in `IND
 
 ## Records are immutable
 
-A spec and a closed ticket are **records** (`CONTEXT.md` defines both): written once, never amended. The frontmatter fence is bookkeeping, so `State:` can be added to a sealed spec; a body never changes.
+A spec and a closed ticket are **records** (`CONTEXT.md` defines both): written once, never amended. The frontmatter fence is bookkeeping, so `State:` can be added once to a sealed spec that lacks it, and is never rewritten; a body never changes.
 
 Diverge by citing. A ticket that diverges from its feature's spec cites the spec and states the divergence in its own body (precedent: `.seed/issues/seed-ui/issues/10-board-view-grouped-by-status.md`). If triage accepts it, the ticket's text, or an ADR for a hard-to-reverse or surprising decision, becomes the decision record; the spec stays untouched. Anything found after a ticket closes goes into a new ticket that references it (the findings rule in `.claude/rules/seedling.md`).
 
@@ -18,7 +18,7 @@ State: <effort|area>
 ---
 ```
 
-It is written once at a feature's founding and never rewritten. It names the feature's kind (State/Effort/Area in `CONTEXT.md`), not whether it has finished; `done` is not a valid value, since completion is computed from the tickets. A `spec.md` with no `State:` line, or a feature with no `spec.md` (only `map.md`, like `branding`), reads as `effort`. `seed.mjs validate` rejects only an explicit invalid value.
+Its only valid values are `effort` and `area`. It is written once, at founding or later to a sealed spec that lacks it, and never rewritten; the fence is bookkeeping, not record, so adding it leaves the spec body untouched. It names the feature's kind (State/Effort/Area in `CONTEXT.md`), not whether it has finished; `done` is not a valid value, since completion is computed from the tickets. A `spec.md` with no `State:` line, or a feature with no `spec.md` (only `map.md`, like `branding`), reads as `effort`. `seed.mjs validate` rejects only an explicit invalid value.
 
 ## `.seed/.local/INDEX.md`
 
