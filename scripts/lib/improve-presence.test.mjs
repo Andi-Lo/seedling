@@ -60,14 +60,21 @@ test('the invocation tells each argument apart and treats lesson text as evidenc
   ]);
 });
 
-test('every run takes an exclusive lock after seed.mjs index, retaken after a day', () => {
+test('every run takes an exclusive lock through seed.mjs, retaken after a day', () => {
   assertAll(requireSection(IMPROVE, '## Every run'), [
     /`git symbolic-ref --short refs\/remotes\/origin\/HEAD`/,
-    /`node \.claude\/skills\/seed\/scripts\/seed\.mjs index` in the main checkout/,
-    /set -C; date -u .*\.seed\/\.local\/improve\.lock/,
-    /older than a day, a run died: remove it and take it again with the same exclusive create/,
-    /report the lock and stop, leaving it in place/,
-    /Remove the lock this run took when the run ends, however it ends/,
+    /Before examining a candidate or creating a worktree, run `seed\.mjs improve lock`/,
+    /takes `\.seed\/\.local\/improve\.lock` in the main checkout exclusively, replacing one older than a day/,
+    /When it reports the lock held, report that and stop, leaving the lock in place/,
+    /`seed\.mjs improve unlock` removes the lock this run took when the run ends, however it ends/,
+  ]);
+});
+
+test("the run's worktree comes and goes through seed.mjs, never from inside it", () => {
+  assertAll(requireSection(IMPROVE, '## Every run'), [
+    /`seed\.mjs improve worktree <branch>` creates the branch off the default branch in the main checkout's `\.claude\/worktrees\/<branch with \/ as ->`/,
+    /keeps out of git through `\.git\/info\/exclude` when nothing ignores it/,
+    /`seed\.mjs improve remove <branch>` deletes that worktree, its uncommitted files, and the branch\. Run it from the main checkout/,
   ]);
 });
 
@@ -84,9 +91,10 @@ test('a run does nothing while a branch with the prefix waits; ancestry does not
 test('every decline writes a never-pruned line, one per group member', () => {
   assertAll(requireSection(IMPROVE, '## Every run'), [
     /Every decline, a skeptic's reject included, appends one line .*`\.seed\/\.local\/improve-declined\.jsonl` in the main checkout, never pruned/,
-    /"lesson":"<id8>","consumer":null,"applied":0,"wrong":2,"shown":5,"reason":"works as a lesson","date":/,
+    /"lesson":"<id8>","consumer":null,"applied":0,"misses":2,"shown":5,"reason":"works as a lesson","date":/,
     /The counts are the candidate's at that moment/,
-    /A declined group writes one line per member, each with its own counts, and a member whose `applied` or `wrong` count grows, or a candidate with no declined record that joins the group, brings its group back as one candidate/,
+    /A declined record belongs to the candidate whose `history` holds its `lesson` id, since a sharpening gives the lesson a new id/,
+    /A declined group writes one line per member, each with its own counts, and a member whose `applied` or `misses` count grows, or a candidate with no declined record that joins the group, brings its group back as one candidate/,
   ]);
   assert.match(read('CONTEXT.md'), /^\*\*Declined record\*\*:/m);
 });
@@ -95,7 +103,7 @@ test('a lesson run starts on the default branch with memory on, and skips only s
   assertAll(requireSection(IMPROVE, '## A lesson run'), [
     /Read `\.seed\/memory\/state\.json`; missing or unreadable means `inactive`\. With memory `inactive`, say so in one line and stop/,
     /The ranking counts what the default branch holds, so a checkout on another branch says so in one line and stops/,
-    /a declined candidate whose `applied` and `wrong` counts are no higher than its newest declined record/,
+    /a declined candidate whose `applied` and `misses` counts are no higher than its newest declined record/,
     /a consumer's candidate that a spec or Issue names by consumer and short id as work that would settle its pitfall, open, or settled it, closed/,
     /a mention as test data or an example skips nothing\. An own-log lesson is never skipped for being named/,
     /a candidate naming a platform other than the run's, reported and not counted/,
@@ -107,8 +115,8 @@ test('several-logs groups come first, ordered by evidence', () => {
     /group candidates that describe one pitfall by reading their text/,
     /one change would settle every one of them, and a shared topic is not enough/,
     /A member skipped at step 2 leaves its group, except a declined member whose group another member brings back/,
-    /A group is one candidate, named by its member with the highest `wrong`, then `applied`, then this repository's own record/,
-    /Groups come first, ordered among themselves by summed `wrong`, then summed `applied`, then number of logs; single-log candidates follow by `wrong`, then `applied`, then the later of `lastWrong` and `lastApplied`; each descending, never file order/,
+    /A group is one candidate, named by its member with the highest `misses`, then `applied`, then this repository's own record/,
+    /Groups come first, ordered among themselves by summed `misses`, then summed `applied`, then number of logs; single-log candidates follow by `misses`, then `applied`, then the later of `lastWrong` and `lastApplied`; each descending, never file order/,
   ]);
 });
 
@@ -133,8 +141,10 @@ test('an examined candidate is declined with the first reason that fits', () => 
     /The Lesson sweep answers a miss by sharpening the lesson, so one miss is none: a recorded miss takes two or more, summed over the wordings in `history`/,
     /Each wording counts the `Lesson <id8> wrong:` lines citing it \(the link's `wrong`\)/,
     /A wording that a sharpening replaced counts at least one, since the sharpening answered a miss, which its own lines may already be/,
-    /The incident that wrote the lesson, a supersede that changes only `paths`, and a `Lessons-shown:` trailer are no miss/,
-    /a consumer's tracker is out of reach, so its misses are its `history`\. In a group, each member counts its own misses, never summed, and one member's recorded miss is the group's/,
+    /A sharpening rewrites a wording that has the `When:`, `Do:`, `Check:`, `Because:` shape; a rewrite into that shape is a reformat, and a supersede that changes only `paths` rewrites nothing/,
+    /A `wrong:` line saying the lesson fired where it does not apply is a misfire, which calls for a narrower trigger; it, the incident that wrote the lesson, and a `Lessons-shown:` trailer are no miss/,
+    /The record's `misses` counts the wrong lines and sharpenings, misfires included/,
+    /A consumer's tracker is out of reach, so its misses are its `misses` less its misfires\. In a group, each member counts its own misses, never summed, and one member's recorded miss is the group's/,
     /Wrong behaviour needs no miss/,
   ]);
 });
@@ -158,7 +168,7 @@ test('the proposal routes by two questions and writes on its own branch', () => 
 test('the skeptic: none on the fix route, a reject removes the branch, the run ends at the verdict', () => {
   assertAll(requireSection(IMPROVE, '## A lesson run'), [
     /by \[challenging\]\(challenging\.md\); the fix route has no skeptic/,
-    /A reject removes the unpushed worktree and branch and writes a declined record/,
+    /A reject removes the unpushed worktree and branch with `seed\.mjs improve remove` and writes a declined record/,
     /The run ends at the verdict.*`\/seed fix` does not run/,
   ]);
 });
@@ -167,8 +177,7 @@ test('a named Issue builds as one Batch, with land read from the default branch'
   assertAll(requireSection(IMPROVE, '## Named Issues'), [
     /builds `ready-for-agent` Issues of one Feature as one Batch\. It reads no lesson evidence and runs no ranking, proposal, or skeptic, so memory may be `inactive`/,
     /Read `land` from the default branch, never the worktree/,
-    /git -c core\.longpaths=true worktree add <path> -b improve\/<feature-slug>-<NN>/,
-    /`<path>` the main checkout's `\.claude\/worktrees\/<branch with \/ as ->`/,
+    /`seed\.mjs improve worktree improve\/<feature-slug>-<NN>`, with `NN` the first Issue's number, and work in the folder it prints/,
     /The start gate's record goes into the report, and the run goes on/,
     /a step that would ask the maintainer.*becomes an ask too/,
     /A choice it would stop for is made, recorded in that Issue's Built section, and listed as an ask/,
@@ -183,7 +192,7 @@ test('land on pushes after re-checking origin and opens a draft over an ask; lan
     /the branch stays local and the report holds the description/,
     /`keep` and `discard` take the lock and ask the maintainer to confirm before acting/,
     /`keep` pushes the waiting branch and opens the pull request, rebuilding the description/,
-    /`discard` names the worktree and branch in its question, since neither can be undone, then runs `git worktree remove` and `git branch -D`/,
+    /`discard` names the worktree and branch in its question, since neither can be undone, then runs `seed\.mjs improve remove <branch>`/,
   ]);
 });
 
@@ -210,7 +219,9 @@ test('the trigger contract names the session, its permissions, and no scheduler'
   const body = requireSection(CYCLE_DOC, '## The trigger');
   assertAll(body, [
     /opens a Host session in the repository's main checkout with the prompt `\/seed improve`/,
-    /git and node without a prompt, and `gh` when `land` is on/,
+    /the `seed` Skill, the Read, Write, Edit, Glob, Grep, and Agent tools, and shell commands that start with `git` or `node`, plus `gh` when `land` is on/,
+    /--allowedTools "Skill" "Read" "Write" "Edit" "Glob" "Grep" "Agent" "Bash\(git:\*\)" "Bash\(node:\*\)"/,
+    /From Git Bash on Windows it sets `MSYS_NO_PATHCONV=1`/,
     /last message is the run's report/,
     /On a Host without subagents every stage runs inline, in sequence/,
   ]);

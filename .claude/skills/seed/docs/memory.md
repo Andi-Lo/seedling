@@ -221,11 +221,13 @@ and writes nothing. With memory `inactive` it prints one line saying so. Code:
 
 `seed.mjs lessons --candidates [<feature>]` prints every live lesson as one JSON record per line
 (a candidates file) with `id`, `type`, `feature`, `repoGlobal`, `paths`, `applied`, `lastApplied`,
-`shown`, `wrong`, `lastWrong`, `history` (every record on its supersede chain, oldest first, with
-short `id`, `ts`, `wrong` (the count of wrong lines citing that id), and `content` on all but the newest, whose
-wording is the record's), and `content`. It orders by `wrong` count, then applied count, then the
-latest dated verdict; the chain never orders. It reads
-and prints the same as `seed.mjs lessons`. Code: `.claude/skills/seed/scripts/memory/candidates.mjs`.
+`shown`, `wrong`, `lastWrong`, `misses`, `history` (every record on its supersede chain, oldest
+first, with short `id`, `ts`, `wrong` (the count of wrong lines citing that id), and `content` on
+all but the newest, whose wording is the record's), and `content`. `misses` sums, per wording, its
+wrong lines, or one when a sharpening replaced it: a rewrite of a wording that has the
+`LESSON_LABELS` shape, so neither a reformat into the shape nor a `paths`-only supersede counts. It
+orders by `misses`, then applied count, then the latest dated verdict. It reads and prints the same
+as `seed.mjs lessons`. Code: `.claude/skills/seed/scripts/memory/candidates.mjs`.
 
 ## Merging
 

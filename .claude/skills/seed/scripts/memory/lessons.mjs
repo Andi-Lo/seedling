@@ -65,7 +65,7 @@ function main() {
   const entries = readLessons(root, { feature: rest[0] ?? null }) ?? [];
   const rows = countApplied(entries, appliedSources(root));
   if (candidates) {
-    const text = formatCandidates(rankCandidates(rows).map(candidateRecord));
+    const text = formatCandidates(rankCandidates(rows.map(candidateRecord)));
     if (text) console.log(text);
     return;
   }

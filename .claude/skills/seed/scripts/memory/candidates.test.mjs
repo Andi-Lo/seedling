@@ -38,10 +38,10 @@ const verdict = (lesson, word, date) => ({
 });
 
 function ranked(entries, sources) {
-  return rankCandidates(countApplied(entries, sources)).map(candidateRecord);
+  return rankCandidates(countApplied(entries, sources).map(candidateRecord));
 }
 
-test('ranks by wrong, then applied, then the latest evidence', () => {
+test('ranks by misses, then applied, then the latest evidence', () => {
   const missed = entry('missed');
   const busy = entry('busy');
   const recent = entry('recent');
@@ -91,7 +91,47 @@ test('a lesson with no evidence is listed, last', () => {
   assert.equal(records[1].wrong, 0);
 });
 
-test('every wording on the chain is printed, oldest first, and never orders', () => {
+const shaped = (word) => `When: ${word}. Do: act. Check: it held. Because: it cost a day.`;
+
+test('a sharpened wording counts one miss, or its wrong lines when they are more', () => {
+  const first = wording(shaped('first'), '2026-08-01T00:00:00.000Z');
+  const second = wording(shaped('second'), '2026-09-01T00:00:00.000Z');
+  const live = entry(shaped('live'), { earlier: [first, second] });
+  const [record] = ranked(
+    [live],
+    [
+      verdict(second, 'wrong', '2026-09-02T00:00:00Z'),
+      verdict(second, 'wrong', '2026-09-03T00:00:00Z'),
+      verdict(live, 'wrong', '2026-11-01T00:00:00Z'),
+    ],
+  );
+  assert.equal(record.misses, 1 + 2 + 1);
+});
+
+test('a reformat into the lesson shape and a paths-only supersede count no miss', () => {
+  const old = wording('Trigger: x. Lesson: y. Correction: z.', '2026-08-01T00:00:00.000Z');
+  const reformatted = wording(shaped('x'), '2026-09-01T00:00:00.000Z');
+  const live = entry(shaped('x'), { earlier: [old, reformatted], paths: ['src/**'] });
+  const [record] = ranked([live], []);
+  assert.equal(record.misses, 0);
+});
+
+test('a twice-sharpened lesson outranks one with a single wrong line', () => {
+  const sharpened = entry(shaped('c'), {
+    earlier: [wording(shaped('a'), TS), wording(shaped('b'), TS)],
+  });
+  const flagged = entry(shaped('flagged'));
+  const records = ranked([flagged, sharpened], [verdict(flagged, 'wrong', '2026-11-01T00:00:00Z')]);
+  assert.deepEqual(
+    records.map((record) => [record.content, record.misses]),
+    [
+      [shaped('c'), 2],
+      [shaped('flagged'), 1],
+    ],
+  );
+});
+
+test('every wording on the chain is printed, oldest first', () => {
   const first = wording('first', '2026-08-01T00:00:00.000Z');
   const second = wording('second', '2026-09-01T00:00:00.000Z');
   const sharpened = entry('sharpened', { earlier: [first, second] });
@@ -160,6 +200,7 @@ test('a record carries the short id, scope, paths, counts, and content, and roun
       shown: 0,
       wrong: 0,
       lastWrong: null,
+      misses: 0,
       history: [{ id: lesson.id.slice(0, 8), ts: TS, wrong: 0 }],
       content: 'When: a. Do: b. Check: c. Because: d.',
     },
