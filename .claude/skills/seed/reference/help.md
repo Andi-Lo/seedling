@@ -30,7 +30,7 @@ Keep steps 1–3 in one unbroken context window, and a Batch in one session ([re
 
 ## Codebase health
 
-- **`/seed architecture`** — in a spare moment, survey **deepening opportunities** that keep the codebase good for agents; the one you pick becomes an idea for `/seed grill`.
+- **`/seed architecture`** — in a spare moment, survey **deepening opportunities** that keep the codebase good for agents; the one you pick becomes an idea for `/seed grill`, and its shape is designed on [codebase-design](codebase-design.md).
 - **`/seed improve`** — one unattended improvement cycle, for a trigger such as a scheduled task. Without arguments it ranks the memory log's lessons, picks one that indicates a shortcoming, writes a proposal on its own branch, and has a skeptic challenge it; given `ready-for-agent` Issue paths, it builds them as one Batch. The merge stays yours.
 
 ## Vocabulary underneath
