@@ -45,6 +45,8 @@ Hand-editing a ticket is the **human triage path**: flip its `Status:` line your
 
 Staging is scoped, not `git add -A`. `seed.mjs start` records the tree's dirty paths as a claim-time baseline; `seed.mjs close` stages what changed since then, plus the ticket file. It never stages a path already dirty at claim time, even one this ticket edits, because close cannot tell that edit from a peer's. A clean tree at claim time stages everything. Each withheld path is printed after the commit with the reason "dirty before this ticket was claimed".
 
+A removal the ticket's work already staged (`git rm`, `git rm --cached` under a new `.gitignore` rule, the old path of a `git mv`) is part of the ticket's work and lands in its commit. Close skips `git add` for it, since `git add` rejects a path whose removal the index already records, and the commit report lists it.
+
 Before staging, `seed.mjs close` checks `.seed/.local/sessions.json` for a live foreign claim (another session's ticket with no `closedAt`, the detector the `Stop` gate in `.claude/skills/seed/docs/quality-gate-hooks.md` uses). If one exists, it refuses and names every dirty path outside this ticket's bookkeeping (the ticket file, the session store, the note file). That guard is the only refusal over dirty paths; scoping only narrows what an unrefused close stages.
 
 The baseline does not catch a peer who starts writing after the claim; `seed.mjs start`'s main-worktree refusal (issue-tracker.md's "The start/close ritual") covers that by keeping sessions out of a shared tree.
