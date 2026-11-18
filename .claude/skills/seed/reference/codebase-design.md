@@ -8,9 +8,9 @@ Use these terms exactly, never the words listed under _Avoid_.
 
 **Module** — anything with an interface and an implementation, at any scale: a function, class, package, or tier-spanning slice. A module has exactly one interface. _Avoid_: unit, component, service.
 
-**Interface** — everything a caller must know to use the module correctly: the type signature, plus invariants, ordering constraints, error modes, required configuration, and performance characteristics. _Avoid_: API, signature (both name only the type-level surface).
+**Interface** — everything a caller must know to use the module correctly: the type signature, plus invariants, ordering constraints, error modes, required configuration, and performance characteristics. _Avoid_: API, signature, the TypeScript `interface` keyword, a class's public methods (all name only part of the surface).
 
-**Implementation** — the module's body of code. A small adapter can have a large implementation (a Postgres repo), and a large adapter a small one (an in-memory fake). Say "adapter" when the seam is the topic, "implementation" otherwise.
+**Implementation** — the module's body of code, its substance; distinct from **Adapter**, which names its role. A Postgres repo is a small adapter with a large implementation; an in-memory fake is a large adapter with a small implementation. Say "adapter" when the seam is the topic, "implementation" otherwise.
 
 **Depth** — leverage at the interface: the behaviour a caller or test can exercise per unit of interface it must learn. A module is **deep** when a large amount of behaviour sits behind a small interface, **shallow** when the interface is nearly as complex as the implementation. Depth is not a ratio of implementation lines to interface lines; that ratio rewards padding.
 
