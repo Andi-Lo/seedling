@@ -171,8 +171,10 @@ through `additionalContext`: label, content, the two verdict lines, and a note t
 does not fit needs neither. The tool call proceeds unchanged. A file outside the repository or under
 `.seed/memory/` triggers nothing; the hook checks the tool name before the memory state.
 
-- **Once per agent.** A subagent gets lessons its parent saw. A `SessionStart` with source
-  `compact` or `clear` re-arms the main agent's lessons.
+- **Once per agent.** A subagent gets a lesson again even when its parent already saw it, since it
+  starts with an empty context.
+- **Re-armed by compaction.** After a `SessionStart` with source `compact` or `clear`, the main
+  agent gets each matching lesson again.
 - **Idempotent.** A repeated `tool_use_id` gets the same answer and writes nothing. Without
   `tool_use_id`, each lesson arrives once.
 - **Within budget.** Matches render in catalog order within 9,000 characters, leaving room for one
