@@ -16,7 +16,7 @@ Refute the proposal; its prose is not the target. Work these in order, spending 
 6. Does it reverse an ADR or a spec's Out of Scope without saying so?
 7. Does the proposal contradict itself?
 
-The reply gives one block per objection — severity, evidence, the change asked — then **approve**, **revise** with the changes required, or **reject** with the reason, then what it could not check. Reject means the premise or approach fails. A blocking objection quotes its evidence: the contradicted line and its path, the output that falsifies a claim, the passage that permits a named failure, or a contradiction's quoted pair. An objection without one is advisory and says what was checked.
+The reply gives one block per objection — severity, evidence, the change asked — then **approve**, **revise** with the changes required, or **reject** with the reason, then what it could not check. Reject means the premise or approach fails, not that the text needs work: a sound proposal whose text needs work gets revise. A blocking objection quotes its evidence: the contradicted line and its path, the output that falsifies a claim, the passage that permits a named failure, or a contradiction's quoted pair. An objection without one is advisory and says what was checked.
 
 ## The proposer
 
@@ -26,4 +26,4 @@ The proposal is committed before the challenge, and the revision is a commit of 
 
 The proposal gains a `## Skeptic` section beside `## Decided without you`, one heading per reply: every objection, its answer, the passage changed, and the verdict. A consumer's evidence is restated in harness terms, never quoted.
 
-Without subagents, the session puts the brief to itself with only the proposal and the evidence in view, keeping the reply apart from its verdicts.
+Without subagents, the session puts the brief to itself with only the proposal and the evidence in view, as `/seed review` runs its axes, keeping the reply apart from its verdicts. The rounds run as they do with a subagent, so a first reply of approve or reject still ends the challenge.
