@@ -21,7 +21,7 @@ Issues and specs are markdown files under `.seed/issues/`, committed with the co
 - `seed.mjs validate` checks every issue's frontmatter (presence, order, valid `Status:`) and each feature's `Blocked by:` edges (a `#NN`/`NN` reference to a missing ticket, or a cycle) in the `Stop` gate.
 - `seed.mjs check-ticket <path>` warns when `Status:` is `done`/`resolved` but an `## Acceptance criteria` box is unchecked. The `PostToolUse` hook blocks the edit that introduces the mismatch ([quality-gate-hooks.md](quality-gate-hooks.md)).
 - `seed.mjs new-issue <feature-slug> <title> [--status <status>] [--blocked-by <text>] [--blocks <NN,NN>] [--type <research|prototype|grilling|task>]` scaffolds an auto-numbered issue; prefer it to hand-writing one. Without `--type` the body is `## What to build` / `## Acceptance criteria`; with it, a `Type:` line and `## Question`, and `Status:` defaults by type ([triage-labels.md](triage-labels.md)). Write the body afterward with `Write`/`Edit`, never through argv or a heredoc. It errors when the feature directory does not exist.
-- `--blocks <NN,NN>` adds the new issue to `Blocked by:` on each listed issue, and writes nothing if one is missing or terminal.
+- `--blocks <NN,NN>` adds the new issue to `Blocked by:` on each listed issue. If any listed issue is missing or terminal, `new-issue` refuses and writes nothing, not even the new issue.
 - `seed.mjs draft "<title>"` captures a **Draft** (`CONTEXT.md`) at `.seed/issues/drafts/issues/NN-<slug>.md`: frontmatter only, `Status: needs-triage`, creating `drafts/` on first use. `drafts/` has no `spec.md`. A Draft is never claimed, closed, or named in a `Ticket:` trailer, and carries no link back from `/seed explore` or `/seed grill`. Delete one with `rm`/`git rm`.
 - A `## Blocked by` body section, when present, is free-text rationale for the frontmatter value; no tool parses it.
 - Comments append under a `## Comments` heading at the bottom.
@@ -56,7 +56,7 @@ Verifies the acceptance criteria with `seed.mjs check-ticket` and refuses on an 
 - A failing quality gate refuses the close and restores `Status:`.
 - After committing, it prints `seed.mjs check-structure` warnings without refusing; limits live under `structure` in `.seed/config.json`, and the Batch review blocks on them.
 - `--message` defaults to the ticket's `Title`.
-- `--note-file <path>` adds a **Closure note** (`CONTEXT.md`), such as a deliberate deviation, to `## Comments` and commits the closure separately. Pass a file, never inline text. Without it, everything lands in one commit, as most closures should.
+- `--note-file <path>` adds a **Closure note** (`CONTEXT.md`), information that did not exist when the implementation was written, such as a deliberate deviation or after-the-fact verification, to `## Comments` and commits the closure separately. Pass a file, never inline text. Without it, everything lands in one commit, as most closures should.
 
 **Closing is one-way.** `seed.mjs close` refuses a terminal ticket, and nothing reopens one. Anything learned later is a new ticket referencing it.
 
