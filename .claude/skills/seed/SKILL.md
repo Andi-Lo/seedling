@@ -30,7 +30,6 @@ Paths in a reference are relative to `reference/`. References write `seed.mjs <c
 | `spike`        | [spike.md](reference/spike.md)               | Builds an idea unattended on its own branch, then keeps or discards it.    |
 | `explain`      | [explain.md](reference/explain.md)           | Writes a learning document about a branch or a subsystem.                  |
 | `architecture` | [architecture.md](reference/architecture.md) | Surveys deepening opportunities and placement drift.                       |
-| `improve`      | [improve.md](reference/improve.md)           | Proposes a change from lesson evidence, or builds named Issues unattended. |
 
 ## Methods
 
@@ -39,7 +38,6 @@ Commands load these; load one directly when its subject is the question.
 | Method                  | Reference                                                      |
 | ----------------------- | -------------------------------------------------------------- |
 | `grilling`              | [grilling.md](reference/grilling.md)                           |
-| `challenging`           | [challenging.md](reference/challenging.md)                     |
 | `domain-modeling`       | [domain-modeling.md](reference/domain-modeling.md)             |
 | `codebase-design`       | [codebase-design.md](reference/codebase-design.md)             |
 | `testing`               | [testing.md](reference/testing.md)                             |

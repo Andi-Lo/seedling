@@ -1,7 +1,7 @@
 ---
 Title: The improve-replay suite measures the improvement cycle with planted cases
 Status: ready-for-agent
-Blocked by: 03
+Blocked by: 03, the redesigned improvement cycle, since `/seed improve` lives only on the tag `improvement-cycle-v1` until its fresh spec is built
 ---
 
 ## What to build

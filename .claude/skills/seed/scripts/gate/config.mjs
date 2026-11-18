@@ -9,8 +9,6 @@ export const DEFAULT_CONFIG = {
   commentRatio: { minRunLines: 6, ratio: 3, exemptFiles: [] },
   setup: { steps: [] },
   guards: { bashFileWrite: true },
-  // `bundleSource` is set only in seedling, where the Seed bundle is the project's own code.
-  improve: { land: false, bundleSource: false },
   structure: {
     defaultLimit: 7,
     folderLimits: {},

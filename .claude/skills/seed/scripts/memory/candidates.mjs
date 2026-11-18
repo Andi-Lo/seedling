@@ -1,14 +1,8 @@
 /* eslint-disable */
 // The candidates mode of `seed.mjs lessons`: one JSON record per live lesson, ranked by the
-// evidence that a lesson calls for a change. `/seed improve` reads the records, and a candidates
-// file it is given holds records in the same format.
+// evidence that a lesson calls for a change. A candidates file holds records in the same format.
 import { SHORT_ID_LENGTH } from './digest.mjs';
 import { GLOBAL_FEATURE, missingLessonLabel } from './log/log-validation.mjs';
-
-// A lesson run examines this many candidates from the top and takes at most this many to a
-// proposal; the `/seed improve` reference states both, and a parity test holds them equal.
-export const CANDIDATES_EXAMINED = 3;
-export const BUILDS_PER_RUN = 1;
 
 function instant(date) {
   return date === null || date === undefined ? -Infinity : Date.parse(date);

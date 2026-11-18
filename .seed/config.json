@@ -22,10 +22,6 @@
       }
     ]
   },
-  "improve": {
-    "land": true,
-    "bundleSource": true
-  },
   "commentRatio": {
     "exemptFiles": ["eslint.config.js"]
   },

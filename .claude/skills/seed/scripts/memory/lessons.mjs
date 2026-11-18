@@ -2,8 +2,8 @@
 /* eslint-disable */
 // `seed.mjs lessons [--candidates] [<feature>]`: lists each live lesson with how often it was
 // shown, applied, and found wrong, so a maintainer can see whether memory is used and which lessons
-// earn their place; `--candidates` prints the same counts as ranked JSON records for
-// `/seed improve`. Read-only; the counting lives in `applied.mjs`, the ranking in
+// earn their place; `--candidates` prints the same counts as JSON records ranked by the evidence
+// that a lesson calls for a change. Read-only; the counting lives in `applied.mjs`, the ranking in
 // `candidates.mjs`. Without a feature it lists every scope.
 import { execFileSync } from 'node:child_process';
 import { globSync, readFileSync } from 'node:fs';

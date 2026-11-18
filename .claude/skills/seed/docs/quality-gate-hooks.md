@@ -79,7 +79,6 @@ Then make a real tool call against a disposable path to prove Claude Code invoke
 - `commentRatio` — `minRunLines` (default 6), `ratio` (default 3), `exemptFiles` (repo-relative paths).
 - `setup.steps` — steps `npm run setup` runs after `npm install`, each `{ "label", "command", "args", "cwd" }`.
 - `guards` — `bashFileWrite` (default `true`); `false` turns the Bash file-write guard off. No env var or per-command marker does.
-- `improve` — `land` (default `false`); `true` lets `/seed improve` push its branch and open a pull request. `bundleSource` (default `false`) marks the repository the Seed bundle is developed in; only seedling sets it.
 - `structure` — the structural check's `defaultLimit` (default 7), `folderLimits`, and `exempt` globs, each with a `reason`.
 - `docs.architecture` — the architecture document's path, read by agents per `.claude/skills/seed/docs/architecture-document.md`; the gate ignores it.
 

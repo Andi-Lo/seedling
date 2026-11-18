@@ -1,6 +1,6 @@
-// Merges the improvement candidates of the consumer checkouts on this machine for seedling's own
-// `/seed improve`; see .seed/issues/improvement-cycle/spec.md. Reads each checkout as it stands
-// and writes nothing there.
+// Merges the improvement candidates of the consumer checkouts on this machine into one ranked list;
+// see .seed/issues/improvement-cycle/spec.md. Reads each checkout as it stands and writes nothing
+// there.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';

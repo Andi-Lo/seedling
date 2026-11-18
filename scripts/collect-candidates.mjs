@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // `npm run collect-candidates` -- prints the ranked improvement candidates of seedling's main
 // checkout and every checkout in consumers.json, in the format of `seed.mjs lessons --candidates`,
-// so the output redirects into a candidates file for `/seed improve`. One line per checkout goes
-// to stderr. Writes nothing.
+// so the output redirects into a candidates file. One line per checkout goes to stderr. Writes nothing.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mainCheckout, readConsumerList } from './lib/bump-consumers.mjs';
