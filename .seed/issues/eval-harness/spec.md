@@ -36,6 +36,7 @@ A maintainer-only eval harness. A **suite** is a folder of **cases** stored as d
 20. `improve-replay` also carries planted cases with a known right answer: a proposal the skeptic must reject, and a lesson that works as a lesson and must get no proposal. Its report states the cycle's rejection rate and its false-proposal rate.
 21. Nothing in the eval harness reaches a consumer: `sync` never copies it, and no consumer checkout is written by a run.
 22. A comprehension case records the version of its doc it was written against. The report lists every case whose doc differs in the first variant from that version as possibly stale, so the maintainer sees which expected answers to recheck.
+23. Each variant answers every comprehension case several times, as many as the suite sets unless prepare is given `--answers <n>`. A case's score is the mean of its answers, and the report shows each case's lowest and highest answer beside it, so a regression that rests on one disagreeing answer shows as one.
 
 ## Seams
 
@@ -58,6 +59,7 @@ A maintainer-only eval harness. A **suite** is a folder of **cases** stored as d
 - **Grading.** The grader runs on the session's default model, whatever the variants under test use, and only with read-only git commands. Comprehension grading compares each answer with the frozen expected answer. Task grading scores criteria met, process (0–10) and quality (0–10), and judges whether the code is worth reusing.
 - **Cost estimate.** Each finished run records its agent count and token use in the run folder. Prepare estimates from the suite's last recorded run, and a suite with no history estimates from its agent count alone.
 - **Doc version.** A comprehension case stores the git blob id of its doc as it stood when the case was written. Staleness compares that id with the doc's blob in the first variant, the reference a run measures against. A later variant that differs from it is the change under test, not staleness.
+- **Answers per case.** `suite.json` names the default, and `doc-comprehension` sets 3. In the doc-trim evaluation, two answers per scenario moved one doc's 20-point score by up to 2 between identical runs.
 - **Run id.** `<suite>-<yyyymmdd>-<n>`, passed to the Workflow as an argument, because a Workflow script cannot read the clock.
 - **Seeding `doc-comprehension`.** The doc-trim evaluation's 320 scenarios become its cases. Their expected answers come from the pre-trim text, so each records the pre-trim blob, and a case whose doc changed on purpose since then is regenerated (Behaviour 4) before the suite is first used as a baseline.
 
