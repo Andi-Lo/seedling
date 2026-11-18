@@ -52,14 +52,15 @@ Say what is true.
 
 Spell out acronyms and unfamiliar terms the first time they appear, or use plain ones.
 
-- "Enable the RBAC policy before the CRD is applied." → "Enable role-based access control (RBAC) before applying the CustomResourceDefinition (CRD)."
+- "Enable the RBAC policy before the CRD is applied, or the reconciler will error." → "Enable role-based access control (RBAC) before applying the CustomResourceDefinition (CRD), or the reconciler will error."
 
 #### Match person to the artefact
 
 Docs, READMEs, and guides address the reader as "you". Code comments, ADRs, and commit messages address no one, so name the subject.
 
 - Doc: "Users must configure the API key before the client can be used." → "Configure your API key before you use the client."
-- Comment or ADR: "You need to use Postgres here." → "We chose Postgres for its `jsonb` indexing."
+- Comment: "You should note that this retries twice." → "The loader retries twice before giving up."
+- ADR: "You need to use Postgres here." → "We chose Postgres for its `jsonb` indexing."
 
 #### Give list items one grammatical form
 
