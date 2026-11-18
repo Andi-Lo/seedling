@@ -128,6 +128,13 @@ export function planStagedPaths({ baseline, dirty, bookkeeping, exclude = [] }) 
   return { staged, withheld };
 }
 
+// The subset of a plan's staged paths that still needs `git add`. A removal the index already
+// records stays in `staged` (it lands in the commit and the report) but is not added again.
+export function pathsToAdd({ staged, stagedRemovals }) {
+  const removals = new Set(stagedRemovals);
+  return staged.filter((filePath) => !removals.has(filePath));
+}
+
 export function foreignClaimRefusal({ ticket, foreignTicket, unrelated }) {
   return (
     `${ticket}: refusing to close — ticket ${foreignTicket} has a live claim on this tree, and ` +

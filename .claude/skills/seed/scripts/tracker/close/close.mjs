@@ -20,6 +20,7 @@ import {
   foreignClaimRefusal,
   parseCloseArgs,
   planCloseGuard,
+  pathsToAdd,
   planStagedPaths,
   terminalStatusRefusal,
 } from './close-plan.mjs';
@@ -39,6 +40,7 @@ import {
   hasStagedChanges,
   repoRoot,
   stagedPaths,
+  stagedRemovals,
   stagePaths,
   untrackedPaths,
 } from '../git.mjs';
@@ -46,6 +48,10 @@ import {
 function fail(message) {
   console.error(message);
   process.exitCode = 1;
+}
+
+function stagePlan(root, plan) {
+  stagePaths(root, pathsToAdd({ staged: plan.staged, stagedRemovals: stagedRemovals(root) }));
 }
 
 function runSeedCommand(command, args, cwd) {
@@ -180,7 +186,7 @@ function main() {
         exclude: [...neverStage, ticket],
       });
       withheld = plan.withheld;
-      if (plan.staged.length > 0) stagePaths(root, plan.staged);
+      stagePlan(root, plan);
       if (hasStagedChanges(root)) {
         const paths = stagedPaths(root);
         commit(root, buildCommitMessage({ subject, ticket: trailerTicket }));
@@ -207,7 +213,7 @@ function main() {
         exclude: neverStage,
       });
       withheld = plan.withheld;
-      if (plan.staged.length > 0) stagePaths(root, plan.staged);
+      stagePlan(root, plan);
       if (!hasStagedChanges(root)) {
         return fail(`${ticket}: nothing staged to commit — is the work already committed?`);
       }

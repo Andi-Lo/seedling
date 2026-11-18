@@ -15,6 +15,7 @@ import {
   cruftRefusal,
   foreignClaimRefusal,
   parseCloseArgs,
+  pathsToAdd,
   planCloseGuard,
   planStagedPaths,
   terminalStatusRefusal,
@@ -186,6 +187,43 @@ test('planStagedPaths stages a deletion the same as any other path new since the
     bookkeeping: [],
   });
   assert.deepEqual(plan, { staged: ['removed.mjs'], withheld: ['keep-withheld.md'] });
+});
+
+// The three shapes of a removal the index already records, as `git status --no-renames` lists
+// them: a directory under `git rm -r`, a file under `git rm --cached` that .gitignore now covers,
+// and the old path of a `git mv`. Each stays in the plan's staged paths and needs no `git add`.
+for (const { name, dirty, removals, added } of [
+  {
+    name: 'git rm -r',
+    dirty: ['old-dir/one.mjs', 'old-dir/two.mjs'],
+    removals: ['old-dir/one.mjs', 'old-dir/two.mjs'],
+    added: [],
+  },
+  {
+    name: 'git rm --cached plus .gitignore',
+    dirty: ['generated.json', '.gitignore'],
+    removals: ['generated.json'],
+    added: ['.gitignore'],
+  },
+  {
+    name: 'git mv',
+    dirty: ['old-name.mjs', 'new-name.mjs'],
+    removals: ['old-name.mjs'],
+    added: ['new-name.mjs'],
+  },
+]) {
+  test(`planStagedPaths keeps a ${name} removal in the commit but pathsToAdd leaves it out`, () => {
+    const plan = planStagedPaths({ baseline: [], dirty, bookkeeping: [] });
+    assert.deepEqual(plan.staged, dirty);
+    assert.deepEqual(pathsToAdd({ staged: plan.staged, stagedRemovals: removals }), added);
+  });
+}
+
+test('pathsToAdd keeps a deletion the index does not record yet', () => {
+  assert.deepEqual(pathsToAdd({ staged: ['gone.mjs', 'src.mjs'], stagedRemovals: [] }), [
+    'gone.mjs',
+    'src.mjs',
+  ]);
 });
 
 test('planStagedPaths never stages or reports an excluded path', () => {
