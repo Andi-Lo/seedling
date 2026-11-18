@@ -23,7 +23,7 @@ Read `CONTEXT.md` and the area's ADRs first. Then spawn a sub-agent to walk the 
 - tightly-coupled modules leaking across their seams;
 - code that is untested, or hard to test through its current interface.
 
-A suspected shallow module is a candidate when it passes the **deletion test**: deleting it would concentrate complexity, not just move it.
+Apply the [deletion test](codebase-design.md#principles) to anything you suspect is shallow. If deleting it would let its complexity collapse into one place (a pass-through whose logic merges into a deeper module), it is a deepening candidate; if the complexity would reappear across N callers, it already earns its keep. Name each candidate in codebase-design terms, used exactly.
 
 The same walk surveys **placement drift** against the Structural Conventions:
 
@@ -35,7 +35,7 @@ The same walk surveys **placement drift** against the Structural Conventions:
 
 Write a self-contained HTML file to `<tmpdir>/architecture-review-<timestamp>.html`, outside the repo and fresh each run. `<tmpdir>` is `$TMPDIR`, else `/tmp` (`%TEMP%` on Windows). Open it (`xdg-open <path>` on Linux, `open <path>` on macOS, `start <path>` on Windows) and tell the user its absolute path.
 
-Follow [HTML Report Format](architecture-report.md). Each deepening candidate is a [candidate card](architecture-report.md#candidate-card) with a before/after visualisation, and the report ends with the [top recommendation](architecture-report.md#top-recommendation-section). Placement drift gets its own section, one row per finding: the files, the convention row it breaks (quoted), and the move that restores it. When a flat dump is also a shallow module, say so in both places.
+Follow [HTML Report Format](architecture-report.md). Each deepening candidate is a [candidate card](architecture-report.md#candidate-card) with a before/after visualisation, and the report ends with the [top recommendation](architecture-report.md#top-recommendation-section). Placement drift gets its own section, one row per finding: the files, the convention row it breaks (quoted), and the move that restores it. When a flat dump is also a shallow module, list it in both places and note on each entry that the two findings share one cause.
 
 Name things by the concepts in `CONTEXT.md`: "the Order intake module", not "the FooBarHandler".
 
