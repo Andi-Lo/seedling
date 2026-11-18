@@ -4,7 +4,7 @@
 
 ## The skeptic
 
-It receives the committed proposal's path; the evidence verbatim — every wording on the lesson's supersede chain, its counts, and the Issues and commits citing it, or for a consumer's lesson only the consumer, short id, counts, and restatement; and pointers to `CONTEXT.md`, the ADRs, the architecture document if present, and `.seed/issues/`. It gets none of the proposer's reasoning. It reads and runs read-only commands and writes nothing; it reads a lesson from the log or the candidates output, never through `seed.mjs lesson`, which records a showing.
+It receives the committed proposal's path; the evidence verbatim — every wording on the lesson's supersede chain, its counts, and the Issues and commits citing it, or for a consumer's lesson only the consumer, short id, counts, each `history` link's `ts`, `wrong`, and whether its wording differs from the link before it, and restatement; and pointers to `CONTEXT.md`, the ADRs, the architecture document if present, and `.seed/issues/`. It gets none of the proposer's reasoning. It reads and runs read-only commands and writes nothing; it reads a lesson from the log or the candidates output, never through `seed.mjs lesson`, which records a showing.
 
 Refute the proposal; its prose is not the target. Work these in order, spending effort where it is weakest:
 
@@ -13,7 +13,7 @@ Refute the proposal; its prose is not the target. Work these in order, spending 
 3. Does the tracker already hold this work, built or specified? Search `.seed/issues/` for the lesson's ids and the files the change touches.
 4. Does a smaller change — a sharper lesson, one line of always-loaded text — do the same? Name it; doing nothing counts.
 5. What does the change cost every session? Tokens loaded, tool calls a guard inspects, legitimate calls it denies.
-6. Does it reverse an ADR or a spec's Out of Scope without saying so?
+6. Does it reverse an ADR, a spec's Out of Scope, or a closed Issue's recorded rejection without saying so?
 7. Does the proposal contradict itself?
 
 The reply gives one block per objection — severity, evidence, the change asked — then **approve**, **revise** with the changes required, or **reject** with the reason, then what it could not check. Reject means the premise or approach fails, not that the text needs work: a sound proposal whose text needs work gets revise. A blocking objection quotes its evidence: the contradicted line and its path, the output that falsifies a claim, the passage that permits a named failure, or a contradiction's quoted pair. An objection without one is advisory and says what was checked.

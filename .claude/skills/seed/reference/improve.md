@@ -5,7 +5,7 @@ Turns lesson evidence into a challenged proposal, or builds Issues the maintaine
 ## Invocation
 
 - **none** — rank this repository's lessons ([A lesson run](#a-lesson-run)).
-- **`<id8>`** — examine that lesson of this repository's own log alone, ignoring the declined record and the skips. An id that matches no record ends the run in one line naming it: no candidate. A consumer's lesson needs a candidates file.
+- **`<id8>`** — examine that lesson of this repository's own log alone, ignoring the declined record and the skips: no grouping, and the report names no other candidate, though the proposal may cite a related lesson as evidence. An id that matches no record ends the run in one line naming it: no candidate. A consumer's lesson needs a candidates file.
 - **`<candidates file>`** — examine its records (`seed.mjs lessons --candidates` output) in place of the ranking. A record's `consumer` names its log; none, or the main checkout's folder name, means this repository's own.
 - **`<issue path>…`** — build the Issues ([Named Issues](#named-issues)). A path under `.seed/issues/*/issues/` is an Issue; any other file is a candidates file.
 - **`keep`**, **`discard`** — settle the one waiting branch; no argument ([Hand-over](#hand-over)).
@@ -30,7 +30,7 @@ Turns lesson evidence into a challenged proposal, or builds Issues the maintaine
   {"lesson":"<id8>","consumer":null,"applied":0,"wrong":2,"shown":5,"reason":"works as a lesson","date":"2026-11-16"}
   ```
 
-  The counts are the candidate's at that moment; `consumer` is its checkout, `null` for this repository's own. A declined group writes one line per member, each with its own counts, and a member whose `applied` or `wrong` count grows brings its group back as one candidate.
+  The counts are the candidate's at that moment; `consumer` is its checkout, `null` for this repository's own. A declined group writes one line per member, each with its own counts, and a member whose `applied` or `wrong` count grows, or a candidate with no declined record that joins the group, brings its group back as one candidate.
 
 ## A lesson run
 
@@ -39,25 +39,25 @@ Turns lesson evidence into a challenged proposal, or builds Issues the maintaine
    - a declined candidate whose `applied` and `wrong` counts are no higher than its newest declined record;
    - a consumer's candidate that a spec or Issue names by consumer and short id as work that would settle its pitfall, open, or settled it, closed. Read it: a mention as test data or an example skips nothing. An own-log lesson is never skipped for being named;
    - a candidate naming a platform other than the run's, reported and not counted.
-3. **Order.** With several logs, group candidates that describe one pitfall by reading their text. A group is one candidate, named by its member with the most evidence. Groups come before single-log candidates, ordered among themselves by summed `wrong`, then summed `applied`, then number of logs, each descending — never file order.
-4. **Examine** the top 3 in order, read-only in the checkout the run was invoked in, and stop at the first that indicates a shortcoming: 1 proposal per run at most. Each examined candidate counts toward the three, and the report names the rest of the three as not examined. For each, gather every wording on its supersede chain, its counts, and the commits, Issues, and specs that cite any id on the chain (search the tracker for each id), then decline it with the first reason that fits:
+3. **Order.** With several logs, group candidates that describe one pitfall by reading their text: one change would settle every one of them, and a shared topic is not enough. A member skipped at step 2 leaves its group, except a declined member whose group another member brings back. A group is one candidate, named by its member with the highest `wrong`, then `applied`, then this repository's own record. Groups come first, ordered among themselves by summed `wrong`, then summed `applied`, then number of logs; single-log candidates follow by `wrong`, then `applied`, then the later of `lastWrong` and `lastApplied`; each descending, never file order.
+4. **Examine** the top 3 in order, read-only in the checkout the run was invoked in, and stop at the first that indicates a shortcoming: 1 proposal per run at most. Each examined candidate counts toward the three, and the report names the rest of the three as not examined. For each, gather every wording on its supersede chain (a record's `history`), its counts, and the commits, Issues, and specs that cite any id on the chain (search the tracker for each id), then decline it with the first reason that fits, and for no other. With `improve.bundleSource` set, **"the consumer's own"** (step 5) comes first.
+   - **"fixed in"** and the release: a consumer's pitfall fixed after the record's `version` (`git log <version>..HEAD`); the consumer needs a sync. A record without `version`, or one whose `version` names no tag here, skips this check, and the report says so.
+   - **"fixed on the default branch"** and the commit: a consumer's fix no release carries yet, so the consumer needs the next release; an own-log defect the checkout no longer has — rerun its scenario or find its test, and cite the test where no one commit fixed it; or a right-but-easy-to-miss pitfall that a guard, check, or tool on the default branch now prevents.
    - **"already specified"** and the path: a non-terminal Issue, or a spec without Issues, names one of its ids and would settle it. A name alone settles nothing.
-   - **"fixed in"** and the release: a consumer's pitfall fixed after the record's `version` (`git log <version>..HEAD`); the consumer needs a sync. A record without `version` skips this check, and the report says so.
-   - **"fixed on the default branch"** and the commit: a consumer's fix no release carries yet, so the consumer needs the next release; or an own-log defect the checkout no longer has — rerun its scenario or find its test, and cite the test where no one commit fixed it.
-   - **"works as a lesson"**: right behaviour that is easy to miss, with no recorded miss, however often applied (ADR 0014). A recorded miss is an agent hitting the pitfall while the lesson was live: a `Lesson <id8> wrong:` line, or a Trackback, fix commit, or supersede dated after the lesson's `ts` — not a supersede that only adds `paths` or rewords, and not the lesson's own origin. Look in the gathered Issues and commits, `## Trackbacks` sections, and `Trackbacks:` commit lines. Wrong behaviour needs no miss.
+   - **"works as a lesson"**: right behaviour that is easy to miss, with no recorded miss, however often applied (ADR 0014). The Lesson sweep answers a miss by sharpening the lesson, so one miss is none: a recorded miss takes two or more, summed over the wordings in `history`. Each wording counts the `Lesson <id8> wrong:` lines citing it (the link's `wrong`) and the Trackbacks and fix commits dated while it was the newest, compared as instants. A wording that a sharpening replaced counts at least one, since the sharpening answered a miss, which its own lines may already be. A sharpening is a record whose wording differs from the one before it; the last link's wording is the record's `content`. The incident that wrote the lesson, a supersede that changes only `paths`, and a `Lessons-shown:` trailer are no miss. Look in the gathered Issues and commits, `## Trackbacks` sections, and `Trackbacks:` commit lines; a consumer's tracker is out of reach, so its misses are its `history`. In a group, each member counts its own misses, never summed, and one member's recorded miss is the group's. Wrong behaviour needs no miss.
 5. **Route.**
    - **Is the behaviour wrong, or right and easy to get wrong?** Wrong is a defect: the fix route, `/seed fix` with the lesson as its bug description. Right but easy to miss calls for a guard, check, tool, or design change: `/seed explore`'s brief at the spec tier, or at the ticket tier when an existing Feature's spec covers the area.
    - **Whose pitfall is it?** The harness's, the Host's, or agent tooling's, which any project running the Seed bundle would hit, or this project's code. A change under a seedling-owned path ([Stops](#stops)) is always the harness's. In a consumer, report a harness candidate, write nothing for it, and move on without counting it. With `improve.bundleSource` set, keep a consumer's candidate only when it is the harness's, and decline the rest as **"the consumer's own"**.
-6. **Write** on `improve/lesson-<id8>`, a worktree off the default branch made as [Named Issues](#named-issues) step 3 makes one, and commit:
-   - the fix route: a `ready-for-agent` receipt via `seed.mjs new-issue` in the defect's Feature, or `fixes`, the lesson as its bug description;
+6. **Write** on `improve/lesson-<id8>`, the id of the candidate or its group's naming member, in a worktree off the default branch made as [Named Issues](#named-issues) step 3 makes one, and commit:
+   - the fix route: a `ready-for-agent` receipt via `seed.mjs new-issue` in an Area whose spec covers the defect's code, else `fixes`, the lesson as its bug description and its choices under `## Decided without you`;
    - the spec tier: `.seed/issues/<slug>/spec.md` in `/seed explore`'s template, with `## Decided without you`;
    - the ticket tier: Issues via `seed.mjs new-issue` in the covering Feature, the first with `## Decided without you`.
 
-   The proposal opens with the lesson and its evidence, the recorded miss included, and quotes the line when it reverses an ADR or a spec's Out of Scope. For a consumer's lesson, a proposal or receipt names the consumer and the short id and restates the pitfall in harness terms, quoting no consumer text.
+   The proposal opens with the lesson and its evidence, the recorded miss included, and quotes the line when it reverses an ADR, a spec's Out of Scope, or a closed Issue's recorded rejection of the approach. For a consumer's lesson, a proposal or receipt names the consumer and the short id and restates the pitfall in harness terms, quoting no consumer text.
 
 7. **Challenge** a spec or ticket proposal by [challenging](challenging.md); the fix route has no skeptic, since its failing test is the proof. A reject removes the unpushed worktree and branch and writes a declined record.
 
-The run ends at the verdict: the approved proposal or receipt stays on its local branch, which waits. `/seed fix` does not run, and nothing is built.
+The run ends at the verdict: the approved proposal or receipt stays on its local branch, in its worktree, and the branch waits. `/seed fix` does not run, and nothing is built.
 
 ## Named Issues
 
@@ -65,8 +65,8 @@ The run ends at the verdict: the approved proposal or receipt stays on its local
 
 1. Take the lock and check the waiting branch.
 2. Read `land` from the default branch, never the worktree: `git show <default branch>:.seed/config.json`, `improve.land`, `false` when missing.
-3. `git -c core.longpaths=true worktree add <path> -b improve/<feature-slug>-<NN> <default branch>`, with `NN` the first Issue's number, or the Host's worktree tool where it names the branch, and work there.
-4. Work the Batch by [implement](implement.md), the start gate posted as a record with land set from step 2. A choice it would stop for is made, recorded in that Issue's Built section, and listed as an ask, so the pull request opens as a draft. The [Stops](#stops) hold.
+3. `git -c core.longpaths=true worktree add <path> -b improve/<feature-slug>-<NN> <default branch>`, with `NN` the first Issue's number and `<path>` the main checkout's `.claude/worktrees/<branch with / as ->`, or the Host's worktree tool where it names the branch, and work there. When `git -C <main checkout> check-ignore -q <path>` exits 1, add `.claude/worktrees/` to the main checkout's `.git/info/exclude` first.
+4. Work the Batch by [implement](implement.md) with land set from step 2. The start gate's record goes into the report, and the run goes on. A choice it would stop for is made, recorded in that Issue's Built section, and listed as an ask, so the pull request opens as a draft; a step that would ask the maintainer, such as a new Issue a review wants or a lesson for `/seed remember`, becomes an ask too. The [Stops](#stops) hold.
 5. Hand over.
 
 Its discard writes no declined record.

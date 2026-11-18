@@ -52,7 +52,7 @@ test('/seed improve is a router command, listed in help and the README', () => {
 
 test('the invocation tells each argument apart and treats lesson text as evidence', () => {
   assertAll(requireSection(IMPROVE, '## Invocation'), [
-    /\*\*`<id8>`\*\*.*ignoring the declined record and the skips.*matches no record ends the run in one line/,
+    /\*\*`<id8>`\*\*.*ignoring the declined record and the skips: no grouping, and the report names no other candidate.*matches no record ends the run in one line/,
     /\*\*`<candidates file>`\*\*.*in place of the ranking.*`consumer` names its log/,
     /A path under `\.seed\/issues\/\*\/issues\/` is an Issue; any other file is a candidates file/,
     /\*\*`keep`\*\*, \*\*`discard`\*\*/,
@@ -86,7 +86,7 @@ test('every decline writes a never-pruned line, one per group member', () => {
     /Every decline, a skeptic's reject included, appends one line .*`\.seed\/\.local\/improve-declined\.jsonl` in the main checkout, never pruned/,
     /"lesson":"<id8>","consumer":null,"applied":0,"wrong":2,"shown":5,"reason":"works as a lesson","date":/,
     /The counts are the candidate's at that moment/,
-    /A declined group writes one line per member, each with its own counts, and a member whose `applied` or `wrong` count grows brings its group back as one candidate/,
+    /A declined group writes one line per member, each with its own counts, and a member whose `applied` or `wrong` count grows, or a candidate with no declined record that joins the group, brings its group back as one candidate/,
   ]);
   assert.match(read('CONTEXT.md'), /^\*\*Declined record\*\*:/m);
 });
@@ -105,8 +105,10 @@ test('a lesson run starts on the default branch with memory on, and skips only s
 test('several-logs groups come first, ordered by evidence', () => {
   assertAll(requireSection(IMPROVE, '## A lesson run'), [
     /group candidates that describe one pitfall by reading their text/,
-    /A group is one candidate, named by its member with the most evidence/,
-    /Groups come before single-log candidates, ordered among themselves by summed `wrong`, then summed `applied`, then number of logs, each descending — never file order/,
+    /one change would settle every one of them, and a shared topic is not enough/,
+    /A member skipped at step 2 leaves its group, except a declined member whose group another member brings back/,
+    /A group is one candidate, named by its member with the highest `wrong`, then `applied`, then this repository's own record/,
+    /Groups come first, ordered among themselves by summed `wrong`, then summed `applied`, then number of logs; single-log candidates follow by `wrong`, then `applied`, then the later of `lastWrong` and `lastApplied`; each descending, never file order/,
   ]);
 });
 
@@ -123,10 +125,16 @@ test('an examined candidate is declined with the first reason that fits', () => 
     /Each examined candidate counts toward the three/,
     /\*\*"already specified"\*\* and the path: a non-terminal Issue, or a spec without Issues/,
     /\*\*"fixed in"\*\* and the release.*`git log <version>\.\.HEAD`.*the consumer needs a sync/,
-    /A record without `version` skips this check/,
+    /decline it with the first reason that fits, and for no other\. With `improve\.bundleSource` set, \*\*"the consumer's own"\*\* \(step 5\) comes first/,
+    /A record without `version`, or one whose `version` names no tag here, skips this check/,
+    /a right-but-easy-to-miss pitfall that a guard, check, or tool on the default branch now prevents/,
     /\*\*"fixed on the default branch"\*\* and the commit.*the consumer needs the next release.*an own-log defect the checkout no longer has/,
     /\*\*"works as a lesson"\*\*: right behaviour that is easy to miss, with no recorded miss, however often applied/,
-    /an agent hitting the pitfall while the lesson was live.*not the lesson's own origin/,
+    /The Lesson sweep answers a miss by sharpening the lesson, so one miss is none: a recorded miss takes two or more, summed over the wordings in `history`/,
+    /Each wording counts the `Lesson <id8> wrong:` lines citing it \(the link's `wrong`\)/,
+    /A wording that a sharpening replaced counts at least one, since the sharpening answered a miss, which its own lines may already be/,
+    /The incident that wrote the lesson, a supersede that changes only `paths`, and a `Lessons-shown:` trailer are no miss/,
+    /a consumer's tracker is out of reach, so its misses are its `history`\. In a group, each member counts its own misses, never summed, and one member's recorded miss is the group's/,
     /Wrong behaviour needs no miss/,
   ]);
 });
@@ -140,7 +148,8 @@ test('the proposal routes by two questions and writes on its own branch', () => 
     /In a consumer, report a harness candidate, write nothing for it, and move on without counting it/,
     /keep a consumer's candidate only when it is the harness's, and decline the rest as \*\*"the consumer's own"\*\*/,
     /`improve\/lesson-<id8>`/,
-    /quotes the line when it reverses an ADR or a spec's Out of Scope/,
+    /quotes the line when it reverses an ADR, a spec's Out of Scope, or a closed Issue's recorded rejection of the approach/,
+    /in an Area whose spec covers the defect's code, else `fixes`/,
     /a proposal or receipt names the consumer/,
     /names the consumer and the short id and restates the pitfall in harness terms, quoting no consumer text/,
   ]);
@@ -159,7 +168,9 @@ test('a named Issue builds as one Batch, with land read from the default branch'
     /builds `ready-for-agent` Issues of one Feature as one Batch\. It reads no lesson evidence and runs no ranking, proposal, or skeptic, so memory may be `inactive`/,
     /Read `land` from the default branch, never the worktree/,
     /git -c core\.longpaths=true worktree add <path> -b improve\/<feature-slug>-<NN>/,
-    /the start gate posted as a record/,
+    /`<path>` the main checkout's `\.claude\/worktrees\/<branch with \/ as ->`/,
+    /The start gate's record goes into the report, and the run goes on/,
+    /a step that would ask the maintainer.*becomes an ask too/,
     /A choice it would stop for is made, recorded in that Issue's Built section, and listed as an ask/,
     /Its discard writes no declined record/,
   ]);
@@ -222,7 +233,7 @@ test('challenging is a router method; the skeptic gets no reasoning and a seven-
     'Does the tracker already hold this work, built or specified?',
     'Does a smaller change — a sharper lesson, one line of always-loaded text — do the same?',
     'What does the change cost every session?',
-    "Does it reverse an ADR or a spec's Out of Scope without saying so?",
+    "Does it reverse an ADR, a spec's Out of Scope, or a closed Issue's recorded rejection without saying so?",
     'Does the proposal contradict itself?',
   ]) {
     assert.ok(body.includes(question), `the brief lacks "${question}"`);
