@@ -1,0 +1,19 @@
+1. You finish an editing pass in which you split two bundled sentences, cut 'basically' and 'in order to', and rewrote one 'doesn't disable caching' sentence. Nothing else changed. What do you report back, and in what form?
+
+2. You are writing a code comment that says 'You should note that this retries twice.' and a README line that says 'Users must configure the API key before the client can be used.' How should each be rewritten?
+
+3. A doc sentence reads: 'The tracker no longer stores a single combined tickets file — each ticket now gets its own file, replacing the old format.' Another reads: 'As of ticket 14, the digest also renders repo-global lessons.' What is wrong, and what should they say?
+
+4. Rewrite 'This flag doesn't disable caching — it just skips the initial warm-up.' Is the negation the only problem?
+
+5. How do you decide whether a word such as 'very' or a phrase such as 'for the purposes of' should stay in a sentence?
+
+6. A draft says: 'The API is rate-limited, meaning that it limits the rate of requests.' How do you fix it?
+
+7. A draft says: 'The migration failed because of a schema mismatch, although there could be other contributing factors depending on the environment and various edge cases that might come into play.' Which rule applies, and what is the result?
+
+8. Rewrite 'Click Save after you've confirmed all fields are filled in.' and 'Enable the RBAC policy before the CRD is applied, or the reconciler will error.'
+
+9. One paragraph calls the same thing an 'endpoint' and then a 'route' and a 'handler'. Elsewhere, a feature list reads 'Validates the config / Building the output directory / Logs are written to stdout'. What should change?
+
+10. You are writing a commit-squash note for senior engineers, and the draft opens: 'A Git commit is a snapshot of your repository at a point in time, created using the git commit command...' A separate doc paragraph explains background before it reaches its conclusion. What do you do?

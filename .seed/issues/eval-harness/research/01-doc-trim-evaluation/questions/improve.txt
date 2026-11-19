@@ -1,0 +1,19 @@
+1. A `/seed improve` run finds `.seed/.local/improve.lock` already present in the main checkout. Case A: the lock is dated 30 hours ago. Case B: it is dated 2 hours ago. What does the run do in each case, and what happens to the lock at the end?
+
+2. Branch `improve/lesson-ab12cd34` exists on origin. Its pull request was squash-merged, so git shows the branch as unmerged. On this machine `gh` is not authenticated and cannot answer. Does a new `/seed improve` run proceed?
+
+3. Lesson ab12cd34 has a declined record `{applied:0, wrong:2, shown:5}`. Its current counts are applied 0, wrong 2, shown 9. Is it skipped by a plain `/seed improve`? And by `/seed improve ab12cd34`?
+
+4. Two candidates are each named in the tracker. (1) A lesson of this repository's own log is named in an open Issue. (2) A consumer's lesson is named by consumer and short id in a closed Issue whose change settled the pitfall. A third consumer lesson appears in a spec only as example test data. Which are skipped before examination?
+
+5. A ranked run's candidates after skips are, in order: C1 names a different platform, C2 is a harness pitfall and the run is in a consumer (no `improve.bundleSource`), C3 is declined as "works as a lesson", C4 indicates a shortcoming, C5, C6. Which are examined, which is proposed, and what does the report list?
+
+6. A candidates file holds lessons from several consumer logs. Group G (the same pitfall in 2 logs) has summed wrong 1 and applied 3. Group H (3 logs) has summed wrong 1 and applied 3. Single-log lesson S has wrong 7. In what order are they examined, how is a group named, and what happens if G is declined?
+
+7. An own-log lesson describes behaviour that is right but easy to get wrong. It has been applied 40 times. Its evidence is the Trackback that created it, plus a later supersede that only adds `paths`. Is it proposed? Would the answer differ if the lesson described wrong behaviour?
+
+8. In seedling's own repository (the bundle source), a consumer's candidate records `version` v1.4.0. The pitfall is a harness pitfall. Case A: release v1.5.0 fixed it. Case B: a commit on the default branch fixed it, but no release carries the commit yet. Case C: the record has no `version`. Case D: the pitfall concerns the consumer's own app code. What does the run do in each?
+
+9. `/seed improve .seed/issues/maps/issues/03-x.md` runs with memory `inactive`. The run's worktree contains `.seed/config.json` with `improve.land: true`, but the default branch's committed config has no `improve` key. The Issue is `ready-for-agent`. What happens, and what does a later `/seed improve discard` write?
+
+10. With `land` on, a build finishes cleanly, but its Batch changed `CANDIDATES_EXAMINED` in `scripts/memory/candidates.mjs`. Just before pushing, the run sees that another machine has pushed an open `improve/*` branch to origin. What does it do? And what if no other branch waited?

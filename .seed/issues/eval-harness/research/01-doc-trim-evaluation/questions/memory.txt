@@ -1,0 +1,19 @@
+1. A repo has a `.seed/memory/log.jsonl` that has never been committed (or the repo has no commit yet). The Stop gate runs `seed.mjs validate-memory`. Which lines are validated, and which checks apply to them? Separately, a committed line now matches a detector that was tightened after it landed. Does it fail the gate?
+
+2. An agent's lesson content contains a 40-char git SHA, a UUID, and a long `/`-separated file path. A different line contains a 36-char random base64url string that the agent has confirmed is not a secret, and the guardrail flags it. What happens in each case, what does the error say, and how can the agent let the false positive through?
+
+3. Memory state is `paused`. An agent runs `seed.mjs remember --file entry.json`, then `seed.mjs lesson`. What happens? What if the state is `local`, and what if it is `inactive`? Also: what does a consumer project receive after installing or upgrading seedling?
+
+4. A real AWS key was hand-edited into log.jsonl and pushed. What steps does the agent take, in what order, and what must it avoid?
+
+5. A lesson L was written with `paths: ["src/a/**"]`. Supersede S1 sets no `paths`. Later supersede S2 sets `paths: []`. What are the live paths after S1 and after S2? Is the lesson stale if `src/a/` has been deleted? Can a tombstone carry `paths`?
+
+6. Two branches each write a `supersede` targeting the same lesson X, and both merge via union. Then one branch's supersede is tombstoned. How do the readers and counting behave, and how is this resolved?
+
+7. A supersede record's `supersedes` value points to an id that does not exist in this branch's log. Is it a validation error? Separately, the log contains a lesson with no `feature` field (hand-edited). Will `seed.mjs remember` accept such an entry, and how do readers treat the existing one?
+
+8. An agent was shown lesson ab12cd34 through a Path trigger, but the lesson did not fit the work. Another shown lesson's step failed when followed. What verdict lines go where? Then, at `seed.mjs close`, one shown lesson has no verdict line at all. Does close block?
+
+9. In session S, an agent runs `seed.mjs lesson 1234abcd` before claiming any ticket, then claims ticket T1, closes it, claims T2, and after T2's close does a Batch-review fix that triggers another lesson. Midway through T1 the context is compacted and a previously shown lesson triggers again. Which lessons land in which `Lessons-shown:` trailers?
+
+10. A Path trigger fires on `Edit src/x.ts`. A subagent spawned later edits the same file. Then the same tool event (same `tool_use_id`) is redelivered, and later another hook denies an edit to a matching file. Also, the agent edits `.seed/memory/log.jsonl`. Which deliveries happen? And what does the agent get from the SessionStart catalog when it is a subagent, or when the catalog is long?

@@ -1,0 +1,19 @@
+1. A later ticket in a feature diverges from a decision in that feature's sealed spec.md. Should the agent edit the spec body to reflect the new decision, and if not, where does the new decision live?
+
+2. An agent wants to add `State: area` to an existing spec.md that has no frontmatter, and later considers writing `State: done` once all its tickets are terminal. Which is allowed?
+
+3. A feature directory has only a map.md (no spec.md), or a spec.md with no State: line. How is it classified, and does validate fail?
+
+4. A feature has State: area and every ticket is terminal (done/wontfix/resolved/superseded). Which INDEX.md section does it appear under, and why?
+
+5. A feature has two tickets with Status done and one with Status needs-triage, and nothing else. Which INDEX.md section? What about a feature with one ready-for-agent ticket and zero terminal tickets, and one with a ready-for-agent ticket plus a done ticket?
+
+6. How are features ordered within each INDEX.md section, and what exactly is the In progress sort key?
+
+7. An agent edits several ticket files with `sed` via Bash and wants INDEX.md current right away. Can it fix up INDEX.md by hand? What should it do?
+
+8. At `seed.mjs start`, file src/a.js was already dirty. During the ticket the agent also edits src/a.js and creates src/b.js. No other session has a live claim. What does `seed.mjs close` stage, and what happens to src/a.js?
+
+9. When does `seed.mjs close` refuse outright because of dirty paths, and what does it report?
+
+10. A `seed.mjs close` set Status to done but failed in its git step. Re-running it is refused. Also, the agent wants to pass a multi-paragraph closure note via `--note "..."`. What must it do?

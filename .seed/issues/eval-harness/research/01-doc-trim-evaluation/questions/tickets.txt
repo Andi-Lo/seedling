@@ -1,0 +1,19 @@
+1. The tickets breakdown is already published and committed. While working, you discover a prerequisite Issue nobody planned that must land before Issues 03 and 04. What do you do?
+
+2. The plan is to rename a database column used across thousands of call sites. Should it be one tracer-bullet vertical slice?
+
+3. In a wide refactor, even the individual migrate batches cannot stay green on their own. How do you structure the Issues?
+
+4. The source is a spec with a Behaviours list. Behaviour 5 is delivered partly by Issue 02 and partly by Issue 04, and Behaviour 7 is not covered by any Issue. What must the breakdown and quiz do?
+
+5. What exactly do you present to the user before publishing, and when may you publish?
+
+6. How and in what order do you publish approved Issues, and with which status?
+
+7. Writing an Issue's '## What to build' section, may you paste in the spec's description of the feature and list the files to change?
+
+8. A prototype produced a reducer that pins down the state machine more precisely than prose could. May it go in the Issue?
+
+9. How must the Acceptance criteria section be formatted, and what must it contain relative to the spec?
+
+10. Issues are published and you are on a feature branch. Can implementation start now? Which Issues are workable?

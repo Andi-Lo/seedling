@@ -1,0 +1,19 @@
+1. An agent finishes an Issue whose plan turned out to be wrong and closes it with `seed.mjs close <path> --status wontfix`. Two acceptance-criteria boxes are unchecked and there is no `## Built` section. Does the close go through? What would change with `--status resolved` or with the default `done`?
+
+2. Which `Status:` values count as terminal, and is `claimed` one of them? Can an agent `seed.mjs start` an Issue whose status is `resolved`?
+
+3. An Issue has `Blocked by: 03 and the API rework, #07, see 12 for context`. Which Issues must close before it?
+
+4. While working an Issue, the agent wants to add a follow-up Issue and decides to create `.seed/issues/<slug>/issues/09-follow-up.md` directly with the Write tool. Is that allowed?
+
+5. A session has claimed Issue 04 and is still working on it. It now runs `seed.mjs start` on Issue 05. What happens, and what should the agent do?
+
+6. A user asks the agent to find open work and close finished Issues using `gh issue list` / `gh issue close`. What does the document require?
+
+7. Grilling, spec and tickets are finished in one window, and the user wants to start `/seed implement` on two Batches. How should the agent split the context windows? And for a boundary not covered by that rule, such as moving from implementation to QA, how is it decided?
+
+8. A reference file under `reference/` says to run `seed.mjs validate` and links `docs/foo.md`. From which directory does the agent run the command, what is the full command, and where does the link resolve?
+
+9. The user types `/seed` with no argument, and later `/seed help how do I fix a flaky test?`. What should the agent do in each case? And if the user asks a question purely about testing technique, outside any command?
+
+10. After a debugging session where a non-obvious environment quirk cost an hour, the user has not asked for anything. Should the agent record it? And where do session bindings and the generated INDEX.md live, and are they committed?

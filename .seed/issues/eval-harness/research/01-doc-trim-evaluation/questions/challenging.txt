@@ -1,0 +1,19 @@
+1. A proposal under /seed improve argues for sharpening right-but-easy-to-miss behaviour. The only later events on the lesson are a supersede (dated after the lesson's ts) that merely adds `paths`, plus the lesson's own originating incident. Should the skeptic accept the evidence as a recorded miss?
+
+2. The skeptic wants to read the full text of lesson ab12cd34. May it run `seed.mjs lesson ab12cd34`?
+
+3. When spawning the skeptic, the proposer wants to include its draft notes and transcript so the skeptic understands the reasoning. Allowed? What does the skeptic get?
+
+4. The skeptic objects 'this guard will probably deny legitimate calls' but cites no file, command output, or proposal line. How is the objection treated, and what must it include?
+
+5. The skeptic finds the proposal's prose is clumsy and several sections need rewording, but the premise and approach are sound. Which verdict fits: approve, revise, or reject?
+
+6. The skeptic reports that the proposal contradicts ADR 0007 and marks it blocking. What does the proposer do before judging it, and what verdicts are available?
+
+7. The proposer marks one objection 'ask' because the evidence leaves the choice open. What happens to the pull request?
+
+8. After a revise, the skeptic's second reply spots a new problem in a paragraph the revision did not touch, and it wants to answer 'revise' again. What may it do?
+
+9. In the second reply, the skeptic raises an objection that names a concrete change. What does the proposer do, and does the skeptic review the fix?
+
+10. The proposal concerns a consumer's lesson, and the challenge runs on a Host with no subagents. How is the `## Skeptic` record written and how does the challenge run?
