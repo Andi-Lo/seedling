@@ -215,6 +215,7 @@ These are the scripts in seedling's own `package.json`. A consumer's `package.js
 | `npm run reap`                     | Removes local branches/worktrees merged to default  |
 | `npm run sync-default-branch`      | Brings a worktree's branch up to date with default  |
 | `npm run bump-consumers`           | Bumps each checkout in `consumers.json` to a tag    |
+| `npm run collect-candidates`       | Ranks lessons across the `consumers.json` checkouts |
 | `npm run format`                   | Formats the repo with Prettier                      |
 | `npm run format:check`             | Checks formatting without writing                   |
 | `npm run lint`                     | Lints with ESLint                                   |

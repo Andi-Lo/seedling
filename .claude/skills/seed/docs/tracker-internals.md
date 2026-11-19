@@ -1,16 +1,16 @@
 # Tracker internals: records, INDEX.md, and close staging
 
-Reference for the tracker mechanics behind `.claude/skills/seed/docs/issue-tracker.md` — read this when you need to know _why_ the tracker behaves a certain way (citing a spec, reasoning about where a feature lands in `INDEX.md`, recovering from a failed close), not when opening or closing an ordinary ticket. See `.claude/skills/seed/docs/issue-tracker.md` for the everyday conventions and the start/close commands.
+Why the tracker behaves as it does: citing a spec, where a feature lands in `INDEX.md`, recovering from a failed close. Everyday conventions and the start/close commands are in `.claude/skills/seed/docs/issue-tracker.md`.
 
 ## Records are immutable
 
-A spec and a closed ticket are both **records**: written once, then read-only. You amend neither. The frontmatter fence is bookkeeping rather than record, so `State:` can be added to a sealed spec, but a body never changes once written. `CONTEXT.md` defines both terms.
+A spec and a closed ticket are **records** (`CONTEXT.md` defines both): written once, never amended. The frontmatter fence is bookkeeping, so `State:` can be added once to a sealed spec that lacks it, and is never rewritten; a body never changes.
 
-Diverge by citing. A later ticket that diverges from its feature's spec cites the spec and states the divergence in its own body. Precedent: `.seed/issues/seed-ui/issues/10-board-view-grouped-by-status.md` cites the founding spec's rejected kanban layout and states why this ticket's narrower version is a different call. If triage accepts the divergence, the ticket's own text — or an ADR, for a decision that's hard to reverse or genuinely surprising — becomes the new decision record. The spec stays untouched. Anything found after a ticket closes takes the same route: a new ticket that references it (see the findings rule in `.claude/rules/seedling.md`).
+Diverge by citing. A ticket that diverges from its feature's spec cites the spec and states the divergence in its own body (precedent: `.seed/issues/seed-ui/issues/10-board-view-grouped-by-status.md`). If triage accepts it, the ticket's text, or an ADR for a hard-to-reverse or surprising decision, becomes the decision record; the spec stays untouched. Anything found after a ticket closes goes into a new ticket that references it (the findings rule in `.claude/rules/seedling.md`).
 
 ### `State:` frontmatter
 
-A `spec.md` may open with the same `---`-fenced shape as an issue file, holding a single field:
+A `spec.md` may open with the issue files' `---`-fenced shape, holding one field, parsed by the same `parseFrontmatter`:
 
 ```
 ---
@@ -18,41 +18,39 @@ State: <effort|area>
 ---
 ```
 
-Parsed by the same `parseFrontmatter` issue files use — one parsing concept across the tracker. Written once at a feature's founding, never rewritten: it names which of the two kinds of feature this one is (see the State/Effort/Area terms in `CONTEXT.md`), not whether it has finished — that's derived from its tickets, below. `done` is deliberately not a valid value here; it can never be stored, only computed.
-
-Tolerant by design: a `spec.md` with no `State:` line, or a feature with no `spec.md` at all (a feature carrying only `map.md`, like `branding`), reads as `effort`. `seed.mjs validate` rejects only an explicit, invalid value.
+Its only valid values are `effort` and `area`. It is written once, at founding or later to a sealed spec that lacks it, and never rewritten; the fence is bookkeeping, not record, so adding it leaves the spec body untouched. It names the feature's kind (State/Effort/Area in `CONTEXT.md`), not whether it has finished; `done` is not a valid value, since completion is computed from the tickets. A `spec.md` with no `State:` line, or a feature with no `spec.md` (only `map.md`, like `branding`), reads as `effort`. `seed.mjs validate` rejects only an explicit invalid value.
 
 ## `.seed/.local/INDEX.md`
 
-Git-ignored, not committed — a generated, read-only rollup — one line per feature directory, grouped under four headings, each showing `<done>/<total> done` (or `no tickets yet` for a directory with no `issues/` yet). "Done" here means `Status:` is one of `done`/`wontfix`/`resolved`/`superseded` — anything else counts as outstanding.
+A git-ignored, generated, read-only rollup: one line per feature directory under four headings, each showing `<done>/<total> done`, or `no tickets yet` for a directory with no `issues/`. A ticket is terminal when its `Status:` is `done`, `wontfix`, `resolved` or `superseded`; anything else is outstanding.
 
-Section order, and how a feature lands in each — computed from its tickets' `Status:` plus its `State:` (via `computeBucket` in `.claude/skills/seed/scripts/tracker/tracker.mjs`):
+`computeBucket` in `.claude/skills/seed/scripts/tracker/tracker.mjs` places each feature from its tickets' `Status:` and its `State:`:
 
-1. **`## In progress`** — at least one ticket that's neither `needs-triage` nor terminal, and at least one terminal ticket. Sorted by last activity, most recent first (see below) — this is the section that answers "where is work happening right now."
-2. **`## Open`** — at least one non-`needs-triage`, non-terminal ticket, and zero terminal tickets. Alphabetical.
-3. **`## Parked`** — nothing currently actionable: no tickets at all, or every non-terminal ticket is `needs-triage`, or (the Area case) every ticket is terminal but `State: area` keeps it out of Done. Alphabetical.
-4. **`## Done`** — at least one ticket, `State` is not `area`, and every ticket is terminal. Alphabetical. `done` is reserved for a sealed Effort; an Area with every ticket terminal falls to Parked instead — a quiet-but-perennial component (`seed-ui`, `harness-hardening`) reading as "done" is exactly what invites forking a near-duplicate sibling feature instead of reusing the one that exists.
+1. **`## In progress`**: at least one ticket that is neither `needs-triage` nor terminal, and at least one terminal ticket. Sorted by last activity, most recent first.
+2. **`## Open`**: at least one non-`needs-triage`, non-terminal ticket and no terminal ones. Alphabetical.
+3. **`## Parked`**: nothing actionable: no tickets, every non-terminal ticket `needs-triage`, or every ticket terminal under `State: area`. Alphabetical.
+4. **`## Done`**: at least one ticket, every ticket terminal, `State` not `area`. Alphabetical. An Area never reads as done, so a perennial component (`seed-ui`, `harness-hardening`) does not invite a near-duplicate sibling feature.
 
-A `needs-triage` ticket never makes a feature actionable on its own, so a feature whose only outstanding tickets are all `needs-triage` parks rather than staying Open, even alongside completed ones.
+A `needs-triage` ticket never makes a feature actionable, so a feature whose only outstanding tickets are `needs-triage` parks, even alongside completed ones.
 
-Last activity (the `## In progress` sort key) is `git log -1 --format=%ct -- .seed/issues/<feature>/` at index time — directory-scoped, so any commit touching the feature's `spec.md`, `map.md`, or tickets counts, not just a `seed.mjs close` commit. Deliberately git log, not file mtimes: mtimes don't survive a fresh clone or checkout.
+Last activity is `git log -1 --format=%ct -- .seed/issues/<feature>/` at index time: any commit touching the feature's `spec.md`, `map.md` or tickets counts. It uses git log because mtimes do not survive a fresh clone.
 
-Regenerated by `.claude/skills/seed/scripts/tracker/index/index.mjs`. The format hook (`planFormatAndIndex` in `.claude/skills/seed/scripts/hooks/registry.mjs`) regenerates it after any `Write`, `Edit` or `MultiEdit` of a ticket file, and a `Bash` hook regenerates it after `git merge`, `pull` or `rebase` (see `.claude/skills/seed/docs/quality-gate-hooks.md`). Other edits made via `Bash` (e.g. `sed`) are not caught; run `node .claude/skills/seed/scripts/seed.mjs index` by hand if you've edited issue files that way and want the index current immediately. Never hand-edit `.seed/.local/INDEX.md` — it's overwritten on the next regeneration.
+`.claude/skills/seed/scripts/tracker/index/index.mjs` regenerates the index. The format hook (`planFormatAndIndex` in `.claude/skills/seed/scripts/hooks/registry.mjs`) runs it after a `Write`, `Edit` or `MultiEdit` of a ticket file, and a `Bash` hook after `git merge`, `pull` or `rebase` (see `.claude/skills/seed/docs/quality-gate-hooks.md`). Other `Bash` edits (`sed`) are not caught: run `node .claude/skills/seed/scripts/seed.mjs index` to update it at once. Never hand-edit `INDEX.md`; the next regeneration overwrites it.
 
-Hand-editing a ticket is the **human triage path**. Flip the `Status:` line yourself — `needs-triage` → `wontfix`, say; valid values are listed under Conventions in `.claude/skills/seed/docs/issue-tracker.md`. Worth recording why? Add a line under the ticket's own `## Comments` heading while you're there. The index catches up on its own, so that is the whole action. While `seed.mjs ui` runs, its watcher (`.claude/skills/seed/scripts/ui/server.mjs`) regenerates `INDEX.md` on any change under `.seed/issues/`, within its debounce window. A text editor, `sed`, a `git checkout` — none of it needs Claude Code in the loop, which is the gap this paragraph describes.
+Hand-editing a ticket is the **human triage path**: flip its `Status:` line yourself (`needs-triage` → `wontfix`, say; valid values are under Conventions in `.claude/skills/seed/docs/issue-tracker.md`), optionally with a line under its `## Comments` heading saying why. That is the whole action; the index catches up. While `seed.mjs ui` runs, its watcher (`.claude/skills/seed/scripts/ui/server.mjs`) regenerates `INDEX.md` on any change under `.seed/issues/` within its debounce window, so a text editor, `sed` or `git checkout` needs no Claude Code.
 
-`seed.mjs close <path> --status wontfix [--note-file <path>]` is the commit-flavored alternative to the human triage path (see `.claude/skills/seed/docs/issue-tracker.md`'s "The start/close ritual"). It sets the terminal status, regenerates `INDEX.md`, and commits, like any other close. Reach for it when the triage decision should be committed now rather than swept up by the next `seed.mjs close`.
+`seed.mjs close <path> --status wontfix [--note-file <path>]` is the committed alternative (issue-tracker.md's "The start/close ritual"): it sets the terminal status, regenerates `INDEX.md` and commits. Use it when the triage decision should be committed now rather than swept into the next `seed.mjs close`.
 
 ## Close staging and foreign claims
 
-Staging is scoped, not `git add -A`: `seed.mjs start` records the tree's dirty paths as a claim-time baseline, and `seed.mjs close` stages what changed _since_ that baseline, plus its own bookkeeping (the ticket file) — never a path that was already dirty when this ticket was claimed, even one this ticket goes on to edit, since close has no way to tell that edit apart from a peer's. A clean tree at claim time means an empty baseline, so a solo session stages everything. Anything withheld is printed after the commit, named and reasoned ("dirty before this ticket was claimed"), so an unattributed change is visible rather than silently absorbed.
+Staging is scoped, not `git add -A`. `seed.mjs start` records the tree's dirty paths as a claim-time baseline; `seed.mjs close` stages what changed since then, plus the ticket file. It never stages a path already dirty at claim time, even one this ticket edits, because close cannot tell that edit from a peer's. A clean tree at claim time stages everything. Each withheld path is printed after the commit with the reason "dirty before this ticket was claimed".
 
 A removal the ticket's work already staged (`git rm`, `git rm --cached` under a new `.gitignore` rule, the old path of a `git mv`) is part of the ticket's work and lands in its commit. Close skips `git add` for it, since `git add` rejects a path whose removal the index already records, and the commit report lists it.
 
-Before staging anything, `seed.mjs close` also checks `.seed/.local/sessions.json` for a live foreign claim (another session's ticket with no `closedAt` — the same detector `.claude/skills/seed/docs/quality-gate-hooks.md`'s `Stop` gate uses) and refuses, naming every dirty path outside this ticket's own bookkeeping (the ticket file, the session store, the note file), if one exists. That guard is the only thing that can refuse a close over dirty paths; scoping only narrows what an _unrefused_ close stages.
+Before staging, `seed.mjs close` checks `.seed/.local/sessions.json` for a live foreign claim (another session's ticket with no `closedAt`, the detector the `Stop` gate in `.claude/skills/seed/docs/quality-gate-hooks.md` uses). If one exists, it refuses and names every dirty path outside this ticket's bookkeeping (the ticket file, the session store, the note file). That guard is the only refusal over dirty paths; scoping only narrows what an unrefused close stages.
 
-The baseline only covers dirt that predates this ticket's claim, not a peer who starts writing after it — closing that gap is what `seed.mjs start`'s main-worktree refusal (`.claude/skills/seed/docs/issue-tracker.md`'s "The start/close ritual") is for instead, by removing the shared tree rather than trying to detect what lands in it.
+The baseline does not catch a peer who starts writing after the claim; `seed.mjs start`'s main-worktree refusal (issue-tracker.md's "The start/close ritual") covers that by keeping sessions out of a shared tree.
 
-Closing refuses a ticket whose `Status:` is already terminal — a closed ticket is a record (see "Records are immutable" above). If a close failed partway through its git step and you need to re-run it, set `Status:` back by hand first.
+Close refuses a ticket whose `Status:` is already terminal, since it is a record. To re-run a close that failed partway through its git step, set `Status:` back by hand first.
 
-`--note-file` takes a path rather than inline text because `npm run` forwards arguments through a shell that truncates any value at its first newline — silently, into both the ticket and the commit body. A Closure note worth writing is usually more than one paragraph, so the retired `--note` flag fails with that explanation instead of truncating.
+`--note-file` takes a path because `npm run` forwards arguments through a shell that silently truncates a value at its first newline, in both the ticket and the commit body. The retired `--note` flag fails with that explanation.

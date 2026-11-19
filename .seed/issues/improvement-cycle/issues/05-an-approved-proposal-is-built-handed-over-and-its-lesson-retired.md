@@ -1,6 +1,6 @@
 ---
 Title: An approved proposal is built, handed over, and its lesson retired
-Status: ready-for-agent
+Status: superseded
 Blocked by: 02, 04
 ---
 
@@ -30,3 +30,7 @@ What the spec does not say:
 - [ ] "An ADR records that an improvement may start from lesson evidence without a person, behind a skeptic and a merge. It narrows four written rules and says so": "ticket creation is the user's call", `/seed remember`'s "never unattended", `lesson-curation`'s rejection of promoting a lesson into a hook or a test, and the Spike's "never pushes on its own" with the glossary's "once the user has judged the result".
 - [ ] "`spike-presence.test.mjs` keeps asserting the Spike's own rule", and the cycle's presence test anchors the build, the retirement, and the decline rules.
 - [ ] The report names "the branch or pull request", and the reference no longer says the run ends at the verdict.
+
+## Comments
+
+Superseded by a redesign of the cycle: a run proposes and stops; the maintainer talks the proposal through and says go or reject; after go the build runs unattended and lands only when an acceptance test with real agents passes, with at most two fix rounds before an honest no-solution report. That design needs `eval-harness` for its acceptance tests and gets a fresh spec once `eval-harness` lands. Commit 8c754c6 removes the run flow, and the tag `improvement-cycle-v1` keeps it as prior art: the decline reasons, the miss rule, the skeptic's brief, and the lock and worktree commands.

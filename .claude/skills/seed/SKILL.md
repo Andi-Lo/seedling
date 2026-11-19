@@ -6,9 +6,9 @@ argument-hint: '[command] [arguments]'
 
 # /seed — the workflow router
 
-`/seed <command> [arguments]` runs one command: read its reference file below, then follow it. `/seed` with no argument shows the flow map in [help](reference/help.md). `/seed help <question>` answers which command fits.
+`/seed <command> [arguments]` runs one command: read its reference file below, then follow it. Bare `/seed` shows the flow map in [help](reference/help.md); `/seed help <question>` names the command that fits.
 
-Paths in a reference are relative to `reference/`. The commands write `seed.mjs <command>` for `node .claude/skills/seed/scripts/seed.mjs <command>`, run from the repository root.
+Paths in a reference are relative to `reference/`. References write `seed.mjs <command>` for `node .claude/skills/seed/scripts/seed.mjs <command>`, run from the repository root.
 
 ## Commands
 
@@ -48,13 +48,13 @@ Commands load these; load one directly when its subject is the question.
 
 ## Context handling
 
-Keep `/seed grill`, `/seed spec`, and `/seed tickets` in one window and give each Batch of `/seed implement` its own; [the phase-boundary tree](reference/help-phase-boundary-tree.md) decides every other boundary.
+Run `/seed grill`, `/seed spec`, and `/seed tickets` in one window, and each `/seed implement` Batch in its own; [the phase-boundary tree](reference/help-phase-boundary-tree.md) decides every other boundary.
 
 ## The tracker
 
-- **Where it lives.** A Feature is a folder `.seed/issues/<feature-slug>/` holding `spec.md` and `issues/NN-<slug>.md`, one file per Issue. The files are the tracker; there is no GitHub issue to find or close. Local state (session bindings, the gate cache, the generated `INDEX.md`) lives in `.seed/.local/`, which ignores itself.
-- **`Status:`** in an Issue's frontmatter is one of `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `claimed`, `done`, `resolved`, `wontfix`, `superseded`. The last four are terminal. `Blocked by:` is `none` or free text, where a leading `NN` or `#NN` in a comma-separated segment names an Issue that must close first.
-- **Creating an Issue** is `seed.mjs new-issue <feature-slug> "<title>"`, never a direct write.
-- **The start/close ritual.** Work on an Issue opens with `seed.mjs start <issue path>`, which claims it for this session, and ends with `seed.mjs close <issue path>`, which checks every acceptance criterion is ticked (for `done` and `resolved`) and a `## Built` section is written (for `done` only; `wontfix` and `superseded` are exempt from both), runs the quality gate, and commits the work with a `Ticket:` trailer. One claim at a time per session.
+`.claude/skills/seed/docs/issue-tracker.md` holds the full rules.
 
-The tracker's full rules live in `.claude/skills/seed/docs/issue-tracker.md`.
+- **Where it lives.** A Feature is a folder `.seed/issues/<feature-slug>/` holding `spec.md` and one `issues/NN-<slug>.md` per Issue. The files are the tracker; there is no GitHub issue to find or close. Local state (session bindings, the gate cache, the generated `INDEX.md`) lives in the self-ignoring `.seed/.local/`.
+- **`Status:`** in an Issue's frontmatter is one of `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `claimed`, `done`, `resolved`, `wontfix`, `superseded`; the last four are terminal. `Blocked by:` is `none` or free text; a leading `NN` or `#NN` in a comma-separated segment names an Issue that must close first.
+- **Create an Issue** with `seed.mjs new-issue <feature-slug> "<title>"`, never a direct write.
+- **The start/close ritual.** Work on an Issue opens with `seed.mjs start <issue path>` and ends with `seed.mjs close <issue path>`. `start` claims the Issue for this session; a session holds one claim at a time. `close` requires every acceptance criterion ticked (for `done` and `resolved`) and a `## Built` section (for `done`), runs the quality gate, and commits with a `Ticket:` trailer.

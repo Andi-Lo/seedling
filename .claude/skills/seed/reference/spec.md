@@ -1,18 +1,16 @@
-This skill takes the current conversation context and codebase understanding and produces a spec. Don't interview the user — synthesize what you already know, and confirm only the seams and placement (step 2).
-
-The tracker layout is documented in `.claude/skills/seed/docs/issue-tracker.md`.
+Turn the conversation and your codebase understanding into a spec. Synthesize what you know instead of interviewing the user, and confirm only the seams and placement (step 2). Tracker layout: `.claude/skills/seed/docs/issue-tracker.md`.
 
 ## Process
 
-1. Explore the repo to understand the current state of the codebase, if you haven't already. Use the project's domain glossary vocabulary throughout the spec, and respect any ADRs in the area you're touching.
+1. Explore the repo if you have not yet. Use the project's glossary terms throughout the spec, and respect the ADRs in the area.
 
-2. Sketch out the seams at which you're going to test the feature. Existing seams should be preferred to new ones. Use the highest seam possible. If new seams are needed, propose them at the highest point you can. The fewer seams across the codebase, the better - the ideal number is one.
+2. Sketch the seams at which you will test the feature. Prefer existing seams to new ones. Use the highest seam possible, and propose any new seam as high as you can. The fewer seams across the codebase, the better; one is ideal.
 
-Then decide placement: name the feature's area — the existing part of the codebase it belongs to — and its interface, the one or two things callers use. Name the conventions it follows, from the architecture document if present, resolved using [Architecture document](../docs/architecture-document.md). Don't predict folders or a module list: the code doesn't exist yet, and structure inside the area is governed by the conventions and checked when the Batch is reviewed.
+   Then decide placement. Name the feature's area (the existing part of the codebase it belongs to), its interface (the one or two things callers use), and the conventions it follows, from the architecture document resolved per [Architecture document](../docs/architecture-document.md) when one exists. Predict no folders or module list: the conventions govern structure inside the area, and the Batch review checks it.
 
-Confirm with the user that both the seams and the placement match their expectations.
+   Confirm with the user that the seams and the placement match their expectations.
 
-3. Write the spec to `.seed/issues/<feature-slug>/spec.md` using the template below.
+3. Write the spec to `.seed/issues/<feature-slug>/spec.md` from the template below.
 
 <spec-template>
 
@@ -84,4 +82,4 @@ Any further notes about the feature. Evidence — counts, measurements, a replay
 
 ## Ending the phase
 
-Commit the published spec to the default branch — planning artifacts land there before implementation starts, not on a feature branch. Next phase: `/seed tickets`.
+Commit the spec to the default branch, not a feature branch, before implementation starts. Next phase: `/seed tickets`.

@@ -18,7 +18,7 @@ const REPORT_OUTCOMES = ['wrote', 'created', 'removed'];
 const BYTE_ORDER_MARK = new RegExp(`^${String.fromCharCode(0xfeff)}`);
 
 // The main checkout owns the gitignored list, so every worktree of seedling reads the same one.
-function mainCheckout(cwd) {
+export function mainCheckout(cwd) {
   const commonDir = git(['rev-parse', '--path-format=absolute', '--git-common-dir'], cwd).trim();
   return path.dirname(commonDir);
 }

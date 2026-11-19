@@ -12,44 +12,23 @@ Every comment or Issue written to the tracker during triage **must** start with 
 
 Read each only when its outcome comes up:
 
-- [Writing Agent Briefs](triage-agent-brief.md) — how to write durable agent briefs, for `ready-for-agent` and `ready-for-human`
-- [Out-of-Scope Knowledge Base](triage-out-of-scope.md) — how the `.out-of-scope/` knowledge base works, for a prior-rejection match or a rejected enhancement
+- [Writing Agent Briefs](triage-agent-brief.md) — for `ready-for-agent` and `ready-for-human`
+- [Out-of-Scope Knowledge Base](triage-out-of-scope.md) — for a prior-rejection match or a rejected enhancement
 
 ## Roles
 
-Two **category** roles:
-
-- `bug` — something is broken
-- `enhancement` — new feature or improvement
-
-Five **state** roles:
-
-- `needs-triage` — maintainer needs to evaluate
-- `needs-info` — waiting on reporter for more information
-- `ready-for-agent` — fully specified, ready for an AFK agent
-- `ready-for-human` — needs human implementation
-- `wontfix` — will not be actioned
-
 Every triaged Issue carries exactly one category role and one state role. If state roles conflict, flag it and ask the maintainer before doing anything else.
 
-### In the local tracker
+- **Category** roles live in the agent brief's `**Category:**` line: `bug` (something is broken) or `enhancement` (new feature or improvement).
+- **State** roles are the Issue's `Status:` value, spelled and defined in [triage-labels](../docs/triage-labels.md): `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. `seed.mjs draft` captures a Draft at `needs-triage`.
 
-- A state role is the Issue's `Status:` value, spelled as in [triage-labels](../docs/triage-labels.md).
-- No `Status:` value holds a category role; record it in the agent brief's `**Category:**` line.
-- A comment, agent brief, or triage note appends to the Issue's `## Comments` section at the bottom of the file.
-- `wontfix` closes through `seed.mjs close <issue path> --status wontfix [--note-file <path>]`; the note file lands in `## Comments` ([the close ritual](../docs/issue-tracker.md#the-startclose-ritual)).
-- Every Issue file carries a `Status:`, so none is unlabeled. `seed.mjs draft` captures a Draft at `needs-triage`.
+A new Issue normally starts at `needs-triage` and moves to `needs-info`, `ready-for-agent`, `ready-for-human`, or `wontfix`. `needs-info` returns to `needs-triage` once the reporter replies. The maintainer can override at any time; flag a transition that looks unusual and ask before proceeding.
 
-State transitions: a new Issue normally goes to `needs-triage` first; from there it moves to `needs-info`, `ready-for-agent`, `ready-for-human`, or `wontfix`. `needs-info` returns to `needs-triage` once the reporter replies. The maintainer can override at any time — flag transitions that look unusual and ask before proceeding.
+Comments, agent briefs, and triage notes append to the Issue's `## Comments` section. `wontfix` closes through `seed.mjs close <issue path> --status wontfix [--note-file <path>]` ([the close ritual](../docs/issue-tracker.md#the-startclose-ritual)).
 
 ## Invocation
 
-The maintainer invokes `/seed triage` and describes what they want in natural language. Interpret the request and act. Examples:
-
-- "Show me anything that needs my attention"
-- "Let's look at #42"
-- "Move #42 to ready-for-agent"
-- "What's ready for agents to pick up?"
+The maintainer invokes `/seed triage` with a natural-language request ("what needs my attention?", "let's look at #42"). Interpret it and act.
 
 ## Show what needs attention
 
@@ -62,27 +41,25 @@ Show counts and a one-line summary per item. Let the maintainer pick.
 
 ## Triage a specific Issue
 
-1. **Gather context.** Read the full Issue file (frontmatter, body, `## Comments`). Parse any prior triage notes so you don't re-ask resolved questions. Explore the codebase using the project's domain glossary, respecting ADRs in the area. Run two checks against the codebase: (a) **redundancy** — search for an existing implementation of the requested behavior by domain concept (not just the request's wording), and report where you looked. If found, it's an already-implemented `wontfix` (step 5). (b) **prior rejection** — read `.out-of-scope/*.md` and surface any that resembles this request ([matching a prior rejection](triage-out-of-scope.md#when-to-check-out-of-scope)).
-
-2. **Recommend.** Tell the maintainer your category and state recommendation with reasoning, plus a brief codebase summary relevant to the request — including whether it's already implemented. Wait for direction.
-
-3. **Verify the claim.** Before any grilling, check that the claim holds up. For a bug, reproduce it from the reporter's steps. Report what happened: confirmed (with code path), failed, or insufficient detail (a strong `needs-info` signal). A confirmed verification makes a much stronger agent brief.
-
-4. **Grill (if needed).** If the request needs fleshing out, run the [grilling](grilling.md) and [domain-modeling](domain-modeling.md) methods together — grill it into shape one question at a time, sharpening domain terms and updating `CONTEXT.md`/ADRs inline as decisions land.
-
+1. **Gather context.** Read the full Issue file (frontmatter, body, `## Comments`). Given prior triage notes, check which open questions the reporter answered and present an updated picture first; never re-ask a resolved question. Explore the codebase using the project's domain glossary, respecting ADRs in the area. Then run two checks:
+   - **Redundancy** — search for an existing implementation of the requested behavior by domain concept, not just the request's wording, and report where you looked. A match makes it an already-implemented `wontfix` (step 5).
+   - **Prior rejection** — read `.out-of-scope/*.md` and surface any that resembles this request ([matching a prior rejection](triage-out-of-scope.md#when-to-check-out-of-scope)).
+2. **Recommend.** Recommend a category and state to the maintainer, with reasoning and a brief summary of the relevant code, including whether it is already implemented. Wait for direction.
+3. **Verify the claim.** Before any grilling, check that the claim holds up; reproduce a bug from the reporter's steps. Report the result: confirmed (with code path), failed, or insufficient detail, which points to `needs-info`.
+4. **Grill (if needed).** If the request needs fleshing out, run the [grilling](grilling.md) and [domain-modeling](domain-modeling.md) methods together.
 5. **Apply the outcome:**
-   - `ready-for-agent` — append an agent brief to `## Comments` ([Writing Agent Briefs](triage-agent-brief.md)).
-   - `ready-for-human` — same structure as an agent brief, but note why it can't be delegated (judgment calls, external access, design decisions, manual testing).
+   - `ready-for-agent` — append an agent brief ([Writing Agent Briefs](triage-agent-brief.md)).
+   - `ready-for-human` — an agent brief, plus why it can't be delegated (judgment calls, external access, design decisions, manual testing).
    - `needs-info` — append triage notes (template below).
    - `wontfix` — close, with the comment depending on _why_:
-     - **Already implemented** — the change already exists in the codebase. Point to where it lives; do **not** write to `.out-of-scope/` (that KB is for _rejected_ requests, not built ones).
+     - **Already implemented** — point to where the change lives. Do **not** write to `.out-of-scope/`; it records _rejected_ requests, not built ones.
      - **Rejected (bug)** — polite explanation, then close.
      - **Rejected (enhancement)** — write to `.out-of-scope/`, link to it from the comment, then close ([Out-of-Scope Knowledge Base](triage-out-of-scope.md)).
-   - `needs-triage` — set the `Status:`. Optional comment if there's partial progress.
+   - `needs-triage` — set the `Status:`, with an optional comment on partial progress.
 
 ## Quick state override
 
-If the maintainer says "move #42 to ready-for-agent", trust them and set the `Status:` directly. Confirm what you're about to do (status change, comment, close), then act. Skip grilling. If moving to `ready-for-agent` without a grilling session, ask whether they want to write an agent brief.
+When the maintainer names a target state ("move #42 to ready-for-agent"), trust them and set the `Status:` directly, skipping grilling. Confirm what you're about to do (status change, comment, close), then act. When moving to `ready-for-agent` without a grilling session, ask whether they want an agent brief.
 
 ## Needs-info template
 
@@ -100,8 +77,4 @@ If the maintainer says "move #42 to ready-for-agent", trust them and set the `St
 - question 2
 ```
 
-Capture everything resolved during grilling under "established so far" so the work isn't lost. Questions must be specific and actionable, not "please provide more info".
-
-## Resuming a previous session
-
-If prior triage notes exist in the Issue's `## Comments`, read them, check whether the reporter has answered any outstanding questions, and present an updated picture before continuing. Don't re-ask resolved questions.
+List everything resolved during grilling under "established so far". Make each question specific and actionable, never "please provide more info".

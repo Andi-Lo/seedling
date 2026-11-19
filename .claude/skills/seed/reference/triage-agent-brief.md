@@ -1,40 +1,27 @@
 # Writing Agent Briefs
 
-An agent brief is a structured comment appended to an Issue's `## Comments` when it moves to `ready-for-agent`. It is the authoritative specification that an AFK agent will work from. The original body and discussion are context — the agent brief is the contract.
-
-The brief states **what the agent should do**: building the change from nothing.
+An agent brief, appended to an Issue's `## Comments` when it moves to `ready-for-agent`, is the contract: it states what an AFK agent builds, starting from nothing. The Issue's body and discussion are context.
 
 ## Principles
 
 ### Durability over precision
 
-The issue may sit in `ready-for-agent` for days or weeks. The codebase will change in the meantime. Write the brief so it stays useful even as files are renamed, moved, or refactored.
-
-- **Do** describe interfaces, types, and behavioral contracts
-- **Do** name specific types, function signatures, or config shapes that the agent should look for or modify
-- **Don't** reference file paths — they go stale
-- **Don't** reference line numbers
-- **Don't** assume the current implementation structure will remain the same
+The Issue may wait weeks while the codebase changes, so write a brief that survives renames, moves, and refactors. Describe interfaces, types, and behavioral contracts, and name the types, function signatures, or config shapes to look for or modify. Never cite file paths or line numbers, and never assume the current implementation structure survives.
 
 ### Behavioral, not procedural
 
-Describe **what** the system should do, not **how** to implement it. The agent will explore the codebase fresh and make its own implementation decisions.
+Describe **what** the system should do, not **how** to implement it; the agent explores the codebase fresh and makes its own implementation decisions.
 
 - **Good:** "The `SkillConfig` type should accept an optional `schedule` field of type `CronExpression`"
 - **Bad:** "Open src/types/skill.ts and add a schedule field on line 42"
-- **Good:** "When a user runs `/seed triage` with no arguments, they should see a summary of issues needing attention"
-- **Bad:** "Add a switch statement in the main handler function"
 
 ### Complete acceptance criteria
 
-The agent needs to know when it's done. Every agent brief must have concrete, testable acceptance criteria. Each criterion should be independently verifiable.
-
-- **Good:** "`seed.mjs validate` rejects an Issue whose `Status:` is not a listed value"
-- **Bad:** "Triage should work correctly"
+Give every brief concrete acceptance criteria, each one testable on its own, such as "`seed.mjs validate` rejects an Issue whose `Status:` is not a listed value".
 
 ### Explicit scope boundaries
 
-State what is out of scope. This prevents the agent from gold-plating or making assumptions about adjacent features.
+State what is out of scope, so the agent neither gold-plates nor assumes anything about adjacent features.
 
 ## Template
 

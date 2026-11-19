@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 /* eslint-disable */
-// `seed.mjs lessons [<feature>]`: lists each live lesson with how often it was shown, applied, and
-// found wrong, so a maintainer can see whether memory is used and which lessons earn their place. Read-only; the
-// counting lives in `applied.mjs`. Without a feature it lists every scope.
+// `seed.mjs lessons [--candidates] [<feature>]`: lists each live lesson with how often it was
+// shown, applied, and found wrong, so a maintainer can see whether memory is used and which lessons
+// earn their place; `--candidates` prints the same counts as JSON records ranked by the evidence
+// that a lesson calls for a change. Read-only; the counting lives in `applied.mjs`, the ranking in
+// `candidates.mjs`. Without a feature it lists every scope.
 import { execFileSync } from 'node:child_process';
 import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { countApplied, formatLessons } from './applied.mjs';
+import { candidateRecord, formatCandidates, rankCandidates } from './candidates.mjs';
 import { VERDICT_LINE } from './verdicts.mjs';
 import { readLessons, readMemoryState } from './state.mjs';
 import { repoRoot } from '../tracker/git.mjs';
@@ -47,8 +50,10 @@ function appliedSources(root) {
 
 function main() {
   const args = process.argv.slice(2);
-  if (args.length > 1) {
-    console.error('Usage: seed.mjs lessons [<feature>]');
+  const candidates = args.includes('--candidates');
+  const rest = args.filter((arg) => arg !== '--candidates');
+  if (rest.length > 1 || rest.some((arg) => arg.startsWith('--'))) {
+    console.error('Usage: seed.mjs lessons [--candidates] [<feature>]');
     process.exitCode = 1;
     return;
   }
@@ -57,8 +62,14 @@ function main() {
     console.log('memory: inactive — there are no lessons to list.');
     return;
   }
-  const entries = readLessons(root, { feature: args[0] ?? null }) ?? [];
-  console.log(formatLessons(countApplied(entries, appliedSources(root))));
+  const entries = readLessons(root, { feature: rest[0] ?? null }) ?? [];
+  const rows = countApplied(entries, appliedSources(root));
+  if (candidates) {
+    const text = formatCandidates(rankCandidates(rows.map(candidateRecord)));
+    if (text) console.log(text);
+    return;
+  }
+  console.log(formatLessons(rows));
 }
 
 main();
