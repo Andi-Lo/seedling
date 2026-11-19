@@ -1,0 +1,52 @@
+[
+  {
+    "q": "While triaging an Issue into ready-for-agent, the agent knows the bug lives in src/core/truncate.mjs around line 88. Should the brief say so?",
+    "expected": "No. The brief must not reference file paths or line numbers, because they go stale while the Issue waits days or weeks. Describe the interfaces, types, function signatures or config shapes to look for (e.g. the function that extracts the description from SKILL.md frontmatter) and the behavioral contract instead.",
+    "rule": "Durability over precision: no file paths, no line numbers; name types/signatures/config shapes instead"
+  },
+  {
+    "q": "Where does the agent brief go, and when is it written?",
+    "expected": "It is a structured comment appended to the Issue's `## Comments` section, written when the Issue moves to `ready-for-agent`. It is not a rewrite of the Issue body.",
+    "rule": "Placement and trigger of the brief"
+  },
+  {
+    "q": "The Issue body says one thing and later discussion refined it; the brief reflects the refinement. An AFK agent sees a conflict between body and brief. Which wins?",
+    "expected": "The brief. It is the authoritative specification and the contract; the original body and discussion are only context.",
+    "rule": "Brief is authoritative; body and discussion are context"
+  },
+  {
+    "q": "Is it acceptable to write \"Add a switch statement in the main handler function\" or \"Open the types file and add a field\" in the brief?",
+    "expected": "No. The brief is behavioral, not procedural: state what the system should do (e.g. the `SkillConfig` type accepts an optional `schedule` field of type `CronExpression`; running `/seed triage` with no arguments shows a summary of issues needing attention), and leave implementation decisions to the agent, which explores the codebase fresh.",
+    "rule": "Behavioral, not procedural"
+  },
+  {
+    "q": "A drafted brief's acceptance criteria read: \"- [ ] Triage should work correctly\". Is that sufficient?",
+    "expected": "No. Every brief must have concrete, testable acceptance criteria, each independently verifiable, e.g. \"`seed.mjs validate` rejects an Issue whose `Status:` is not a listed value\". Vague criteria leave the agent unable to know when it is done.",
+    "rule": "Complete acceptance criteria: concrete, testable, independently verifiable"
+  },
+  {
+    "q": "The change is narrow and nothing nearby seems tempting. Can the Out of scope section be omitted?",
+    "expected": "No. The brief must state what is out of scope (things not to change, adjacent features that seem related but are separate) to prevent gold-plating and assumptions about adjacent features. The template includes an **Out of scope:** list.",
+    "rule": "Explicit scope boundaries are mandatory"
+  },
+  {
+    "q": "List the fields of the agent brief template in order, and what the Category field may hold.",
+    "expected": "Heading `## Agent Brief`, then **Category:** (bug / enhancement), **Summary:** (one line), **Current behavior:**, **Desired behavior:**, **Key interfaces:**, **Acceptance criteria:** (checkbox list), **Out of scope:**.",
+    "rule": "Template structure"
+  },
+  {
+    "q": "For an enhancement (not a bug), what goes under Current behavior? And what must Desired behavior cover beyond the happy path?",
+    "expected": "For an enhancement, Current behavior describes the status quo the feature builds on (for a bug it is the broken behavior). Desired behavior describes what should happen after the work is complete and must be specific about edge cases and error conditions.",
+    "rule": "Current vs desired behavior per category; edge cases and errors required"
+  },
+  {
+    "q": "What should the Key interfaces section contain, and may it mention an interface whose type does not change?",
+    "expected": "It lists types, function return types (what it returns now vs what it should return) and config shapes, each with what needs to change and why. Yes: it can name a type whose shape stays the same but whose populating logic must change, as the example does with `SkillMetadata.description` (no type change, but the processing logic must respect word boundaries), and can describe a function by role (any function that reads SKILL.md frontmatter and extracts the description) rather than by path.",
+    "rule": "Key interfaces content; describe by role/type, not location"
+  },
+  {
+    "q": "In the example truncation bug, a description is over 1024 characters. What do the acceptance criteria require of the output, and what about one under 1024?",
+    "expected": "Over 1024: truncated at the last word boundary before 1024 chars, ending with \"...\", with total length including \"...\" not exceeding 1024. Under 1024: unchanged. Out of scope: changing the 1024 limit itself and multi-line description support.",
+    "rule": "Example brief's thresholds and edge-case criteria"
+  }
+]

@@ -1,0 +1,52 @@
+[
+  {
+    "q": "You have a curl command that reproduces a customer's bug, but it needs an API bearer token. How do you build the loop and what do you show the user in your report?",
+    "expected": "Build the loop so it reads the credential from an environment variable, keeping it out of the shown command. Before showing any command, output or captured artifact, redact every secret by writing <REDACTED> in its place. When quoting captured artifacts (which carry auth headers), quote only the lines that carry the signal. If the redacted output is not enough to diagnose the bug, say so and ask the user.",
+    "rule": "Redact section: redact secrets as <REDACTED>, build loops on env vars, quote only signal lines, ask the user if redacted output is insufficient"
+  },
+  {
+    "q": "You can't find a quick repro, but reading the code you spot a likely culprit and want to start forming hypotheses and patching. Is that allowed? What must exist first?",
+    "expected": "No. Reading code to build a theory before a feedback-loop command exists is the exact failure the skill prevents: stop. No red-capable command, no Phase 2. Phase 1 completes only when you can name one command (script path, test invocation, curl) that you have already run at least once, shown with its redacted invocation and output, and that is red-capable (drives the real bug path and asserts the user's exact symptom, not just 'runs without erroring'), deterministic (same verdict each run; flaky bugs at a pinned high reproduction rate), fast (seconds, not minutes), and agent-runnable (unattended; a human only via the HITL loop template).",
+    "rule": "Phase 1 completion criterion: four checklist properties plus already-run-once; no hypothesising before the loop exists"
+  },
+  {
+    "q": "After genuine effort you cannot construct any feedback loop for the bug. What do you do?",
+    "expected": "Stop and say so explicitly, and list what you tried. Ask the user for (a) access to an environment that reproduces it, (b) a redacted captured artifact (HAR file, log dump, core dump, screen recording with timestamps), or (c) permission to add temporary production instrumentation. Do not proceed to hypothesise without a loop.",
+    "rule": "When you genuinely cannot build a loop: stop, list attempts, ask for one of three things, no hypothesising"
+  },
+  {
+    "q": "A race condition reproduces about 1% of the time. Is that an acceptable loop? What should you do?",
+    "expected": "No. For non-deterministic bugs the goal is a higher reproduction rate, not a clean repro. A 50%-flake bug is debuggable; 1% is not. Loop the trigger ~100x, parallelise, add stress, narrow timing windows, inject sleeps, and keep raising the rate until it is debuggable. The deterministic criterion is then satisfied by a pinned, high reproduction rate.",
+    "rule": "Non-deterministic bugs: raise reproduction rate (50% ok, 1% not); determinism criterion relaxed to pinned high rate"
+  },
+  {
+    "q": "The only way to reproduce the bug is for a human to click through the UI. How do you structure the loop, and how should sign-in be handled?",
+    "expected": "This is the last-resort option (#10, after failing test, curl, CLI snapshot diff, headless browser, trace replay, throwaway harness, fuzz, bisection, differential). Use the HITL loop template: a bash script the agent runs, with step \"<instruction>\" (show and wait for Enter) and capture VAR \"<question>\" (read answer into VAR), printing captured values as KEY=VALUE at the end for the agent to parse. Because capture echoes its value to the terminal where the agent reads it, capture only observations; leave signing in to the user as a step, never a capture. The script uses set -euo pipefail.",
+    "rule": "Loop construction order with HITL as last resort; HITL template's capture-vs-step rule for sign-in"
+  },
+  {
+    "q": "Your loop goes red, but with a NullPointerException in a neighbouring module rather than the wrong-total the user reported. Can you move on to minimising and hypothesising?",
+    "expected": "No. Phase 2 requires confirming the loop produces the failure mode the user described, not a different nearby failure (wrong bug = wrong fix); that it reproduces across multiple runs (or at a high enough rate for flaky bugs); and that you have captured the exact symptom (error message, wrong output, slow timing) for later verification. Then minimise: cut inputs, callers, config, data and steps one at a time, re-running after each cut, until every remaining element is load-bearing (removing any one makes it go green). Do not proceed until reproduced and minimised.",
+    "rule": "Phase 2 confirmations and minimisation done-criterion"
+  },
+  {
+    "q": "You have one strong hypothesis for the cause. The user is away. How do you proceed with Phase 3?",
+    "expected": "Generate 3-5 ranked hypotheses before testing any (a single hypothesis anchors on the first idea). Each must be falsifiable with a stated prediction: 'If <X> is the cause, then <changing Y> will make the bug disappear / <changing Z> will make it worse'; one without a prediction is a vibe, discard or sharpen it. Show the ranked list to the user before testing, but do not block on it: if the user is AFK, proceed with your own ranking.",
+    "rule": "Phase 3: 3-5 ranked falsifiable hypotheses, show user but don't block when AFK"
+  },
+  {
+    "q": "You need to instrument code to test hypotheses, including one about a performance regression. What instrumentation approach does the document require?",
+    "expected": "Each probe maps to a specific Phase 3 prediction; change one variable at a time. Prefer a debugger/REPL if the environment supports it, then targeted logs at boundaries that distinguish hypotheses; never 'log everything and grep'. Tag every debug log with a unique prefix like [DEBUG-a4f2] so cleanup is one grep. For the performance regression, logs are usually wrong: establish a baseline measurement (timing harness, performance.now(), profiler, query plan), then bisect; measure first, fix second.",
+    "rule": "Phase 4 tool preference, tagged logs, one-variable rule, perf branch"
+  },
+  {
+    "q": "The bug only occurs when three callers interleave, but the only test seam available is a unit test of a single function. Should you write the regression test there before fixing?",
+    "expected": "No. Write the regression test before the fix only if a correct seam exists, one that exercises the real bug pattern as it occurs at the call site. A too-shallow seam (single-caller test when the bug needs multiple callers, a unit test that can't replicate the triggering chain) gives false confidence. The absence of a correct seam is itself the finding: note it, as the architecture prevents locking the bug down, and flag it for the post-mortem. (With a correct seam: turn the minimised repro into a failing test, watch it fail, apply the fix, watch it pass, then re-run the Phase 1 loop against the original un-minimised scenario.)",
+    "rule": "Phase 5 correct-seam exception and its 5-step sequence"
+  },
+  {
+    "q": "The fix is in and tests pass. What must be true before declaring done, and when/how do you raise an architectural concern you noticed early on?",
+    "expected": "Required: the original repro no longer reproduces (re-run the Phase 1 loop); the regression test passes or the absence of a seam is documented; all [DEBUG-...] instrumentation removed (grep the prefix); throwaway prototypes deleted or moved to a clearly marked debug location; the hypothesis that proved correct is stated in the commit/PR message. Then ask what would have prevented the bug; if the answer is architectural (no good test seam, tangled callers, hidden coupling), hand off to the /seed architecture skill with specifics. Make that recommendation after the fix is in, not before.",
+    "rule": "Phase 6 checklist and post-fix architecture handoff timing"
+  }
+]

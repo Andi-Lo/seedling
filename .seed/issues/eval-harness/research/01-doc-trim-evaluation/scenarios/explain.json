@@ -1,0 +1,52 @@
+[
+  {
+    "q": "The user says \"explain the caching layer\" without mentioning a branch. Which workflow shape applies, and how does it differ from the branch shape for gathering context?",
+    "expected": "Subsystem shape. There is no diff to compute. Find the relevant files with keyword or symbol search (Grep/Glob), starting from whatever CONTEXT.md and the ADRs point at, and read outward from there. Weight the ADRs more heavily than in the branch shape: surface every ADR relevant to the area, not only the newest, because a subsystem's current shape is usually the sum of several past corrections.",
+    "rule": "Two shapes (branch vs subsystem); subsystem gathering via search plus heavier ADR weighting"
+  },
+  {
+    "q": "The user says \"explain this\" and it is unclear whether they mean the branch or an existing subsystem. What do you do?",
+    "expected": "Try the branch shape first by computing the diff against the default branch. An empty diff against the default branch is itself the signal to switch to the subsystem shape.",
+    "rule": "Ambiguity resolution: try the diff first; empty diff means switch to subsystem shape"
+  },
+  {
+    "q": "In the branch shape, `git diff <default-branch>...HEAD` comes back empty because nothing has been committed yet, but the user clearly asked to explain what was just implemented. What source do you use?",
+    "expected": "Fall back to what is fresh in the conversation/context window. (The diff command is `git diff <default-branch>...HEAD --stat`, then the full diff for changed files.)",
+    "rule": "Branch shape fallback when no diff exists (nothing committed yet)"
+  },
+  {
+    "q": "After drafting the doc, the repo has no `docs/explainers/` directory. Should you create it and commit the explainer there? Where does the doc go?",
+    "expected": "No. Never create the shelf on your own. Write the doc to the session artifacts folder (outside the repo) as `explain-<branch-or-feature-slug>.md` for branch shape or `explain-<subsystem-name>.md` for subsystem shape; without a shelf, that artifacts copy is the deliverable. Tell the user the path and offer to open it in the editor canvas.",
+    "rule": "Save step: artifacts copy always; never create docs/explainers/ shelf; file naming by shape"
+  },
+  {
+    "q": "The repo does have a `docs/explainers/` shelf. What exactly do you do with the doc, and what must the committed version contain?",
+    "expected": "Still write the working copy to the session artifacts folder, and additionally offer (not automatically commit) to commit it as `docs/explainers/<slug>.md`. The committed copy opens with the one-line snapshot header naming commit and date (\"Snapshot — written at `<commit>`, `<date>`. Living reference: `<path>`.\") and links the living reference for its subject (the relevant `.claude/skills/seed/docs/*.md` page or spec). Tell the user both paths.",
+    "rule": "Offer-to-commit to shelf with snapshot header and living-reference link (explainers.md)"
+  },
+  {
+    "q": "A teammate later notices a committed explainer contradicts the current `.claude/skills/seed/docs/*.md` reference page. Which is right, and is anyone obliged to update the explainer?",
+    "expected": "The living reference wins; an explainer is a snapshot, not an authority. Nobody owes an explainer updates; quality gates don't police its prose. The snapshot header's commit/date tells the reader how stale command details may be.",
+    "rule": "explainers.md rule 1: snapshot not authority; reference wins; no update obligation"
+  },
+  {
+    "q": "Explaining a subsystem, you look at the ADRs and find it was written once and never significantly revised. What goes in the Why section? And what would go there in the branch shape?",
+    "expected": "Subsystem shape: Why normally explains why the code looks the way it does today via its history of corrections from the ADRs; if it was never significantly revised, just state its purpose. Branch shape: one paragraph on the problem/user need that triggered the change, business or UX context not implementation, pulled from the PR description, issue or commit messages if available.",
+    "rule": "Why section content differs by shape; never-revised exception"
+  },
+  {
+    "q": "The change has exactly 3 moving parts. Should the How section include a mermaid diagram? What must each key pattern entry in How contain?",
+    "expected": "No diagram is called for: a short list or mermaid diagram is added only if there are more than 3 moving parts (>3); with 3, prose suffices. For each key pattern/concept (2-4 of them, identified in step 3): name it, explain it in plain language, say why it was chosen over the obvious alternative, and point to the file (and symbol) where it lives.",
+    "rule": "How section: diagram threshold >3 moving parts; per-pattern four elements"
+  },
+  {
+    "q": "You can't tell from the code or the ADRs why the author chose a particular approach over the obvious alternative. What do you write?",
+    "expected": "Say so explicitly rather than guessing, e.g. \"Why this over an alternative isn't clear from the code/ADRs — worth asking the author.\" Never paraphrase or invent a rationale for code not understood; for any piece you can't explain in one plain sentence (Feynman check), read the actual code (not just the diff) until it is clear.",
+    "rule": "Guardrail: admit uncertainty instead of guessing; Feynman check before writing"
+  },
+  {
+    "q": "CONTEXT.md calls something a \"Batch\" but you'd prefer to call it a \"job group\" for clarity; and the code uses a library idiom every developer on the stack knows plus a new third-party API. What terms and glossary entries do you use, and how long/detailed may the doc be?",
+    "expected": "Use CONTEXT.md's term \"Batch\"; don't introduce a synonym. Don't explain what's obvious to developers familiar with the project's stack (the baseline set by its primary language/framework); the Concepts glossary covers only terms such a developer might not know (the new API, project jargon from CONTEXT.md, design pattern names) and is skipped if none. Focus on 2-4 key concepts, ignore boilerplate/mechanical changes, no line-by-line walkthroughs or pasted whole functions (link files/symbols by name), Key files lists only the files a reader needs to go deeper, and the whole doc must be readable in under 10 minutes.",
+    "rule": "Guardrails: CONTEXT.md terms, stack baseline, glossary scope, 2-4 concepts, no code dumps, under-10-minute length"
+  }
+]

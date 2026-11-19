@@ -1,0 +1,52 @@
+[
+  {
+    "q": "A deepening candidate depends on Postgres, and the project has PGLite available as a local stand-in. How do you test the deepened module, and do you define a port at its external interface?",
+    "expected": "It is Local-substitutable, so it is deepenable because the stand-in exists. Test the deepened module with PGLite running inside the test suite. The seam stays internal; there is no port at the module's external interface (no adapter injection like categories 3/4).",
+    "rule": "Dependency category 2: local-substitutable, deepenable only if stand-in exists, seam internal, no port at external interface"
+  },
+  {
+    "q": "A candidate depends on a datastore that has no local test stand-in and is not your own remote service. Is it deepenable as Local-substitutable?",
+    "expected": "No. Local-substitutable deepening is conditional: 'Deepenable if the stand-in exists.' Without a stand-in it does not qualify for category 2; it must be classified otherwise (e.g. owned-remote with port/adapters, or true external with an injected port and mock adapter).",
+    "rule": "Category 2 condition: deepenability depends on the stand-in existing"
+  },
+  {
+    "q": "The cluster of shallow modules is pure computation with in-memory state and no I/O. Do you need an adapter or port, and how are tests written?",
+    "expected": "It is always deepenable: merge the modules and test through the new interface directly. No adapter (or port) is needed.",
+    "rule": "Category 1 in-process: always deepenable, no adapter"
+  },
+  {
+    "q": "The logic talks to your own internal microservice over the network. What design do you recommend and what do tests vs production use?",
+    "expected": "Remote but owned (Ports & Adapters): define a port at the seam; the deep module owns the logic and the transport is injected as an adapter. Tests use an in-memory adapter; production uses an HTTP/gRPC/queue adapter. Recommendation shape: define a port at the seam, implement an HTTP adapter for production and an in-memory adapter for testing, so the logic sits in one deep module even though deployed across a network.",
+    "rule": "Category 3: port at seam, in-memory adapter for tests, network adapter for production"
+  },
+  {
+    "q": "The module calls Stripe. How is this dependency handled, and how does it differ from an owned remote service?",
+    "expected": "True external (Mock): a third-party service you don't control. The deepened module takes it as an injected port, and tests provide a mock adapter (rather than an in-memory implementation of your own service as in category 3).",
+    "rule": "Category 4: true external dependency injected as port, mock adapter in tests"
+  },
+  {
+    "q": "After deepening, new tests exist at the deepened module's interface. What happens to the old unit tests on the former shallow modules? Should you keep them as an extra layer?",
+    "expected": "No layering: delete them. Old unit tests on shallow modules become waste once interface-level tests exist. Write new tests at the deepened module's interface, asserting observable outcomes through the interface, not internal state.",
+    "rule": "Testing strategy: replace, don't layer"
+  },
+  {
+    "q": "A test on the deepened module had to be changed when you refactored the module's internals without changing its interface. What does that indicate?",
+    "expected": "The test is testing past the interface. Tests must describe behaviour, not implementation, assert on observable outcomes rather than internal state, and survive internal refactors; it should be rewritten to go through the interface.",
+    "rule": "Tests survive internal refactors; changing on implementation change means testing past the interface"
+  },
+  {
+    "q": "In Design It Twice, after writing the user-facing problem-space explanation, should you wait for the user's feedback before spawning sub-agents? And what goes in that explanation?",
+    "expected": "No: show it to the user, then immediately proceed to spawning sub-agents; the user reads while they work in parallel. The explanation covers the constraints any new interface must satisfy, the dependencies it relies on with their category, and a rough illustrative code sketch that grounds the constraints but is explicitly not a proposal.",
+    "rule": "Step 1 framing: contents, sketch is not a proposal, do not wait before Step 2"
+  },
+  {
+    "q": "How many sub-agents do you spawn, what does each receive, and can you just hand each the Step 1 user-facing explanation as its prompt?",
+    "expected": "Spawn 3 or more in parallel, each producing a radically different interface. Each gets a separate technical brief (file paths, coupling details, dependency category, what sits behind the seam) that is independent of the user-facing Step 1 explanation, so not just that explanation. The brief includes both the Glossary and CONTEXT.md vocabulary. Each gets a different design constraint: Agent 1 minimize interface (1-3 entry points max, maximize leverage per entry point); Agent 2 maximize flexibility; Agent 3 optimize for most common caller/trivial default case; Agent 4 only if applicable, design around ports & adapters for cross-seam dependencies.",
+    "rule": "Step 2: 3+ parallel agents, separate technical brief, vocabulary, distinct constraints, Agent 4 conditional"
+  },
+  {
+    "q": "What must each sub-agent output, and how do you present the results to the user? Is it acceptable to present the designs as a neutral menu of options for the user to pick from?",
+    "expected": "Each outputs: (1) interface - types, methods, params plus invariants, ordering, error modes; (2) usage example; (3) what the implementation hides behind the seam; (4) dependency strategy and adapters; (5) trade-offs - where leverage is high and thin. Present designs sequentially, then compare in prose by depth (leverage at the interface), locality (where change concentrates), and seam placement. A neutral menu is not acceptable: give your own opinionated recommendation of the strongest design and why, proposing a hybrid if elements combine well.",
+    "rule": "Sub-agent output list and Step 3: sequential presentation, compare on depth/locality/seam, be opinionated, hybrid allowed"
+  }
+]

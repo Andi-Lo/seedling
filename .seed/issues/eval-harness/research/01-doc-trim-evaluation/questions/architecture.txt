@@ -1,0 +1,19 @@
+1. The user runs the architecture review and says 'the billing subsystem keeps hurting'. Do you still walk `git log --oneline` to find hot spots before deciding where to look?
+
+2. No direction was given. You walk back the commit history and the changes are spread across the tree with no file or area recurring. What now?
+
+3. The repo has no `.seed/config.json` override and no root ARCHITECTURE.md. A `src/utils/` folder holds 40 unrelated files. Do you report it as placement drift?
+
+4. `.seed/config.json` sets `docs.architecture` to `docs/design/ARCH.md`, but that file does not exist. Root ARCHITECTURE.md does exist. Which file do you use for the Structural Conventions?
+
+5. While exploring you find a small helper module you suspect is shallow. How do you decide whether it is a real deepening candidate?
+
+6. You are on Windows and $TMPDIR is unset. Where do you write the report, how do you show it, and may you put it under the repo's docs/ folder?
+
+7. A candidate would merge two modules, but ADR-0007 decided to keep them separate. The friction is minor and theoretical. Do you include it? What if the friction were severe?
+
+8. The report is written. The user hasn't picked a candidate yet. May you sketch the proposed interface for the top candidate to help them decide? What do you say next?
+
+9. A flat-dump folder past its convention's limit is also a shallow module. How does the report present it, and what does a placement-drift finding contain?
+
+10. During grilling the user rejects a candidate. Case A: 'not worth it right now'. Case B: 'that seam must stay because the payment provider requires a separate process'. Separately, you name the deepened module 'Settlement', a term not in CONTEXT.md, and the repo has no CONTEXT.md. What do you do in each case?

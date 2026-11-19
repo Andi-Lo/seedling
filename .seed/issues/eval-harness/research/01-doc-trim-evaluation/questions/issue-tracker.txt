@@ -1,0 +1,19 @@
+1. Batch tickets 01-05 already exist in feature `route-export`. While working #03 you discover a prerequisite that must land before #03 and #04. How is it numbered and wired, and can you name it 02a or renumber the rest?
+
+2. You run `seed.mjs new-issue feat 'X' --blocks 02,07` where #02 has Status: done and #07 does not exist. What happens?
+
+3. A ticket title you want is `Parser: handle nested backticks` and Blocked by text `#02: needs schema`. Can you write these into the frontmatter? What about `Fix a:b ratio`?
+
+4. You want to close a ticket as `resolved` even though one acceptance-criteria box is unchecked and it has no ## Built section. And alternatively as `wontfix`. What does `seed.mjs close` do in each case?
+
+5. During close, the quality gate (built-in checks then .seed/config.json steps) fails; in another case the commit succeeds but check-structure reports a folder exceeding its file limit. What happens in each case?
+
+6. Your session has claimed #02 (still open) and you now run `seed.mjs start` on #04, from the repository's main worktree. Also: what if you run start on #02 again?
+
+7. After closing #03 done, the Batch review finds a bug in #03's code, and separately a later need to change its behaviour emerges. Do you reopen #03 or edit its Built section?
+
+8. When should you pass `--note-file` to close, and can you pass the note inline like `--note-file "deviated from spec"`?
+
+9. Outside any Batch, while working, you notice a substantial pre-existing problem; also a one-word typo in a doc; also you've captured an idea with `seed.mjs draft`. Can you run new-issue yourself, and how are the typo and the Draft handled?
+
+10. A ticket used Lesson abcd1234 (changed what you did), was shown lesson ef567890 whose content was false for it, and was shown lesson 11223344 that just didn't apply. The work also had a wrong first attempt. What goes in ## Built and ## Trackbacks?

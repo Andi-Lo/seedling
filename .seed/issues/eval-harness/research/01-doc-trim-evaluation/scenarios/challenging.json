@@ -1,0 +1,52 @@
+[
+  {
+    "q": "A proposal under /seed improve argues for sharpening right-but-easy-to-miss behaviour. The only later events on the lesson are a supersede (dated after the lesson's ts) that merely adds `paths`, plus the lesson's own originating incident. Should the skeptic accept the evidence as a recorded miss?",
+    "expected": "No. A path-only or rewording supersede and the lesson's own origin do not count as a recorded miss. A recorded miss is a `Lesson <id8> wrong:` line, or a Trackback, fix commit, or supersede dated after the lesson's ts showing an agent hit the pitfall anyway. Without one the skeptic rejects: a lesson applied without a miss is doing its job.",
+    "rule": "Brief item 1: recorded-miss definition and its exclusions; reject without one"
+  },
+  {
+    "q": "The skeptic wants to read the full text of lesson ab12cd34. May it run `seed.mjs lesson ab12cd34`?",
+    "expected": "No. That command records the showing in `.seed/.local/recall.json`. The skeptic reads the lesson's text from the log file or the `seed.mjs lessons --candidates` output instead. It may run read-only commands (`seed.mjs lessons`, `lessons --candidates`, `git log`, searches) and writes nothing.",
+    "rule": "Skeptic is read-only; forbidden `seed.mjs lesson <id8>` because it writes recall.json"
+  },
+  {
+    "q": "When spawning the skeptic, the proposer wants to include its draft notes and transcript so the skeptic understands the reasoning. Allowed? What does the skeptic get?",
+    "expected": "Not allowed: the skeptic gets none of the proposer's reasoning (no transcript, notes, or draft history). It receives the committed proposal file by path; the evidence verbatim (lesson with every wording on its supersede chain, its counts, the Issues and commits citing it; for a consumer's lesson the consumer, short id, counts and the harness-terms restatement); and pointers to CONTEXT.md, the ADRs, the architecture document if present, and `.seed/issues/`.",
+    "rule": "What the skeptic receives / fresh context with no proposer reasoning"
+  },
+  {
+    "q": "The skeptic objects 'this guard will probably deny legitimate calls' but cites no file, command output, or proposal line. How is the objection treated, and what must it include?",
+    "expected": "It is advisory, not blocking, because a blocking objection must quote its evidence (the contradicted line with path, falsifying file or command output, or the passage permitting a named failure). An advisory objection says what was checked.",
+    "rule": "Evidence bar: blocking needs quoted evidence; otherwise advisory stating what was checked"
+  },
+  {
+    "q": "The skeptic finds the proposal's prose is clumsy and several sections need rewording, but the premise and approach are sound. Which verdict fits: approve, revise, or reject?",
+    "expected": "Revise (with the changes required), not reject. Reject means the premise or the approach fails, not that the text needs work. Also, the skeptic's job is to refute, not polish prose.",
+    "rule": "Verdict semantics: reject only for failed premise/approach"
+  },
+  {
+    "q": "The skeptic reports that the proposal contradicts ADR 0007 and marks it blocking. What does the proposer do before judging it, and what verdicts are available?",
+    "expected": "The proposer first re-reads the objection's evidence (opens the file; the skeptic's report is a claim until checked). Then it gives every objection a verdict: fix (the passage changes), leave (with evidence answering it: the passage that already settles it or the source refuting it), or ask (a choice the evidence leaves open). Every objection gets one, as a review does for Findings (ADR 0013).",
+    "rule": "Proposer's verdicts: re-read evidence first; fix/leave/ask for every objection"
+  },
+  {
+    "q": "The proposer marks one objection 'ask' because the evidence leaves the choice open. What happens to the pull request?",
+    "expected": "The ask stands as an open question: the PR opens as a draft and the ask is listed at its top.",
+    "rule": "Ask stands as open question -> draft PR with ask at top"
+  },
+  {
+    "q": "After a revise, the skeptic's second reply spots a new problem in a paragraph the revision did not touch, and it wants to answer 'revise' again. What may it do?",
+    "expected": "Only one revision round. The second reply marks each original objection settled or not against the revised text, raises new objections only against text the revision changed, and answers approve or reject (no revise). For objections against unchanged text it only names them, without arguing them. The second reply reads the revision as a diff (proposal committed before the challenge, revision its own commit).",
+    "rule": "Second reply: one round, new objections only on changed text, approve/reject only, held-back objections named"
+  },
+  {
+    "q": "In the second reply, the skeptic raises an objection that names a concrete change. What does the proposer do, and does the skeptic review the fix?",
+    "expected": "The proposer applies the change and lists it at the top of the PR, which then opens as a draft. No third reply reads those fixes; the maintainer does.",
+    "rule": "Second-reply objection with named change: applied, listed, draft PR, no third reply"
+  },
+  {
+    "q": "The proposal concerns a consumer's lesson, and the challenge runs on a Host with no subagents. How is the `## Skeptic` record written and how does the challenge run?",
+    "expected": "The proposal gains a `## Skeptic` section beside `## Decided without you`, with one heading per reply listing each objection, the answer, the passage that changed, and the verdict; for a consumer's lesson it restates each objection's evidence in harness terms and quotes no consumer text. Without subagents the session puts the brief to itself with only the proposal and evidence in view (as `/seed review` runs its axes) and keeps the skeptic's reply separate from its own verdicts. A first-reply approve or reject would end the challenge.",
+    "rule": "Record format, consumer-text prohibition, no-subagent fallback, first-reply approve/reject ends challenge"
+  }
+]

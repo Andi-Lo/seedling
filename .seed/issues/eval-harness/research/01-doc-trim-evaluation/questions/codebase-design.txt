@@ -1,0 +1,19 @@
+1. Writing a design note, you want to call the thing you're refactoring a 'service' and say its 'API' sits at the 'boundary' with the billing code. What wording does the document require?
+
+2. A reviewer argues a module is shallow because its TypeScript signature is just `parse(input: string): Ast`, while you argue its interface is larger. What counts as the module's interface?
+
+3. Module A has 40 lines of interface and 400 lines of implementation, padded with boilerplate; Module B has a 5-line interface and 150 lines covering many behaviours. Which is deeper, and how is depth measured?
+
+4. You are tempted to introduce an interface/seam for the storage layer, but there is only one storage implementation and nothing else plausibly plugs in. Should you add the seam?
+
+5. A deep module is internally built from small swappable parts that its own tests stub. A teammate wants to expose those parts on the public interface so tests can inject them. What does the document say?
+
+6. How do you decide whether a thin wrapper module is earning its keep or should be removed?
+
+7. A test needs to reach past a module's interface to inspect internal state in order to verify behaviour. What does this signal and how should the tests be written?
+
+8. A Postgres repository has a tiny role at the seam but a large body of code; an in-memory fake fills a large slot with little code. When do you call each an 'adapter' versus talk about its 'implementation'?
+
+9. `processOrder(order)` constructs `new StripeGateway()` inside and `applyDiscount(cart): void` mutates cart.total. How should they be reshaped for testability, and how is the Stripe dependency handled when deepening?
+
+10. You deepen a cluster that depends on (a) pure in-memory computation, (b) Postgres with PGLite available, (c) your own internal microservice. How is each tested across the seam, and what happens to the old unit tests on the shallow modules?

@@ -20,7 +20,7 @@ Implementation Decisions: Case format, Blinding, Grading (comprehension), Cost e
 
 Findings from cutting:
 
-- The 320 scenarios come from the trim evaluation's scenario file, named in the spec's Further Notes. Each records the pre-trim blob of its doc.
+- The 320 scenarios come from the trim evaluation's scenario file, which the spec's Further Notes place in a local folder; it is committed as `research/01-doc-trim-evaluation/scenarios/<doc>.json`, one file per doc, and `files.tsv` beside it names each doc's pre-trim commit. Each records the pre-trim blob of its doc. The 20 scenarios of `improve` and `challenging` have no current doc to answer from.
 - The first baseline run therefore lists every case on a trimmed doc as possibly stale (Behaviour 22). That is expected.
 - Regenerating stale cases waits for #02's generation step. Until then the baseline is provisional, and the report says which cases make it so.
 - A suite with no earlier run has no token history. Its first `prepare` estimates from the agent count alone and says so.

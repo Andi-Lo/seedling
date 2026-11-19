@@ -1,0 +1,52 @@
+[
+  {
+    "q": "Before writing the spec, should the agent ask the user a series of clarifying questions about the feature's requirements?",
+    "expected": "No. It does not interview the user. It builds the spec from the conversation context and what it knows of the codebase, and it confirms with the user only the seams and the placement from step 2.",
+    "rule": "No interview: synthesize, and confirm only seams and placement"
+  },
+  {
+    "q": "The feature could be tested through an existing public API seam, or through two new lower-level seams the agent would add. Which should it propose?",
+    "expected": "The existing API seam. Existing seams beat new ones, the highest possible seam should be used, and fewer seams are better (one is ideal). If a new seam is truly needed, propose it as high as possible.",
+    "rule": "Seam selection: prefer existing, highest, fewest (ideal one)"
+  },
+  {
+    "q": "For the Placement section, should the agent list the folders and modules the feature will create inside its area?",
+    "expected": "No. It names the area (the existing part of the codebase the feature belongs to), the interface (the one or two things callers use), and the conventions it follows. It does not predict folders or a module list, because the code does not exist yet. The conventions govern the structure inside the area, and that structure is checked when the Batch is reviewed.",
+    "rule": "Placement: area, interface, conventions; no folder/module predictions"
+  },
+  {
+    "q": ".seed/config.json sets docs.architecture to 'design/ARCH.md', and that file does not exist, though root ARCHITECTURE.md does. Where do the Placement conventions come from?",
+    "expected": "Nowhere: the agent stops with a configuration error that names the docs.architecture key and the path. It does not fall back to ARCHITECTURE.md and does not search for another file. With no override, it reads root ARCHITECTURE.md only if that file exists; otherwise it continues without architecture guidance and uses the repo's evident grouping.",
+    "rule": "Architecture document resolution via linked architecture-document.md (configured path is binding, no fallback)"
+  },
+  {
+    "q": "Tickets for the spec already exist and cite Behaviours 1-6. A new behaviour belongs logically between 2 and 3. How is it added?",
+    "expected": "It goes at the end as line 7. Existing lines are never renumbered, because tickets cite them by number.",
+    "rule": "Behaviour numbering stability once tickets exist"
+  },
+  {
+    "q": "The Behaviours list says a transfer above the daily limit is refused. Can Implementation Decisions say 'transfers above the daily limit are refused by a validation step in the transfer service'?",
+    "expected": "Only the how, not the restated rule. A Behaviour appears in that list and nowhere else in the spec, and an Implementation Decision restates no Behaviour. The decision can describe the validation step and where it runs, but it must not repeat that over-limit transfers are refused.",
+    "rule": "Each rule stated once; decisions describe how, not what"
+  },
+  {
+    "q": "Should every Behaviour line carry a 'so that' reason, and should the list be kept short?",
+    "expected": "No to both. A 'so that' reason is added only where a reader would not guess it. Length is not a goal: the list is complete when every behaviour a reviewer could check from outside has its own line, each naming who or what acts and what happens.",
+    "rule": "Behaviour line format: so-that only when non-obvious; completeness over brevity"
+  },
+  {
+    "q": "A prototype produced a working reducer that encodes the feature's state transitions. Can the agent paste it into Implementation Decisions, along with the file path where it will live?",
+    "expected": "The code is allowed only as a trimmed excerpt. The no-snippets rule has an exception when a prototype snippet encodes a decision more precisely than prose can (a state machine, reducer, schema or type shape). The excerpt is placed inside the relevant decision, notes briefly that it came from a prototype, and keeps only the decision-rich parts, not a working demo. File paths are still forbidden.",
+    "rule": "No file paths/code snippets, with prototype-snippet exception and trimming"
+  },
+  {
+    "q": "The agent measured that 40% of requests hit the slow path and replayed an incident. Where does this evidence go?",
+    "expected": "Not into the spec body. Evidence such as counts, measurements or a replayed incident goes to a research file or an ADR, and the spec (Further Notes) cites it.",
+    "rule": "Evidence lives in research/ADR, spec cites it"
+  },
+  {
+    "q": "The spec is written to .seed/issues/<feature-slug>/spec.md and the agent is on a feature branch. How does it end the phase?",
+    "expected": "It commits the published spec to the default branch, not the feature branch, because planning artifacts land there before implementation starts. The next phase is /seed tickets.",
+    "rule": "Ending the phase: commit to default branch; next is /seed tickets"
+  }
+]

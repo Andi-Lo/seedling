@@ -1,0 +1,52 @@
+[
+  {
+    "q": "You finish an editing pass in which you split two bundled sentences, cut 'basically' and 'in order to', and rewrote one 'doesn't disable caching' sentence. Nothing else changed. What do you report back, and in what form?",
+    "expected": "A short list of only the rule names that fired, nothing more. For example: 'Applied: split bundled sentences (one claim per sentence), cut filler (keep every word load-bearing), put statements in positive form.' Include no before/after quotes, no per-rule explanation and no counts. Name no rule that changed nothing, such as lead with the point. Give specifics only if the user asks.",
+    "rule": "Reporting back: list only the rules that fired, with no quotes, explanations or counts"
+  },
+  {
+    "q": "You are writing a code comment that says 'You should note that this retries twice.' and a README line that says 'Users must configure the API key before the client can be used.' How should each be rewritten?",
+    "expected": "The person depends on the artefact. A code comment addresses no one, so name the subject: 'The loader retries twice before giving up.' A README addresses the reader, so use 'you': 'Configure your API key before you use the client.' ADRs and commit messages work like code comments ('We chose Postgres for its jsonb indexing'). Docs, READMEs and guides work like the README.",
+    "rule": "Match person to the artefact (you in docs, named subject in comments, ADRs and commits)"
+  },
+  {
+    "q": "A doc sentence reads: 'The tracker no longer stores a single combined tickets file — each ticket now gets its own file, replacing the old format.' Another reads: 'As of ticket 14, the digest also renders repo-global lessons.' What is wrong, and what should they say?",
+    "expected": "Both describe the transition rather than the state. Docs describe the state and git describes the transition, so every sentence must hold for a reader who arrived today. Rewrite them as 'Each ticket is its own file under issues/.' and 'The digest renders repo-global lessons alongside the claimed feature's own.' The signals to watch for are 'no longer', 'previously', 'used to', 'the old', 'replacing' and 'as of ticket #N'.",
+    "rule": "Describe the state, not the transition, plus its diagnostic trigger words"
+  },
+  {
+    "q": "Rewrite 'This flag doesn't disable caching — it just skips the initial warm-up.' Is the negation the only problem?",
+    "expected": "No. Put it in positive form by saying what is true: 'This flag skips the initial cache warm-up; caching still runs afterward.' The rewrite also drops 'just', a filler word that fails the load-bearing test. A positive claim takes the reader one pass to resolve and a negated claim takes two. Similarly, 'Don't forget to close the connection' becomes 'Close the connection.'",
+    "rule": "Put statements in positive form, combined with keep every word load-bearing"
+  },
+  {
+    "q": "How do you decide whether a word such as 'very' or a phrase such as 'for the purposes of' should stay in a sentence?",
+    "expected": "A word earns its place only if removing it changes the sentence. The listed failures are 'basically', 'essentially', 'very', 'really', 'just', 'simply', 'easily' and 'it is important to note that'. The examples section adds whole phrases that fail the same test: 'in order to', 'it is the case that', 'for the purposes of' and 'at this point in time'. Cut them all. For example, 'It is important to note that you basically just need to run the script in order to really see the effect' becomes 'Run the script to see the effect.'",
+    "rule": "Keep every word load-bearing: the removal test and the full list of words and phrases, including the extended phrase list"
+  },
+  {
+    "q": "A draft says: 'The API is rate-limited, meaning that it limits the rate of requests.' How do you fix it?",
+    "expected": "The restatement after 'meaning that' signals 'say it once, in its strongest form'. A second pass in different words reads as doubt that the first landed. Replace the restatement with one sentence in its strongest, concrete form: 'The API is rate-limited to 100 requests per minute.' The other signals are 'in other words' and 'which is why'.",
+    "rule": "Say it once, in its strongest form (restatement markers in the diagnostics)"
+  },
+  {
+    "q": "A draft says: 'The migration failed because of a schema mismatch, although there could be other contributing factors depending on the environment and various edge cases that might come into play.' Which rule applies, and what is the result?",
+    "expected": "End on the concrete point. Close the sentence where its meaning lands and drop the trailing qualifiers and vague elaboration, then commit to the claim. The signals are 'although…', 'depending on…' and 'various…'. The result is 'The migration failed because of a schema mismatch.'",
+    "rule": "End on the concrete point (trailing qualifiers)"
+  },
+  {
+    "q": "Rewrite 'Click Save after you've confirmed all fields are filled in.' and 'Enable the RBAC policy before the CRD is applied, or the reconciler will error.'",
+    "expected": "First, state the condition before the instruction: 'After you confirm all fields are filled in, click Save.' Second, define jargon on first use by spelling out each acronym the first time it appears. The passive 'is applied' also becomes active: 'Enable role-based access control (RBAC) before applying the CustomResourceDefinition (CRD), or the reconciler will error.'",
+    "rule": "State the condition before the instruction; define jargon on first use (acronyms spelled out at first appearance)"
+  },
+  {
+    "q": "One paragraph calls the same thing an 'endpoint' and then a 'route' and a 'handler'. Elsewhere, a feature list reads 'Validates the config / Building the output directory / Logs are written to stdout'. What should change?",
+    "expected": "Pick one term per concept and keep it, because alternating synonyms makes the reader infer that two words name one thing. For example: 'The endpoint returns a 404 if the resource is missing. It throws instead if it can't find the item.' Give the list items one grammatical form, either all imperatives, all noun phrases or all third-person verbs: 'Validates the config / Builds the output directory / Writes logs to stdout.'",
+    "rule": "Use one term per concept; give list items one grammatical form"
+  },
+  {
+    "q": "You are writing a commit-squash note for senior engineers, and the draft opens: 'A Git commit is a snapshot of your repository at a point in time, created using the git commit command...' A separate doc paragraph explains background before it reaches its conclusion. What do you do?",
+    "expected": "Pitch at the reader's level. Work out what the reader already knows: experts skim past explained basics and newcomers stall on assumed ones. Drop the definition of a term the audience uses daily and write something like 'This commit squashes the three WIP commits from the retry-logic branch into one.' For the doc, lead with the point: state the conclusion first and the supporting detail after it, because readers skim beginnings. A setup paragraph that comes before the conclusion is the signal for this rule.",
+    "rule": "Pitch at the reader's level; lead with the point"
+  }
+]

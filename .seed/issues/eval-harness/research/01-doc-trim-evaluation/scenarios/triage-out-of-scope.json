@@ -1,0 +1,52 @@
+[
+  {
+    "q": "A feature request is closed as wontfix because the feature already exists in the project. Should the agent create or update a `.out-of-scope/` file for it?",
+    "expected": "No. Only enhancements rejected as wontfix go in `.out-of-scope/`. An already-implemented feature is a built feature, not a rejection; recording it would poison the dedup checks with false rejections. Instead, the closing comment points to where the feature already lives.",
+    "rule": "Already-implemented wontfix exclusion"
+  },
+  {
+    "q": "A bug report is closed as wontfix (the maintainer decides not to fix it). Does it get an `.out-of-scope/` entry?",
+    "expected": "No. Only an enhancement (not a bug) that is rejected as wontfix is written to `.out-of-scope/`.",
+    "rule": "Write only for rejected enhancements, never bugs"
+  },
+  {
+    "q": "A new issue asks for a 'night theme for accessibility'. `.out-of-scope/` contains `dark-mode.md` but no file mentions 'night'. What should the agent do during triage?",
+    "expected": "Treat it as a match: matching is by concept similarity, not keyword. Surface it to the maintainer, e.g. 'This is similar to `.out-of-scope/dark-mode.md` — we rejected this before because [reason]. Do you still feel the same way?' and let the maintainer decide (confirm, reconsider, or disagree). The agent does not close it on its own.",
+    "rule": "Concept-similarity matching and surfacing to the maintainer"
+  },
+  {
+    "q": "After the agent surfaces a prior rejection match, the maintainer confirms they still feel the same. What happens to the new issue and the out-of-scope file?",
+    "expected": "The new issue is added to the existing file's 'Prior requests' list, then the issue is closed (via `seed.mjs close <issue path> --status wontfix --note-file <path>`, the note explaining the decision and naming the `.out-of-scope/` file). No new file is created.",
+    "rule": "Maintainer Confirm outcome"
+  },
+  {
+    "q": "The maintainer says the new issue is related to an existing out-of-scope concept but actually distinct. What does the agent do with the out-of-scope file and the issue?",
+    "expected": "Leave the out-of-scope file untouched (Disagree case) and let the new issue proceed through normal triage. It is not added to Prior requests and not closed.",
+    "rule": "Maintainer Disagree outcome"
+  },
+  {
+    "q": "A maintainer changes their mind about a previously rejected concept (e.g. now wants a plugin system). What should the agent do with `plugin-system.md`, the old closed issues listed in it, and the new issue?",
+    "expected": "Delete (or update) the `.out-of-scope/plugin-system.md` file; do not reopen the old issues — they are historical records; the new issue that triggered the reconsideration proceeds through normal triage.",
+    "rule": "Reconsider / removing out-of-scope files, no reopening old issues"
+  },
+  {
+    "q": "Three different issues (#12, #40, #77) all request a GraphQL API and the maintainer rejects each. How should these be stored in `.out-of-scope/`?",
+    "expected": "One file per concept, not per issue: a single kebab-case file such as `graphql-api.md`, with all three issues listed under its 'Prior requests' section. The first rejection creates the file (concept name, decision, reason, first prior request); later ones are appended to the list after checking that the matching file exists.",
+    "rule": "One file per concept; check-then-append-or-create flow"
+  },
+  {
+    "q": "The maintainer rejects a feature with the reason 'we're too busy right now to build this'. How should the agent handle writing the out-of-scope reason?",
+    "expected": "That is not a valid rejection reason — temporary circumstances are deferrals, not real rejections. The reason must be substantive and durable (why, not just 'we don't want this'), referencing project scope/philosophy, technical constraints, or strategic decisions. A deferral like this should not be recorded as an out-of-scope rejection.",
+    "rule": "Reason must be substantive and durable; deferrals excluded"
+  },
+  {
+    "q": "When and how much of `.out-of-scope/` should the agent read during triage?",
+    "expected": "During triage Step 1 (Gather context), read all files in `.out-of-scope/`, then check each new issue against the existing concepts for a match.",
+    "rule": "When to check: read all files at Gather context"
+  },
+  {
+    "q": "The agent is creating a new out-of-scope record for a rejected request. What should the file's name, contents and style be, and how is the Issue closed?",
+    "expected": "Short descriptive kebab-case concept name recognizable without opening it (e.g. `dark-mode.md`). Contents: the concept name as title, the decision statement, a 'Why this is out of scope' reason, and a 'Prior requests' list with the first issue. Written in a relaxed, readable style like a short design document (paragraphs, code samples, examples), not a database entry. Close the Issue with `seed.mjs close <issue path> --status wontfix --note-file <path>`, the note explaining the decision and naming the `.out-of-scope/` file.",
+    "rule": "File naming, format/style and close command"
+  }
+]

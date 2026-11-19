@@ -1,0 +1,19 @@
+1. A user asks `/seed help I want to plan a new feature but also maybe just see it built first — which command?` Two commands fit. How must the answer be shaped?
+
+2. The user wants a link to the tutorial behind the flow map. What link do you give and how do you build it?
+
+3. A user brings in a batch of Issues that `/seed tickets` generated last week and asks to run `/seed triage` over them before implementing. What do you say?
+
+4. The user doesn't know the domain well enough to be interviewed usefully, but wants a plan reviewed before anything is built. Which entry command, and what happens to its output?
+
+5. What does `/seed spike` do end-to-end, and what decision does it leave to the user?
+
+6. Mid-grilling, a question about a state model can't be settled in conversation. What's the prescribed detour, step by step?
+
+7. After a prototype answers its question, should the prototype code be deleted? Where does it live?
+
+8. The work is a single-session change, not a multi-session build. Do you still write a spec and tickets? How is it implemented?
+
+9. Halfway through implementing (mid-phase) the context is getting large. Should you `/compact` now? And at a phase boundary with relevant context, same harness and directory, user must stay in the loop, little smart zone left — what?
+
+10. A user says `/seed architecture` surfaced a deepening opportunity they like — what next? And when does diagnosing-bugs hand off to architecture?

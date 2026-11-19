@@ -1,0 +1,52 @@
+[
+  {
+    "q": "The user asks 'what should the checkout screen look like for a returning customer?'. Should you build a logic prototype?",
+    "expected": "No. A 'what should this look like' question is the wrong branch; use the UI Prototype (prototype-ui.md). The logic prototype is for business logic, state transitions or data shape, where someone wants to press buttons and watch state change.",
+    "rule": "Branch selection: logic vs UI prototype"
+  },
+  {
+    "q": "You are about to start coding a logic prototype for an order-refund state model. Where and how must the question being prototyped be recorded?",
+    "expected": "Before writing code, write one paragraph stating the state model and the question, placed at the top of the demo in a visible intro (not only a code comment), so it can be checked later whether the user watches now or returns AFK.",
+    "rule": "Step 1: state the question visibly in the demo"
+  },
+  {
+    "q": "The question is 'which actions are even legal right now' for a subscription lifecycle. A reducer is easiest to wire to buttons. Which module shape do you pick?",
+    "expected": "A state machine with explicit states and transitions, because legality of actions is part of the question. Pick the shape that fits the question, not the one easiest to wire to the page. (Reducer: discrete events, single state value; pure functions: no implicit current state; class/module: logic genuinely owns ongoing internal state.)",
+    "rule": "Step 2: choose module shape by the question"
+  },
+  {
+    "q": "For convenience, your logic module's dispatch function calls document.getElementById to update a counter label. Acceptable?",
+    "expected": "No. The logic lives in a single <script> block as a small pure module with no DOM, no document, no button handlers reaching inside; the page calls into it and nothing flows the other way. Referencing the DOM makes it non-liftable into the real codebase.",
+    "rule": "Purity / one-way dependency; anti-pattern 'don't blur logic and page'"
+  },
+  {
+    "q": "You want to build the demo with React via a Vite dev server, or load a CSS file next to the HTML. Allowed?",
+    "expected": "No. One file, plain HTML/CSS/JS, no framework, no bundler, no server, everything inline, so it opens by double-click and survives being emailed. A React app or dev server defeats 'shareable'.",
+    "rule": "Step 3 single self-contained file; anti-pattern no framework/bundler/server"
+  },
+  {
+    "q": "How should the current-state area and button labels be presented to a PM who will click through the demo?",
+    "expected": "Labels in domain language, not code identifiers. Current state is the full relevant state as a readable panel with labelled fields (not a raw JSON dump), re-rendered after every click, calling out what just changed where it helps a non-developer.",
+    "rule": "Step 3 layout item 2 and domain-language rule"
+  },
+  {
+    "q": "List the required layout sections top to bottom and how guided walkthroughs must behave.",
+    "expected": "1) Title and one-line explanation (the question); 2) Current state panel; 3) Free-play buttons, one per action, always available in any order, each dispatching and re-rendering; 4) Guided walkthroughs: one scenario per tab, each with a plain-language description (situation and what to watch for) and below it the ordered buttons; each step is a real button performing the action and advancing; starting a walkthrough resets to a known initial state so it runs the same every time.",
+    "rule": "Step 3 layout hierarchy and walkthrough reset"
+  },
+  {
+    "q": "Which scenarios should the walkthrough tabs cover, and what visual styling is allowed?",
+    "expected": "Scenarios demonstrating awkward cases: the happy path, a tricky edge case, and an attempt at something that should be illegal — the ones hard to reason about on paper. Styling: beautiful but restrained — clean typography, generous spacing, one accent colour; no animations or gimmicks.",
+    "rule": "Scenario selection and restrained styling"
+  },
+  {
+    "q": "The question is about state transitions of an invoice, and the team suggests connecting the prototype to the staging database and adding a few unit tests. What do you do? What if the question were specifically about persistence?",
+    "expected": "Decline both: use in-memory state and add no tests (a prototype that needs tests is no longer a prototype). Only if the question is specifically about persistence may it touch storage, and then a scratch DB or local file clearly named 'PROTOTYPE — wipe me', never the real database. Also don't generalise for hypothetical future needs.",
+    "rule": "Anti-patterns: no tests, no real DB, no generalising; rule 3 persistence exception"
+  },
+  {
+    "q": "The prototype has answered its question. What happens to the logic module, the HTML shell, and the answer?",
+    "expected": "Capture the answer (verdict and the question it settled) in the issue or a commit. The validated reducer/machine/function set lifts into the real module (main keeps only the validated decision). The HTML shell goes with the prototype, committed to a throwaway branch out of main as a primary source, with a context pointer to that branch left on the implementation issue. Never ship the HTML shell into production.",
+    "rule": "Step 5 / prototype.md rule 6 capture; anti-pattern don't ship the shell"
+  }
+]

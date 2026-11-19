@@ -1,0 +1,52 @@
+[
+  {
+    "q": "You are in the middle of implementing a feature, the context window is filling up, and you consider running /compact to free space. What does the document say to do?",
+    "expected": "Do not decide or compact mid-phase. The decision belongs only at a phase boundary. Mid-phase there is no decision: either continue, or split the remaining work into subagents. Compacting mid-phase makes the agent lose the thread.",
+    "rule": "The phase boundary is the only place the decision belongs; mid-phase options are continue or split into subagents."
+  },
+  {
+    "q": "Grilling just finished and implementation is next. The session has only about 60k tokens of smart zone left. Which move does the tree pick?",
+    "expected": "Continue in this session (question 1 is yes). Either condition suffices: the next phase needs this phase as a primary source, and grilling to implementation is the standard yes because implementation wants the reasoning verbatim, not a summary. The low token budget does not override that.",
+    "rule": "Question 1 has two independent sufficient conditions (primary-source need OR ~150k smart zone left); first yes wins."
+  },
+  {
+    "q": "A phase ended; the next phase does not need this one as a primary source, but you have roughly 170k tokens of smart zone left. Continue, /clear, or /compact?",
+    "expected": "Continue. Enough smart zone left (~150k tokens) for the next phase to fit makes question 1 yes, and the first yes wins, so /clear or /compact are never reached. Continue costs nothing and loses nothing.",
+    "rule": "Smart-zone threshold (~150k tokens) alone answers question 1; tree is evaluated top to bottom, first yes wins."
+  },
+  {
+    "q": "At a boundary, question 1 is no. All the session's exploration and decisions are throwaway for the next task. What do you do, and is the old session lost?",
+    "expected": "/clear. It is the cheapest move: takes no time and hands back the whole window. It is not terminal: the old session stays resumable.",
+    "rule": "Question 2: irrelevant context -> /clear; /clear is cheapest and not terminal."
+  },
+  {
+    "q": "You are unsure whether the current context is relevant to the next phase and lean toward /clear to be safe. What risk does the document warn about?",
+    "expected": "The cost of getting it wrong is one-way: clearing a relevant context loses the why behind what you built, and reading the diff back cannot restore it. Only /clear when everything (exploration, decisions, dead ends) is truly disposable.",
+    "rule": "Asymmetric, one-way cost of clearing a relevant context."
+  },
+  {
+    "q": "Context is relevant, you are staying in the same harness and directory, but you want a clean session and think /seed handoff would produce a nice summary file. Should you use /seed handoff?",
+    "expected": "No. /seed handoff is narrow: only when swapping to a new harness (e.g. Claude -> Codex), moving to a new directory or repo, sending the work to a colleague, or forking a side task found mid-phase without derailing current work. That list is the whole clause; handoff buys portability, and if nothing travels you do not need it. Proceed to question 4 (AFK subagent) and otherwise /compact.",
+    "rule": "Question 3's handoff list is exhaustive; handoff is only for portability."
+  },
+  {
+    "q": "Mid-phase you discover an unrelated side task you want to pursue later without derailing the current work. Does anything in the tree apply even though it is mid-phase?",
+    "expected": "Yes: forking a side task found mid-phase without derailing current work is one of the four listed reasons to use /seed handoff.",
+    "rule": "The handoff list's mid-phase side-task fork case."
+  },
+  {
+    "q": "Implementation is done and the next step is an automated review of the diff. Context is relevant, no handoff is needed. What move does the tree pick and what happens to the current session?",
+    "expected": "Send it to a subagent (question 4: the task can be done AFK, scoped tightly enough to run without steering). Automated review is the standard case. Leave the current session untouched.",
+    "rule": "Question 4: AFK-able tasks go to a subagent, leaving the session untouched."
+  },
+  {
+    "q": "Context is relevant, same harness, same directory, and you need to stay in the loop for the next phase (QA). What do you run, and how?",
+    "expected": "/compact, passing an instruction describing the next phase (e.g. `/compact we're going to QA this area`) so the summary keeps what the next phase needs. This is the default landing spot and is reached often.",
+    "rule": "Question 5: /compact as default, with a guiding instruction."
+  },
+  {
+    "q": "Someone says: '/compact is the default, so just reach for it first at every boundary.' What does the document say, and why is Continue ranked first?",
+    "expected": "Wrong: /compact is the default, not the first reach. It sits at the bottom because the four questions above are cheaper or more precise. Starting with it risks a fresh session confidently wrong about a decision the summary flattened. Every move except Continue turns the primary source into a lossy secondary source (/compact and /seed handoff: lossy info, less noise, lots of room; Continue: full info, lots of noise, little room), so you only pay that lossiness when staying costs more than it saves. The questions are judgement calls; the value is asking them in order at the boundary.",
+    "rule": "/compact default-not-first-reach; primary vs secondary source trade-off; ask questions in order."
+  }
+]

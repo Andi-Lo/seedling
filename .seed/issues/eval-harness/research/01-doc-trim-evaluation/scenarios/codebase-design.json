@@ -1,0 +1,52 @@
+[
+  {
+    "q": "Writing a design note, you want to call the thing you're refactoring a 'service' and say its 'API' sits at the 'boundary' with the billing code. What wording does the document require?",
+    "expected": "Use the glossary terms exactly: call it a Module (not unit/component/service), its Interface (not API or signature), and the place it lives a Seam (not boundary, which is overloaded with DDD's bounded context). Saying 'interface' is also acceptable instead of boundary.",
+    "rule": "Glossary: use terms exactly; Avoid lists; rejected 'Boundary' framing"
+  },
+  {
+    "q": "A reviewer argues a module is shallow because its TypeScript signature is just `parse(input: string): Ast`, while you argue its interface is larger. What counts as the module's interface?",
+    "expected": "Everything a caller must know to use it correctly: the type signature plus invariants, ordering constraints, error modes, required configuration and performance characteristics. Treating 'interface' as the TS `interface` keyword or a class's public methods is a rejected framing as too narrow.",
+    "rule": "Interface definition; rejected framing of interface as keyword/public methods"
+  },
+  {
+    "q": "Module A has 40 lines of interface and 400 lines of implementation, padded with boilerplate; Module B has a 5-line interface and 150 lines covering many behaviours. Which is deeper, and how is depth measured?",
+    "expected": "Depth is leverage: behaviour a caller or test can exercise per unit of interface learned, not the ratio of implementation lines to interface lines (Ousterhout's ratio is rejected because it rewards padding). B is deeper; A's line ratio is irrelevant.",
+    "rule": "Depth as leverage; rejected implementation-to-interface line ratio"
+  },
+  {
+    "q": "You are tempted to introduce an interface/seam for the storage layer, but there is only one storage implementation and nothing else plausibly plugs in. Should you add the seam?",
+    "expected": "No. One adapter means a hypothetical seam; two adapters means a real one. Don't introduce a seam unless something actually varies across it.",
+    "rule": "One adapter = hypothetical seam, two = real; don't add seams without variation"
+  },
+  {
+    "q": "A deep module is internally built from small swappable parts that its own tests stub. A teammate wants to expose those parts on the public interface so tests can inject them. What does the document say?",
+    "expected": "Don't. Depth is a property of the interface, not the implementation; internal parts can be small, mockable seams private to the implementation and used by its own tests, but an internal seam must not be exposed through the interface just because tests use it.",
+    "rule": "Internal vs external seams; don't expose internal seam for tests"
+  },
+  {
+    "q": "How do you decide whether a thin wrapper module is earning its keep or should be removed?",
+    "expected": "Apply the deletion test: imagine deleting the module. If complexity vanishes, it was a pass-through (shallow, remove). If complexity reappears across N callers, it was earning its keep.",
+    "rule": "The deletion test"
+  },
+  {
+    "q": "A test needs to reach past a module's interface to inspect internal state in order to verify behaviour. What does this signal and how should the tests be written?",
+    "expected": "Callers and tests cross the same seam; wanting to test past the interface means the module is probably the wrong shape. Tests should assert observable outcomes through the interface, never internal state, and test behaviour rather than implementation; a test that must change with the implementation is testing past the interface.",
+    "rule": "Interface is the test surface; replace-don't-layer testing rules (linked deepening doc)"
+  },
+  {
+    "q": "A Postgres repository has a tiny role at the seam but a large body of code; an in-memory fake fills a large slot with little code. When do you call each an 'adapter' versus talk about its 'implementation'?",
+    "expected": "Adapter describes role (the slot it fills at a seam), implementation describes substance (the code inside). The Postgres repo is a small adapter with a large implementation; the fake is a large adapter with a small implementation. Say 'adapter' when the seam is the topic, 'implementation' otherwise.",
+    "rule": "Implementation vs Adapter distinction"
+  },
+  {
+    "q": "`processOrder(order)` constructs `new StripeGateway()` inside and `applyDiscount(cart): void` mutates cart.total. How should they be reshaped for testability, and how is the Stripe dependency handled when deepening?",
+    "expected": "Accept dependencies rather than create them: `processOrder(order, paymentGateway)`. Return results rather than side effects: `calculateDiscount(cart): Discount`. Keep surface area small. Stripe is a true-external dependency (category 4): the deepened module takes it as an injected port and tests supply a mock adapter.",
+    "rule": "Designing for testability rules 1-3; dependency category 4 (linked doc)"
+  },
+  {
+    "q": "You deepen a cluster that depends on (a) pure in-memory computation, (b) Postgres with PGLite available, (c) your own internal microservice. How is each tested across the seam, and what happens to the old unit tests on the shallow modules?",
+    "expected": "(a) In-process: always deepenable; merge and test through the new interface directly with no adapter. (b) Local-substitutable: deepenable because the stand-in exists; run tests against PGLite, seam stays internal with no port at the external interface. (c) Remote but owned: define a port at the seam, inject the transport as an adapter (in-memory in tests, HTTP/gRPC/queue in production). Write new tests at the deepened interface, then delete the old shallow-module unit tests (replace, don't layer).",
+    "rule": "Dependency categories 1-3 and replace-don't-layer (linked Deepening section)"
+  }
+]

@@ -1,0 +1,19 @@
+1. A deepening candidate depends on Postgres, and the project has PGLite available as a local stand-in. How do you test the deepened module, and do you define a port at its external interface?
+
+2. A candidate depends on a datastore that has no local test stand-in and is not your own remote service. Is it deepenable as Local-substitutable?
+
+3. The cluster of shallow modules is pure computation with in-memory state and no I/O. Do you need an adapter or port, and how are tests written?
+
+4. The logic talks to your own internal microservice over the network. What design do you recommend and what do tests vs production use?
+
+5. The module calls Stripe. How is this dependency handled, and how does it differ from an owned remote service?
+
+6. After deepening, new tests exist at the deepened module's interface. What happens to the old unit tests on the former shallow modules? Should you keep them as an extra layer?
+
+7. A test on the deepened module had to be changed when you refactored the module's internals without changing its interface. What does that indicate?
+
+8. In Design It Twice, after writing the user-facing problem-space explanation, should you wait for the user's feedback before spawning sub-agents? And what goes in that explanation?
+
+9. How many sub-agents do you spawn, what does each receive, and can you just hand each the Step 1 user-facing explanation as its prompt?
+
+10. What must each sub-agent output, and how do you present the results to the user? Is it acceptable to present the designs as a neutral menu of options for the user to pick from?

@@ -1,0 +1,52 @@
+[
+  {
+    "q": "The user runs the architecture review and says 'the billing subsystem keeps hurting'. Do you still walk `git log --oneline` to find hot spots before deciding where to look?",
+    "expected": "No. A direction the user named (a module, subsystem or pain point) is taken as the scope, and the hot-spot inference from commit history is skipped. Still read CONTEXT.md and any ADRs in that area first, then spawn the exploring sub-agent.",
+    "rule": "Scope before scanning: a user-named direction overrides the commit-history inference."
+  },
+  {
+    "q": "No direction was given. You walk back the commit history and the changes are spread across the tree with no file or area recurring. What now?",
+    "expected": "Widen the net, since there is no clear hot spot. With hot spots present, those paths would get attention first, because deepening pays off where code changes. Read the glossary and relevant ADRs before exploring.",
+    "rule": "Hot-spot weighting (YAGNI), with the fallback to widen when changes are scattered."
+  },
+  {
+    "q": "The repo has no `.seed/config.json` override and no root ARCHITECTURE.md. A `src/utils/` folder holds 40 unrelated files. Do you report it as placement drift?",
+    "expected": "No placement judgment from personal taste. Drift is measured only against the architecture document's Structural Conventions. With no conventions written, the report says so and recommends writing them (via document-architecture) before judging placement. The sub-agent receives the explicit absence of the architecture document.",
+    "rule": "Placement drift is judged only against written Structural Conventions; when they are absent, say so and recommend writing them."
+  },
+  {
+    "q": "`.seed/config.json` sets `docs.architecture` to `docs/design/ARCH.md`, but that file does not exist. Root ARCHITECTURE.md does exist. Which file do you use for the Structural Conventions?",
+    "expected": "Neither. Stop with a configuration error naming the `docs.architecture` key and the path. Do not fall back to root ARCHITECTURE.md or search for another file. (Root ARCHITECTURE.md is read only when there is no override, and only if it exists.)",
+    "rule": "Architecture-document path resolution (linked architecture-document.md): a configured but missing or invalid path stops with an error, with no fallback."
+  },
+  {
+    "q": "While exploring you find a small helper module you suspect is shallow. How do you decide whether it is a real deepening candidate?",
+    "expected": "Apply the deletion test: would deleting it concentrate complexity or just move it elsewhere? 'Yes, it concentrates' is the signal for a candidate. Explore organically rather than with rigid heuristics, noting friction such as bouncing between modules, an interface nearly as complex as the implementation, pure functions extracted for tests without locality, leaks across seams, and hard-to-test code. Use the codebase-design vocabulary exactly.",
+    "rule": "The deletion test as the shallowness signal, plus exact codebase-design terminology."
+  },
+  {
+    "q": "You are on Windows and $TMPDIR is unset. Where do you write the report, how do you show it, and may you put it under the repo's docs/ folder?",
+    "expected": "Never in the repo. Resolve the temp dir from $TMPDIR, falling back to %TEMP% on Windows (/tmp elsewhere). Write a self-contained HTML file named `<tmpdir>/architecture-review-<timestamp>.html` so each run gets a new file. Open it with `start <path>` (xdg-open on Linux, open on macOS) and tell the user the absolute path.",
+    "rule": "Report location, naming, OS-specific opening, and nothing written to the repo."
+  },
+  {
+    "q": "A candidate would merge two modules, but ADR-0007 decided to keep them separate. The friction is minor and theoretical. Do you include it? What if the friction were severe?",
+    "expected": "With minor or theoretical friction, leave it out: do not list every refactor an ADR forbids. Surface it only when the friction is real enough to justify revisiting the ADR. Then mark it clearly in the card with a one-line amber ADR callout, e.g. 'contradicts ADR-0007 — but worth reopening because…'.",
+    "rule": "ADR conflicts: surface only when the friction warrants reopening the ADR, and flag it in the card."
+  },
+  {
+    "q": "The report is written. The user hasn't picked a candidate yet. May you sketch the proposed interface for the top candidate to help them decide? What do you say next?",
+    "expected": "No. Do not propose interfaces yet. After writing the file, ask exactly: 'Which of these would you like to explore?' Interface work happens only in the grilling loop after the user picks a candidate, where design-it-twice parallel sub-agents can explore alternatives.",
+    "rule": "Prohibition on proposing interfaces before the user picks a candidate, plus the fixed closing question."
+  },
+  {
+    "q": "A flat-dump folder past its convention's limit is also a shallow module. How does the report present it, and what does a placement-drift finding contain?",
+    "expected": "List it in both places and say on each that they share a cause. Placement drift has its own section beside the deepening candidates, with one row per finding. Each row names the files, quotes the convention row that is broken, and gives the move that restores it. Each deepening candidate is a candidate card with title, badges, files, a before/after diagram, a one-sentence problem, a one-sentence solution, wins in glossary terms of six words or fewer (never 'cleaner code'), and an optional ADR callout. The report ends with a top-recommendation card.",
+    "rule": "Report structure: a separate drift section, cross-referencing shared causes, and the card format."
+  },
+  {
+    "q": "During grilling the user rejects a candidate. Case A: 'not worth it right now'. Case B: 'that seam must stay because the payment provider requires a separate process'. Separately, you name the deepened module 'Settlement', a term not in CONTEXT.md, and the repo has no CONTEXT.md. What do you do in each case?",
+    "expected": "A: offer no ADR, since the reason is ephemeral. B: offer one: 'Want me to record this as an ADR so future architecture reviews don't re-suggest it?' A future explorer would need that load-bearing reason. Settlement: add the term to CONTEXT.md inline, creating the file lazily because it is missing (per the domain-modeling method). Also update CONTEXT.md right away when a fuzzy term gets sharper.",
+    "rule": "Grilling-loop side effects: offer an ADR only for load-bearing reasons, and update CONTEXT.md lazily and inline."
+  }
+]

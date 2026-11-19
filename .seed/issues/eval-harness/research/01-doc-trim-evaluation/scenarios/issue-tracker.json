@@ -1,0 +1,52 @@
+[
+  {
+    "q": "Batch tickets 01-05 already exist in feature `route-export`. While working #03 you discover a prerequisite that must land before #03 and #04. How is it numbered and wired, and can you name it 02a or renumber the rest?",
+    "expected": "No sub-numbering (02a) and no renumbering: the number is identity (filename, Ticket: trailers, `seed.mjs start #N`). Create it with `seed.mjs new-issue route-export <title> --blocks 03,04`, which takes the next free number (06) and rewrites `Blocked by:` on #03 and #04 (appending to an existing list, replacing a bare `none`). Execution order comes only from `Blocked by:`, so /seed implement and INDEX.md put 06 ahead of 03/04. Being in-scope re-planning during a Batch, no user permission is needed, but record it in the discovering ticket's (#03) `## Built` section (e.g. `Added #06 (--blocks 03,04): ...`) and report it at the end of the Batch.",
+    "rule": "Number is identity, never renumbered/sub-numbered; append-and-block via --blocks; in-scope re-planning exception"
+  },
+  {
+    "q": "You run `seed.mjs new-issue feat 'X' --blocks 02,07` where #02 has Status: done and #07 does not exist. What happens?",
+    "expected": "The command refuses and writes nothing at all (no new issue, no Blocked by rewrites). --blocks refuses if any listed number does not exist in the feature or is already terminal (done/resolved/wontfix/superseded).",
+    "rule": "--blocks refusal conditions and atomicity"
+  },
+  {
+    "q": "A ticket title you want is `Parser: handle nested backticks` and Blocked by text `#02: needs schema`. Can you write these into the frontmatter? What about `Fix a:b ratio`?",
+    "expected": "No for the first two: Title and Blocked by must not contain `\": \"` (colon followed by space), because GitHub renders ---fenced files as YAML front matter and that pattern breaks its parser. `seed.mjs new-issue` always enforces this; `seed.mjs validate` enforces it only under `--strict`. `Fix a:b ratio` (bare colon, no following space) is fine, as are backticks. Frontmatter is parsed as plain Key: value lines split on the first colon, not YAML; fields must be in exact order Title, Status, Blocked by; Title has no number prefix and there is no # H1 in the body.",
+    "rule": "Frontmatter colon-space exception and plain Key:value parsing"
+  },
+  {
+    "q": "You want to close a ticket as `resolved` even though one acceptance-criteria box is unchecked and it has no ## Built section. And alternatively as `wontfix`. What does `seed.mjs close` do in each case?",
+    "expected": "`resolved`: the acceptance-criteria check still applies (only wontfix/superseded are exempt), so the unchecked box blocks it; a ## Built section is not required for resolved (only `done` requires a non-empty one). `wontfix`: exempt from the acceptance-criteria check and needs no Built section, so it closes (subject to the quality gate). Default --status is done, which requires both all boxes checked and a non-empty ## Built.",
+    "rule": "Per-status exemptions: AC check exempt for wontfix/superseded; Built required only for done"
+  },
+  {
+    "q": "During close, the quality gate (built-in checks then .seed/config.json steps) fails; in another case the commit succeeds but check-structure reports a folder exceeding its file limit. What happens in each case?",
+    "expected": "Gate failure: close refuses and restores the Status: line (gate runs before committing). Structure warning: check-structure runs after committing and only prints warnings (too many files added on this branch in a folder, or a new top-level folder) without refusing the close; limits/exempt folders live under `structure` in .seed/config.json (project-owned), and an unresolved warning blocks only at the Batch review.",
+    "rule": "Gate before commit refuses+restores; structural check after commit only warns"
+  },
+  {
+    "q": "Your session has claimed #02 (still open) and you now run `seed.mjs start` on #04, from the repository's main worktree. Also: what if you run start on #02 again?",
+    "expected": "Claiming from the main worktree is refused (implementation belongs in a batch worktree) unless the environment variable SEED_ALLOW_MAIN_WORKTREE=1 is set (an env var, deliberately not a flag). Even in a worktree, claiming #04 is refused, naming the open #02: a session holds one claim at a time; close #02 first. Re-running start on #02 is a no-op plus a re-bind. start also refuses a ticket with a terminal Status. start sets Status: claimed, regenerates INDEX.md, records the session binding in gitignored .seed/.local/sessions.json with a claim-time dirty-path baseline.",
+    "rule": "start refusals: main worktree bypass via env var, one claim per session, idempotent re-run, terminal refusal"
+  },
+  {
+    "q": "After closing #03 done, the Batch review finds a bug in #03's code, and separately a later need to change its behaviour emerges. Do you reopen #03 or edit its Built section?",
+    "expected": "Neither. Closing is one-way: close refuses a terminal ticket; there is no reopen. Built stays as it was at close. A post-close fix (typically via /seed fix from the review) commits with #03's `Ticket:` trailer and its commit body states the change in Built terms; the ledger entry is Built plus later commits with that trailer (git log --grep='Ticket: <path>'). Anything learned later that is new work becomes a new ticket referencing #03 (and never append a finding to the closed ticket).",
+    "rule": "One-way close; Built immutable; post-close fixes via trailer commits; new ticket references the old"
+  },
+  {
+    "q": "When should you pass `--note-file` to close, and can you pass the note inline like `--note-file \"deviated from spec\"`?",
+    "expected": "Only for a Closure note: information that did not exist when the implementation was written (a deliberate deviation, after-the-fact verification). It writes the file's contents into the ticket's ## Comments section and splits the closure into its own separate commit. Otherwise everything bundles into one commit, which is what the overwhelming majority of closures should do. It must be a file path, never inline text.",
+    "rule": "--note-file semantics: rare, file-only, splits commit"
+  },
+  {
+    "q": "Outside any Batch, while working, you notice a substantial pre-existing problem; also a one-word typo in a doc; also you've captured an idea with `seed.mjs draft`. Can you run new-issue yourself, and how are the typo and the Draft handled?",
+    "expected": "Ticket creation is the user's call: never run new-issue on your own judgment (the only exception is in-scope re-planning within a running Batch). For the substantial problem, suggest a ticket (test: would you write acceptance criteria for it, or fix it and move on?) and create it only once the user agrees or asks; default no ticket. The typo is a small self-contained change: no ticket, no suggestion, plain commit without a Ticket: trailer. Drafts live in .seed/issues/drafts/issues/NN-<slug>.md with fixed Status: needs-triage/Blocked by: none and no body; they are never claimed, never closed, never named in a Ticket: trailer, have no spec.md, and are deleted freely with rm/git rm.",
+    "rule": "Ticket creation needs user consent except in-Batch re-planning; small changes no ticket; Drafts exempt from ritual"
+  },
+  {
+    "q": "A ticket used Lesson abcd1234 (changed what you did), was shown lesson ef567890 whose content was false for it, and was shown lesson 11223344 that just didn't apply. The work also had a wrong first attempt. What goes in ## Built and ## Trackbacks?",
+    "expected": "## Built (after Acceptance criteria, before close) lists created files with placement convention, entry points/seams, split/added tickets by number, placement decisions with reasons, plus `Lesson abcd1234 applied: <the evidence its Check names>` and `Lesson ef567890 wrong: <why>`. 11223344 needs no line (close lists shown lessons with neither line but commits anyway). Because of the wrong first attempt, /seed implement writes a ## Trackbacks section after ## Built stating the fact (not a verdict); close checks nothing about Trackbacks; the Lesson sweep judges them once per Batch after review, routing lessons to memory log, CONTEXT.md/ADR, or a suggested ticket.",
+    "rule": "Built lesson lines (applied/wrong/none) and Trackbacks triggers and placement"
+  }
+]

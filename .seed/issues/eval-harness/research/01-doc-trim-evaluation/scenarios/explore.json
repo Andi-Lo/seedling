@@ -1,0 +1,52 @@
+[
+  {
+    "q": "The user asks to explore 'add CSV export to the reports feature' at ticket tier, but `.seed/issues/reports/` has no `spec.md` yet. What do you do?",
+    "expected": "Before handing off, say the feature has no spec and recommend spec tier instead. A ticket with no spec above it is really a new feature, so do not draft a ticket.",
+    "rule": "Step 1: ticket tier requires an existing `.seed/issues/<slug>/spec.md`"
+  },
+  {
+    "q": "At spec tier you pick the slug `notifications`, and `.seed/issues/notifications/` already exists. How do you proceed?",
+    "expected": "Tell the user the directory already exists. Ask whether to choose a different slug or extend that existing feature. Do not overwrite it or pick for the user without asking.",
+    "rule": "Step 1: an existing spec-tier slug directory requires asking the user"
+  },
+  {
+    "q": "Apart from the tier and slug, should you ask the user up front about the preferred approach or the scope boundaries before handing off?",
+    "expected": "No. Settling the tier and slug is the only thing worth blocking on before handoff; ask about the tier only when it isn't obvious from how the idea was described. The agent finds out everything else, and judgment calls come back as Open Questions with recommended defaults.",
+    "rule": "Step 1: only the tier and slug block the handoff"
+  },
+  {
+    "q": "In Claude Code, what agent type and model do you use for the exploration, and what if the host has no subagents?",
+    "expected": "Use a background `general-purpose` agent, not a read-only `Explore` agent, because it needs Write. Give it `model: sonnet` (the faster tier) where the model can be picked. Pass the brief verbatim with the idea, tier and slug filled in. Without subagents, follow the brief yourself inline, in order, and report to the user in step 3's terms.",
+    "rule": "Step 2: the handoff agent's type, model and inline fallback"
+  },
+  {
+    "q": "`.seed/config.json` sets `docs.architecture` to `docs/arch.md`, but that file doesn't exist. What goes into the brief's Architecture document field?",
+    "expected": "Nothing goes into the brief, because you don't proceed. Stop with a configuration error that names the `docs.architecture` key and the path. Do not fall back to `ARCHITECTURE.md` or search for another file. With no override, use root `ARCHITECTURE.md` if it exists; otherwise pass explicit absence ('absent; use the project's evident grouping').",
+    "rule": "Step 2 plus the linked architecture-document.md: resolving the path or its explicit absence"
+  },
+  {
+    "q": "While drafting a ticket, the agent finds that the idea falls inside the parent spec's `## Out of Scope`. What should it do?",
+    "expected": "Don't quietly draft around it. Make the conflict the first line of the report back. The parent then tells the user about the conflict and settles with them whether the idea belongs under this feature before doing anything else.",
+    "rule": "Brief step 1 and step 7, plus step 3: an Out-of-Scope conflict is reported first and resolved by the user"
+  },
+  {
+    "q": "For a ticket-tier draft, how are `NN`, `Blocked by:` and `Status:` set, and what happens if the new ticket turns out to be a prerequisite for existing sibling 03?",
+    "expected": "List `issues/` and take the next unused NN. Set Blocked by to the siblings read in step 1 that really gate this ticket; write 'none' only after checking, never as an unchecked default. Set Status to `needs-triage` if any Open Questions remain, otherwise `ready-for-agent`. Do not edit ticket 03 by hand. Flag it in the report back so the human runs `seed.mjs new-issue --blocks`.",
+    "rule": "Brief step 5: ticket-tier numbering, blockers, status and the ban on editing siblings"
+  },
+  {
+    "q": "The agent wonders whether the repo already has a similar retry helper, and also whether the feature should take priority over offline support. Which of these become Open Questions, and in what form?",
+    "expected": "The retry-helper question can be answered from the code, so the agent looks it up and does not ask it. The priority trade-off is a real judgment call, so it becomes an Open Question with a recommended default and a reason why a human must decide (priority, scope boundary, or behaviour the code doesn't imply). In the self-check, any Open Question the code already answers must be removed.",
+    "rule": "Brief steps 4 and 6: questions the code can answer vs. judgment calls"
+  },
+  {
+    "q": "How many approaches must the draft present, how is each one framed, and how does that differ between spec and ticket tier?",
+    "expected": "Present 2-3 real approaches, each named after the real files or patterns it extends (or 'Greenfield'). Give 2-3 sentences on how each works and a trade-off of the form 'X at the cost of Y', never a free lunch. Recommend one with a reason and keep the alternatives visible. At spec tier they go under `## Approach` (Recommended/Why plus `#### Alternatives considered`). At ticket tier they get a sentence or two each inside `## What to build`, without the full spec structure.",
+    "rule": "Brief step 3 and the templates: weighing approaches at each tier"
+  },
+  {
+    "q": "The draft has been written. Should the agent or the parent commit it, and when does the phase end at each tier?",
+    "expected": "Neither commits the draft, because it is unreviewed until a human has looked at it. Next, co-author it: edit it directly or run `/seed grill`. The phase ends when the Open Questions are gone (resolved, or moved into Out of Scope at spec tier) and the user is satisfied with the Approach; at ticket tier, Status must also read `ready-for-agent`. Then commit to the default branch. Spec tier moves on to `/seed tickets`, ticket tier to `/seed implement` on that ticket. Once no questions remain, drop the `## Open Questions` section entirely.",
+    "rule": "Step 3 and Ending the phase: no commit before review, terminal state, next phase"
+  }
+]
