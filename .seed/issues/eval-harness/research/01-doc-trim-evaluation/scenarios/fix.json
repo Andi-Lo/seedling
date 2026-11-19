@@ -1,0 +1,52 @@
+[
+  {
+    "q": "A Batch review hands /seed fix a blocking candidate with a proposed reproducer for tests/pager.test.js. You add it and run it, and it passes. What do you do?",
+    "expected": "Treat it as no bug. Remove the added test and leave the file otherwise as it was. Report the finding as a false positive, giving the passing run as the reason, and end the invocation without routing or writing a receipt. The Batch review records the drop and does not halt. If the reproducer had failed with the expected failure, it would already be step 4's RED test, and the finding would stand as blocking.",
+    "rule": "Step 1: a review's blocking candidate is reproduced first, before routing or any receipt. A pass means a false positive and the invocation ends."
+  },
+  {
+    "q": "Mid-ticket, you find a pre-existing two-day defect and also a pre-existing two-line defect. Both are worth a line in the PR. Does size change how each one is routed?",
+    "expected": "No. Routing is counterfactual and never based on size. Both are pre-existing and worth a PR line, so each gets a seed.mjs new-issue receipt first, then a fix closed with seed.mjs close, or the receipt is left ready-for-agent. The defect you were invoked on already has the user's request for a receipt. Any other pre-existing finding is only suggested as an Issue and is created after the user agrees.",
+    "rule": "Counterfactual, not size-based routing; invoking fix is a receipt request only for that one defect, others need user agreement"
+  },
+  {
+    "q": "The ticket closed earlier on this branch, and you now find a bug that ticket caused. How is the fix recorded, and which ticket does it reference?",
+    "expected": "Give it its own commit with the originating ticket's Ticket: trailer, and leave the ticket file untouched because close is one-way. By default the ticket is the newest Ticket: trailer in this branch's git log. Announce it before committing (\"stamping this with 03-slug\") because on a multi-ticket branch the newest trailer can be the wrong ticket, and the announcement is the user's veto point. The commit body states what changed in Built terms: each file created with the convention it follows, and each entry point, seam or rule added or changed. If none changed, it says so in one line.",
+    "rule": "Post-close own-work route, resolving the originating ticket, and the Built-terms commit body for the ledger"
+  },
+  {
+    "q": "The receipt for a pre-existing bug fits no existing feature. Which feature slug do you pass to seed.mjs new-issue?",
+    "expected": "Use the existing feature whose area the bug lives in, if there is one. Otherwise use the standing catch-all `fixes`, creating .seed/issues/fixes/spec.md with a one-line description the first time it is needed, because new-issue refuses a slug whose directory does not exist. Never create a new single-ticket feature for each bug.",
+    "rule": "Step 3 receipt feature-slug choice and the fixes catch-all"
+  },
+  {
+    "q": "You are writing a receipt's acceptance criteria. Can one of them be 'npm test passes', and when do you write them?",
+    "expected": "Write them before the fix, as observable criteria based on the reproduced symptom and limited to what the fix touches, for example 'the regression test for X passes'. The whole-suite command qualifies only when the fix is expected to leave the whole suite green, because an unrelated pre-existing failure should not block the box. Every box must be checkable, since seed.mjs close refuses an unchecked box.",
+    "rule": "Step 3 acceptance-criteria scoping and timing"
+  },
+  {
+    "q": "You wrote the RED test and it passes before any fix. What next? Also, where should the test live and what may it call?",
+    "expected": "A passing RED test means the root cause is wrong, so go back to step 1 rather than on to the code. The test must call an existing public entry point, not a callee the fix will create. Add it to an existing test file that covers that entry point and hold it to testing.md. It must fail with the reported symptom.",
+    "rule": "Step 4 RED-test requirements and the pass-means-wrong-root-cause rule"
+  },
+  {
+    "q": "The fix is in and the new unit test passes. Do you run format, lint and the full suite before committing, and is the passing unit test enough verification?",
+    "expected": "Do not run format, lint or the full suite. The gate runs when the turn ends and again inside seed.mjs close. Do run the reproducing test. The unit test alone is not enough: re-run the original command, interaction or scenario from the bug description, so the symptom is shown gone at the level it was observed, and say what you ran and what it showed.",
+    "rule": "Step 5 no gate runs and step 6 verification at the observed level"
+  },
+  {
+    "q": "Two fix attempts have failed on a pre-existing bug, and you realise the proper fix needs a new public API. What do you do?",
+    "expected": "Stop: two failed attempts and a needed design decision are both guardrail triggers. Revert. Turn the investigation into a seed.mjs new-issue receipt for the invoked defect. Because trigger 3 (design decision) fired, set it to needs-triage, not ready-for-agent, and name the open design question in the body. Weigh /seed remember for the trace, but only as a dead-end or gotcha, never as a recipe or mistake, since a stop has no confirmed correction. If called from a Batch review, weigh nothing: the stop returns to the Batch review, which decides whether to halt, and it counts as a Trackback.",
+    "rule": "Guardrails triggers 2 and 3, where a stop lands for a pre-existing bug, and the memory-type limit"
+  },
+  {
+    "q": "A defect in the just-built work hits a guardrail stop because its root cause cannot be pinned with Medium confidence. Separately, a big but well-understood fix touches 400 lines. How is each handled?",
+    "expected": "For the shortcoming of the just-built work: revert any half-fix, report what the investigation found, recommend the escalation (usually a /seed grill round on the affected design), and let the user decide. Do not open a receipt. For the 400-line fix: no guardrail fires, because the triggers guard tractability, not size. There is no line ceiling and no lane to bail to, so /seed fix does the work.",
+    "rule": "Guardrail stop for just-built work, and triggers being about tractability, not size"
+  },
+  {
+    "q": "Called from a Batch review, a fix succeeds. Two Shown lessons applied: one changed the fix, one turned out false for it, and a third did not fit. What goes in the commit, and do you weigh /seed remember? What changes if the fix went through a receipt?",
+    "expected": "Do not weigh remember. The commit body gets a Trackbacks: line naming the blocking finding and any wrong first attempt, a 'Lesson <id8> applied: <the evidence its Check names>' line for the lesson that changed the fix, and a 'Lesson <id8> wrong: <why>' line for the false one. The lesson that did not fit gets no line, and the verdict is left to the Batch's Lesson sweep. If it went through a receipt, the commit comes from seed.mjs close, so the receipt carries the same facts in its own ## Trackbacks section.",
+    "rule": "Step 6 Batch-review commit trackbacks and lesson lines instead of the remember weighing"
+  }
+]

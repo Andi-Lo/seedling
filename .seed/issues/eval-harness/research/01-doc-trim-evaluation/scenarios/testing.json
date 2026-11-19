@@ -1,0 +1,52 @@
+[
+  {
+    "q": "You are implementing an Issue and know which tests you want. You have not discussed seams with the user yet. Can you start writing the first test now?",
+    "expected": "No. Before writing any test, write down the seams under test and confirm them with the user (ask: 'What's the public interface, and which seams should we test?'). No test may be written at an unconfirmed seam. The reason is that you can't test everything: agreeing the seams first puts the effort on critical paths and complex logic rather than on every edge case.",
+    "rule": "Test only at pre-agreed seams; confirm seams with the user before any test"
+  },
+  {
+    "q": "A test for createUser checks the result by running a SELECT against the users table. Is that acceptable, and what should replace it?",
+    "expected": "No. Checking through a side channel such as a database query instead of the interface is an implementation-coupled anti-pattern ('verifying through external means instead of interface'). Verify through the public interface instead: create the user, fetch it with getUser(user.id), and assert on the retrieved name.",
+    "rule": "Implementation-coupled anti-pattern: verify through the interface, not a side channel"
+  },
+  {
+    "q": "A test computes `const expected = items.reduce((s,i)=>s+i.price,0)` and asserts calculateTotal(items) equals it. What is wrong, and where must the expected value come from?",
+    "expected": "It is tautological: it recomputes the expected value the same way the code does, so it passes by construction and can never disagree with the code. The expected value must come from an independent source of truth, such as a known-good literal (e.g. toBe(15)), a worked example, or the spec. Hand-derived snapshots made the same way and constants asserted equal to themselves are the same anti-pattern.",
+    "rule": "Tautological anti-pattern; expected values come from an independent source"
+  },
+  {
+    "q": "A test configures a mock to return 'ok' and then asserts that the result is 'ok'. Another test wraps the call in try/catch and swallows the error it expects. What anti-pattern is this, and what must you do before trusting such a test?",
+    "expected": "Untestable assertion: the test cannot fail for the reason it names, because it asserts on a mock it configured, catches the expected error itself, or checks nothing after the call. Make it fail once on purpose before trusting it.",
+    "rule": "Untestable-assertion anti-pattern; make it fail once on purpose"
+  },
+  {
+    "q": "Your service uses an internal PricingCalculator class that your team wrote, plus the Stripe API, the database, the clock and the file system. Which of these may you mock?",
+    "expected": "Mock only at system boundaries: external APIs such as Stripe (yes), time/randomness (yes), databases only sometimes (prefer a test DB), and the file system sometimes. Never mock PricingCalculator: your own classes or modules, internal collaborators and anything you control are not mocked.",
+    "rule": "When to mock: system boundaries only, with DB and file system as 'sometimes'"
+  },
+  {
+    "q": "A test is named 'checkout calls paymentService.process' and asserts that a mock was called with cart.total. Which red flags does it raise?",
+    "expected": "It tests implementation details: it mocks an internal collaborator, asserts on calls (call counts or order are red flags), its name describes HOW rather than WHAT, and it would break on a refactor that leaves behavior unchanged. A good test goes through the public API, e.g. 'user can checkout with valid cart', and asserts on the observable result (status 'confirmed'), with one logical assertion per test.",
+    "rule": "Bad-test red flags vs good-test characteristics"
+  },
+  {
+    "q": "You are writing a frontmatter reader and its serializer. Should you write a property-based test, and what should it assert? If it later finds a failure, what else must you do?",
+    "expected": "Yes. A parser and its printer is the main case: assert that parse(print(x)) equals x for generated inputs. Keep example tests for the cases you can name, such as the boundary and the reported bug. When the property finds a failure, add the shrunk input as an example test so it stays pinned.",
+    "rule": "Property-based tests: round-trip case; pin shrunk failures as example tests"
+  },
+  {
+    "q": "You want to write a property test whose property computes the expected output the same way the function does, then compares it over hundreds of random inputs. Is that a valid property test?",
+    "expected": "No. Skip a property test when the rule just restates the implementation. A property that recomputes the output the way the code does is the tautological test with more inputs. Valid properties are rules you can state without naming an output: round-trips, invariants (a sort's output is ordered and a permutation of its input; a merge never loses a key; a normaliser is idempotent), or agreement with a trusted slow reference implementation.",
+    "rule": "Property-based test exception: no restated-implementation properties"
+  },
+  {
+    "q": "The user asks where a seam belongs and how deep a module should be before tests are agreed. What do you consult, and do you run a separate design session?",
+    "expected": "Use the codebase-design method (codebase-design.md) for the vocabulary. It is the shared source for module, interface, depth, seam, adapter, leverage and locality. It is a reference to consult, not a session to run. Also read CONTEXT.md if it exists so test names and interface vocabulary match the domain language, and respect the ADRs in the area you're touching.",
+    "rule": "Seam-shape questions defer to codebase-design as a reference; CONTEXT.md and ADRs inform naming"
+  },
+  {
+    "q": "You need to mock a payment client, but processPayment builds `new StripeClient(process.env.STRIPE_KEY)` inside itself, and the API wrapper exposes only a generic `fetch(endpoint, options)`. How should the code be designed at this boundary? Also, does this document require writing tests before code?",
+    "expected": "Use dependency injection: pass paymentClient in as a parameter instead of building it inside the function. Prefer SDK-style interfaces with one specific function per external operation (getUser, getOrders, createOrder) over a generic fetcher. Then each mock returns one shape, test setup needs no conditional logic, it is clear which endpoints a test exercises, and each endpoint gets type safety. On ordering, the document sets no order for writing tests and code, so it does not require test-first.",
+    "rule": "Designing for mockability (DI, SDK-style); document prescribes no test/code order"
+  }
+]

@@ -1,0 +1,52 @@
+[
+  {
+    "q": "During a grill session the user and you settle on what 'Shipment' means. The repo has no CONTEXT.md, no CONTEXT-MAP.md and no docs/adr/. What do you create, and when?",
+    "expected": "Create a root CONTEXT.md right now, as soon as this first term resolves, and record the term in it (context name + 1-2 sentence description, Language entry). Do not create docs/adr/ — that directory is created lazily only when the first ADR is actually needed. Do not batch the term for later.",
+    "rule": "Lazy file creation (CONTEXT.md on first resolved term, docs/adr/ on first ADR) and inline, unbatched CONTEXT.md updates"
+  },
+  {
+    "q": "A design decision is hard to reverse and was a genuine trade-off between real alternatives, but any future reader would find it the obvious choice. Do you offer an ADR?",
+    "expected": "No. All three conditions (hard to reverse, surprising without context, result of a real trade-off) must hold; if any one is missing, skip the ADR. A non-surprising decision means nobody will wonder why.",
+    "rule": "ADR offer requires all three criteria; missing any one means skip"
+  },
+  {
+    "q": "The user wants to record in CONTEXT.md that 'Orders are stored in the orders table with a 30s retry timeout on payment calls' and also add 'Timeout' and 'Retry' as glossary terms because the codebase uses them everywhere. What do you do?",
+    "expected": "Refuse both. CONTEXT.md must be totally devoid of implementation details — it is a glossary only, not a spec, scratch pad, or place for implementation decisions. General programming concepts (timeouts, retries, error types, utility patterns) don't belong even if used extensively; only concepts unique to this project's context go in.",
+    "rule": "CONTEXT.md is glossary-only, no implementation details, no general programming concepts"
+  },
+  {
+    "q": "The user says 'customers can cancel part of an order', but the code only ever cancels entire Orders. What should you do?",
+    "expected": "Surface the contradiction to the user explicitly and ask which is right (e.g. 'Your code cancels entire Orders, but you just said partial cancellation is possible — which is right?'). Don't silently trust either the statement or the code.",
+    "rule": "Cross-reference user claims with code and surface contradictions"
+  },
+  {
+    "q": "You are writing a new ADR. docs/adr/ contains 0001-monorepo.md, 0002-postgres.md and 0005-events.md. What is the new file's name format and number, and what must it contain at minimum?",
+    "expected": "0006-<slug>.md — scan for the highest existing number (5) and increment by one (not fill gaps, not count files). Minimum content: a short title heading plus 1-3 sentences giving context, decision and why. A single paragraph suffices; Status frontmatter, Considered Options and Consequences are optional and added only when they add genuine value (Status when decisions are revisited, Considered Options only when rejected alternatives are worth remembering, Consequences only for non-obvious downstream effects).",
+    "rule": "ADR sequential numbering from highest existing number; minimal template; optional sections only when valuable"
+  },
+  {
+    "q": "The repo has a CONTEXT-MAP.md listing Ordering and Billing contexts, each with its own CONTEXT.md. The user resolves a new term while discussing something that could belong to either. Where does the term go?",
+    "expected": "Read CONTEXT-MAP.md to find the contexts, infer which context the current topic relates to and update that context's CONTEXT.md (e.g. src/billing/CONTEXT.md), not a root CONTEXT.md. If it's unclear which context applies, ask the user.",
+    "rule": "Multi-context inference via CONTEXT-MAP.md; ask when unclear"
+  },
+  {
+    "q": "The glossary defines 'cancellation' as voiding an unshipped Order, but the user now uses 'cancellation' to mean refunding a delivered one. Also, they keep saying 'account' for both the paying Customer and the login User. How do you handle each, and what goes in CONTEXT.md?",
+    "expected": "Call out the glossary conflict immediately ('Your glossary defines cancellation as X, but you seem to mean Y — which is it?'). For 'account', propose precise canonical terms (Customer vs User are different things). Once resolved, record it: pick the best term, list rejected synonyms under _Avoid_ (e.g. account under Customer), and record the ambiguity with a clear resolution under 'Flagged ambiguities'.",
+    "rule": "Challenge against the glossary, sharpen fuzzy language, be opinionated with _Avoid_, flag ambiguities explicitly"
+  },
+  {
+    "q": "A team picks a JSON-parsing library over another after comparing them; swapping it would take an afternoon. Separately, they choose REST over GraphQL for subtle reasons that aren't obvious. Which merits an ADR?",
+    "expected": "Not the JSON library: technology choices qualify only when they carry lock-in (database, message bus, auth provider, deployment target — things that take about a quarter to swap), and it's easy to reverse. The REST-over-GraphQL decision qualifies as a rejected alternative whose rejection is non-obvious (otherwise someone suggests GraphQL again), provided it is also hard to reverse and surprising.",
+    "rule": "What qualifies for an ADR: lock-in tech only, non-obvious rejected alternatives"
+  },
+  {
+    "q": "How should a CONTEXT.md glossary entry for 'Invoice' be written, and how are relationships expressed?",
+    "expected": "Bold term with a tight definition of one or two sentences max saying what it IS, not what it does, followed by an _Avoid_: line listing rejected synonyms (e.g. Bill, payment request). Relationships go in a Relationships section using bold term names and stating cardinality where obvious (e.g. 'An **Order** produces one or more **Invoices**'). Group terms under subheadings when natural clusters emerge; a flat list is fine for one cohesive area.",
+    "rule": "CONTEXT.md format rules: tight is-definitions, _Avoid_, bold relationships with cardinality, optional grouping"
+  },
+  {
+    "q": "Another skill just needs to read CONTEXT.md to use the right vocabulary in an issue title, and docs/adr/ doesn't exist. Does it apply this domain-modeling discipline, and should it flag the missing ADR directory?",
+    "expected": "No. Merely reading CONTEXT.md for vocabulary is not this skill — this discipline is for actively changing the model. Per the linked domain doc, if the files don't exist proceed silently: don't flag the absence or suggest creating them upfront; they are created lazily when terms or decisions actually resolve. Use the glossary's terms and avoid its _Avoid_ synonyms.",
+    "rule": "Scope: active modeling vs passive consumption; silent handling of missing domain files (domain.md)"
+  }
+]

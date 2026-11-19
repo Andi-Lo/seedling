@@ -1,0 +1,52 @@
+[
+  {
+    "q": "A user asks for an architecture doc for a two-week-old prototype whose module layout changes every few days. A competent README already exists. None of the other worth-writing checks clearly hold. What should the agent do?",
+    "expected": "Don't write the doc. Step 1 says not to write architecture docs for their own sake. A prototype whose architecture still churns weekly fails the stability check (wait until it settles). If none of the four checks hold (more than a day of ramp-up, distinct audiences, trade-offs that live only in people's heads, past the prototype stage), the agent says so and points out that a good README may already be enough.",
+    "rule": "Step 1 worth-writing checks: if none hold, say so and do not write. Includes the 'still churning weekly, wait' clause."
+  },
+  {
+    "q": "`.seed/config.json` sets `docs.architecture` to `docs/design/system.md`, and that file does not exist yet. The agent is asked (a) to read existing architecture guidance before another command and (b) to create the architecture doc. What happens in each case?",
+    "expected": "(a) On a read, a configured file that is missing is a configuration error. The agent stops, names the key `docs.architecture` and the path, and does not fall back to root ARCHITECTURE.md or search for another file. (b) On a create, the agent writes to the configured destination `docs/design/system.md`. A missing destination is expected there, and the agent may create it along with its parent directories. The resolved path, or its explicit absence, is passed to any delegated agents.",
+    "rule": "Destination resolution via docs/architecture-document.md: a missing configured file is an error when reading but expected when creating. No fallback or search."
+  },
+  {
+    "q": "`docs.architecture` in `.seed/config.json` is an empty string, or a path like `../outside/ARCH.md`. How does the agent resolve the destination?",
+    "expected": "The override is invalid: it must be a non-empty string naming a file path relative to the repository root and inside it. The agent stops with a configuration error naming the key and path. It does not fall back to root ARCHITECTURE.md. Any directory name or filename is otherwise valid.",
+    "rule": "Override validity rule in architecture-document.md: an invalid override stops the run with a config error and never falls back."
+  },
+  {
+    "q": "No `.seed/config.json` override exists, there is no root ARCHITECTURE.md, and the user asks for an architecture doc. Where does it go? And what does a read-only workflow command do in the same repo?",
+    "expected": "Creation writes to root `ARCHITECTURE.md`, the default when no override is set. A command that only reads guidance checks whether root ARCHITECTURE.md exists before issuing a read, listing, or search. Since it doesn't exist, the command continues without architecture guidance, with no error.",
+    "rule": "Default destination and existence check before reading an optional path."
+  },
+  {
+    "q": "The repo has a root `CONTEXT-MAP.md` listing Ordering, Billing and Fulfillment contexts. All three share one deployment and one database, but Billing is owned by a separate team. How many architecture docs should be written, and what goes in the root one?",
+    "expected": "Write one root-level overview that names and links each context's concerns. A context gets its own architecture doc only if its architecture is genuinely independent, meaning its own deployment, its own datastore, its own team. A separate team alone, with a shared deployment and database, does not qualify, so Billing stays in the one overview. The agent also does not create separate documents per stakeholder.",
+    "rule": "Step 2 multi-context scoping: a separate doc only for genuinely independent architecture (own deployment, datastore, team). One system means one doc."
+  },
+  {
+    "q": "Leadership, security, and new hires each want their own version of the architecture doc. What should the agent produce?",
+    "expected": "Still one document. The agent does not create separate documents per stakeholder. It puts a reading-path note at the top of the one doc, telling each stakeholder what to read or skip: new hires read Context, Goals, and Overview; design reviewers also read Key Decisions; security, compliance and audit jump to Cross-Cutting Concerns. The Step 5 review checks that this note exists.",
+    "rule": "Step 2 prohibition on per-stakeholder docs. Reading-path note in the template and checklist."
+  },
+  {
+    "q": "The repo has `CONTEXT.md`, a `docs/adr/` folder with ADRs, and a README whose own 'Architecture' section describes the components. How should the new doc handle each of these?",
+    "expected": "CONTEXT.md owns the glossary: link it, don't redefine terms, and make domain terms match it. docs/adr/ owns individual decisions: Key Decisions links the relevant ADRs as an index rather than re-explaining them. The README's architecture section gets folded into the new doc, and the README is trimmed to a link, so the same facts aren't kept in two places. The README should also link the architecture doc so new engineers find it first.",
+    "rule": "Step 3 'reuse, don't duplicate' for CONTEXT.md, ADRs and README, plus the Maintenance link from the README."
+  },
+  {
+    "q": "While drafting Structural Conventions, the agent finds that `structure` in `.seed/config.json` sets a file limit of 12 per folder and exempts `fixtures/`. Should the doc write 'split a folder once it exceeds 12 files'?",
+    "expected": "No. Don't restate the numbers. The file limit and the exempt folders live under `structure` in .seed/config.json, which `seed.mjs check-structure` enforces, warning when a branch crosses them. The section links or points to that config. For each area it says what the area holds, how its files are grouped, and when a folder must split and how its sub-folders are named (e.g. 'over the limit, split into commands/ and queries/'). It also names why each exemption, such as fixtures/, exists.",
+    "rule": "Structural Conventions: point at the config for thresholds instead of duplicating them. Explain the reason for each exemption. Step 5 checklist item."
+  },
+  {
+    "q": "The user wants to document a single new decision, switching the job queue from Redis to SQS, in a system that already has an ARCHITECTURE.md. Should the agent rewrite or extend the overview?",
+    "expected": "No rewrite. An incremental change to an existing architecture gets a row added to Key Decisions, or a short ADR, which Key Decisions then links. The row is written as a trade-off: what was chosen, what alternatives were considered, and why. The 'Last reviewed' date and the living doc are updated, since a major decision changed.",
+    "rule": "Sizing guide row for incremental changes. Decisions written as trade-offs. Maintenance on major changes."
+  },
+  {
+    "q": "A draft whole-system overview has reached 10 pages, mostly because the Worker component's internals are explained in detail, and Known Limitations and Observability have nothing real to say. What must the agent change before calling it done?",
+    "expected": "Whole-system docs should run 2–6 pages, readable in 15–30 minutes and in one sitting (a single service in a larger system gets 1–3 pages). Overflowing the budget is a signal to split, not to pad or let the overview grow. Move the Worker internals into their own linked doc (or move a decision into an ADR) and leave a responsibility-level paragraph in the overview. Delete inapplicable sections instead of filling them: drop Observability, and don't manufacture Known Limitations content (deletion is preferred over 'N/A'). Also check that every diagram has a one-line caption giving what it shows and its scope, that non-goals are stated, and that nothing just restates what the code makes obvious.",
+    "rule": "Sizing budgets and the split signal. Delete inapplicable sections. Step 5 review checklist."
+  }
+]

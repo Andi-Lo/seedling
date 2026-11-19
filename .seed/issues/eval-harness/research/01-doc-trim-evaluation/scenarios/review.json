@@ -1,0 +1,52 @@
+[
+  {
+    "q": "A Standards sub-agent flags a code comment that narrates history (\"was changed from X to Y\"), citing code-comments. It reports it as advisory, calling it a judgement call. The repo's CONTRIBUTING.md has nothing on comments. What severity is it, and what changes if CONTRIBUTING.md explicitly endorsed history comments?",
+    "expected": "It is blocking. Code-comments findings are always blocking: the broken rule is their evidence and they are never a judgement call, and a blocking finding's verdict is always fix. If a documented repo standard explicitly endorsed what code-comments flags, the repo standard wins and the finding is dropped.",
+    "rule": "Severity: code-comments findings always blocking; explicit repo standard overrides and drops the finding"
+  },
+  {
+    "q": "The Correctness axis suspects a race in a new cache but couldn't write a reproducer, and nothing in the code visibly handles the case. What verdict does it get, and what would make it a fix or a false positive instead?",
+    "expected": "It is advisory with verdict ask (the default for a suspicion without a reproducer), carrying what was tried and a recommended next step. It becomes leave (false positive) only with the file:line that handles it or a passing test that targets it. It becomes fix only once the session proposes a reproducer itself, which makes it a blocking candidate. Failing to write a reproducer is not evidence the bug is absent.",
+    "rule": "Correctness suspicion without reproducer is an ask; thresholds for false positive vs fix"
+  },
+  {
+    "q": "A Correctness blocking candidate's proposed reproducer is added by /seed fix and the test passes. What happens to the test and the finding?",
+    "expected": "A pass means no bug: the added test is removed, and the finding is reported as advisory with verdict leave (false positive), the passing run as its reason. A failure matching the expected one would have kept it blocking and the fix would proceed.",
+    "rule": "Blocking candidate is a fix pending reproduction"
+  },
+  {
+    "q": "A blocking finding's fix would require changing an interface outside the spec's area. A separate advisory finding's fix would also touch a file outside the area. What verdicts do they get?",
+    "expected": "The advisory finding becomes an ask, because its fix would trip one of implement's stop conditions (file outside the area, interface change, open design choice). The blocking finding stays fix even then, and the Batch halts on that stop condition.",
+    "rule": "Default is fix; stop-condition fixes become ask, except blocking stays fix and halts the Batch"
+  },
+  {
+    "q": "/seed implement runs a review of a Batch containing one Issue. Does the Architecture axis run? Does the structural check run, and where are its warnings reported?",
+    "expected": "No Architecture axis: implement passes `architecture` only for a Batch of two or more Issues; a single-Issue Batch runs Correctness and Standards. The session still runs `seed.mjs check-structure` itself (no axis runs it) and reports its warnings under `## Architecture`, which carries them whether or not the axis ran. Each unresolved warning is blocking with the warning line as evidence; it is resolved only by restructuring or by an exemption with a reason in the check's configuration.",
+    "rule": "Architecture on only when asked; structural check always run by session and reported under Architecture"
+  },
+  {
+    "q": "Which findings must go to a skeptic in step 6 before being reported as blocking: a Correctness requirement finding quoting the spec, a Correctness bug with reproducer, an Architecture blocking finding, a Standards finding, a structural warning? What happens if the skeptic refutes one?",
+    "expected": "Only the Correctness finding that quotes a requirement and the Architecture blocking finding go to a skeptic (one fresh sub-agent each, run in parallel, briefed to reply stands or refuted with one sentence). Correctness bugs need none (the reproducer is its proof); Standards findings and structural warnings are checkable at a glance. A refuted finding is reported as advisory carrying the skeptic's reason (verdict leave, false positive, with the skeptic's reason). Without sub-agents, the session puts each finding to itself with only the quoted evidence and brief in view.",
+    "rule": "Step 6 challenge of document-quoting findings"
+  },
+  {
+    "q": "In step 7 the session gives three findings leave verdicts. How are they challenged, and what happens to one the skeptic overturns citing an unsettled design choice?",
+    "expected": "All leave verdicts go to one skeptic (a single fresh sub-agent with each finding, its reason, the diff command, and the overturn brief; replies stands or overturned per finding). An overturned leave becomes a fix, or an ask when the skeptic's reason names a design choice — so this one becomes an ask. Without sub-agents, the session puts each leave to itself with only the finding, reason and brief in view.",
+    "rule": "Challenge every leave with one skeptic; overturn outcome"
+  },
+  {
+    "q": "The session wants to leave an advisory finding with reason 'out of scope, low priority'. Another finding is a Standards smell from the baseline that would touch three files for little gain. Which leave reasons are valid?",
+    "expected": "Only four leave reasons exist, each with evidence: false positive (file:line that handles it, a passing test, or the step-6 skeptic's reason), conflicts (quoted standard, ADR or spec line the fix would break), superseded (the fix verdict that settles it, named), and not worth it (baseline smells only: the files/seams the fix touches weighed against the gain). 'Out of scope, low priority' is not a reason; if it is pre-existing it should be an issue verdict, otherwise fix or ask. The baseline smell may be leave (not worth it) with the files named.",
+    "rule": "Leave reasons are a closed list of four; not worth it only for baseline smells"
+  },
+  {
+    "q": "During the review the Correctness axis wants to write its proposed failing test into the repo to confirm a bug, and the session wants to apply a fix verdict immediately. Is either allowed?",
+    "expected": "No. The review reads committed work only; while the axes run nobody writes to the working tree, axes included (an edit shows up in some axes' reads and not others, and a failing test turns the gate red). The reproducer is only proposed (test file, test source, expected failure) and /seed fix runs it later. Step 7 applies nothing: implement applies a Batch's fix verdicts; after a standalone review the user applies them or asks the session to.",
+    "rule": "No working-tree writes during review; verdict step applies nothing"
+  },
+  {
+    "q": "Two fix verdicts from different axes touch the same hunk with different intents, and the report author wants to list all findings in one merged list ranked by severity. Also, a finding found during review is a bug that pre-dates the branch. How should these be handled?",
+    "expected": "The two conflicting fixes become one fix plus one leave (superseded, naming the fix), or one ask. Findings are not merged or reranked across axes: each axis that ran gets its own heading (## Correctness, ## Standards, ## Architecture), blocking first then advisory, one line each as `<severity> · <finding> → <verdict>: ...`, blocking candidates keeping their reproducer block below; end with a one-line summary per axis (finding count, blocking count, count per verdict). The pre-existing bug gets verdict issue with a suggested Issue title, routed through the findings fork; the session writes it with seed.mjs new-issue only once the user agrees.",
+    "rule": "Fix-vs-fix conflict resolution; per-axis aggregation without merging; issue verdict needs user agreement"
+  }
+]

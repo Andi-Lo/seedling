@@ -1,0 +1,52 @@
+[
+  {
+    "q": "A later ticket in a feature diverges from a decision in that feature's sealed spec.md. Should the agent edit the spec body to reflect the new decision, and if not, where does the new decision live?",
+    "expected": "No. A spec is a record: written once, never amended. The ticket cites the spec and states the divergence in its own body. If triage accepts the divergence, the ticket's own text becomes the new decision record, or an ADR does when the decision is hard to reverse or genuinely surprising. The spec stays untouched.",
+    "rule": "Records are immutable; diverge by citing (ticket text or ADR becomes the decision record)"
+  },
+  {
+    "q": "An agent wants to add `State: area` to an existing spec.md that has no frontmatter, and later considers writing `State: done` once all its tickets are terminal. Which is allowed?",
+    "expected": "Adding `State:` in the frontmatter fence is allowed, because frontmatter is bookkeeping, not record (the body still never changes). But `State:` is written once at founding and never rewritten, and only `effort` or `area` are valid; `done` is never a valid stored value: it is only computed from tickets. `seed.mjs validate` rejects an explicit invalid value.",
+    "rule": "State: frontmatter: values effort|area only, written once, done is computed not stored"
+  },
+  {
+    "q": "A feature directory has only a map.md (no spec.md), or a spec.md with no State: line. How is it classified, and does validate fail?",
+    "expected": "Both read as `effort`. Validate does not fail; it rejects only an explicit, invalid State value.",
+    "rule": "Tolerant default: missing State/spec.md reads as effort"
+  },
+  {
+    "q": "A feature has State: area and every ticket is terminal (done/wontfix/resolved/superseded). Which INDEX.md section does it appear under, and why?",
+    "expected": "`## Parked`, not Done. Done is reserved for a sealed Effort (at least one ticket, State not area, every ticket terminal). An Area with all tickets terminal parks, so a quiet perennial component doesn't read as done and invite forking a near-duplicate sibling feature instead of reusing it.",
+    "rule": "computeBucket: Area with all tickets terminal goes to Parked, never Done"
+  },
+  {
+    "q": "A feature has two tickets with Status done and one with Status needs-triage, and nothing else. Which INDEX.md section? What about a feature with one ready-for-agent ticket and zero terminal tickets, and one with a ready-for-agent ticket plus a done ticket?",
+    "expected": "Done+needs-triage only: Parked (needs-triage never makes a feature actionable, even alongside completed ones). One non-needs-triage non-terminal with zero terminal: Open. Non-needs-triage non-terminal plus at least one terminal: In progress.",
+    "rule": "Bucket thresholds: In progress requires both an actionable and a terminal ticket; needs-triage alone parks"
+  },
+  {
+    "q": "How are features ordered within each INDEX.md section, and what exactly is the In progress sort key?",
+    "expected": "In progress is sorted by last activity, most recent first; Open, Parked and Done are alphabetical. Last activity is `git log -1 --format=%ct -- .seed/issues/<feature>/` at index time, directory-scoped, so any commit touching spec.md, map.md or tickets counts (not just close commits). It deliberately uses git log, not file mtimes, because mtimes don't survive a fresh clone or checkout.",
+    "rule": "In progress sort key: directory-scoped git log commit time, not mtime"
+  },
+  {
+    "q": "An agent edits several ticket files with `sed` via Bash and wants INDEX.md current right away. Can it fix up INDEX.md by hand? What should it do?",
+    "expected": "Never hand-edit .seed/.local/INDEX.md (it's generated, git-ignored, overwritten on next regeneration). The format hook only regenerates after Write/Edit/MultiEdit of a ticket file, and a Bash hook only after git merge/pull/rebase; a sed edit is not caught. Run `node .claude/skills/seed/scripts/seed.mjs index` by hand (or rely on the seed.mjs ui watcher if it's running, which regenerates on any change under .seed/issues/ within its debounce).",
+    "rule": "INDEX.md regeneration triggers and the never-hand-edit prohibition"
+  },
+  {
+    "q": "At `seed.mjs start`, file src/a.js was already dirty. During the ticket the agent also edits src/a.js and creates src/b.js. No other session has a live claim. What does `seed.mjs close` stage, and what happens to src/a.js?",
+    "expected": "Close stages what changed since the claim-time baseline plus its own bookkeeping (the ticket file): src/b.js and the ticket file. src/a.js is withheld because it was dirty before the ticket was claimed, even though this ticket edited it (close can't distinguish that from a peer's edit). It is printed after the commit, named with the reason \"dirty before this ticket was claimed\". The close is not refused; scoping only narrows what is staged. (A clean tree at claim means an empty baseline, so everything stages.)",
+    "rule": "Scoped staging against the claim-time baseline; withheld paths reported, not refused"
+  },
+  {
+    "q": "When does `seed.mjs close` refuse outright because of dirty paths, and what does it report?",
+    "expected": "Only when .seed/.local/sessions.json holds a live foreign claim (another session's ticket with no closedAt, the same detector the Stop gate uses). Then, before staging anything, it refuses and names every dirty path outside this ticket's own bookkeeping (the ticket file, the session store, the note file). That guard is the only thing that can refuse a close over dirty paths. A peer who starts writing after the claim isn't covered by the baseline; that gap is handled by start's main-worktree refusal, not by detection.",
+    "rule": "Foreign-claim guard is the sole refusal path; baseline doesn't cover later peers"
+  },
+  {
+    "q": "A `seed.mjs close` set Status to done but failed in its git step. Re-running it is refused. Also, the agent wants to pass a multi-paragraph closure note via `--note \"...\"`. What must it do?",
+    "expected": "Close refuses a ticket whose Status is already terminal (a closed ticket is a record), so set Status back to a non-terminal value by hand first, then re-run. For the note, use `--note-file <path>`: the retired `--note` flag fails with an explanation because npm run forwards arguments through a shell that silently truncates at the first newline, into both the ticket and commit body.",
+    "rule": "Close refuses terminal Status (reset by hand to retry); --note-file instead of retired --note"
+  }
+]

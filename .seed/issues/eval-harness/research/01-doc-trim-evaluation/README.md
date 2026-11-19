@@ -4,7 +4,7 @@ The A/B evaluation that checked the 32 trimmed Seed docs against their pre-trim 
 
 ## Contents
 
-- `scenarios.json` — the question catalog: 10 questions per doc, 320 in all, keyed by doc, each `{ "q", "expected" }`. Opus wrote them from the pre-trim text, with the answer that text requires.
+- `scenarios/<doc>.json` — the question catalog: 10 questions per doc, 320 in all, each `{ "q", "expected" }`. Opus wrote them from the pre-trim text, with the answer that text requires.
 - `questions/<doc>.txt` — the questions of the 12 docs that regressed, as the recheck after the fixes asked them again.
 - `old/<doc>.old.md` — the pre-trim text of every doc, the old arm. `files.tsv` maps each doc to its repository path.
 - `result.json` — the raw result: `comprehension` (each answer and its grade, per arm) and `ticket` (the six runs of `harness-hardening` #58).

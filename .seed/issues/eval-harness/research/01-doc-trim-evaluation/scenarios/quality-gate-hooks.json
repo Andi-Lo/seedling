@@ -1,0 +1,52 @@
+[
+  {
+    "q": "The Stop gate fails. The agent finds that a subagent is working in the same worktree, and `.seed/.local/sessions.json` holds that other session's ticket binding. In case A the binding has no `closedAt`; in case B it has a `closedAt`. What does the gate do in each case?",
+    "expected": "Case A is a live foreign claim, meaning another session's binding with no `closedAt`. The gate does not block. It reports the failure once as a `systemMessage` that names that ticket. Case B is not a live claim, so the normal rule applies: the gate returns `{\"decision\":\"block\",\"reason\":<the failing step's own output>}`.",
+    "rule": "The live-foreign-claim exception to blocking at Stop"
+  },
+  {
+    "q": "A consumer adds three gate steps to `.seed/config.json`: `lint` with no `on`, `e2e` with `\"on\": [\"close\"]`, and `smoke` with `\"on\": []`. What runs at the end of a turn, what runs at `seed.mjs close`, and what happens because of `smoke`?",
+    "expected": "A step without `on` runs at both moments, and so do the built-in checks. `on: [\"close\"]` limits a step to `seed.mjs close`. So the Stop hook runs `validate`, `validate-memory` and `lint`, and close also runs `e2e`. `smoke` has an empty list, and `on` must be a non-empty list containing only `\"stop\"` and/or `\"close\"`. The gate therefore fails with a consumer config error that names the `smoke` step. Any other value, such as `[\"commit\"]`, fails the same way.",
+    "rule": "Semantics and validation of a step's `on` list"
+  },
+  {
+    "q": "A step has `skipIfUnchanged: true` and passed in this worktree. Since then the agent (a) only staged a file that was already modified, (b) added a new untracked file, or (c) git returned an error while the signature was being computed. Is the step skipped in each case, and where is the cached signature kept?",
+    "expected": "The step re-runs in all three cases. The signature is `HEAD` plus a hash of `git status --porcelain --untracked-files=all`. Any commit, stage or edit changes it, and that includes new untracked files. A git error always re-runs the step. The cache is per worktree, in `.seed/.local/gate-cache.json`. The step is skipped only when the tree matches the state from its last pass in this worktree.",
+    "rule": "skipIfUnchanged signature, invalidation and the git-error fallback"
+  },
+  {
+    "q": "Which of these Bash commands does the Bash file-write guard deny? (1) `echo hi > notes.txt` (2) `cat a.md b.md > c.md` (3) `npm test | tee log.txt` (4) `printf x | tee out.txt` (5) `node -e \"require('fs').writeFileSync('x','y')\"` (6) `git commit -F - <<EOF ... EOF` (7) `sed -i s/a/b/ f.txt` (8) `some-cmd > /dev/null`. The user then asks to bypass it with an env var. Is that possible?",
+    "expected": "Denied: (1) echo/printf into a file, (4) tee fed by an upstream echo/printf, (5) an inline node script that calls a file-write API, and (7) `sed -i`. Allowed: (2) `cat` with file operands, (3) a program's output piped into tee, (6) a heredoc fed to a command that writes no file, and (8) a redirect to `/dev/null`. The deny reason points to the Write or Edit tool, or to a script file run with node. No env var or per-command marker gets past the guard. The only off switch is `guards.bashFileWrite: false` in `.seed/config.json`, and it defaults to `true`.",
+    "rule": "Bash file-write guard: deny/allow cases and the single off switch"
+  },
+  {
+    "q": "A fresh worktree under `.claude/worktrees/<slug>/` has no `node_modules`, and `prettier` resolves from the main checkout. When does the session-start hook leave it alone, and when does it act? If it acts, what does it do?",
+    "expected": "It leaves the inherited tree alone in a single-package repo whose `package-lock.json` is byte-identical to the owning checkout's. It acts when the repo declares npm `workspaces`, or when the branch's `package-lock.json` differs from the owner's. `planSessionStart` detects these cases by comparing where `prettier` resolved (`probeDependencyOwner`) with the hook's own repo root. On detection it runs `npm install` in the worktree itself instead of only warning. It first announces the worktree and the inherited `node_modules` on stderr, and the final `systemMessage` repeats both. Once the install succeeds, the check goes quiet.",
+    "rule": "When an inherited node_modules is correct vs. requires a worktree-local install"
+  },
+  {
+    "q": "Several subagents spawn at once in a worktree that needs an install. One takes the install lock. What do the others do? What happens if an install fails or the Node version is stale? Why is the hook timeout 600 s?",
+    "expected": "`installDependencies` serialises installs behind an exclusive lock at `<worktree>/node_modules/.seed-install.lock`. The lock holds the installer's pid, so a lock left by a killed session is reclaimed. A spawn that cannot take the lock does not wait: it emits the `npm run setup` advisory and returns. A failed install, or one attempted on a stale Node version, does the same. Neither SessionStart nor SubagentStart ever blocks a session or a spawn. Both events have a `timeout` of 600 s in `.claude/settings.json` because Claude Code's 60 s default would kill the install partway.",
+    "rule": "Concurrent-install lock, non-blocking fallbacks and the 600 s timeout"
+  },
+  {
+    "q": "After an edit to a `.mjs` file, the comment-ratio gate considers a 7-line comment block above 2 lines of code. When does it block, and what lets it pass? Does a `//` inside a string literal count? Does the gate apply to a `.ts` file?",
+    "expected": "It blocks a comment run of at least `minRunLines` lines (default 6) that is `ratio` times (default 3) the code under it. 7 lines over 2 lines of code meets both thresholds, so the gate blocks unless an exemption applies. Exemptions: it is the first comment run in the file, the path is listed in `commentRatio.exemptFiles` (repo-relative), or `SEED_SKIP_COMMENT_GATE=1` is set, which skips the gate for the session. The scanner reads line by line, so a `//` inside a string counts as a comment. The gate covers `.mjs`/`.js` only, so a `.ts` file is not subject to it. (The format hook still runs ESLint fixes on `.ts`.)",
+    "rule": "Comment-ratio thresholds, exemptions and scanner quirk"
+  },
+  {
+    "q": "The agent wants to add a new Issue by using Write to create `.seed/issues/my-feature/issues/07-foo.md`. Later it uses Edit to set `Status: done` on an existing ticket that has one unchecked acceptance criterion. What happens in each case?",
+    "expected": "The Write is denied: the ticket-creation guard blocks creating a new file under `.seed/issues/<feature>/issues/`, and Issues must be created with `seed.mjs new-issue`. A `PreToolUse` hook also quotes the tracker doc's bullet back as `additionalContext` when `seed.mjs new-issue` runs, whether directly or through a package script. Editing an existing ticket is allowed. The edit's new text sets `Status: done` (or `resolved`), so the PostToolUse ticket Status check runs `seed.mjs check-ticket` and blocks on the unchecked criterion. It would also block on a missing `## Built` section. The format hook regenerates `INDEX.md` after the ticket edit.",
+    "rule": "Ticket-creation guard and the done/resolved Status check"
+  },
+  {
+    "q": "In a consumer project, the Stop gate's second consumer step fails. What runs, in what order, and what does the block reason contain? Does the consumer's gate run `seed.mjs check-bundle`, and how can the consumer run it?",
+    "expected": "The built-in `seed.mjs validate` and `seed.mjs validate-memory` run first, then the steps in `gate.steps`, in order. The gate stops at the first failure, so later steps do not run. The hook returns `{\"decision\":\"block\",\"reason\":...}` carrying only the failing step's own output. The consumer's gate leaves out `check-bundle`, because a consumer's bundle is a copy that Sync overwrites. It can still be run by hand or added as a consumer step. `seed close` runs the same gate before it commits, so the gate also holds outside Claude Code. All steps share one timeout, `DEFAULT_STEP_TIMEOUT_MS`, which is 150 s.",
+    "rule": "Gate order, stop-at-first-failure, reason contents and the check-bundle exclusion"
+  },
+  {
+    "q": "A hook payload's `cwd` is (a) a worktree of the same repository, while `$CLAUDE_PROJECT_DIR` names the main checkout, or (b) a directory in an unrelated repository. Which hooks run? Separately: one registered hook throws and another denies. What is the combined decision? The user also wants to add a matcher to the hook block in `.claude/settings.json`. Is that allowed?",
+    "expected": "(a) The dispatcher takes the git root of the payload's `cwd` and hands off to that worktree's own bundle. (b) For any other directory, including another repository's or none, it runs the project's own hooks against the project, so no guard is skipped and another repo's code never runs. A hook that throws contributes nothing, so the decision is the deny: any deny or block wins, and text fields concatenate. The hook block must not be edited. It is not a configuration surface: it is identical in every project, has no tool matchers, and a release changes what the dispatcher runs, never the block. Settings go in `.seed/config.json`.",
+    "rule": "Dispatcher repo resolution, decision merging, throw isolation and the fixed settings block"
+  }
+]

@@ -1,0 +1,52 @@
+[
+  {
+    "q": "You are writing the report's header. Is there an opening paragraph that sets up the review, and what must the header contain?",
+    "expected": "Include no introduction paragraph; the report goes straight into the candidates. The header holds the repo name, the date and a compact legend: solid box = module, dashed line = seam, red arrow = leakage, thick dark box = deep module.",
+    "rule": "Header contents and the no-intro prohibition"
+  },
+  {
+    "q": "A candidate's before/after diagram is hard to follow, and you want to add a paragraph under it explaining the call flow. What does the document require?",
+    "expected": "Don't add the paragraph. Cards carry no explanatory paragraphs. If a diagram needs one to be understood, redraw the diagram. Problem and Solution get one sentence each, and Wins bullets run 6 words or fewer.",
+    "rule": "Diagrams carry the weight; redraw instead of explaining"
+  },
+  {
+    "q": "You want the 'after' diagram to show one thick-bordered deep module with greyed-out internals. Should you use Mermaid?",
+    "expected": "No. Mermaid won't render that with the right weight. Hand-build it instead: modules as bordered <div>s with labels, and arrows as inline SVG <line>/<path> elements positioned absolutely over a relative container.",
+    "rule": "When to choose hand-built boxes over Mermaid"
+  },
+  {
+    "q": "Every candidate is about dependencies, so is a Mermaid flowchart for each card acceptable?",
+    "expected": "No. Pick the pattern that fits each candidate and mix them. Mermaid is the workhorse for dependency and call-flow graphs, but using it for everything looks generic, and variety is part of the point. Other patterns: a cross-section for layered shallowness, a mass diagram for an interface as wide as its implementation, a call-graph collapse, and hand-built boxes. Wrap any Mermaid diagram in a Tailwind card (rounded-lg border border-slate-200 bg-white p-4) and use classDef to colour leakage edges red and the deep module dark.",
+    "rule": "Mix diagram patterns; Mermaid isn't the default for all"
+  },
+  {
+    "q": "For a 'before' that took 6 round-trips and an 'after' that takes 1, which diagram form fits?",
+    "expected": "A Mermaid sequence diagram, which the document names as a good fit for 'before: 6 round-trips; after: 1'.",
+    "rule": "Sequence-diagram use case"
+  },
+  {
+    "q": "How do you draw a mass diagram, and what distinguishes before from after?",
+    "expected": "Draw two rectangles per module, one for interface surface area and one for implementation. Before (shallow): the interface rectangle is nearly as tall as the implementation rectangle. After (deep): the interface rectangle is short and the implementation rectangle is tall.",
+    "rule": "Mass diagram semantics"
+  },
+  {
+    "q": "You draft the Wins bullets 'Easier to maintain' and 'Cleaner code'. Are they acceptable?",
+    "expected": "No. Wins must name the gain in glossary terms, for example 'locality: bugs concentrate in one module' or 'leverage: one interface, N call sites'. 'Easier to maintain' and 'cleaner code' aren't glossary terms. Each bullet also stays at 6 words or fewer.",
+    "rule": "Wins in glossary terms; banned vague phrases; word limit"
+  },
+  {
+    "q": "You want a small JS toggle that switches each card between its before and after views, plus a charting library. Is that allowed?",
+    "expected": "No. The only scripts are the Tailwind CDN and the Mermaid ESM import (mermaid@11, startOnLoad true, theme neutral, securityLevel loose). The report is otherwise static, with no app code and no interactivity beyond Mermaid's own rendering. It is a single self-contained HTML file written to the OS temp directory.",
+    "rule": "Script prohibition, static file, output location"
+  },
+  {
+    "q": "How do you set a candidate's badge row, and what goes in it?",
+    "expected": "The badge row shows recommendation strength with a fixed colour: Strong = emerald, Worth exploring = amber, Speculative = slate. It also carries one dependency-category tag: in-process, local-substitutable, ports & adapters, or mock.",
+    "rule": "Badge colour mapping and dependency tags"
+  },
+  {
+    "q": "What goes in the top-recommendation section, and what does the full card order look like with an ADR conflict present? Also, what are the diagram sizing and colour limits?",
+    "expected": "Top recommendation: one larger card with the candidate name, one sentence on why and an anchor link to that candidate's card, nothing more. Each candidate card is an <article> in this order: Title (names the deepening), Badge row, Files (font-mono text-sm), Before/After diagram (two columns side by side), Problem (one sentence), Solution (one sentence), Wins, then an ADR callout only when one applies, as one line in an amber-tinted box. Keep diagrams about 320px tall so before and after sit side by side without scrolling. Module labels inside diagrams use text-xs uppercase tracking-wider. Use one accent colour (emerald or indigo) plus red for leakage and amber for warnings.",
+    "rule": "Top-rec minimalism, card structure, conditional ADR callout, sizing and colour limits"
+  }
+]

@@ -1,0 +1,52 @@
+[
+  {
+    "q": "The tickets breakdown is already published and committed. While working, you discover a prerequisite Issue nobody planned that must land before Issues 03 and 04. What do you do?",
+    "expected": "Do not rewrite or renumber the published breakdown. Run `seed.mjs new-issue <feature-slug> \"<title>\" ... --blocks 03,04`: the new Issue takes the next free number and is added to the Blocked by of 03 and 04 (per issue-tracker.md; never sub-number like 03a).",
+    "rule": "Late prerequisite = new-issue --blocks, not a rewrite of the breakdown"
+  },
+  {
+    "q": "The plan is to rename a database column used across thousands of call sites. Should it be one tracer-bullet vertical slice?",
+    "expected": "No. It is a wide refactor, the exception to vertical slicing. Sequence it expand-contract: (1) expand Issue adds the new form beside the old so nothing breaks; (2) migrate Issues in batches sized by blast radius (per package/directory), each its own Issue blocked by the expand, CI green batch to batch because the old form still exists; (3) contract Issue deletes the old form once no caller remains, blocked by every migrate batch.",
+    "rule": "Wide refactor exception: expand-migrate-contract with specific blocking edges"
+  },
+  {
+    "q": "In a wide refactor, even the individual migrate batches cannot stay green on their own. How do you structure the Issues?",
+    "expected": "Keep the expand-migrate-contract sequence, but let the batches share an integration branch, and have all of them block a final integrate-and-verify Issue; green is promised only at that final Issue.",
+    "rule": "Fallback when migrate batches cannot stay green alone"
+  },
+  {
+    "q": "The source is a spec with a Behaviours list. Behaviour 5 is delivered partly by Issue 02 and partly by Issue 04, and Behaviour 7 is not covered by any Issue. What must the breakdown and quiz do?",
+    "expected": "Every Behaviour must be delivered by an Issue and checked by one of that Issue's acceptance criteria. For split Behaviour 5, name the part each of 02 and 04 delivers. Name the uncovered Behaviour 7 explicitly to the user when quizzing. In the quiz, each Issue's 'What it delivers' lists the Behaviours it covers by number.",
+    "rule": "Cover the spec's Behaviours; split and uncovered Behaviours"
+  },
+  {
+    "q": "What exactly do you present to the user before publishing, and when may you publish?",
+    "expected": "A numbered list of proposed Issues, each with Title, Blocked by (which Issues, if any, must complete first), and What it delivers (end-to-end behaviour plus spec Behaviours by number). Ask whether granularity is right (too coarse/too fine), whether blocking edges are correct (each depends only on Issues that genuinely gate it), and whether any should be merged or split. Iterate until the user approves; publish only the approved breakdown.",
+    "rule": "Quiz step contents and approval gate"
+  },
+  {
+    "q": "How and in what order do you publish approved Issues, and with which status?",
+    "expected": "In dependency order, blockers first, each via `seed.mjs new-issue <feature-slug> \"<title>\" --status ready-for-agent --blocked-by <NN,NN>`. The command numbers files from 01 and writes frontmatter; status is ready-for-agent because the Issues are agent-grabbable by construction. Then write each body with Write/Edit against the file the command created (not by hand-creating files, and never one combined tickets file).",
+    "rule": "Publish order, command, status, body via Write/Edit"
+  },
+  {
+    "q": "Writing an Issue's '## What to build' section, may you paste in the spec's description of the feature and list the files to change?",
+    "expected": "No. What to build names the slice and the spec sections it delivers (Behaviours by number, Implementation Decisions by heading, User Stories by story number for a spec written with stories) and adds only what the spec does not say: a divergence, an ordering trap, a finding from cutting. Never retell the spec. Avoid specific file paths and code snippets (they go stale).",
+    "rule": "What-to-build content rules and no-retell / no-paths prohibition"
+  },
+  {
+    "q": "A prototype produced a reducer that pins down the state machine more precisely than prose could. May it go in the Issue?",
+    "expected": "Yes, as the one exception to the no-code-snippets rule: inline it, note briefly that it came from a prototype, and trim it to the decision-rich parts (not a working demo). Applies to snippets like state machines, reducers, schemas, type shapes.",
+    "rule": "Prototype snippet exception"
+  },
+  {
+    "q": "How must the Acceptance criteria section be formatted, and what must it contain relative to the spec?",
+    "expected": "A checkbox list with one criterion per box; each spec Behaviour the Issue delivers must be checked by one of its acceptance criteria.",
+    "rule": "Acceptance criteria format and Behaviour coverage"
+  },
+  {
+    "q": "Issues are published and you are on a feature branch. Can implementation start now? Which Issues are workable?",
+    "expected": "Not yet: the phase ends with the spec and Issue files committed on the default branch (a tracker on a feature branch isn't a tracker; every implementer must read the same canonical set). Commit them there before implementation starts, then proceed to /seed implement, which works the Issues as one Batch. Workable Issues are those whose blockers are all done (no blockers = start immediately; a linear chain means top to bottom). Any prefactoring slice comes first.",
+    "rule": "Ending the phase: commit to default branch; unblocked set; prefactor first"
+  }
+]

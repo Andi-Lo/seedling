@@ -1,0 +1,52 @@
+[
+  {
+    "q": "The user asks for a few layout options for a new 'usage' card that would sit on the existing dashboard page, which has no such card yet. Which sub-shape do you use, and where do the variants go?",
+    "expected": "Sub-shape A. Something without its own page that would naturally live inside an existing one (a new section, card or flow step) still counts as A: mount the variants inside the host dashboard page on its existing route, gated by ?variant=, keeping the page's existing data fetching, params and auth; only the rendered subtree swaps.",
+    "rule": "Sub-shape A covers not-yet-existing pieces that naturally live in an existing page; prefer A strongly"
+  },
+  {
+    "q": "You are prototyping an entirely new top-level surface with no existing page it could sensibly embed in. How do you build the route?",
+    "expected": "Sub-shape B (last resort), but first sanity-check there really is no existing page to embed it in, because an empty route hides design problems. Create a throwaway route that follows the project's existing routing convention (no new top-level structure), name it obviously as a prototype (e.g. 'prototype' in the path or filename, such as prototype/<name>), use the same ?variant= pattern and the identical floating switcher.",
+    "rule": "Sub-shape B conditions, pre-check, naming and routing-convention constraints"
+  },
+  {
+    "q": "The user wants to see 8 different designs for the settings page. How many variants do you generate, and what if they ask for none in particular?",
+    "expected": "Default is 3 variants; cap at 5, since more than 5 stops being radically different and becomes noise. So generate at most 5, not 8.",
+    "rule": "N defaults to 3, hard cap of 5"
+  },
+  {
+    "q": "Two of your three drafted variants come out as card grids differing mainly in spacing and colour. What do you do?",
+    "expected": "They are not acceptable: variants must be structurally different (layout, information hierarchy, primary affordance), not colour/copy tweaks. Redo one of them with explicit 'do not use a card grid' guidance.",
+    "rule": "Variants must be structurally different; redo too-similar drafts with explicit anti-card-grid guidance"
+  },
+  {
+    "q": "Each variant needs the same page layout wrapper and header. Should you factor out a shared <Layout> and <Header> component used by all variants?",
+    "expected": "A shared <Header> is fine, but a shared <Layout> is not: it defeats the point. Each variant must be free to throw out the layout.",
+    "rule": "Anti-pattern: sharing too much code between variants"
+  },
+  {
+    "q": "One variant includes a 'Save' button that would call the real update-settings API. How do you wire it?",
+    "expected": "Do not wire variants to real mutations. Read-only is fine; if a variant needs to mutate, point it at a stub, since the question is what it should look like, not whether the backend works. (State lives in memory; no persistence by default.)",
+    "rule": "Anti-pattern: real mutations; use stubs"
+  },
+  {
+    "q": "Specify the keyboard and URL behaviour of the floating switcher, including what happens on the last variant and when the user is typing in a form field.",
+    "expected": "Bottom-centre fixed bar with left arrow, label (variant key plus exported name if any, e.g. 'B — Sidebar layout'), right arrow. Arrows cycle and wrap around both ways. Clicking updates the URL search param through the framework's router (router.replace on Next, navigate on React Router) so the variant is shareable and reload-stable. Left/Right arrow keys also cycle, but must not be intercepted when an <input>, <textarea> or [contenteditable] is focused. The bar is visually distinct from the page (e.g. high-contrast pill, subtle shadow).",
+    "rule": "Switcher behaviour: wrap-around, router-based URL update, keyboard exception for focused editable elements"
+  },
+  {
+    "q": "How do you ensure the switcher bar never reaches end users, and where does its code live?",
+    "expected": "Hide it in production builds by gating on process.env.NODE_ENV !== 'production' or an equivalent check, so a stray prototype merge cannot ship it. Put it in a single shared component, located wherever the project keeps shared UI, reused by both sub-shapes.",
+    "rule": "Production gating and single shared switcher component"
+  },
+  {
+    "q": "The user picks variant B for an existing page (sub-shape A). What happens to the winner, the losing variants, the switcher, and the record of the decision?",
+    "expected": "Capture the answer (which variant and why; the verdict and the question it settled) in the issue or a commit. Fold the winner into the existing page, rewriting it properly rather than promoting prototype code directly (it was written without tests/error handling). Drop the losing variants and the switcher from main. Commit the full set of variants plus switcher to a throwaway branch (a primary source, not the bin) and leave a context pointer to that branch on the implementation issue. Main keeps only the validated decision. For sub-shape B, instead promote the winner to a real route and drop the throwaway route and switcher from main.",
+    "rule": "Capture and clean-up (step 6 plus prototype.md rule 6); no direct promotion to production"
+  },
+  {
+    "q": "The user says: 'I'm not sure if the order-checkout state transitions are right; can you prototype a few options?' Do you build UI variants? And if the user isn't reachable and it's ambiguous?",
+    "expected": "No: a question about logic/state rather than appearance is the wrong branch; use the Logic Prototype (prototype-logic.md). If genuinely ambiguous and the user is unreachable, pick the branch that matches the surrounding code (backend module -> logic, page/component -> UI) and state the assumption at the top of the prototype. Also, for UI, write the one-line plan (e.g. 'Three variants of the settings page, switchable via ?variant=, on the existing /settings route') in the prototype's location or a top-of-file comment regardless of whether the user is present, and on hand-over surface the URL and ?variant= keys.",
+    "rule": "Branch selection (UI vs logic) and stating the plan/assumption"
+  }
+]

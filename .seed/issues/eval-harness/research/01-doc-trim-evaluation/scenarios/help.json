@@ -1,0 +1,52 @@
+[
+  {
+    "q": "A user asks `/seed help I want to plan a new feature but also maybe just see it built first — which command?` Two commands fit. How must the answer be shaped?",
+    "expected": "Name one command to run with its reason in a line; when two fit, name the main-flow one first (`/seed grill`) and then say when the other (`/seed spike`, judging by result rather than planning) wins.",
+    "rule": "help answer format: one command plus one-line reason; tie goes to main-flow command first, with when the alternative wins"
+  },
+  {
+    "q": "The user wants a link to the tutorial behind the flow map. What link do you give and how do you build it?",
+    "expected": "Read the tag from `.claude/skills/seed/VERSION` and link `https://github.com/Andi-Lo/seedling/blob/<tag>/README.md#how-the-workflow-runs` — pinned to the installed tag, not master/main, with the #how-the-workflow-runs anchor.",
+    "rule": "README link must be built from the installed VERSION tag"
+  },
+  {
+    "q": "A user brings in a batch of Issues that `/seed tickets` generated last week and asks to run `/seed triage` over them before implementing. What do you say?",
+    "expected": "Don't triage them: Issues produced by `/seed tickets` are already agent-ready. Triage is only for issues the user didn't create (raw bug reports, incoming feature requests). Go straight to `/seed implement`.",
+    "rule": "Triage prohibition for tickets-produced Issues"
+  },
+  {
+    "q": "The user doesn't know the domain well enough to be interviewed usefully, but wants a plan reviewed before anything is built. Which entry command, and what happens to its output?",
+    "expected": "`/seed explore`: a background agent explores code and docs, weighs approaches, and returns a first-draft spec. Take that draft into `/seed grill` or edit it directly before moving on; it front-runs `/seed spec` (same artifact, by exploration). Not `/seed spike`, which builds working code to judge afterwards.",
+    "rule": "explore vs grill vs spike distinction (draft before building vs code after)"
+  },
+  {
+    "q": "What does `/seed spike` do end-to-end, and what decision does it leave to the user?",
+    "expected": "Builds the idea unattended on its own worktree and branch, running explore, spec, tickets and a Batch, recording every design choice made without the user; then asks whether to keep it as a PR or discard it whole.",
+    "rule": "spike runs unattended on own worktree/branch, records choices, keep-as-PR-or-discard-whole"
+  },
+  {
+    "q": "Mid-grilling, a question about a state model can't be settled in conversation. What's the prescribed detour, step by step?",
+    "expected": "`/seed handoff` out, open a fresh session against that handoff file, run `/seed prototype` to answer the question with throwaway code, then `/seed handoff` back what was learned and reference it from the original idea thread. Handoff bridges both directions.",
+    "rule": "Step 2 prototype detour bridged by handoff in both directions"
+  },
+  {
+    "q": "After a prototype answers its question, should the prototype code be deleted? Where does it live?",
+    "expected": "No. Throwaway constrains how the code is written, not a promise to destroy it. The answer folds into the real code; the prototype, placed next to the code it prototypes, is kept as a primary source on a throwaway branch off main, pointed at from the implementation Issue.",
+    "rule": "Prototype retention: throwaway is a writing constraint, kept as primary source on throwaway branch"
+  },
+  {
+    "q": "The work is a single-session change, not a multi-session build. Do you still write a spec and tickets? How is it implemented?",
+    "expected": "No spec/tickets. Run `/seed implement` right there in the same context window; a single Issue is a Batch of one. (Multi-session: `/seed spec`, then `/seed tickets` with blocking edges, one file per Issue, then `/seed implement <spec-path>` as one Batch: one start gate, each Issue claim-to-close, one review per Batch.)",
+    "rule": "Step 3 multi-session branch and Batch-of-one rule"
+  },
+  {
+    "q": "Halfway through implementing (mid-phase) the context is getting large. Should you `/compact` now? And at a phase boundary with relevant context, same harness and directory, user must stay in the loop, little smart zone left — what?",
+    "expected": "Mid-phase: don't compact; continue or split remaining work into subagents (compacting mid-phase loses the thread). At the boundary walk the tree top-down, first yes wins: 1) continue if next phase needs this one as primary source or ~150k tokens of smart zone remain; 2) `/clear` if context is irrelevant; 3) `/seed handoff` only for new harness, new directory/repo, colleague, or a mid-phase side-task fork (complete list); 4) subagent if it can run AFK; 5) otherwise `/compact` with an instruction. Here that lands on `/compact <instruction>`. Steps 1–3 of the main flow stay in one unbroken window, a Batch in one session.",
+    "rule": "Phase-boundary decisions only at boundaries; tree order, ~150k threshold, closed handoff list, compact is default not first reach"
+  },
+  {
+    "q": "A user says `/seed architecture` surfaced a deepening opportunity they like — what next? And when does diagnosing-bugs hand off to architecture?",
+    "expected": "Picking a deepening opportunity generates an idea to take into the main flow at `/seed grill`; design the chosen module's shape with codebase-design (architecture is the survey, codebase-design the bench). diagnosing-bugs hands off to `/seed architecture` in its post-mortem when the real finding is there's no good seam to lock the bug down; diagnosing-bugs itself refuses to theorise until it has a tight feedback loop (one command already red on this bug) and fixes with a regression test.",
+    "rule": "architecture output enters at grill; diagnosing-bugs tight-loop prerequisite and handoff condition"
+  }
+]

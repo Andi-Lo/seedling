@@ -1,0 +1,52 @@
+[
+  {
+    "q": "An agent finishes an Issue whose plan turned out to be wrong and closes it with `seed.mjs close <path> --status wontfix`. Two acceptance-criteria boxes are unchecked and there is no `## Built` section. Does the close go through? What would change with `--status resolved` or with the default `done`?",
+    "expected": "wontfix (like superseded) is exempt from both checks, so it closes, provided the quality gate passes. `resolved` requires every acceptance criterion ticked but no `## Built` section, so it would refuse on the unchecked boxes. `done` (the default) requires both ticked criteria and a non-empty `## Built` section, so it would refuse too.",
+    "rule": "The start/close ritual: AC check applies to done and resolved; Built applies to done only; wontfix and superseded are exempt from both."
+  },
+  {
+    "q": "Which `Status:` values count as terminal, and is `claimed` one of them? Can an agent `seed.mjs start` an Issue whose status is `resolved`?",
+    "expected": "Exactly four statuses are terminal: `done`, `resolved`, `wontfix`, `superseded`. `claimed` is not terminal; it is the in-progress state that `start` sets. `start` refuses a ticket with a terminal status, so a `resolved` Issue cannot be started. Closing is one-way and nothing reopens it; later work becomes a new ticket that references it.",
+    "rule": "Status vocabulary: nine values, the last four terminal; start refuses terminal tickets."
+  },
+  {
+    "q": "An Issue has `Blocked by: 03 and the API rework, #07, see 12 for context`. Which Issues must close before it?",
+    "expected": "The value is split on commas, and only a leading `NN` or `#NN` in a segment names a blocking Issue. Segment 1, `03 and the API rework`, names 03. Segment 2, `#07`, names 07. Segment 3, `see 12 for context`, starts with `see`, so 12 is not a blocker. The blockers are 03 and 07. (`none` means no blockers.)",
+    "rule": "Blocked by parsing: a leading NN or #NN per comma-separated segment."
+  },
+  {
+    "q": "While working an Issue, the agent wants to add a follow-up Issue and decides to create `.seed/issues/<slug>/issues/09-follow-up.md` directly with the Write tool. Is that allowed?",
+    "expected": "No. An Issue is created with `seed.mjs new-issue <feature-slug> \"<title>\"`, never by a direct write. The command auto-numbers it and writes valid frontmatter; the body is filled in afterwards with Write/Edit. Ticket creation is also the user's call: suggest the Issue first, unless it is in-scope re-planning inside a running Batch (a split or an added prerequisite).",
+    "rule": "Creating an Issue is `seed.mjs new-issue`, never a direct write (plus the user-consent rule in issue-tracker.md)."
+  },
+  {
+    "q": "A session has claimed Issue 04 and is still working on it. It now runs `seed.mjs start` on Issue 05. What happens, and what should the agent do?",
+    "expected": "`start` refuses: a session holds one claim at a time. The agent closes 04 first (`seed.mjs close`), then starts 05. Running `start` again on the session's own ticket (04) is only a no-op plus a re-bind.",
+    "rule": "One claim at a time per session."
+  },
+  {
+    "q": "A user asks the agent to find open work and close finished Issues using `gh issue list` / `gh issue close`. What does the document require?",
+    "expected": "Do not use GitHub issues. The tracker is the markdown files under `.seed/issues/<feature-slug>/` (`spec.md` plus `issues/NN-<slug>.md`), and there is no GitHub issue to find or close. Find work by reading those files. Close work with `seed.mjs close <issue path>`, which sets the terminal status, runs the quality gate and commits with a `Ticket:` trailer.",
+    "rule": "The tracker lives in files; no GitHub issues."
+  },
+  {
+    "q": "Grilling, spec and tickets are finished in one window, and the user wants to start `/seed implement` on two Batches. How should the agent split the context windows? And for a boundary not covered by that rule, such as moving from implementation to QA, how is it decided?",
+    "expected": "`/seed grill`, `/seed spec` and `/seed tickets` stay in one window. Each Batch of `/seed implement` gets its own window, so two Batches need two separate windows. Every other boundary is decided by the phase-boundary tree, worked top to bottom with the first yes winning: (1) continue in this session; (2) `/clear` if the context is irrelevant; (3) `/seed handoff` only for a new harness, a new directory or repo, a colleague, or a mid-phase side fork; (4) a subagent if the task can run AFK; (5) otherwise `/compact` with an instruction.",
+    "rule": "Context handling: one window for grill/spec/tickets, one per Batch, the tree for everything else."
+  },
+  {
+    "q": "A reference file under `reference/` says to run `seed.mjs validate` and links `docs/foo.md`. From which directory does the agent run the command, what is the full command, and where does the link resolve?",
+    "expected": "`seed.mjs <command>` is shorthand for `node .claude/skills/seed/scripts/seed.mjs <command>`, run from the repository root. Paths inside a reference resolve relative to `reference/` (that is, `.claude/skills/seed/reference/`), not relative to the repo root or SKILL.md.",
+    "rule": "Path conventions: reference paths are relative to reference/; seed.mjs shorthand is run from the repo root."
+  },
+  {
+    "q": "The user types `/seed` with no argument, and later `/seed help how do I fix a flaky test?`. What should the agent do in each case? And if the user asks a question purely about testing technique, outside any command?",
+    "expected": "Bare `/seed` shows the flow map from reference/help.md. `/seed help <question>` names the command that fits the question (here, `fix`). For `/seed <command>`, the agent reads that command's reference file and follows it. A Method such as `testing` is normally loaded by a command, but can be loaded directly (reference/testing.md) when its subject is the question.",
+    "rule": "Router behavior: bare /seed means the flow map; help names a command; Methods are loaded by commands or directly when their subject is asked."
+  },
+  {
+    "q": "After a debugging session where a non-obvious environment quirk cost an hour, the user has not asked for anything. Should the agent record it? And where do session bindings and the generated INDEX.md live, and are they committed?",
+    "expected": "Yes. The skill says to run `remember` unprompted for a costly, non-obvious lesson; it records one lesson, or one correction, in the memory log. Local state (session bindings, the gate cache, the generated `INDEX.md`) lives in `.seed/.local/`, which ignores itself, so it is not committed. The Issues and specs under `.seed/issues/` are committed.",
+    "rule": "Description: remember runs unprompted on a costly, non-obvious lesson. Tracker: local state lives in the self-ignoring .seed/.local/."
+  }
+]

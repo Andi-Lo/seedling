@@ -1,0 +1,52 @@
+[
+  {
+    "q": "Midway through a 4-Issue Batch, #12 is still open (not yet closed) and you realise #13 is trivial and could be done alongside it. Can you run `seed.mjs start` on #13 now, and what do you post when #12 does close but on a non-done terminal status?",
+    "expected": "No. Claim one Issue at a time: `seed.mjs start` refuses a second claim while the session's current Issue is open, so never claim #13 before #12 is closed. Before claiming #13, read the ledger entries of the Issues closed before it. When #12 closes on a terminal status other than done, post the continuation line with `⚠️` in place of `✅` and name the status, e.g. `⚠️ #12 <title> — <status>. Continuing with #13 <title>.` Do not `/clear` between Issues.",
+    "rule": "One claim at a time; per-Issue announce/close line format; ⚠️ swap for non-done terminal statuses; no /clear between Issues"
+  },
+  {
+    "q": "While building, you need to put a new module inside the spec's area, and separately a helper file would naturally live in a directory outside the spec's area. Which of these stops the Batch?",
+    "expected": "Only the file outside the spec's area stops the Batch: stop and report with 🛑. A new module inside the area is not a stop; the architecture document's conventions, if present, and the structural check govern it. Record the placement decision and its reason in the Issue's `## Built` section.",
+    "rule": "Stop condition 'file would land outside the spec's area' vs the explicit exception for a new module inside the area"
+  },
+  {
+    "q": "The start gate's reply was just 'go'. On a clean finish, should you push and open a PR? And if the user had said 'land' but one review finding ended as an ask, how does the PR open?",
+    "expected": "A bare 'go' takes every default, and the land default is no: stop with the branch local and the PR description drafted. Pushing when the gate did not say land is itself an irreversible/high-blast-radius stop condition. If the gate said land and an ask is open, the clean finish still pushes, but the PR opens as a draft (`gh pr create --draft`) so it cannot merge before the asks are answered, with every open ask under its own heading at the top of the description. A halted Batch never pushes.",
+    "rule": "Land defaults to no; pushing without a land answer is a stop; draft PR when asks are open; halted Batch never pushes"
+  },
+  {
+    "q": "All Issues are terminal. The Batch has a single Issue. Which `/seed review` invocation do you run, against what base, and may you keep editing files while it runs?",
+    "expected": "Post `🔎 Batch review`, then run `/seed review <merge-base>` once over the whole diff, where `<merge-base>` is the branch's merge-base with the default branch. Do not add the `architecture` argument: it is added only for Batches of two or more Issues, so a single-Issue Batch runs Correctness and Standards only. Leave the working tree alone while its axes run. The single Issue still gets the same gate, checks and review as any Batch.",
+    "rule": "Batch review argument threshold (architecture only at >=2 Issues); merge-base; hands-off working tree"
+  },
+  {
+    "q": "The review returns a Correctness blocking candidate with a reproducer. You pass it to `/seed fix` and the reproducer passes on the current code. What happens? And how is a non-blocking 'fix' verdict handled if the existing tests need one assertion changed to accommodate it?",
+    "expected": "A candidate whose reproducer passes is dropped as a false positive, never a halt. For the non-blocking fix verdict: a fix that needs an assertion changed changes behaviour, so it must go through `/seed fix`, with its `Trackbacks:` line naming the finding whatever its severity. Only a fix where the existing tests pass with assertions unchanged is a plain commit with the originating Issue's `Ticket:` trailer and a body in Built terms. One commit per finding; the gate runs on every commit; the review does not run again.",
+    "rule": "Blocking findings via /seed fix with reproducer as failing test; behaviour-change test for plain fixes vs /seed fix"
+  },
+  {
+    "q": "A plain (non-behaviour-changing) review fix fails the quality gate twice. Separately, a `/seed fix` on an advisory finding hits one of its guardrails. And you have a fix you simply cannot complete. How is each handled?",
+    "expected": "The plain fix that fails the gate twice is discarded, and reverted if already committed. The `/seed fix` on an advisory finding that stops at a guardrail has already ended as its guardrails end it (a stop), so nothing further. A fix you cannot complete becomes an ask carrying what was found, with its Trackback listed alongside the ask; asks go to the end report and the PR description. (Contrast: a `/seed fix` on a blocking finding that hits a guardrail is a Batch stop condition.) The Batch cannot land while a blocking finding or structural warning stands.",
+    "rule": "Review verdict handling order step 4: discard after two gate failures, ask for incomplete fixes, advisory guardrail stop vs blocking guardrail stop"
+  },
+  {
+    "q": "While on #7 a test failed for an unexpected reason and you had to redesign the change. Then later the Batch halts during the Batch review, after every Issue is closed. Where is each Trackback recorded, and do you decide right then whether it is lesson-worthy?",
+    "expected": "The wrong first attempt on #7 is a Trackback: list it as a fact, one bullet, in #7's `## Trackbacks` section (after `## Built`), without weighing it; the Lesson sweep judges Trackbacks once, after the Batch review (though a clear, verified lesson may still go through `/seed remember` on the spot). A halt is also a Trackback: normally it goes into the halted Issue's `## Trackbacks` before reporting, but a halt in the Batch review with every Issue closed is listed only in the `🛑` report. Never append to a closed Issue. The halt report includes 'Trackbacks so far' without verdicts, replacing the Lessons section since the sweep has not run.",
+    "rule": "Four Trackback kinds; record-don't-judge; halt during review goes only in the 🛑 report; no edits to closed Issues"
+  },
+  {
+    "q": "In the Lesson sweep, a Trackback matches an existing lesson whose When describes the situation, and you had followed its Do and still hit the pitfall. Another lesson was shown (via `Lessons-shown:`) but no `applied` line cites it because it reached a file it doesn't apply to. A third is marked `forked with <id8>`. What do you do with each, and can you write 'not recorded because it duplicates a lesson'?",
+    "expected": "Never write 'not recorded because it duplicates a lesson' for a matched Trackback: it is a missed lesson. Since the agent followed the lesson and still hit the pitfall, sharpen it with a `supersede` through `/seed remember` in its step-3 shape, `supersedes` set to the full id of the log record whose id starts with the short id, rewriting the Do and Check (rewrite the When only when the agent did not recognize the moment; tombstone instead if it no longer holds anywhere). The shown-not-applied lesson is a misfire, not a missed lesson: supersede it narrowing its `paths`. The forked lesson: supersede one with content holding both sharpenings and tombstone the other. If memory is off, skip the Match step entirely. Report line: `→ missed lesson <id8>: sharpened its <When | Do and Check>`.",
+    "rule": "Lesson sweep Match step: missed lesson vs misfire vs fork, When vs Do/Check, no 'duplicate' excuse, skip with memory off"
+  },
+  {
+    "q": "`.seed/memory/state.json` reads off. A Trackback passes `/seed remember`'s four-part test as a repo-wide fact; another passes and would be best as a new Issue. Does the sweep run, and where does each go? What if the sweep writes nothing?",
+    "expected": "The sweep runs whatever the memory state; with memory off only the memory-log route is closed (and Match is skipped). The repo-wide fact goes to `CONTEXT.md` (an ADR for a hard decision). The Issue route is a suggested Issue in the project's own tracker, written with `seed.mjs new-issue` only once the user agrees. The sweep's writes are committed in one commit of their own so lessons ride the PR and landing finds a clean tree; a sweep that wrote nothing commits nothing. Each verdict becomes one line of the end report's Lessons section, followed by a line naming lessons applied by short id (or none).",
+    "rule": "Lesson sweep routing gated by memory state; suggested Issue needs user agreement; one sweep commit, none if nothing written"
+  },
+  {
+    "q": "While building #4 you discover (a) the spec's work needs a prerequisite Issue that doesn't exist yet, and (b) a pre-existing bug unrelated to the spec that does not block anything. Also, your context is running long. What do you do for each?",
+    "expected": "(a) A prerequisite whose work would not exist without the spec may be added without asking: `seed.mjs new-issue` takes the next free number, with `--blocks` naming the Issues it gates; record the change in #4's `## Built` section and list it in the end report. (b) A finding that would exist without the spec follows the findings rule: collect it for the end report's out-of-scope findings (suggest, don't create an Issue), or stop if it blocks the Batch. Anything else beyond split/prerequisite needs the user's decision. For long context: continue in a fresh session on the same worktree by re-invoking `/seed implement` with the same arguments; it reads the ledger and resumes at the first open Issue.",
+    "rule": "Re-planning without asking only for spec-derived work; out-of-scope findings collected or stop if blocking; resume via ledger in fresh session"
+  }
+]

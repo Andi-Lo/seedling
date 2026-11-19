@@ -1,0 +1,52 @@
+[
+  {
+    "q": "Midway through a Spike's Batch, an Issue needs a file outside the spec's area. /seed implement would normally stop for this. What does the Spike do?",
+    "expected": "It does not stop. It makes the choice itself (edits the file) and adds a bullet to the spec's `## Decided without you` section giving the choice, the alternatives, and the reason. Only irreversible actions stop a Spike.",
+    "rule": "Batch step: choices implement would stop for (file outside area, interface change) are made and recorded in Decided without you; stop conditions shrink to irreversible actions only"
+  },
+  {
+    "q": "The Spike's work needs a change to the CI workflow file (e.g. .github/workflows). Can it proceed on its own?",
+    "expected": "No. Editing CI or deployment config is an irreversible-class action that stops the Spike. It posts implement's 🛑 report: where it stands, what happened (the condition that fired), and the recommended move.",
+    "rule": "Stops: rewriting shared history, destroying data outside its worktree, editing CI/deployment config, touching secrets, or reaching the remote are the only stops; stop takes the 🛑 report form"
+  },
+  {
+    "q": "The Batch finishes cleanly. The start gate for a normal implement can say 'land'. Does the Spike push its branch and open a PR now?",
+    "expected": "No. In a Spike land is always no and it never pushes on its own (reaching the remote is a stop). It ends with the report, asks keep or discard, and pushes/opens a PR only after the user answers Keep and confirms.",
+    "rule": "Batch change: land is always no; never pushes on its own; Keep pushes only after confirmation"
+  },
+  {
+    "q": "How is the Spike's start gate handled, given implement's start gate normally waits for the user's reply?",
+    "expected": "It is posted as a record, not a question; the Spike does not wait for an answer and proceeds. (The Spike asks the user nothing until the final keep-or-discard question.)",
+    "rule": "Batch change 1: start gate posted as a record, not a question; Spike runs without asking anything on the way"
+  },
+  {
+    "q": "The spec drafted during the Spike has an Open Question. Where does it go, and where is the spec committed?",
+    "expected": "The Spike answers it in `## Decided without you` (choice, alternatives, reason, one bullet) instead of leaving it open. The spec is committed to the Spike's branch `claude/spike-<slug>` only — unlike /seed spec, nothing is committed to the default branch, so a discarded Spike leaves nothing behind.",
+    "rule": "Spec step: Open Questions answered in Decided without you; spec and Issues stay on the Spike branch, nothing to default branch"
+  },
+  {
+    "q": "The Batch review returns a fix verdict and an ask verdict. How does the Spike treat each?",
+    "expected": "Fix verdicts are applied by the Batch as usual. For each ask, the Spike decides it itself, adds the decision to `## Decided without you`, and applies the decision as a fix when it changes the code. The final report still lists the review's leave and issue verdicts with reason/suggested Issue, and every blocking finding left standing and every fix that became an ask, with what was found.",
+    "rule": "Batch review: fix verdicts applied; asks decided by the Spike, recorded, applied as fix if code-changing; report lists leave/issue verdicts and fixes turned asks"
+  },
+  {
+    "q": "The user wants a draft spec to grill before anything is built. Is a Spike the right command?",
+    "expected": "No — use /seed explore. A Spike skips the grill, which is acceptable only because its result is judged and its branch can be thrown away.",
+    "rule": "Command choice: explore instead of spike when a grillable draft is wanted"
+  },
+  {
+    "q": "After the report, the user says 'discard'. What exactly happens?",
+    "expected": "Before asking for confirmation, name both the worktree and the branch, and state neither can be undone. After the user confirms: `git worktree remove`, then a forced branch delete (e.g. git branch -D), since the branch was never merged.",
+    "rule": "Discard: name both, confirm, worktree remove then forced branch delete; irreversible"
+  },
+  {
+    "q": "After the final report the user goes silent and never answers keep or discard. What does the Spike do?",
+    "expected": "Nothing further: silence is neither keep nor discard. The branch stays local (no push, no deletion) until the user answers.",
+    "rule": "Silence is neither keep nor discard; act only on the answer"
+  },
+  {
+    "q": "What must the Spike's end report contain, and in what order are the decisions presented? Also, how is the Spike set up when the host has no EnterWorktree tool or subagents?",
+    "expected": "Report: what it built (Issues and outcomes, branch and commits); the decisions (Decided without you summarised, ones most worth a second look first); how to try it (commands/steps from the Issues' acceptance criteria); the Batch review's leave and issue verdicts each with reason or suggested Issue; every blocking finding left standing and every fix that became an ask, with what was found. Then ask keep or discard. Setup: kebab-case slug, worktree and branch `claude/spike-<slug>` off the default branch via `git worktree add <path> -b claude/spike-<slug>` when EnterWorktree is unavailable; delegated steps run inline in sequence when no subagents exist. Keep's PR description is drawn from the Built sections and the PR carries the spec, Issues and Built sections.",
+    "rule": "Report contents and ordering; worktree/branch naming and fallback; delegation fallback; Keep PR description source"
+  }
+]
