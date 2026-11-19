@@ -6,7 +6,7 @@ The A/B evaluation that checked the 32 trimmed Seed docs against their pre-trim 
 
 - `scenarios/<doc>.json` — the question catalog: 10 questions per doc, 320 in all, each `{ "q", "expected" }`. Opus wrote them from the pre-trim text, with the answer that text requires.
 - `questions/<doc>.txt` — the questions of the 12 docs that regressed, as the recheck after the fixes asked them again.
-- `old/<doc>.old.md` — the pre-trim text of every doc, the old arm. `files.tsv` maps each doc to its repository path.
+- `files.tsv` — each doc's repository path and the commit holding its pre-trim text, the old arm: `git show <commit>:<path>` prints it byte for byte. That commit is also the version a question was written against.
 - `result.json` — the raw result: `comprehension` (each answer and its grade, per arm) and `ticket` (the six runs of `harness-hardening` #58).
 - `summary.md` — the findings as written on the day: 97.9% old against 95.5% new, 15 regressions across 10 docs, and the ticket A/B.
 - `regressions.md` — each regression with its question, both answers, its cause, and a one-sentence fix.
