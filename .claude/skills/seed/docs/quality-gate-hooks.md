@@ -82,6 +82,30 @@ Then make a real tool call against a disposable path to prove Claude Code invoke
 - `structure` — the structural check's `defaultLimit` (default 7), `folderLimits`, and `exempt` globs, each with a `reason`.
 - `docs.architecture` — the architecture document's path, read by agents per `.claude/skills/seed/docs/architecture-document.md`; the gate ignores it.
 
+## Adding your own checks and hooks
+
+A check that must pass before work counts as done (tests, type-check, build) is a `gate.steps` step, never a `Stop` hook of your own: `seed.mjs close` runs the gate too, so it holds without hooks. Anything event-driven is your own hook entry in `.claude/settings.json`, after seedling's in the event's array:
+
+```jsonc
+"<Event>": [
+  { "hooks": [ /* seedling's entry, untouched */ ] },
+  { "matcher": "<tool pattern, tool events only>", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR:-.}/<your script>.mjs\"" }] }
+]
+```
+
+Your own command needs `$CLAUDE_PROJECT_DIR` as much as seedling's: Claude Code runs a hook command in the session's current directory, and that directory changes when the agent `cd`s into a subfolder, so a relative script path stops resolving.
+
+**Sync** rewrites seedling's entries and the bundle's registry, and keeps every command without the `seed.mjs hook` prefix — so never add to either of seedling's. Claude Code runs both entries; a deny or block from either wins.
+
+The script:
+
+- **is dependency-free `.mjs` run by `node`** — not `.ts` (`node` strips only erasable types, on recent versions; `tsx` is a dependency every worktree must install), `jq` or shell (Windows);
+- **takes the repository from the stdin payload's `cwd`**, since `$CLAUDE_PROJECT_DIR` can name the main checkout from a worktree;
+- **writes JSON or nothing to stdout and exits 0** — a throw or non-zero exit is a hook error in every session;
+- **sets a `timeout` when slow** (the default 60 s kills an install), and **registers for `SubagentStart` too** when subagents need it.
+
+Verify it the same way as seedling's hooks: pipe a payload into the script, then trigger the real event once.
+
 ## Caveats
 
 - Hooks run only inside Claude Code. From a plain terminal, run `npm run format` and `npm run lint` yourself; `seed close` still runs the gate.
