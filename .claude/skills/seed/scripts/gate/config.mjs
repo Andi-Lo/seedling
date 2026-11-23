@@ -54,7 +54,7 @@ export function readConsumerConfig(root) {
 
 // Agents resolve these per docs/architecture-document.md; no script reads them, so a misspelt
 // key would otherwise be ignored without a word.
-export const DOCS_KEYS = ['architecture', 'adr'];
+const DOCS_KEYS = ['architecture', 'adr'];
 
 export function unknownDocsKeyWarnings(fileConfig) {
   if (typeof fileConfig !== 'object' || !fileConfig || !('docs' in fileConfig)) return [];
