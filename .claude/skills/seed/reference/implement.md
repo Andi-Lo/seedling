@@ -35,7 +35,7 @@ One claim at a time: never claim the next Issue before the current one is closed
 4. Tick every acceptance criterion the work satisfies.
 5. Write the `## Built` section in the format `.claude/skills/seed/docs/issue-tracker.md` gives. When a lesson changed what you did, add `Lesson <id8> applied: <the evidence its Check names>`; when a Shown lesson's content was false for this work, add `Lesson <id8> wrong: <why>`. A Shown lesson that did not fit the work needs no line.
 6. Write a `## Trackbacks` section after `## Built`, one bullet per Trackback, listed as a fact without weighing it: a manual workaround, a wrong first attempt (an unexpected test failure, a redesign), a blocking review finding, or a stop or halt. An Issue without one carries no section. A clear, verified lesson may still go through `/seed remember` on the spot.
-7. Close it: `seed.mjs close <issue path>`. Restructure now for any structural warning the Issue caused, or carry it to the review. A structural note marks a folder past its limit before the Batch: carry it to the end report as a suggested split Issue.
+7. Close it: `seed.mjs close <issue path>`. Restructure now for any structural warning the Issue caused, or carry it to the review. A structural note marks a folder past its limit before the Batch: carry it to the end report as a suggested Issue that splits the folder.
 8. Post `✅ #<N> <title> — done. Continuing with #<M> <next title>.`; for any other terminal status, swap `✅` for `⚠️` and name the status. No `/clear` between Issues.
 
 When context runs long, re-invoke `/seed implement` with the same arguments in a fresh session on the same worktree; it resumes at the first open Issue.

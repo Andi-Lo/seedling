@@ -80,7 +80,7 @@ Give each sub-agent the diff command, the commit list, and pointers, never paste
 
 Sub-agents inherit the session's model; never pin one.
 
-Meanwhile the session runs `seed.mjs check-structure` itself. Every unresolved warning is a **blocking** finding. Only restructuring, or an exemption the user asked for with a reason in the check's configuration, resolves a warning. A note never blocks: it names a folder already past its limit at the merge-base, and the end report suggests a split Issue for it.
+Meanwhile the session runs `seed.mjs check-structure` itself. Every unresolved warning is a **blocking** finding. Only restructuring, or an exemption the user asked for with a reason in the check's configuration, resolves a warning. A note never blocks: it names a folder already past its limit at the merge-base, and the end report suggests an Issue that splits it.
 
 Where the host has no sub-agents, run the axes inline, in sequence (Correctness, Standards, then Architecture): two passes, or three with Architecture. Each pass reads only what its brief points at and writes its findings down before the next begins.
 

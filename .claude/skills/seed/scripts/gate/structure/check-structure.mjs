@@ -76,7 +76,7 @@ async function main() {
   if (notes.length > 0) {
     for (const note of notes) console.log(`structure note: ${note}`);
     console.log(
-      'structure: a note never blocks — suggest a split Issue for each in the end report, and ' +
+      'structure: a note never blocks — suggest an Issue that splits each folder in the end report, and ' +
         'never reformat, collapse or shuttle code to get under the limit.',
     );
   }
