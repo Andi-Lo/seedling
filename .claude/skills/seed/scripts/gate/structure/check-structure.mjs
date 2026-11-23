@@ -76,7 +76,7 @@ async function main() {
     for (const note of notes) console.log(`structure note: ${note}`);
     console.log(
       'structure: a note never blocks — suggest a split Issue for each in the end report, and ' +
-        'never reformat or shuffle files to get under the limit.',
+        'never reformat, collapse or shuttle code to get under the limit.',
     );
   }
 }
