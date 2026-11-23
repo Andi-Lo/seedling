@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DEFAULT_CONFIG } from '../config.mjs';
@@ -123,6 +123,18 @@ test('a file with a non-ASCII name counts toward its folder', () => {
       /structure warning: src\/lib holds 8 entries \(limit 7\), past it on this branch/,
     );
     assert.doesNotMatch(output, /new top-level folder/);
+  });
+});
+
+test('a case-only rename counts once on a case-insensitive filesystem', (t) => {
+  withRepo({ onDefault: numbered('src/lib', 7) }, (repo) => {
+    if (!existsSync(path.join(repo, 'README.MD'))) {
+      t.skip('the filesystem is case-sensitive, so the old name is gone from disk');
+      return;
+    }
+    git(['mv', 'src/lib/file-1.mjs', 'src/lib/File-1.mjs'], repo);
+    writeFiles(repo, ['src/lib/eighth.mjs']);
+    assert.match(check(repo), /src\/lib holds 8 entries/);
   });
 });
 

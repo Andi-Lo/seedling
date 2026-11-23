@@ -3,7 +3,7 @@
 // Prints the structural check's warnings and notes for the current branch. Never fails on
 // either: work in progress may pass through an over-limit state, and the Batch review is where a
 // warning blocks. A note marks a folder that was past its limit before the branch began.
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { defaultBranch, git, repoRoot } from '../../tracker/git.mjs';
 import { CONSUMER_CONFIG_PATH, readConsumerConfig } from '../config.mjs';
@@ -39,6 +39,16 @@ async function main() {
     return fail('could not determine the default branch (no origin/HEAD, main, or master)');
 
   const mergeBase = git(['merge-base', base, 'HEAD'], root).trim();
+  // Exact names, not existsSync: a case-insensitive filesystem still finds a case-renamed file
+  // under its old name.
+  const listings = new Map();
+  const namesOnDisk = (folder) => {
+    if (!listings.has(folder)) {
+      const absolute = path.join(root, folder);
+      listings.set(folder, new Set(existsSync(absolute) ? readdirSync(absolute) : []));
+    }
+    return listings.get(folder);
+  };
   const { warnings, notes } = structuralFindings({
     addedFiles: [
       ...paths(
@@ -47,7 +57,8 @@ async function main() {
       ...paths(git(['ls-files', '-z', '--others', '--exclude-standard'], root)),
     ],
     baseEntries: (folder) => entriesAt(mergeBase, folder, root),
-    exists: (relativePath) => existsSync(path.join(root, relativePath)),
+    exists: (relativePath) =>
+      namesOnDisk(path.dirname(relativePath)).has(path.basename(relativePath)),
     defaultBranchTopLevel: paths(git(['ls-tree', '-z', '-d', '--name-only', base], root)),
     config: readConsumerConfig(root).structure,
   });
