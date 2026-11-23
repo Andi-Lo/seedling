@@ -135,7 +135,7 @@ instead of repeating its reasoning — this table is an index, not a duplicate.
 
 | Decision                         | Why                                  | Alternatives considered | Reference                                          |
 | -------------------------------- | ------------------------------------ | ----------------------- | -------------------------------------------------- |
-| e.g. Event-sourced order history | Needed full audit trail for disputes | CRUD + audit log table  | ADR-0001 (`docs/adr/0001-event-sourced-orders.md`) |
+| e.g. Event-sourced order history | Needed full audit trail for disputes | CRUD + audit log table  | ADR-0001 (`<ADR directory>/0001-event-sourced-orders.md`) |
 
 ## Cross-Cutting Concerns
 

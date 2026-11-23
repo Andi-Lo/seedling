@@ -69,6 +69,13 @@ test('no reference or harness doc names docs/adr/ as a fixed path', () => {
     /`docs\/adr\/\*?`/.test(read(file).replace(/default,? `docs\/adr\/`/g, '')),
   );
   assert.deepEqual(fixed, []);
+  assert.deepEqual(
+    docs.filter((file) => /`docs\/adr\/[^`*]+`/.test(read(file))),
+    ['.claude/skills/seed/docs/memory.md', '.claude/skills/seed/docs/quality-gate-hooks.md'].map(
+      (file) => path.join(file),
+    ),
+    'only the two links to one seedling ADR record each name a file under docs/adr/',
+  );
 });
 
 for (const command of [
