@@ -54,7 +54,7 @@ Verifies the acceptance criteria with `seed.mjs check-ticket` and refuses on an 
 - `--status` defaults to `done` and accepts any terminal status; `wontfix`/`superseded` skip the acceptance-criteria check.
 - `done` also requires a non-empty `## Built` section (below); `resolved`, `wontfix`, and `superseded` close without one.
 - A failing quality gate refuses the close and restores `Status:`.
-- After committing, it prints `seed.mjs check-structure` warnings and notes without refusing; limits live under `structure` in `.seed/config.json`. The Batch review blocks on a warning, a folder this branch took past its limit, and never on a note, a folder already past it at the merge-base.
+- After committing, it prints `seed.mjs check-structure` warnings and notes without refusing; limits live under `structure` in `.seed/config.json`. The Batch review blocks on a warning: a folder this branch took past its limit. A note, a folder already past it at the merge-base, never blocks.
 - `--message` defaults to the ticket's `Title`.
 - `--note-file <path>` adds a **Closure note** (`CONTEXT.md`), information that did not exist when the implementation was written, such as a deliberate deviation or after-the-fact verification, to `## Comments` and commits the closure separately. Pass a file, never inline text. Without it, everything lands in one commit, as most closures should.
 
