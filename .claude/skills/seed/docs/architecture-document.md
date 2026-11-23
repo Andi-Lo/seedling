@@ -1,6 +1,6 @@
 # Architecture sources
 
-A project writes its architecture down in four places: the architecture document, the ADR directory, nested instruction files, and `CONTEXT.md`. Resolve each by its rule below before reading architecture guidance, and use the same rules across workflow commands. Check each optional path separately before issuing a read, listing, or search. Pass each source's resolved path or explicit absence to delegated agents.
+A project writes its architecture down in four places: the architecture document, the ADR directory, nested instruction files, and `CONTEXT.md`. Resolve each by its rule below before reading architecture guidance, and use the same rules across workflow commands. Check each optional path separately before issuing a read, listing, or search. Pass each source's resolved path or explicit absence to delegated agents; a delegate whose touched folders are not yet known resolves the nested instruction files itself.
 
 ## The architecture document
 
