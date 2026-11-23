@@ -1,6 +1,6 @@
 ---
 Title: Architecture sources resolve in one place, and any of them can block a review
-Status: needs-triage
+Status: ready-for-agent
 Blocked by: none
 ---
 

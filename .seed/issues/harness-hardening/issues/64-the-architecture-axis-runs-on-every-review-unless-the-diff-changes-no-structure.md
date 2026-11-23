@@ -1,6 +1,6 @@
 ---
 Title: The Architecture axis runs on every review unless the diff changes no structure
-Status: needs-triage
+Status: ready-for-agent
 Blocked by: 63
 ---
 
