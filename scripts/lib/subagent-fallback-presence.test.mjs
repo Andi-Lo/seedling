@@ -21,7 +21,7 @@ for (const name of ['implement', 'review', 'spike', 'research', 'explore']) {
 }
 
 test('/seed review runs its axes as two or three passes when the host has no sub-agents', () => {
-  assert.match(read('review.md'), /two passes, or three with Architecture/);
+  assert.match(read('review.md'), /three passes, or two when step 2 skips Architecture/);
 });
 
 test('/seed review puts each skeptic’s finding to the session itself when the host has no sub-agents', () => {

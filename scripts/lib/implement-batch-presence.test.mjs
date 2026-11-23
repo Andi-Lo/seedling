@@ -136,10 +136,10 @@ test('the stop conditions name the area and the interface, and a new module insi
   assert.match(body, /irreversible/);
 });
 
-test('/implement runs the Batch review once, with architecture for two or more Issues, and never asks to hand over', () => {
+test('/implement runs the Batch review once, leaves the Architecture decision to it, and never asks to hand over', () => {
   const body = requireSection(IMPLEMENT, '## The Batch review');
   assert.match(body, /`\/seed review <merge-base>`/);
-  assert.match(body, /`architecture` argument when the Batch holds two or more Issues/);
+  assert.doesNotMatch(body, /two or more Issues|`architecture` argument/);
   assert.match(body, /reproducer passes is dropped as a false positive, never a halt/);
   assert.match(body, /once/);
   assert.match(body, /blocking/);
@@ -172,6 +172,15 @@ test('open asks land as a draft PR and lead its description', () => {
   const report = requireSection(IMPLEMENT, '## The end report');
   assert.match(report, /→ <verdict>/);
   assert.match(report, /led by every open ask/);
+});
+
+test('the end report and the PR description carry the Axes line', () => {
+  const report = requireSection(IMPLEMENT, '## The end report');
+  assert.match(
+    report,
+    /an `Axes:` line naming every review axis that ran.*when Architecture was skipped/,
+  );
+  assert.match(report, /PR description.*carrying the `Axes:` line/);
 });
 
 test('/implement states the re-planning, delegation, and landing rules', () => {

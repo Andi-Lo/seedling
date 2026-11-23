@@ -43,10 +43,38 @@ test('the review names three axes, Correctness reads the spec, and each axis rep
   assert.match(requireSection(CODE_REVIEW, '### 8\\. Aggregate'), /own heading/);
 });
 
-test('Architecture runs when asked, which a Batch does for two or more Issues', () => {
+const ARCHITECTURE_DECISION = '### 2\\. Architecture: on unless the diff changes no structure';
+
+test('Architecture runs unless git shows no added, deleted or renamed path outside .seed/', () => {
+  const body = requireSection(CODE_REVIEW, ARCHITECTURE_DECISION);
+  assert.match(body, /once step 3 has collected the ledger/);
+  assert.match(body, /`git diff --name-status --find-renames <fixed-point>\.\.\.HEAD`/);
+  assert.match(body, /`A` \(added\), `D` \(deleted\) or `R` \(renamed or moved/);
+  assert.match(body, /outside `\.seed\/`/);
+  assert.match(body, /resolved architecture document.*structural whatever its status/);
+  assert.match(body, /a small diff, a docs-only change or a single Issue is no reason to skip/);
+  assert.doesNotMatch(body, /two or more Issues/);
+  assert.match(requireSection(CODE_REVIEW, '## Axes'), /Runs unless step 2 skips it/);
+});
+
+test('the ledger opts the axis in, the argument forces it on, and the decision opens ## Architecture', () => {
+  const body = requireSection(CODE_REVIEW, ARCHITECTURE_DECISION);
+  assert.match(body, /argument `architecture` runs the axis whatever the diff holds/);
   assert.match(
-    requireSection(CODE_REVIEW, '### 2\\. Architecture: on when asked'),
-    /two or more Issues/,
+    body,
+    /Built section or `Ticket:` commit body.*names a split, a move, a new export or a new seam/,
+  );
+  for (const line of [
+    /`ran — <n> structural paths`/,
+    /`ran — opted in: <Issue>: <quoted Built line>`/,
+    /`ran — requested`/,
+    /`skipped — no structural change: <the command> lists <n> paths, all M or T, or under \.seed\/`/,
+  ]) {
+    assert.match(body, line);
+  }
+  assert.match(
+    requireSection(CODE_REVIEW, '### 8\\. Aggregate'),
+    /`## Architecture` always appears: it opens with step 2's decision line/,
   );
 });
 

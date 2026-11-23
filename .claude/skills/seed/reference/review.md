@@ -4,7 +4,7 @@ Reviews the diff from a fixed point to `HEAD` along separate axes, each run by i
 
 - **Correctness** — does the code do what the spec and its Issues asked, without bugs? Brief: [Correctness axis](review-correctness.md).
 - **Standards** — does the code follow the repo's documented standards, the smell baseline, the code-comments rules, and the size-limit rule? Brief: [Standards axis](review-standards.md).
-- **Architecture** — does the change follow the conventions, decisions, and folder rules the architecture sources state, and the Built sections? Brief: [Architecture axis](review-architecture.md). Runs only when step 2 turns it on.
+- **Architecture** — does the change follow the conventions, decisions, and folder rules the architecture sources state, and the Built sections? Brief: [Architecture axis](review-architecture.md). Runs unless step 2 skips it, which it does only for a diff that changes no structure.
 
 The session runs the **structural check** (`seed.mjs check-structure`) itself in step 5.
 
@@ -51,9 +51,21 @@ The diff command is `git diff <fixed-point>...HEAD`; the commit list is `git log
 
 The review reads committed work only. While the axes run, nobody writes to the working tree, the axes included.
 
-### 2. Architecture: on when asked
+### 2. Architecture: on unless the diff changes no structure
 
-The argument `architecture` turns the Architecture axis on. `/seed implement` passes it for a Batch of two or more Issues.
+The Architecture axis runs by default. Decide whether it runs once step 3 has collected the ledger, taking the first rule that holds:
+
+1. **Requested.** The argument `architecture` runs the axis whatever the diff holds.
+2. **Structural paths.** Run `git diff --name-status --find-renames <fixed-point>...HEAD`. A path is structural when its status is `A` (added), `D` (deleted) or `R` (renamed or moved, printed with a score such as `R100`), and the path, or either path of a rename, lies outside `.seed/`. The resolved architecture document ([Architecture sources](../docs/architecture-document.md)) is structural whatever its status. Any structural path runs the axis.
+3. **Opted in by the ledger.** A Built section or `Ticket:` commit body in the ledger that names a split, a move, a new export or a new seam runs the axis.
+4. **Skipped.** With none of these, skip the axis. A diff that only edits existing files is the one reason: a small diff, a docs-only change or a single Issue is no reason to skip.
+
+The decision is the first line under `## Architecture`, one of:
+
+- `ran — <n> structural paths`
+- `ran — opted in: <Issue>: <quoted Built line>`
+- `ran — requested`
+- `skipped — no structural change: <the command> lists <n> paths, all M or T, or under .seed/`
 
 ### 3. Identify the spec source
 
@@ -76,13 +88,13 @@ Give each sub-agent the diff command, the commit list, and pointers, never paste
 
 - **Correctness** — [review-correctness](review-correctness.md), [testing](testing.md), the spec, the Issues, and their ledger entries.
 - **Standards** — [review-standards](review-standards.md), [testing](testing.md), [code-comments](code-comments.md), and the standards sources.
-- **Architecture**, when on — [review-architecture](review-architecture.md), [codebase-design](codebase-design.md), the resolved architecture document path or explicit absence, the resolved ADR directory or its absence, and the nested instruction files of the touched folders ([Architecture sources](../docs/architecture-document.md)), the spec's `## Placement` and `## Seams`, and the ledger entries.
+- **Architecture**, unless step 2 skipped it — [review-architecture](review-architecture.md), [codebase-design](codebase-design.md), the resolved architecture document path or explicit absence, the resolved ADR directory or its absence, and the nested instruction files of the touched folders ([Architecture sources](../docs/architecture-document.md)), the spec's `## Placement` and `## Seams`, and the ledger entries.
 
 Sub-agents inherit the session's model; never pin one.
 
 Meanwhile the session runs `seed.mjs check-structure` itself. Every unresolved warning is a **blocking** finding. Only restructuring, or an exemption the user asked for with a reason in the check's configuration, resolves a warning. A note never blocks: it names a folder already past its limit at the merge-base, and the end report suggests an Issue that splits it.
 
-Where the host has no sub-agents, run the axes inline, in sequence (Correctness, Standards, then Architecture): two passes, or three with Architecture. Each pass reads only what its brief points at and writes its findings down before the next begins.
+Where the host has no sub-agents, run the axes inline, in sequence (Correctness, Standards, then Architecture): three passes, or two when step 2 skips Architecture. Each pass reads only what its brief points at and writes its findings down before the next begins.
 
 ### 6. Challenge document-quoting findings
 
@@ -103,6 +115,6 @@ This step applies nothing: [implement](implement.md#the-batch-review) applies a 
 
 ### 8. Aggregate
 
-Report each axis that ran under its own heading — `## Correctness`, `## Standards`, `## Architecture` — blocking findings first. `## Architecture` always carries the structural warnings, whether or not the Architecture axis ran. Never merge or rerank findings across axes. Each finding is one line: `<severity> · <finding> → <verdict>: <change | reason | question and recommendation | suggested Issue title>`, with a blocking candidate's reproducer block below it.
+Report each axis that ran under its own heading — `## Correctness`, `## Standards`, `## Architecture` — blocking findings first. `## Architecture` always appears: it opens with step 2's decision line and carries the structural warnings, whether or not the Architecture axis ran. Never merge or rerank findings across axes. Each finding is one line: `<severity> · <finding> → <verdict>: <change | reason | question and recommendation | suggested Issue title>`, with a blocking candidate's reproducer block below it.
 
 End with one line per axis: the finding count, the blocking count, and the count of each verdict. A caller treats any blocking finding as a stop on landing.

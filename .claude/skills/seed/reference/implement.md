@@ -72,7 +72,7 @@ The main session builds. Delegate only noisy work — broad searches, large read
 
 ## The Batch review
 
-Once every Issue is terminal, post `🔎 Batch review` and run `/seed review <merge-base>` once over the whole diff, `<merge-base>` being the merge-base with the default branch. Add the `architecture` argument when the Batch holds two or more Issues. Leave the working tree alone while its axes run.
+Once every Issue is terminal, post `🔎 Batch review` and run `/seed review <merge-base>` once over the whole diff, `<merge-base>` being the merge-base with the default branch. Leave the working tree alone while its axes run.
 
 Act on the [verdicts](review.md#verdicts) in this order:
 
@@ -109,7 +109,8 @@ Post `🏁 Batch complete` (or the `🛑` report on a halt), then:
 - the branch and its commits;
 - each Issue's outcome — plain `done` closes counted, anything else named;
 - every Issue added or split by re-planning;
+- an `Axes:` line naming every review axis that ran and, when Architecture was skipped, the reason its decision line gives;
 - the review's findings, one line each — `<axis> · <severity> · <finding> → <verdict>: <commit | reason | question and recommendation | suggested Issue>` — with per-axis counts;
 - out-of-scope findings for the user's decision, issue verdicts among them;
 - `Lessons` — one line per Trackback: `→ recorded as <route>`, `not recorded because <reason>`, or `→ missed lesson <id8>: sharpened its <When | Do and Check>`, or one line saying the Batch had no Trackbacks; then one line naming the lessons applied in the Batch by short id, or none. On a halt, `Trackbacks so far` replaces `Lessons`;
-- a PR description — what changed, why, and how it was verified, drawn from the Built sections, led by every open ask under its own heading — following [clean-english](clean-english.md).
+- a PR description — what changed, why, and how it was verified, drawn from the Built sections, led by every open ask under its own heading, carrying the `Axes:` line — following [clean-english](clean-english.md).
