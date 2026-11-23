@@ -23,7 +23,7 @@ A size limit takes the same test. A file or folder this Issue takes past its lim
 
 Harness docs live under `.claude/skills/seed/docs/<name>.md`. A project's own additions to one live at the same name under `docs/agents/<name>.md` and are read alongside it when present. Check optional project files and directories for existence before reading or searching them; a missing `docs/agents/` is normal. The project's glossary is `CONTEXT.md` and its decisions are ADRs.
 
-A command that reads or creates an architecture source — the architecture document, the ADR directory, a nested agent instruction file — resolves its path per `.claude/skills/seed/docs/architecture-document.md`.
+A command that reads or creates an architecture source — the architecture document, the ADR directory, a nested instruction file, `CONTEXT.md` — resolves its path per `.claude/skills/seed/docs/architecture-document.md`.
 
 ## Quality gate
 
