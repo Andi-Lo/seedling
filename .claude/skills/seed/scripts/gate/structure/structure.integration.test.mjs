@@ -105,6 +105,15 @@ test('a folder growing by one file per branch warns on the branch that crosses i
   });
 });
 
+test('a new subfolder that takes a folder past its limit warns', () => {
+  withRepo({ onDefault: numbered('src/lib', 7), onBranch: ['src/lib/sub/x.mjs'] }, (repo) => {
+    assert.match(
+      check(repo),
+      /structure warning: src\/lib holds 8 entries \(limit 7\), past it on this branch/,
+    );
+  });
+});
+
 test('a branch that groups an over-limit folder into subfolders clears it', () => {
   withRepo({ onDefault: numbered('src/lib', 8) }, (repo) => {
     for (const subfolder of ['reads', 'writes']) mkdirSync(path.join(repo, 'src/lib', subfolder));
@@ -205,7 +214,10 @@ test('the default exemptions cover the Seed bundle in a consumer', () => {
   const addedFiles = Array.from({ length: 9 }, (_, n) => `.claude/skills/seed/docs/doc-${n}.md`);
   const findings = structuralFindings({
     addedFiles,
-    baseEntries: () => Array.from({ length: 12 }, (_, n) => `old-${n}.md`),
+    baseEntries: (folder) =>
+      folder === '.claude/skills/seed/docs'
+        ? Array.from({ length: 12 }, (_, n) => `old-${n}.md`)
+        : [],
     exists: () => true,
     defaultBranchTopLevel: ['.claude'],
     config: DEFAULT_CONFIG.structure,

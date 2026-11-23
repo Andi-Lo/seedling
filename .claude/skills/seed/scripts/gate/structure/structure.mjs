@@ -15,6 +15,41 @@ function joinPath(folder, name) {
   return folder === '.' ? name : `${folder}/${name}`;
 }
 
+function ancestorsBelowRoot(folder) {
+  const ancestors = [];
+  for (
+    let slash = folder.lastIndexOf('/');
+    slash !== -1;
+    slash = folder.lastIndexOf('/', slash - 1)
+  ) {
+    ancestors.push(folder.slice(0, slash));
+  }
+  return ancestors;
+}
+
+// The folders whose entries the branch grew: each added file's own folder, and each ancestor
+// below the root that gains a new subfolder from it.
+function foldersGrown(addedFiles, baseEntries) {
+  const grown = new Set();
+  for (const filePath of addedFiles) {
+    const folder = folderOf(filePath);
+    grown.add(folder);
+    for (const ancestor of ancestorsBelowRoot(folder)) {
+      const entry = filePath.slice(ancestor.length + 1).split('/')[0];
+      if (!baseEntries(ancestor).includes(entry)) grown.add(ancestor);
+    }
+  }
+  return [...grown].sort((a, b) => a.localeCompare(b));
+}
+
+function memoized(lookup) {
+  const cache = new Map();
+  return (key) => {
+    if (!cache.has(key)) cache.set(key, lookup(key));
+    return cache.get(key);
+  };
+}
+
 // A folder's entries are its direct children, files and subfolders alike, so grouping files
 // into sub-concern folders lowers the count.
 function entriesAfterBranch({ folder, addedFiles, baseEntries, exists }) {
@@ -32,11 +67,12 @@ function entriesAfterBranch({ folder, addedFiles, baseEntries, exists }) {
 // folders the default branch already has.
 export function structuralFindings({
   addedFiles,
-  baseEntries,
+  baseEntries: listBaseEntries,
   exists,
   defaultBranchTopLevel,
   config,
 }) {
+  const baseEntries = memoized(listBaseEntries);
   const { defaultLimit, folderLimits, exempt } = { ...DEFAULT_STRUCTURE_CONFIG, ...config };
   const hasReason = (entry) => Boolean(entry.reason?.trim());
   const exemptPatterns = exempt.filter(hasReason).map((entry) => globToRegExp(entry.glob));
@@ -44,8 +80,9 @@ export function structuralFindings({
 
   const warnings = [];
   const notes = [];
-  const foldersAddedTo = [...new Set(addedFiles.map(folderOf))].sort((a, b) => a.localeCompare(b));
-  for (const folder of foldersAddedTo.filter((folder) => !isExempt(folder))) {
+  for (const folder of foldersGrown(addedFiles, baseEntries).filter(
+    (folder) => !isExempt(folder),
+  )) {
     const limit = folderLimits[folder] ?? defaultLimit;
     const before = baseEntries(folder).length;
     const after = entriesAfterBranch({ folder, addedFiles, baseEntries, exists });
