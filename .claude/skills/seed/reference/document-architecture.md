@@ -14,7 +14,7 @@ When none holds, say so: a good README may suffice.
 
 ## Step 2: Scope it
 
-- One system gets one document. Resolve its destination, and the creation rule for a missing file, with [Architecture document](../docs/architecture-document.md).
+- One system gets one document. Resolve its destination, and the creation rule for a missing file, with [Architecture document](../docs/architecture-document.md#the-architecture-document).
 - A multi-context repo (`CONTEXT-MAP.md` at the root, see [domain-modeling](domain-modeling.md#single-vs-multi-context-repos)) gets one root overview that links each context. A context gets its own document only when its architecture is genuinely independent: own deployment, own datastore, and own team.
 - Serve each stakeholder through the template's reading-path note, never a separate document.
 

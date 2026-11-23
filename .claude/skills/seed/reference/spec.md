@@ -6,7 +6,7 @@ Turn the conversation and your codebase understanding into a spec. Synthesize wh
 
 2. Sketch the seams at which you will test the feature. Prefer existing seams to new ones. Use the highest seam possible, and propose any new seam as high as you can. The fewer seams across the codebase, the better; one is ideal.
 
-   Then decide placement. Name the feature's area (the existing part of the codebase it belongs to), its interface (the one or two things callers use), and the conventions it follows, from the architecture document resolved per [Architecture document](../docs/architecture-document.md) when one exists. Predict no folders or module list: the conventions govern structure inside the area, and the Batch review checks it.
+   Then decide placement. Name the feature's area (the existing part of the codebase it belongs to), its interface (the one or two things callers use), and the conventions it follows, from the architecture document resolved per [Architecture document](../docs/architecture-document.md#the-architecture-document) when one exists. Predict no folders or module list: the conventions govern structure inside the area, and the Batch review checks it.
 
    Confirm with the user that the seams and the placement match their expectations.
 
