@@ -68,8 +68,9 @@ async function main() {
   } else {
     for (const warning of warnings) console.log(`structure warning: ${warning}`);
     console.log(
-      'structure: resolve each warning before the Batch lands — split the folder by sub-concern, ' +
-        `or exempt it with a reason under "structure" in ${CONSUMER_CONFIG_PATH} when the user asks.`,
+      'structure: resolve each warning before the Batch lands — restructure, splitting a folder ' +
+        'past its limit by sub-concern, or exempt the folder with a reason under "structure" in ' +
+        `${CONSUMER_CONFIG_PATH} when the user asks.`,
     );
   }
   if (notes.length > 0) {
