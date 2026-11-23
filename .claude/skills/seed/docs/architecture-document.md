@@ -18,7 +18,7 @@ The key names the system-wide directory. A multi-context repo keeps each context
 
 ## Nested instruction files
 
-An `AGENTS.md` or `CLAUDE.md` holds rules for its folder and every folder below it. The touched folders are the folders that hold a diff's changed paths, or the folders a task writes in. Read each such file in a touched folder or any of its ancestors up to the repository root. `git ls-files '*AGENTS.md' '*CLAUDE.md'` lists the candidates; keep the files named exactly `AGENTS.md` or `CLAUDE.md`. A deeper file's rule narrows a shallower one's for its own folder.
+An `AGENTS.md` or `CLAUDE.md` holds rules for its folder and every folder below it. The touched folders are the folders that hold a diff's changed paths, or the folders a task writes in. Read each such file in a touched folder or any of its ancestors up to the repository root. `git ls-files --full-name ':/*AGENTS.md' ':/*CLAUDE.md'` lists the candidates across the whole repository, from any folder; keep the files named exactly `AGENTS.md` or `CLAUDE.md`. A deeper file's rule narrows a shallower one's for its own folder.
 
 ## CONTEXT.md
 
