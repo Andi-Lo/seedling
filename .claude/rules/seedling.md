@@ -19,7 +19,7 @@ Something turns up while you work an Issue. Ask: **would this problem still exis
 
 Never append a finding to the Issue you are on, nor to a closed one. Not worth a line in the PR description? Then it needs no Issue. `/seed fix "<bug description>"` runs this fork for one defect, mid-Issue or after the close.
 
-A size limit takes the same test. A file or folder this Issue takes past its limit is this Issue's to split. A file or folder already past its limit when the Issue began is pre-existing: suggest a split Issue in the end report, and add only what this Issue needs. Never reformat, collapse or shuttle code to get under a limit.
+A size limit takes the same test. A file or folder this Issue takes past its limit is this Issue's to split. A file or folder already past its limit at the branch's merge-base is pre-existing: suggest a split Issue in the end report, and add only what this Issue needs. Never reformat, collapse or shuttle code, nor add a `structure` exemption the user did not ask for, to get under a limit.
 
 ## Docs
 
