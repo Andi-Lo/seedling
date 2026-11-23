@@ -12,7 +12,7 @@ An entry earns its place only if **all four** hold:
 
 1. **Costly** — rediscovering it costs real work, not a two-second lookup.
 2. **Non-derivable** — `CONTEXT.md`, an ADR, a closure note, `git log`, and the code do not already hold it.
-3. **Actionable** — you can write a Do and a Check: one step, and the evidence it leaves. A Do that satisfies a check without fixing its cause, such as reformatting code to get under a size limit, fails here; record the fix for the cause instead, such as the split.
+3. **Actionable** — you can write a Do and a Check: one step, and the evidence it leaves. A Do that satisfies a check without fixing its cause, such as reformatting code to get under a size limit, fails here; record the fix for the cause instead, such as splitting the file or folder by sub-concern.
 4. **Recurring** — a future agent in this repo could hit the same wall. An unverified fix fails this test: hold off rather than log a guess.
 
 If any fails, write nothing.
