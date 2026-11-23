@@ -114,6 +114,18 @@ test('a new subfolder that takes a folder past its limit warns', () => {
   });
 });
 
+test('a file with a non-ASCII name counts toward its folder', () => {
+  withRepo({ onDefault: numbered('src/lib', 7), onBranch: ['src/lib/café.mjs'] }, (repo) => {
+    git(['config', 'core.quotePath', 'true'], repo);
+    const output = check(repo);
+    assert.match(
+      output,
+      /structure warning: src\/lib holds 8 entries \(limit 7\), past it on this branch/,
+    );
+    assert.doesNotMatch(output, /new top-level folder/);
+  });
+});
+
 test('a branch that groups an over-limit folder into subfolders clears it', () => {
   withRepo({ onDefault: numbered('src/lib', 8) }, (repo) => {
     for (const subfolder of ['reads', 'writes']) mkdirSync(path.join(repo, 'src/lib', subfolder));

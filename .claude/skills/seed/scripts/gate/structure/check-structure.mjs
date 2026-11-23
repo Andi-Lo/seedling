@@ -14,17 +14,18 @@ function fail(message) {
   process.exitCode = 1;
 }
 
-function lines(output) {
-  return output.split('\n').filter(Boolean);
+// Every path list is read with `-z`: without it, `core.quotePath` quotes and escapes any
+// non-ASCII name.
+function paths(output) {
+  return output.split('\0').filter(Boolean);
 }
 
 // One folder's direct entries, never the whole tree, so the output stays small in any repo.
 function entriesAt(commit, folder, root) {
   const pathspec = folder === '.' ? [] : ['--', `${folder}/`];
-  return git(['ls-tree', '-z', '--name-only', commit, ...pathspec], root)
-    .split('\0')
-    .filter(Boolean)
-    .map((entryPath) => entryPath.slice(entryPath.lastIndexOf('/') + 1));
+  return paths(git(['ls-tree', '-z', '--name-only', commit, ...pathspec], root)).map((entryPath) =>
+    entryPath.slice(entryPath.lastIndexOf('/') + 1),
+  );
 }
 
 // Added files are those committed or staged since the merge-base, plus untracked ones, so the
@@ -40,12 +41,14 @@ async function main() {
   const mergeBase = git(['merge-base', base, 'HEAD'], root).trim();
   const { warnings, notes } = structuralFindings({
     addedFiles: [
-      ...lines(git(['diff', '--name-only', '--no-renames', '--diff-filter=A', mergeBase], root)),
-      ...lines(git(['ls-files', '--others', '--exclude-standard'], root)),
+      ...paths(
+        git(['diff', '-z', '--name-only', '--no-renames', '--diff-filter=A', mergeBase], root),
+      ),
+      ...paths(git(['ls-files', '-z', '--others', '--exclude-standard'], root)),
     ],
     baseEntries: (folder) => entriesAt(mergeBase, folder, root),
     exists: (relativePath) => existsSync(path.join(root, relativePath)),
-    defaultBranchTopLevel: lines(git(['ls-tree', '-d', '--name-only', base], root)),
+    defaultBranchTopLevel: paths(git(['ls-tree', '-z', '-d', '--name-only', base], root)),
     config: readConsumerConfig(root).structure,
   });
 
