@@ -2,7 +2,7 @@
 /* eslint-disable */
 // Prints the structural check's warnings and notes for the current branch. Never fails on
 // either: work in progress may pass through an over-limit state, and the Batch review is where a
-// warning blocks. A note marks a folder that was past its limit before the branch began.
+// warning blocks.
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { defaultBranch, git, repoRoot } from '../../tracker/git.mjs';
