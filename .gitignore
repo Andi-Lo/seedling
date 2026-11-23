@@ -2,9 +2,6 @@
 node_modules/
 /yarn.lock
 
-# Generated distribution output (see npm run build)
-/dist/
-
 # This machine's consumer checkouts for `npm run bump-consumers` (shape: consumers.example.json)
 /consumers.json
 

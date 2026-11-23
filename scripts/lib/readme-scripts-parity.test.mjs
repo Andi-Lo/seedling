@@ -1,5 +1,3 @@
-// Maintainer-only: README.md never reaches a consumer's tree, so this sits in the manifest's
-// exclude tier rather than shipping.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,15 +5,9 @@ import path from 'node:path';
 
 const repoRoot = path.resolve(import.meta.dirname, '..', '..');
 
-// Opting a script out has to be written down; a silent omission is what this guards against.
-const UNDOCUMENTED = [
-  // Template commands, not scripts a maintainer ever runs directly in this repo: both resolve
-  // against node_modules/seedling, which only exists once seedling is installed as a dependency
-  // (dist-manifest.mjs's consumerScripts comment). Documented for consumers in
-  // docs/agents/quality-gate-hooks.md instead.
-  'test:scripts:own',
-  'test:scripts:consumer',
-];
+// Opting a script out has to be written down, each with its reason; a silent omission is what
+// this guards against.
+const UNDOCUMENTED = [];
 
 test('every npm script appears in the README script table', () => {
   const { scripts } = JSON.parse(readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));

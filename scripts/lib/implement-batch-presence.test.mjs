@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MANIFEST } from './dist-manifest.mjs';
 
 // The Batch rules /implement carries and the retirement of /orchestrate (batch-workflow spec,
 // seam 3), each anchored to the section an agent reads it in.
@@ -168,10 +167,8 @@ test('/implement states the re-planning, delegation, and landing rules', () => {
   assert.match(landing, /halted Batch never pushes/i);
 });
 
-test('/orchestrate is deleted and retired in the manifest', () => {
+test('/orchestrate is deleted', () => {
   assert.equal(existsSync(path.join(repoRoot, 'skills/orchestrate')), false);
-  assert.equal(MANIFEST.retired['.claude/skills/orchestrate/SKILL.md'], 'harness');
-  assert.equal(MANIFEST.retired['.claude/skills/orchestrate/references/planning.md'], 'harness');
 });
 
 test('no live Skill or doc mentions /orchestrate', () => {

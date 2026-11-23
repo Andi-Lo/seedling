@@ -9,8 +9,8 @@ import path from 'node:path';
 const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..', '..', '..', '..');
 const seedEntry = path.resolve(import.meta.dirname, '..', '..', 'seed.mjs');
 // Scratch tickets live in an OS temp dir, not under `.seed/issues/`, so that a
-// concurrent `node --test` run walking `.seed/issues/` (e.g. dist-build's real-build
-// tests) can't trip over this suite creating and removing files mid-walk. The script
+// concurrent `node --test` run walking `.seed/issues/` can't trip over this suite creating and
+// removing files mid-walk. The script
 // under test reads whatever path it's handed, so the location is irrelevant to it.
 let scratchRoot;
 let issuesDir;

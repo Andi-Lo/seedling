@@ -5,9 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { consumerTestFiles } from './consumer-test-suite.mjs';
 import {
-  allTestFiles,
   overBudgetMessages,
   runsCommandEndToEnd,
   runTestFiles,
@@ -21,14 +19,6 @@ const tiersUrl = pathToFileURL(path.join(import.meta.dirname, 'test-tiers.mjs'))
 test('both tiers hold files', () => {
   assert.notDeepEqual(testFiles(repoRoot, 'fast'), []);
   assert.notDeepEqual(testFiles(repoRoot, 'integration'), []);
-});
-
-test('the full suite holds every test the consumer suite runs', () => {
-  const all = new Set(allTestFiles(repoRoot));
-  const missing = consumerTestFiles(repoRoot)
-    .map((file) => path.relative(repoRoot, file).split(path.sep).join('/'))
-    .filter((file) => !all.has(file));
-  assert.deepEqual(missing, []);
 });
 
 test('a file declares its tier by its name', () => {

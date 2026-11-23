@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // `npm run reap` -- removes local branches and worktrees whose commits are already ancestors of
 // the default branch. See scripts/lib/reap.mjs for the safety rules (never touches unmerged
 // work, the checked-out branch, or a protected release branch).

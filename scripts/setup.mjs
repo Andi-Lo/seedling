@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to .seed/config.json.
 // `npm run setup` — the environment entry point the SessionStart hook names when dependencies
 // are missing.
 // Verifies the .nvmrc Node version before doing anything else, then installs dependencies, then

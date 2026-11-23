@@ -134,7 +134,7 @@ The path is relative to the repository root and may use any directory or filenam
 
 ### Coming from v4
 
-A project installed with `npx seedling apply` moves to v5 with `migrate`. It only plans by default:
+A project on seedling v4 moves to v5 with `migrate`. It only plans by default:
 
 ```bash
 npx -y github:Andi-Lo/seedling#<vX.X.X> migrate           # prints the plan, changes nothing
@@ -191,7 +191,7 @@ npm run release -- <patch> "<what changed>"
 git push origin master <the tag it printed>
 ```
 
-`npm run release` takes `major`, `minor`, or `patch` and a required message. From a clean `master`, it computes the next version from Git tags and updates `package.json`, `package-lock.json`, and `.claude/skills/seed/VERSION`. It runs `npm run test:scripts:installed` against those prepared versions: a copy of the package with no `.git` must pass its own consumer suite. Failed validation restores the version files and creates no commit or tag, so a retry computes the same version. On success, it commits the version files and tags that commit. Review the release commit and tag, then push both.
+`npm run release` takes `major`, `minor`, or `patch` and a required message. From a clean `master`, it computes the next version from Git tags and updates `package.json`, `package-lock.json`, and `.claude/skills/seed/VERSION`, commits the version files, and tags that commit. Review the release commit and tag, then push both.
 
 ### Bump the consumers
 
@@ -222,7 +222,6 @@ These are the scripts in seedling's own `package.json`. A consumer's `package.js
 | `npm run test:scripts`             | Runs the test suite for `scripts/`, both tiers      |
 | `npm run test:scripts:fast`        | Runs the fast tier, 10 s budget per file            |
 | `npm run test:scripts:integration` | Runs the `*.integration.test.mjs` tier              |
-| `npm run test:scripts:installed`   | Runs the consumer suite from a copy with no `.git`  |
 | `npm run seed:new-issue`           | Scaffolds a new issue file under `.seed/`           |
 | `npm run seed:draft`               | Captures a zero-decision Draft under `.seed/`       |
 | `npm run seed:validate`            | Validates issue frontmatter across `.seed/`         |
@@ -235,9 +234,7 @@ These are the scripts in seedling's own `package.json`. A consumer's `package.js
 | `npm run seed:remember`            | Appends one entry to the agent-memory log           |
 | `npm run seed:lessons`             | Counts how often each memory lesson was applied     |
 | `npm run seed:ui`                  | Serves the local tracker viewer                     |
-| `npm run build`                    | Builds `dist/` from the manifest                    |
 | `npm run release`                  | Tags the next major/minor/patch release             |
-| `npm run release:template-branch`  | Rebuilds the `template` branch from a fresh `dist/` |
 
 ## Documentation
 

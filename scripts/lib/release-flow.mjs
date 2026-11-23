@@ -1,5 +1,4 @@
-// Prepare and validate release versions before committing them and tagging the release.
-// `checkInstalled` resolves to the installed-package check's exit status.
+// Bumps the release versions, commits them, and tags the release.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { currentBranch, git } from './reap.mjs';
@@ -11,7 +10,7 @@ import {
   latestVersion,
 } from './release.mjs';
 
-export async function releaseRepo({ repoRoot, bumpType, message, checkInstalled }) {
+export function releaseRepo({ repoRoot, bumpType, message }) {
   const branch = currentBranch(repoRoot);
   if (branch !== 'master') {
     return refusal(`Refusing to release from branch "${branch}" -- switch to master first.`);
@@ -24,9 +23,9 @@ export async function releaseRepo({ repoRoot, bumpType, message, checkInstalled 
   const tag = formatVersion(bumpVersion(previous, bumpType));
   const version = tag.slice(1);
   const files = ['package.json', 'package-lock.json', '.claude/skills/seed/VERSION'];
-  const originals = files.map((file) => readFileSync(path.join(repoRoot, file), 'utf8'));
-  const pkg = JSON.parse(originals[0]);
-  const lock = JSON.parse(originals[1]);
+  const read = (file) => readFileSync(path.join(repoRoot, file), 'utf8');
+  const pkg = JSON.parse(read(files[0]));
+  const lock = JSON.parse(read(files[1]));
   pkg.version = version;
   lock.version = version;
   if (lock.packages?.['']) lock.packages[''].version = version;
@@ -35,20 +34,7 @@ export async function releaseRepo({ repoRoot, bumpType, message, checkInstalled 
     `${JSON.stringify(lock, null, 2)}\n`,
     `${tag}\n`,
   ];
-  let validated = false;
-  try {
-    files.forEach((file, index) => writeFileSync(path.join(repoRoot, file), prepared[index]));
-    if ((await checkInstalled()) !== 0) {
-      return refusal(
-        'Refusing to release: the installed-package check failed (npm run test:scripts:installed).',
-      );
-    }
-    validated = true;
-  } finally {
-    if (!validated) {
-      files.forEach((file, index) => writeFileSync(path.join(repoRoot, file), originals[index]));
-    }
-  }
+  files.forEach((file, index) => writeFileSync(path.join(repoRoot, file), prepared[index]));
 
   const tagMessage = `${tag}: ${message}`;
   git(['add', '--', ...files], repoRoot);

@@ -1,17 +1,14 @@
 #!/usr/bin/env node
 // `npm run release -- <major|minor|patch> "<what changed>"` -- the tagging half of the
 // "Releasing" cycle documented in README.md. Prepares the next version from the highest existing
-// `vX.Y.Z` tag, validates the installed package, commits the versions, tags, and prints the
-// `git push` command as a manual next step (this script never pushes -- same convention as
-// release-template-branch.mjs). Rebuilding the `template` branch is a separate, conditional step;
-// run `npm run release:template-branch` yourself when the change should also reach fresh scaffolds.
+// `vX.Y.Z` tag, commits the versions, tags, and prints the `git push` command as a manual next
+// step: this script never pushes.
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { runInstalledPackageCheck } from './lib/installed-package-check.mjs';
 import { releaseRepo } from './lib/release-flow.mjs';
 import { BUMP_TYPES } from './lib/release.mjs';
 
-async function main() {
+function main() {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const [bumpType, message] = process.argv.slice(2);
 
@@ -21,12 +18,7 @@ async function main() {
     return;
   }
 
-  const result = await releaseRepo({
-    repoRoot,
-    bumpType,
-    message,
-    checkInstalled: () => runInstalledPackageCheck(repoRoot),
-  });
+  const result = releaseRepo({ repoRoot, bumpType, message });
   if (!result.ok) {
     console.error(result.reason);
     process.exitCode = 1;
@@ -41,4 +33,4 @@ async function main() {
   console.log(`  /bump-consumers ${result.tag}   (or npm run bump-consumers -- ${result.tag})`);
 }
 
-await main();
+main();
