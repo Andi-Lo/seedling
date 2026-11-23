@@ -3,7 +3,7 @@ Reviews the diff from a fixed point to `HEAD` along separate axes, each run by i
 ## Axes
 
 - **Correctness** — does the code do what the spec and its Issues asked, without bugs? Brief: [Correctness axis](review-correctness.md).
-- **Standards** — does the code follow the repo's documented standards, the smell baseline, and the code-comments rules? Brief: [Standards axis](review-standards.md).
+- **Standards** — does the code follow the repo's documented standards, the smell baseline, the code-comments rules, and the size-limit rule? Brief: [Standards axis](review-standards.md).
 - **Architecture** — does the change follow the architecture document's conventions and the Built sections? Brief: [Architecture axis](review-architecture.md). Runs only when step 2 turns it on.
 
 The session runs the **structural check** (`seed.mjs check-structure`) itself in step 5.
