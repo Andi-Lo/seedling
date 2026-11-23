@@ -2,20 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { resolveGateCwd, makeExecuteStep, DEFAULT_STEP_TIMEOUT_MS } from './executor.mjs';
 
-const PROJECT_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
+const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..', '..', '..');
 
 function git(args, cwd) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -302,18 +294,11 @@ test('makeExecuteStep never skips a skipIfUnchanged step outside a git worktree'
   }
 });
 
-test('the Stop hook outer timeout in .claude/settings.json keeps real margin over DEFAULT_STEP_TIMEOUT_MS', (t) => {
-  const settingsPath = path.join(PROJECT_ROOT, '.claude', 'settings.json');
-  // This file ships with the Seed bundle, and also runs from the
-  // settings.json-less sandbox consumer-test-suite.test.mjs builds to prove the suite needs no
-  // .git -- skip there instead of asserting against a file that sandbox never included.
-  if (!existsSync(settingsPath)) {
-    t.skip('.claude/settings.json is not part of this checkout');
-    return;
-  }
+test('the Stop hook outer timeout in .claude/settings.json keeps real margin over DEFAULT_STEP_TIMEOUT_MS', () => {
+  const settingsPath = path.join(REPO_ROOT, '.claude', 'settings.json');
   const settings = JSON.parse(readFileSync(settingsPath, 'utf8'));
   const gateHook = settings.hooks.Stop[0].hooks.find((hook) =>
-    hook.command.includes('run-quality-gate.mjs'),
+    hook.command.endsWith('seed.mjs" hook Stop'),
   );
   const outerTimeoutMs = gateHook.timeout * 1000;
   const margin = outerTimeoutMs - DEFAULT_STEP_TIMEOUT_MS;

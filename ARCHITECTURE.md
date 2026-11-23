@@ -1,12 +1,12 @@
 # Architecture Overview: seedling
 
 > **New to seedling?** Read Context and Scope, Goals and Non-Goals, and Architecture Overview.
-> **Placing a file or reviewing a Batch?** Read Structural Conventions and the Transition note.
+> **Placing a file or reviewing a Batch?** Read Structural Conventions.
 > **Weighing a design change?** Also read Key Decisions.
 
-_Last reviewed: 2026-10-30_
+_Last reviewed: 2026-11-23_
 
-This document describes the v5 layout that [ADR 0010](docs/adr/0010-seedling-writes-only-paths-it-owns.md) and [ADR 0011](docs/adr/0011-the-workflow-ships-as-one-seed-skill-bundle.md) decide. Much of the repository still has its v4 layout; the [Transition note](#transition-note) says which paths those are and where a new file goes meanwhile.
+This document describes the v5 layout that [ADR 0010](docs/adr/0010-seedling-writes-only-paths-it-owns.md) and [ADR 0011](docs/adr/0011-the-workflow-ships-as-one-seed-skill-bundle.md) decide.
 
 ## Context and Scope
 
@@ -19,7 +19,7 @@ flowchart LR
     Agent -->|hook events| Hooks[Frozen hook block or Host shim]
     Hooks --> Bundle
     Bundle -->|reads and writes| Data[.seed/ consumer data]
-    Installer[Installer: sync, migrate] -->|writes wholesale| Bundle
+    Installer[Installer: sync] -->|writes wholesale| Bundle
     Installer -->|creates once| Data
 ```
 
@@ -61,7 +61,7 @@ flowchart TB
 _Component view of seedling's own repository: what ships (the bundle, through the installer) and what never does._
 
 - **The Seed bundle** has one source at `.claude/skills/seed/`. Sync copies it to each selected Host's skill path and rewrites paths at that boundary. Its router is the `/seed` Skill; agents, hooks, and people reach its code through `scripts/seed.mjs <command>`.
-- **The installer** exposes `sync` and `migrate` through the `bin/` entry, run by `npx -y github:Andi-Lo/seedling#<tag>`. It is never copied into a project, and `migrate`'s knowledge of v4 sits in one frozen data table inside it.
+- **The installer** exposes `sync` through the `bin/` entry, run by `npx -y github:Andi-Lo/seedling#<tag>`. It is never copied into a project.
 - **Seedling-written paths outside the bundle** depend on the selected Host. Claude uses `.claude/rules/seedling.md` and the **Frozen hook block**. Pi uses `.pi/APPEND_SYSTEM.md` and `.pi/extensions/seed/index.js`. The rules share one source in the bundle.
 - **The Host shim** lives in the bundle's `scripts/pi/` feature. The discovered JavaScript entry loads its unbuilt `.mjs` source and supplies Pi's Bash factory. Pure functions translate events and dispatcher answers; the shim runs the dispatcher in a subprocess. Bash and dispatcher calls carry the same `SEED_SESSION_ID`.
 - **Command discovery** registers `/seed` during pi's interactive session startup. Completions read the router's Commands table. Print, JSON, and RPC modes retain an input alias; `/skill:seed` works in every mode.
@@ -98,13 +98,14 @@ Seedling never writes `package.json`, `.gitignore`, `.gitattributes`, lint or fo
 
 ### Maintainer-only
 
-| Area                                                      | Holds                                                                        | Grouped by                             | When it grows                                                                                                                                                 |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bin/` and the installer                                  | `sync`, `migrate`, and `migrate`'s frozen v4 table                           | Apart from the bundle, which it copies | `migrate` and its table stay isolated, so v6 deletes them in one move.                                                                                        |
-| Tests                                                     | Bundle tests beside the code they test; installer tests beside the installer | Beside their subject                   | A check that reads seedling's own repository — its README, ADRs, Harness docs, or manifest — never sits in the bundle, because the files it reads never ship. |
-| `.seed/issues/`, `.seed/memory/`                          | Seedling's own tracker data and memory log                                   | As in any consumer                     | Same as consumer paths.                                                                                                                                       |
-| `docs/adr/`, `CONTEXT.md`, `ARCHITECTURE.md`, `README.md` | Decisions, glossary, this overview, and the condensed workflow tutorial      | Flat; ADRs numbered                    | An ADR is never renumbered. A later change narrows or supersedes it in a dated note.                                                                          |
-| `.claude/skills/<name>/` other than `seed`                | Maintainer-only project Skills, such as `bump-consumers`                     | One folder per Skill                   | Never synced: `sync` copies only the `seed` bundle.                                                                                                           |
+| Area                                                      | Holds                                                                        | Grouped by                                                 | When it grows                                                                                                                                       |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bin/` and the installer                                  | The `seedling` entry and `sync`                                              | Apart from the bundle, which it copies                     | A new installer command gets its own module beside `sync.mjs`.                                                                                      |
+| Tests                                                     | Bundle tests beside the code they test; installer tests beside the installer | Beside their subject                                       | A check that reads seedling's own repository — its README, ADRs, or Harness docs — never sits in the bundle, because the files it reads never ship. |
+| `scripts/`, `scripts/lib/`                                | Maintainer npm scripts, such as `release`, `reap`, and `bump-consumers`      | Entry in `scripts/`; its logic and tests in `scripts/lib/` | A new maintainer script follows the same split.                                                                                                     |
+| `.seed/issues/`, `.seed/memory/`                          | Seedling's own tracker data and memory log                                   | As in any consumer                                         | Same as consumer paths.                                                                                                                             |
+| `docs/adr/`, `CONTEXT.md`, `ARCHITECTURE.md`, `README.md` | Decisions, glossary, this overview, and the condensed workflow tutorial      | Flat; ADRs numbered                                        | An ADR is never renumbered. A later change narrows or supersedes it in a dated note.                                                                |
+| `.claude/skills/<name>/` other than `seed`                | Maintainer-only project Skills, such as `bump-consumers`                     | One folder per Skill                                       | Never synced: `sync` copies only the `seed` bundle.                                                                                                 |
 
 #### Test tiers
 
@@ -113,14 +114,6 @@ A test file declares its tier by name. An integration test exercises a real boun
 Two checks and review keep the names true. `test-tiers.test.mjs` fails when a fast file names a command entry point as a path, directly or through a shared fixture. `npm run test:scripts:fast` holds each fast file to a 10 s budget and fails one over it with a message to rename it or speed it up. Whether git is a test's subject or its fixture is a judgement for review. `npm run test:scripts:integration` runs the integration tier, and `npm run test:scripts` runs both. `scripts/lib/test-tiers.mjs` computes both lists from the names.
 
 Source outside `.claude/skills/seed/` and the installer is maintainer-only. Sync generates the host-specific entries and rules named above; the `.pi/` bundle is an installed copy, not a second source tree.
-
-## Transition note
-
-v5 lands through the `seed-bundle` Issues, and the v4 paths stay until #07 retires the v4 distribution machinery: `scripts/` and `scripts/lib/`, and the manifest in `scripts/lib/dist-manifest.mjs`. Until then:
-
-- A new file goes where the v5 conventions above put it. A file for an area that has not moved yet joins that area's v4 home and moves with it.
-- `apply` ships v4 paths only. The tracker, the hooks, the Skills, the Harness docs and the `seed:*` npm scripts run from the bundle, which `sync` installs.
-- v4's ownership terms in [CONTEXT.md](CONTEXT.md) (**Ownership class**, **Collision**, **Base**, …) describe `apply`, which still installs v4 consumers.
 
 ## Key Decisions
 

@@ -2,9 +2,9 @@
 
 `.seed/memory/log.jsonl` is a per-project, append-only event log of lessons past sessions paid
 for: a mistake, a dead-end, a repo gotcha, a working recipe. `seed.mjs memory-state` drives the
-four states `inactive`/`active`/`paused`/`local`. The feature ships `inactive`: the build ships
-`.seed/memory/state.json` as a manifest **stub** and never ships the log, so a consumer always receives `inactive`, whatever seedling's own state. `dist-apply` treats a
-changed marker as locally edited and leaves it alone. The design lives in
+four states `inactive`/`active`/`paused`/`local`. The feature ships `inactive`: `sync` writes
+neither `.seed/memory/state.json` nor the log, and a missing state file reads as `inactive`, so a
+consumer starts there whatever seedling's own state. The design lives in
 `.seed/issues/agent-memory/spec.md`.
 
 ## Schema

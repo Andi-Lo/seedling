@@ -160,8 +160,8 @@ test('a seed:sync flag for a Host with no installed bundle is pin-drift', () => 
   assert.equal(outcome.branch, 'seedling/v5.2.0');
 });
 
-test('a v4 consumer needs migrate and gets no branch', () => {
-  const repo = scratch('bump-v4-');
+test('a checkout without a bundle is refused and gets no branch', () => {
+  const repo = scratch('bump-no-bundle-');
   initRepo(repo);
   writeFile(
     repo,
@@ -170,9 +170,10 @@ test('a v4 consumer needs migrate and gets no branch', () => {
   );
   commitAll(repo, 'Initial');
 
-  const outcome = bumpConsumer({ checkout: repo, tag: 'v5.2.0' });
-
-  assert.equal(outcome.status, 'needs-migrate');
+  assert.throws(
+    () => bumpConsumer({ checkout: repo, tag: 'v5.2.0' }),
+    /no seedling bundle VERSION file found/,
+  );
   assert.equal(git(['branch', '--list', 'seedling/*'], repo), '');
 });
 

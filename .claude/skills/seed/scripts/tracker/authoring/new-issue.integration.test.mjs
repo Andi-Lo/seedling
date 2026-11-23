@@ -24,8 +24,8 @@ const COMMAND = 'new-issue';
 const featureSlug = 'seed-new-issue-test-scratch';
 // The script writes to `.seed/issues/<slug>/` under its cwd, so we give it a throwaway
 // working root in an OS temp dir rather than this repo's own `.seed/issues/`. Writing into
-// the real tree let a concurrent `node --test` walk of `.seed/issues/` (dist-build's
-// real-build tests) race the `after` cleanup and throw ENOENT mid-scandir.
+// the real tree races any concurrent `node --test` walk of `.seed/issues/` against the `after`
+// cleanup, which throws ENOENT mid-scandir.
 let workRoot;
 let issuesDir;
 

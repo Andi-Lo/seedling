@@ -132,26 +132,6 @@ To use an architecture document outside the default root `ARCHITECTURE.md`, add 
 
 The path is relative to the repository root and may use any directory or filename, including a root file such as `architecture.md`. Workflow commands read the configured file and report a configuration error if it is missing or the setting is invalid. Without an override, they read root `ARCHITECTURE.md` if present and otherwise continue without architecture guidance. The document-architecture method uses the same destination and may create it when missing.
 
-### Coming from v4
-
-A project installed with `npx seedling apply` moves to v5 with `migrate`. It only plans by default:
-
-```bash
-npx -y github:Andi-Lo/seedling#<vX.X.X> migrate           # prints the plan, changes nothing
-npx -y github:Andi-Lo/seedling#<vX.X.X> migrate --write   # needs a clean git tree; applies it
-```
-
-`migrate` removes v4's harness files, rewrites `.claude/settings.json`, `.gitignore` and `package.json` where v4 wrote them, moves machine-local state into `.seed/.local/`, carries your quality-gate steps into `.seed/config.json`, and then runs `sync`. Each line of its report starts with one of:
-
-- `removed` — a v4 harness file you never edited. Deleted.
-- `orphaned` — a v4 file you had edited. Left in place for you to move or delete.
-- `handed-over` — a Skill v4 bundled that the bundle no longer ships. It stays in your project as yours.
-- `moved` / `edited` / `dropped` — local state relocated, a file you share with seedling updated, or a gate step the bundle now covers.
-- `review` — something `migrate` cannot decide for you, such as your own code that still imports a v4 file it removed, or devDependencies v4 added. Read each one.
-- `sync` / `warning` — what the closing `sync` wrote, and anything worth a second look.
-
-After `--write`, remove the `seedling` devDependency from your `package.json` if it is still there, and fix every `review` line.
-
 ## Structure
 
 A Claude installation gives you this structure. A pi installation substitutes the `.pi/` paths listed in [Using pi](#using-pi); `.seed/` and the domain docs are shared.
@@ -191,7 +171,7 @@ npm run release -- <patch> "<what changed>"
 git push origin master <the tag it printed>
 ```
 
-`npm run release` takes `major`, `minor`, or `patch` and a required message. From a clean `master`, it computes the next version from Git tags and updates `package.json`, `package-lock.json`, and `.claude/skills/seed/VERSION`. It runs `npm run test:scripts:installed` against those prepared versions: a copy of the package with no `.git` must pass its own consumer suite. Failed validation restores the version files and creates no commit or tag, so a retry computes the same version. On success, it commits the version files and tags that commit. Review the release commit and tag, then push both.
+`npm run release` takes `major`, `minor`, or `patch` and a required message. From a clean `master`, it computes the next version from Git tags and updates `package.json`, `package-lock.json`, and `.claude/skills/seed/VERSION`, commits the version files, and tags that commit. Review the release commit and tag, then push both.
 
 ### Bump the consumers
 
@@ -222,7 +202,6 @@ These are the scripts in seedling's own `package.json`. A consumer's `package.js
 | `npm run test:scripts`             | Runs the test suite for `scripts/`, both tiers      |
 | `npm run test:scripts:fast`        | Runs the fast tier, 10 s budget per file            |
 | `npm run test:scripts:integration` | Runs the `*.integration.test.mjs` tier              |
-| `npm run test:scripts:installed`   | Runs the consumer suite from a copy with no `.git`  |
 | `npm run seed:new-issue`           | Scaffolds a new issue file under `.seed/`           |
 | `npm run seed:draft`               | Captures a zero-decision Draft under `.seed/`       |
 | `npm run seed:validate`            | Validates issue frontmatter across `.seed/`         |
@@ -235,9 +214,7 @@ These are the scripts in seedling's own `package.json`. A consumer's `package.js
 | `npm run seed:remember`            | Appends one entry to the agent-memory log           |
 | `npm run seed:lessons`             | Counts how often each memory lesson was applied     |
 | `npm run seed:ui`                  | Serves the local tracker viewer                     |
-| `npm run build`                    | Builds `dist/` from the manifest                    |
 | `npm run release`                  | Tags the next major/minor/patch release             |
-| `npm run release:template-branch`  | Rebuilds the `template` branch from a fresh `dist/` |
 
 ## Documentation
 
