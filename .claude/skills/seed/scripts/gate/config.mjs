@@ -57,9 +57,12 @@ export function readConsumerConfig(root) {
 export const DOCS_KEYS = ['architecture', 'adr'];
 
 export function unknownDocsKeyWarnings(fileConfig) {
-  const docs = fileConfig?.docs;
-  if (!docs || typeof docs !== 'object' || Array.isArray(docs)) return [];
+  if (typeof fileConfig !== 'object' || !fileConfig || !('docs' in fileConfig)) return [];
+  const { docs } = fileConfig;
   const known = DOCS_KEYS.map((key) => `docs.${key}`).join(' and ');
+  if (!docs || typeof docs !== 'object' || Array.isArray(docs)) {
+    return [`docs must be an object; Seedling reads ${known}.`];
+  }
   return Object.keys(docs)
     .filter((key) => !DOCS_KEYS.includes(key))
     .map((key) => `docs.${key} is not a key Seedling reads; it reads ${known}.`);
