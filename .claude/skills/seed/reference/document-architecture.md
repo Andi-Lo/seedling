@@ -117,8 +117,8 @@ For each area of the codebase (a top-level folder, or a major subfolder):
 Don't restate the numbers: the entry limit per folder and the exempt folders live under
 `structure` in .seed/config.json, and `seed.mjs check-structure` warns
 when a branch takes a folder past its limit. Link that file here; name why each exemption exists.
-State that a structural warning is resolved by a split, never by reformatting or an
-exemption the user did not ask for.
+State that a split resolves a structural warning; reformatting and an exemption the user
+did not ask for never do.
 -->
 
 | Area               | Holds           | Grouped by            | When it grows                                         |
