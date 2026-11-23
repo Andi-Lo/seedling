@@ -228,7 +228,7 @@ test('seed-close prints the structural check’s warnings and still closes', () 
     assert.match(output, /Closed demo #01/);
     assert.match(
       output,
-      /structure warning: src\/lib holds 8 files added on this branch \(limit 7\)/,
+      /structure warning: src\/lib holds 8 entries \(limit 7\), past it on this branch/,
     );
     assert.match(output, /structure warning: src\/ is a new top-level folder/);
     assert.match(read(repo, TICKET), /Status: done/);

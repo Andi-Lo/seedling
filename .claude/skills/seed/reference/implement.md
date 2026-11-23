@@ -35,7 +35,7 @@ One claim at a time: never claim the next Issue before the current one is closed
 4. Tick every acceptance criterion the work satisfies.
 5. Write the `## Built` section in the format `.claude/skills/seed/docs/issue-tracker.md` gives. When a lesson changed what you did, add `Lesson <id8> applied: <the evidence its Check names>`; when a Shown lesson's content was false for this work, add `Lesson <id8> wrong: <why>`. A Shown lesson that did not fit the work needs no line.
 6. Write a `## Trackbacks` section after `## Built`, one bullet per Trackback, listed as a fact without weighing it: a manual workaround, a wrong first attempt (an unexpected test failure, a redesign), a blocking review finding, or a stop or halt. An Issue without one carries no section. A clear, verified lesson may still go through `/seed remember` on the spot.
-7. Close it: `seed.mjs close <issue path>`. Restructure now for any structural warning the Issue caused, or carry it to the review.
+7. Close it: `seed.mjs close <issue path>`. Restructure now for any structural warning the Issue caused, or carry it to the review. A structural note marks a folder past its limit before the Batch: carry it to the end report as a suggested Issue that splits the folder.
 8. Post `✅ #<N> <title> — done. Continuing with #<M> <next title>.`; for any other terminal status, swap `✅` for `⚠️` and name the status. No `/clear` between Issues.
 
 When context runs long, re-invoke `/seed implement` with the same arguments in a fresh session on the same worktree; it resumes at the first open Issue.
@@ -63,6 +63,8 @@ The `🛑` report gives **where we stand** (Issue number and title), **what happ
 ## Re-planning
 
 Split an Issue or add a prerequisite without asking when the work would not exist without the spec ([the rule](../docs/issue-tracker.md#does-this-need-a-ticket)): `seed.mjs new-issue` takes the next free number, `--blocks` names the Issues it gates. Record it in the discovering Issue's Built section and the end report. Anything else is a finding for the user.
+
+Split a file or folder this Issue takes past its size limit inside this Issue, never in a new one: a session holds one claim, and `seed.mjs close` withholds every path dirty before its claim. When the crossing shows before coding, move first, then build: files grouped by sub-concern, no behaviour change, test assertions unchanged, only import paths moving. Built names the split, so the Batch review can confirm the move changed no behaviour. A split whose sub-concern or name the conventions leave open is a stop.
 
 ## Delegation
 

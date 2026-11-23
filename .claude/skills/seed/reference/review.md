@@ -3,7 +3,7 @@ Reviews the diff from a fixed point to `HEAD` along separate axes, each run by i
 ## Axes
 
 - **Correctness** — does the code do what the spec and its Issues asked, without bugs? Brief: [Correctness axis](review-correctness.md).
-- **Standards** — does the code follow the repo's documented standards, the smell baseline, and the code-comments rules? Brief: [Standards axis](review-standards.md).
+- **Standards** — does the code follow the repo's documented standards, the smell baseline, the code-comments rules, and the size-limit rule? Brief: [Standards axis](review-standards.md).
 - **Architecture** — does the change follow the architecture document's conventions and the Built sections? Brief: [Architecture axis](review-architecture.md). Runs only when step 2 turns it on.
 
 The session runs the **structural check** (`seed.mjs check-structure`) itself in step 5.
@@ -17,7 +17,7 @@ Every finding is blocking or advisory.
   - Correctness requirement: the quoted line from the spec or Issue that the diff leaves unmet or gets wrong.
   - Architecture: the broken convention, quoted from the architecture document or the spec's Placement or Seams.
   - Structural check: the warning line.
-  - Standards: the broken rule, quoted from a documented repo standard or from [code-comments](code-comments.md).
+  - Standards: the broken rule, quoted from a documented repo standard, from [code-comments](code-comments.md), or from the [size-limit rule](review-standards.md#size-limit-rule).
 - **Advisory** — anything without that evidence. It cannot stop the landing and needs no verification.
 
 Code-comments findings are always blocking, unless a documented repo standard explicitly endorses the flagged code; then the finding is dropped.
@@ -80,7 +80,7 @@ Give each sub-agent the diff command, the commit list, and pointers, never paste
 
 Sub-agents inherit the session's model; never pin one.
 
-Meanwhile the session runs `seed.mjs check-structure` itself. Every unresolved warning is a **blocking** finding. Only restructuring or an exemption with a reason in the check's configuration resolves a warning.
+Meanwhile the session runs `seed.mjs check-structure` itself. Every unresolved warning is a **blocking** finding. Only restructuring, or an exemption the user asked for with a reason in the check's configuration, resolves a warning. A note never blocks: it names a folder already past its limit at the merge-base, and the end report suggests an Issue that splits it.
 
 Where the host has no sub-agents, run the axes inline, in sequence (Correctness, Standards, then Architecture): two passes, or three with Architecture. Each pass reads only what its brief points at and writes its findings down before the next begins.
 

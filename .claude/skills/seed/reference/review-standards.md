@@ -4,7 +4,8 @@ Judge the diff against this repo's documented standards, the smell baseline, and
 
 - (a) every place the diff breaks a documented standard, quoting the rule;
 - (b) any baseline smell, naming it and quoting the hunk, always advisory;
-- (c) any code-comments violation, citing the specific rule and quoting the hunk, always blocking ([review](review.md#severity)).
+- (c) any code-comments violation, citing the specific rule and quoting the hunk, always blocking ([review](review.md#severity));
+- (d) any hunk that games a size limit, quoting the size-limit rule below and the hunk, always blocking.
 
 Skip anything tooling enforces.
 
@@ -33,3 +34,9 @@ Each smell reads _what it is_ → _how to fix_; match it against the diff:
 ## Comment baseline
 
 You also carry the **comment baseline**: the rules in [code-comments](code-comments.md).
+
+## Size-limit rule
+
+> Never reformat, collapse or shuttle code, nor add a `structure` exemption the user did not ask for, to satisfy a size limit.
+
+A limit on lines per file or entries per folder signals that the code wants a split. A hunk that only joins wrapped lines, folds a function onto fewer lines, or moves code out of a file and back, inside a file or folder at or near its limit, breaks this rule, whichever tool set the limit. Its verdict is fixed: **fix** — revert the gaming edit and split the file or folder by sub-concern, per [implement](implement.md#re-planning).
