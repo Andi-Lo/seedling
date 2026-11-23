@@ -4,7 +4,7 @@ Reviews the diff from a fixed point to `HEAD` along separate axes, each run by i
 
 - **Correctness** — does the code do what the spec and its Issues asked, without bugs? Brief: [Correctness axis](review-correctness.md).
 - **Standards** — does the code follow the repo's documented standards, the smell baseline, the code-comments rules, and the size-limit rule? Brief: [Standards axis](review-standards.md).
-- **Architecture** — does the change follow the architecture document's conventions and the Built sections? Brief: [Architecture axis](review-architecture.md). Runs only when step 2 turns it on.
+- **Architecture** — does the change follow the conventions, decisions, and folder rules the architecture sources state, and the Built sections? Brief: [Architecture axis](review-architecture.md). Runs only when step 2 turns it on.
 
 The session runs the **structural check** (`seed.mjs check-structure`) itself in step 5.
 
@@ -15,7 +15,7 @@ Every finding is blocking or advisory.
 - **Blocking** — the Batch cannot land until `/seed fix` resolves it. It needs its axis's evidence:
   - Correctness bug: a proposed reproducer — the existing test file it belongs in, the test source, and the expected failure. It makes the finding a **blocking candidate** ([Verdicts](#verdicts)).
   - Correctness requirement: the quoted line from the spec or Issue that the diff leaves unmet or gets wrong.
-  - Architecture: the broken convention, quoted from the architecture document or the spec's Placement or Seams.
+  - Architecture: the broken convention, quoted from a source resolved per [Architecture sources](../docs/architecture-document.md) or from the spec's Placement or Seams: a convention from the architecture document, the line of an ADR that states its decision, or a rule from a nested `AGENTS.md` or `CLAUDE.md`.
   - Structural check: the warning line.
   - Standards: the broken rule, quoted from a documented repo standard, from [code-comments](code-comments.md), or from the [size-limit rule](review-standards.md#size-limit-rule).
 - **Advisory** — anything without that evidence. It cannot stop the landing and needs no verification.
@@ -76,7 +76,7 @@ Give each sub-agent the diff command, the commit list, and pointers, never paste
 
 - **Correctness** — [review-correctness](review-correctness.md), [testing](testing.md), the spec, the Issues, and their ledger entries.
 - **Standards** — [review-standards](review-standards.md), [testing](testing.md), [code-comments](code-comments.md), and the standards sources.
-- **Architecture**, when on — [review-architecture](review-architecture.md), [codebase-design](codebase-design.md), the resolved architecture document path or explicit absence ([Architecture document](../docs/architecture-document.md)), the spec's `## Placement` and `## Seams`, and the ledger entries.
+- **Architecture**, when on — [review-architecture](review-architecture.md), [codebase-design](codebase-design.md), the resolved architecture document path or explicit absence, the resolved ADR directory or its absence, and the nested instruction files of the touched folders ([Architecture sources](../docs/architecture-document.md)), the spec's `## Placement` and `## Seams`, and the ledger entries.
 
 Sub-agents inherit the session's model; never pin one.
 

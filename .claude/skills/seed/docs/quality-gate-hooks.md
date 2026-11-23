@@ -81,6 +81,7 @@ Then make a real tool call against a disposable path to prove Claude Code invoke
 - `guards` — `bashFileWrite` (default `true`); `false` turns the Bash file-write guard off. No env var or per-command marker does.
 - `structure` — the structural check's `defaultLimit` (default 7), `folderLimits`, and `exempt` globs, each with a `reason`.
 - `docs.architecture` — the architecture document's path, read by agents per `.claude/skills/seed/docs/architecture-document.md`; the gate ignores it.
+- `docs.adr` — the ADR directory's path, by default `docs/adr/`, read by agents per the same doc; the gate ignores it. `seed.mjs validate` warns on any other `docs` key.
 
 ## Adding your own checks and hooks
 

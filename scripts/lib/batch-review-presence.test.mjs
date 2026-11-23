@@ -125,6 +125,17 @@ test('each requirement-quoting Correctness and Architecture blocking candidate m
   assert.match(body, /reproducer is its own proof/);
 });
 
+test('an ADR decision line or a nested instruction-file rule can block an Architecture finding', () => {
+  assert.match(
+    requireSection(CODE_REVIEW, '## Severity'),
+    /Architecture:.*the line of an ADR that states its decision, or a rule from a nested `AGENTS\.md` or `CLAUDE\.md`/,
+  );
+  const brief = requireSection(REVIEW_ARCHITECTURE, '# Architecture axis');
+  assert.match(brief, /\.\.\/docs\/architecture-document\.md/);
+  assert.match(brief, /\*\*The ADRs\*\*.*is blocking; quote the line of the ADR/);
+  assert.match(brief, /\*\*The nested instruction files\*\*.*is blocking; quote the rule/);
+});
+
 test('the Architecture brief reads the conventions and the Built sections', () => {
   const brief = requireSection(REVIEW_ARCHITECTURE, '# Architecture axis');
   assert.match(brief, /architecture document's conventions/);

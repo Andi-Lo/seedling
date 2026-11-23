@@ -47,6 +47,30 @@ test('architecture guidance resolves a configured path and distinguishes missing
   assert.match(body, /resolved path or explicit absence.*delegated agents/);
 });
 
+test('architecture sources resolve the ADR directory, nested instruction files, and CONTEXT.md', () => {
+  const doc = '.claude/skills/seed/docs/architecture-document.md';
+  const adr = requireSection(doc, '## The ADR directory');
+  assert.match(adr, /`docs\.adr`.*`\.seed\/config\.json`/);
+  assert.match(adr, /directory path relative to the repository root/);
+  assert.match(adr, /configured directory is missing.*configuration error/);
+  assert.match(adr, /Without an override.*`docs\/adr\/`.*only if it exists/);
+  const nested = requireSection(doc, '## Nested instruction files');
+  assert.match(nested, /`AGENTS\.md` or `CLAUDE\.md`/);
+  assert.match(nested, /ancestors up to the repository root/);
+  assert.match(requireSection(doc, '## CONTEXT\\.md'), /domain terms/);
+});
+
+test('no reference or harness doc names docs/adr/ as a fixed path', () => {
+  const docs = [
+    ...markdownFilesUnder('.claude/skills/seed/reference'),
+    ...markdownFilesUnder('.claude/skills/seed/docs'),
+  ].filter((file) => !file.endsWith('architecture-document.md'));
+  const fixed = docs.filter((file) =>
+    /`docs\/adr\/\*?`/.test(read(file).replace(/default,? `docs\/adr\/`/g, '')),
+  );
+  assert.deepEqual(fixed, []);
+});
+
 for (const command of [
   'implement',
   'review',

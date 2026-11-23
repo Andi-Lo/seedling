@@ -13,7 +13,7 @@ document owning this whole class, so a new obligation costs
 | `CLAUDE.md`                                      | `config`  | The consumer's own instructions. Seedling ships it once as a stub and never writes to it again.                                            |
 | `.claude/skills/seed/docs/instructions.md`       | `harness` | The agent's standing rules. `seed.mjs rules` generates `.claude/rules/seedling.md` from it; edit the source, never the generated file.     |
 | `CONTEXT.md`                                     | yours     | Term definitions.                                                                                                                          |
-| `docs/adr/`                                      | yours     | Hard-to-reverse decisions.                                                                                                                 |
+| The ADR directory (`docs.adr`)                   | yours     | Hard-to-reverse decisions. `architecture-document.md` resolves its path, by default `docs/adr/`.                                           |
 | `.claude/skills/seed/docs/domain.md`             | `harness` | How the engineering skills consume domain docs.                                                                                            |
 | `.claude/skills/seed/docs/issue-tracker.md`      | `harness` | The tracker's file format and everyday ticket commands.                                                                                    |
 | `.claude/skills/seed/docs/tracker-internals.md`  | `harness` | Why the tracker behaves as it does: record immutability, `INDEX.md` computation, close-staging mechanics.                                  |

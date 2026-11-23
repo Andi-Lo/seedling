@@ -12,7 +12,7 @@ Turn a branch's changes or an existing subsystem into one short, self-contained 
 
 2. **Gather context**
    - Read `CONTEXT.md` at the repo root if it exists, and reuse its terms.
-   - Skim `docs/adr/*` for decisions touching the area.
+   - Skim the ADRs, resolved per [Architecture sources](../docs/architecture-document.md), for decisions touching the area.
    - Note the primary language and framework (from `CONTEXT.md`, `package.json`, `go.mod`, `Cargo.toml`, `pyproject.toml` or similar). The reader knows that stack; explain only what is specific to _this_ change or subsystem.
    - **Branch shape**: run `git diff <default-branch>...HEAD --stat`, then read the full diff of the changed files. With nothing committed, use what is fresh in the conversation.
    - **Subsystem shape**: find the files by keyword and symbol search, starting from what `CONTEXT.md` and the ADRs point at, and read outward. Surface every relevant ADR, not only the newest: a subsystem's shape is usually the sum of several past corrections.

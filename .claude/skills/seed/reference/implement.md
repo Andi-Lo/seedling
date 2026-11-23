@@ -8,7 +8,7 @@ A **Batch** is the Issues one worktree's branch carries to one PR: one start gat
 
 ## Read once
 
-Before the gate, read the spec in full, every Issue in the Batch, the [ledger entries](../docs/issue-tracker.md#the-built-section) of the spec's done Issues, the [architecture document](../docs/architecture-document.md) if present, `CONTEXT.md` if present, and the ADRs that touch the area. Read them once per Batch.
+Before the gate, read the spec in full, every Issue in the Batch, the [ledger entries](../docs/issue-tracker.md#the-built-section) of the spec's done Issues, and the [architecture sources](../docs/architecture-document.md) that are present: the architecture document, `CONTEXT.md`, the ADRs that touch the area, and the nested instruction files of the folders the Batch will write in. Read them once per Batch.
 
 With memory on, the session starts with the Lesson catalog. When it did not arrive — a Host without hooks — run `seed.mjs lesson`. Run `seed.mjs lesson <id8>` for each lesson whose catalog line fits the Batch.
 
@@ -68,7 +68,7 @@ Split a file or folder this Issue takes past its size limit inside this Issue, n
 
 ## Delegation
 
-The main session builds. Delegate only noisy work — broad searches, large reads, wide mechanical changes — or a large self-contained Issue, and only where the host has subagents; otherwise do that work inline, in sequence. Pass pointers, not prose: the Issue path, the resolved architecture document path or explicit absence, the Batch's one-sentence goal, and the earlier ledger entries. Run parallel work only in separate worktrees on disjoint areas. Pin no model.
+The main session builds. Delegate only noisy work — broad searches, large reads, wide mechanical changes — or a large self-contained Issue, and only where the host has subagents; otherwise do that work inline, in sequence. Pass pointers, not prose: the Issue path, each architecture source's resolved path or explicit absence, the Batch's one-sentence goal, and the earlier ledger entries. Run parallel work only in separate worktrees on disjoint areas. Pin no model.
 
 ## The Batch review
 

@@ -3,7 +3,7 @@
 Human-facing explanation documents — one per shipped feature or explained subsystem, produced by
 the `/seed explain` skill: why the thing exists, a mental model of how the pieces fit, and a hands-on
 walkthrough. This is a different genre from the repo's other doc surfaces: `.claude/skills/seed/docs/*.md` is
-operational reference for agents, `docs/adr/` records decisions, `CONTEXT.md` is a glossary, and
+operational reference for agents, the ADR directory records decisions, `CONTEXT.md` is a glossary, and
 seedling's README carries the one human tutorial. An explainer teaches; it doesn't operate, decide, or
 define.
 
