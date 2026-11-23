@@ -58,7 +58,7 @@ The Architecture axis runs by default. Decide whether it runs once step 3 has co
 1. **Requested.** The argument `architecture` runs the axis whatever the diff holds.
 2. **Structural paths.** Run `git diff --name-status --find-renames <fixed-point>...HEAD`. A path is structural when its status is `A` (added), `D` (deleted) or `R` (renamed or moved, printed with a score such as `R100`), and the path, or either path of a rename, lies outside `.seed/`. The resolved architecture document ([Architecture sources](../docs/architecture-document.md)) is structural whatever its status. Any structural path runs the axis.
 3. **Opted in by the ledger.** A Built section or `Ticket:` commit body in the ledger that names a split, a move, a new export or a new seam runs the axis.
-4. **Skipped.** With none of these, skip the axis. A diff that only edits existing files is the one reason: a small diff, a docs-only change or a single Issue is no reason to skip.
+4. **Skipped.** With none of these, skip the axis. A diff whose every path outside `.seed/` is `M` (modified) or `T` (type changed) is the one reason: a small diff, a docs-only change or a single Issue is no reason to skip.
 
 The decision is the first line under `## Architecture`, one of:
 
