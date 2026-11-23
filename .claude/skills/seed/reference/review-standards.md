@@ -39,4 +39,4 @@ You also carry the **comment baseline**: the rules in [code-comments](code-comme
 
 > Never reformat, collapse or shuttle code, nor add a `structure` exemption the user did not ask for, to satisfy a size limit.
 
-A limit on lines per file or entries per folder signals that the code wants a split. A hunk that only joins wrapped lines, folds a function onto fewer lines, or moves code out of a file and back, inside a file or folder at or near its limit, breaks this rule, whichever tool set the limit. Its verdict is fixed: **fix** — revert the gaming edit and split the file or folder by sub-concern, per [implement](implement.md#re-planning)'s size-limit rule.
+A limit on lines per file or entries per folder signals that the code wants a split. A hunk that only joins wrapped lines, folds a function onto fewer lines, or moves code out of a file and back, inside a file or folder at or near its limit, breaks this rule, whichever tool set the limit. Its verdict is fixed: **fix** — revert the gaming edit and split the file or folder by sub-concern, per [implement](implement.md#re-planning).
