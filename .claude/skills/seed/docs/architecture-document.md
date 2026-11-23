@@ -22,4 +22,4 @@ An `AGENTS.md` or `CLAUDE.md` holds rules for its folder and every folder below 
 
 ## CONTEXT.md
 
-Read root `CONTEXT.md` for domain terms, or `CONTEXT-MAP.md` and the per-context `CONTEXT.md` files it points at ([domain](domain.md)). A missing file is normal.
+Resolve `CONTEXT.md` for domain terms per [domain](domain.md).
