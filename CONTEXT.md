@@ -126,53 +126,17 @@ _Avoid_: Retro, retrospective — a Lesson sweep judges recorded Trackbacks only
 - A lesson has at most one **Path trigger**; a supersede without `paths` keeps the trigger of the lesson it corrects.
 - A **Shown lesson** may end as an **Applied lesson**, a **Wrong lesson**, or neither; only a **Wrong lesson** obliges the **Lesson sweep** to act.
 
-**Ownership class**:
-The per-path policy — `harness`, `config`, `merge`, or `package` — that decides what `apply` may do to a shipped file. `harness` is seedling-owned and written unconditionally; `config` is consumer-owned and written once; `merge` is shared and three-way merged; `package` is `package.json`'s dedicated key-merge. Assigned in `scripts/lib/dist-manifest.mjs`'s `classes` and enforced by `manifest-coverage.test.mjs`: every shipped path must resolve to exactly one.
-_Avoid_: Copy policy, tier — `copy`/`stub`/`merge`/`exclude`/`directories` are shipping tiers (how a path's bytes reach `dist/`), a separate axis from the class (what apply may then do with them); the two used to be conflated under a single copy-or-skip rule this term replaces.
-
-**Collision**:
-A `harness`-class path present in a consumer's tree that `apply` has never recorded — apply cannot tell it from the consumer's own file of the same name, so it never writes it, and reports the path for the consumer to resolve.
-_Avoid_: Locally edited — the classifier's only outcome for this case before ownership classes existed; a harness path with no marker entry was never edited by the consumer at all, so folding it into the same label hid a namespace clash behind a term meant for real drift. A `merge`-class path's genuine edit that can't be resolved automatically is a **Conflict**, not "locally edited".
-
-**Base**:
-The stored copy of the content `apply` last wrote for a path — the base blob under `.seedling/base/`, keyed by the marker hash recorded for that path — the third input to a three-way merge alongside the consumer's local edit and seedling's incoming content.
-
-**Kept**:
-The outcome for a `config`-class path already present in the target: apply leaves it untouched regardless of content, and never writes it. Silent on a default run; named only under `--dry-run`/`--interactive`, since the whole point of the class is to stop reporting a file the consumer owns as drift.
-
-**Default-changed**:
-The report line for a `kept` path whose marker hash (recorded when the consumer's copy was created) no longer matches seedling's current shipped content for that path — the default the consumer started from has since moved. Repeats on every apply until the marker entry moves, which only `--force` or `--interactive` does; an ordinary apply never updates a `config`-class marker entry. A path with no marker entry at all (a legacy config file that predates the marker) is `kept` with no `default-changed` line, since there's no recorded hash to compare against.
-
-**Conflict**:
-The outcome for a `merge`-class path whose local edit can't be resolved against the incoming content automatically — a three-way merge found overlapping edits, no base was ever recorded for the path, its content is binary, or the merge engine itself couldn't be spawned. The attempted merge's output (conflict markers, a two-way diff, or a message naming why neither was possible) is written to a mirrored path under the gitignored `.seedling/conflicts/` side directory; the real file is never touched. That directory is emptied at the start of every apply, so a stale conflict from an earlier release never masquerades as a current one. A Conflict is closed by hand-merging the incoming change into the real file and answering `resolved` under `--interactive`. That records the incoming content as the path's base, so the next release merges only what changed upstream since. Until then, every apply diffs against the older base and reports the same Conflict again.
-_Avoid_: Skipped, locally edited — names for discarding the merge attempt's output instead of writing it out somewhere the consumer can resolve it.
-
 **Harness doc**:
-A seedling-owned reference document shipped into a consumer at `.claude/skills/seed/docs/<name>.md` — `harness`-class, overwritten on every apply, never pointing at any consumer file. The whole of what seedling used to ship under `docs/` (`docs/agents/*.md`, `docs/WORKFLOW.md`, `docs/explainers/README.md`) is a Harness doc; `docs/` itself is the consumer's, and seedling writes nothing there beyond `.gitkeep` stubs.
+A seedling-owned reference document shipped into a consumer at `.claude/skills/seed/docs/<name>.md`, replaced on every **Sync**, never pointing at any consumer file. `docs/` itself is the consumer's.
 _Avoid_: Agent doc, template doc — neither says who owns it, which is the only thing the term exists to say.
 
 **Project doc**:
 The consumer's own additions to a Harness doc's topic, at the mirrored path `docs/agents/<name>.md` — same filename, consumer-owned, never shipped, optional. `.claude/rules/seedling.md` names the pairing once, generically; a Harness doc never names its Project doc.
 _Avoid_: Local doc, override — a Project doc extends, it does not replace; the Harness doc still applies in full.
 
-**Ownership header**:
-The fixed first-line comment every shipped code file carries, stating its own **Ownership class** in the consumer's terms — "Yours", "Seedling's, overwritten on apply", "Shared, merged" — and, for a `harness` file, where a project change belongs instead. The class is decided in the manifest, which a consumer never opens; the header is where the decision reaches the reader. Docs need none: a **Harness doc**'s path is its header.
-
-**Removed**:
-The outcome for a marker-recorded `harness`-class path that seedling no longer ships and whose content still matches its marker hash: apply deletes it. The mirror of `harness` being written unconditionally — the only bytes apply ever deletes are bytes it provably wrote itself.
-
-**Orphaned**:
-The outcome for a marker-recorded `harness`-class path that seedling no longer ships and whose content differs from its marker hash: apply never deletes it, and the report line names where the consumer's edits belong (the mirrored **Project doc**, or the config-class seam). A `config`/`merge`-class path leaving the manifest is neither — it is the consumer's and apply says nothing.
-_Avoid_: Stale, leftover — both suggest the file is junk; an orphaned file holds a consumer edit that has not been moved yet.
-
 ## Relationships (ownership)
 
 - Every **Harness doc** has at most one **Project doc**, found by filename mirror alone; the rules file routes to both and the Harness doc knows nothing of it.
-
-- A **Collision** can only occur for a `harness`-class path; a marker-less `config`-class path present in the target is `kept` instead, since a config path is the consumer's outright and can never be mistaken for someone else's file the way a `harness` path can; a marker-less `merge`-class path is a **Conflict** too, carrying a two-way diff since it has no **Base** to merge against.
-- A **Base** is read only for a `merge`-class path's three-way merge; `harness` and `config`-class paths are written or kept outright and never consult one.
-- A **Kept** path and a **Default-changed** line for that same path are not mutually exclusive — the file stays kept either way, and default-changed is an additional note on top, not a different outcome.
-- A **Conflict** exists only for a `merge`-class path; the same "apply can't tell what to do" situation is a **Collision** for a `harness`-class path and never arises at all for a `config`-class path, which is always **Kept**.
 
 ## Language (workflow)
 
@@ -201,7 +165,7 @@ _Avoid_: Triage — that word belongs to `/seed triage` and its Issue statuses.
 
 ## Language (v5 distribution)
 
-Decided in ADR 0010 and ADR 0011 for v5; the ownership terms above describe v4's `apply` until v5 ships.
+Decided in ADR 0010 and ADR 0011.
 
 **Seed bundle**:
 The directory holding the `/seed` Skill's router, Seed command references, Harness docs, and code, owned by seedling and replaced wholesale on every **Sync**. Its source lives at `.claude/skills/seed/`; each **Host** receives a copy at its own skill path.
@@ -228,11 +192,11 @@ Seedling's entries in `.claude/settings.json`, one per hook event, each dispatch
 
 **Sync**:
 The command that installs or updates seedling in a project, pinned by the release tag it is given.
-_Avoid_: Apply, install, update — `apply` is v4's merge-based predecessor, and one verb covers both a first install and an update.
+_Avoid_: Apply, install, update — one verb covers both a first install and an update.
 
 **Consumer config**:
 `.seed/config.json` — the consumer's settings for seedling, such as its own quality-gate steps, held as data rather than code.
-_Avoid_: Gate steps file — the file holds more than gate steps, and `quality-gate-steps.mjs` is the v4 code it replaces.
+_Avoid_: Gate steps file — the file holds more than gate steps.
 
 ## Relationships (v5 distribution)
 
@@ -240,4 +204,3 @@ _Avoid_: Gate steps file — the file holds more than gate steps, and `quality-g
 - **Sync** writes each selected **Host**'s **Seed bundle** and generated rules, plus its **Host shim** or the **Frozen hook block**. It creates missing consumer paths, **Consumer config** included, once and never writes them again.
 - A **Host shim** and the **Frozen hook block** connect different **Hosts** to the same hook dispatcher; neither defines a second implementation of its checks.
 - The **Frozen hook block** is the only **Shared file** seedling writes.
-- **Removed** and **Orphaned** outlive `apply`: v5's one-off `migrate` command uses them to retire a v4 consumer's harness files.

@@ -34,16 +34,19 @@ test('blocks the 78e382f essay shape (13-line comment over a one-line export)', 
   assert.match(plan.reason, /DEFAULT_STEP_TIMEOUT_MS|13-26|13-25/);
 });
 
+// f97cf18 is the last commit holding these modules.
+const readRetiredBlob = (file) => execFileSync('git', ['show', `f97cf18:${file}`]).toString();
+
 test('passes force-resolver.mjs real comment run over createForceResolver', () => {
-  const content = readFileSync('scripts/lib/force-resolver.mjs', 'utf8');
+  const content = readRetiredBlob('scripts/lib/force-resolver.mjs');
   const plan = planCommentRatioGate('scripts/lib/force-resolver.mjs', content, CONFIG);
   assert.equal(plan.block, false);
 });
 
 test('passes dist-manifest.mjs real header comment run', () => {
-  // Only the header run is under test: scripts/ is outside the sweep, and the file's later
-  // template-literal comment is the accepted string blind spot, not this case.
-  const lines = readFileSync('scripts/lib/dist-manifest.mjs', 'utf8').split('\n');
+  // Only the header run is under test: the file's later template-literal comment is the accepted
+  // string blind spot, not this case.
+  const lines = readRetiredBlob('scripts/lib/dist-manifest.mjs').split('\n');
   const headerEnd = lines.findIndex((line, i) => i > 0 && !/^\s*(\/\/|\/\*|\*)/.test(line));
   const header = `${lines.slice(0, headerEnd).join('\n')}\nexport const x = 1;\n`;
   const plan = planCommentRatioGate('scripts/lib/dist-manifest.mjs', header, CONFIG);

@@ -1,4 +1,3 @@
-// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to CLAUDE.md.
 // Pure logic for `npm run release` -- computing the next semver tag from the repo's existing
 // `vX.Y.Z` tags and formatting the annotated-tag message the README's "Releasing" section
 // documents (`vX.Y.Z: <what changed>`). Git plumbing shared with `npm run reap` lives in

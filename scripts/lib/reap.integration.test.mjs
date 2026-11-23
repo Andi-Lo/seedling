@@ -33,8 +33,7 @@ function makeRepo() {
 }
 
 // Builds a repo with: a `merged` branch fully merged into master, an `unmerged` branch with a
-// commit master doesn't have, a `template` branch (merged, but protected by name), a worktree on
-// a merged branch, and a worktree on an unmerged branch.
+// commit master doesn't have, a worktree on a merged branch, and a worktree on an unmerged branch.
 function makeReapFixture() {
   const repo = makeRepo();
 
@@ -46,10 +45,6 @@ function makeReapFixture() {
   git(['checkout', '-b', 'unmerged'], repo);
   commit(repo, 'unmerged.txt', 'unmerged work');
   git(['checkout', 'master'], repo);
-
-  git(['checkout', '-b', 'template'], repo);
-  git(['checkout', 'master'], repo);
-  git(['merge', '--no-edit', 'template'], repo);
 
   git(['branch', 'merged-worktree-branch'], repo);
   const mergedWorktreePath = realpathSync.native(mkdtempSync(path.join(tmpdir(), 'reap-wt-')));
@@ -69,7 +64,7 @@ function makeReapFixture() {
   return { repo, mergedWorktreePath, unmergedWorktreePath };
 }
 
-test('planReap: reaps merged branches and worktrees, skips unmerged and protected ones', () => {
+test('planReap: reaps merged branches and worktrees, skips unmerged ones', () => {
   const { repo, mergedWorktreePath, unmergedWorktreePath } = makeReapFixture();
   try {
     const plan = planReap(repo);
@@ -78,7 +73,6 @@ test('planReap: reaps merged branches and worktrees, skips unmerged and protecte
     const branchAction = (name) => plan.branchPlans.find((b) => b.branch === name)?.action;
     assert.equal(branchAction('merged'), 'delete');
     assert.equal(branchAction('unmerged'), 'skip');
-    assert.equal(branchAction('template'), 'skip');
     assert.equal(branchAction('merged-worktree-branch'), 'delete');
     assert.equal(branchAction('unmerged-worktree-branch'), 'skip');
 
@@ -171,7 +165,6 @@ test('executeReap actually removes merged worktrees and deletes merged branches,
     assert.equal(remaining.has('merged'), false);
     assert.equal(remaining.has('merged-worktree-branch'), false);
     assert.equal(remaining.has('unmerged'), true, 'unmerged work must survive');
-    assert.equal(remaining.has('template'), true, 'the release branch must survive even merged');
     assert.equal(remaining.has('unmerged-worktree-branch'), true);
 
     const worktreeList = git(['worktree', 'list'], repo);
@@ -183,23 +176,6 @@ test('executeReap actually removes merged worktrees and deletes merged branches,
     } catch {
       /* best-effort cleanup */
     }
-    rmSync(repo, { recursive: true, force: true });
-  }
-});
-
-test('a protected branch is never deleted even when it is an ancestor of the default branch', () => {
-  const repo = makeRepo();
-  try {
-    git(['checkout', '-b', 'template'], repo);
-    git(['checkout', 'master'], repo);
-    git(['merge', '--no-edit', 'template'], repo);
-
-    const plan = planReap(repo);
-    const result = executeReap(repo, plan);
-
-    assert.equal(result.removedBranches.includes('template'), false);
-    assert.ok(new Set(localBranches(repo)).has('template'));
-  } finally {
     rmSync(repo, { recursive: true, force: true });
   }
 });

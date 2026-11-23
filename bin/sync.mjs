@@ -284,7 +284,7 @@ export function sync({ sourceRoot = packageRoot, targetDir, hosts = DEFAULT_HOST
   return report;
 }
 
-/** Renders a `sync` or `migrate` report as one aligned line per path, with an entry's `note` in parentheses, or `Already up to date.` when empty. */
+/** Renders a `sync` report as one aligned line per path, with an entry's `note` in parentheses, or `Already up to date.` when empty. */
 export function formatReport(report) {
   if (report.length === 0) return 'Already up to date.';
   const width = Math.max(...report.map(({ outcome }) => outcome.length));

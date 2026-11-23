@@ -1,4 +1,3 @@
-// Seedling's, overwritten on every apply -- local edits are lost. Project changes go to .seed/config.json.
 // Pure logic for `scripts/setup.mjs` (`npm run setup`): the Node-version gate, the install steps
 // it runs, and the seam that appends the consumer's own steps (`setup.steps` in .seed/config.json)
 // after them. Split out so all of it can be unit tested without spawning `npm install`, reading a
