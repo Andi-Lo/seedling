@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // `npm run reap` -- removes local branches and worktrees whose commits are already ancestors of
 // the default branch. See scripts/lib/reap.mjs for the safety rules (never touches unmerged
-// work, the checked-out branch, or a protected release branch).
+// work or the checked-out branch).
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { planReap, executeReap } from './lib/reap.mjs';
@@ -29,7 +29,7 @@ function main() {
   console.log(`Default branch: ${plan.target}`);
 
   if (worktreesToRemove.length === 0 && branchesToDelete.length === 0) {
-    console.log('Nothing to reap -- every other branch/worktree is unmerged or protected.');
+    console.log('Nothing to reap -- every other branch/worktree is unmerged.');
     return;
   }
 

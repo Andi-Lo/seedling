@@ -1,15 +1,11 @@
 // `npm run reap` — git plumbing and the plan/execute split for reaping branches and worktrees
 // whose commits are already ancestors of the default branch. "Safe by construction": nothing
-// here ever touches a branch or worktree that isn't fully merged, or a protected one, and both
+// here ever touches a branch or worktree that isn't fully merged, and both
 // the worktree removal and the branch delete below still go through git's own non-force
 // commands (`worktree remove` without `--force`, `branch -d` not `-D`), so git's own safety
 // checks (uncommitted changes, unmerged commits) are a second line of defence behind the
 // ancestry check this module does itself.
 import { execFileSync } from 'node:child_process';
-
-// This repo's `template` branch is a published artifact, not day-to-day work, so it is never
-// reaped even once merged into the default branch.
-export const PROTECTED_BRANCHES = new Set(['template']);
 
 export function git(args, cwd) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -73,16 +69,13 @@ export function listWorktrees(cwd) {
 
 // The worktree `cwd` itself sits in -- not necessarily the *main* worktree (`reap` is meant to
 // be run from any of them, including a linked one). Removing this one out from under the running
-// command would be its own kind of damage, distinct from "unmerged" or "protected", so it gets
+// command would be its own kind of damage, distinct from "unmerged", so it gets
 // excluded the same way the main worktree already is below.
 function currentWorktreePath(cwd) {
   return git(['rev-parse', '--show-toplevel'], cwd).trim();
 }
 
-export function planReap(
-  cwd,
-  { defaultBranchOverride, protectedBranches = PROTECTED_BRANCHES } = {},
-) {
+export function planReap(cwd, { defaultBranchOverride } = {}) {
   const target = defaultBranch(cwd, defaultBranchOverride);
   const current = currentBranch(cwd);
   const runningFrom = currentWorktreePath(cwd);
@@ -96,9 +89,6 @@ export function planReap(
     .filter((w) => w.path !== mainWorktreePath && w.path !== runningFrom)
     .map((w) => {
       if (!w.branch) return { ...w, action: 'skip', reason: 'detached HEAD' };
-      if (protectedBranches.has(w.branch)) {
-        return { ...w, action: 'skip', reason: 'protected branch' };
-      }
       if (w.branch === target) return { ...w, action: 'skip', reason: 'is the default branch' };
       if (!w.isAncestor) return { ...w, action: 'skip', reason: 'not merged' };
       return { ...w, action: 'remove' };
@@ -110,8 +100,6 @@ export function planReap(
   const branchPlans = localBranches(cwd)
     .filter((branch) => branch !== target)
     .map((branch) => {
-      if (protectedBranches.has(branch))
-        return { branch, action: 'skip', reason: 'protected branch' };
       if (branch === current) return { branch, action: 'skip', reason: 'checked out here' };
       if (unmergedWorktreeBranches.has(branch)) {
         return { branch, action: 'skip', reason: 'checked out in an unmerged worktree' };
