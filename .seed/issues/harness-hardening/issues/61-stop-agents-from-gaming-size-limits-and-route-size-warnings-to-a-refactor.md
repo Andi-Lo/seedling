@@ -1,6 +1,6 @@
 ---
 Title: Stop agents from gaming size limits, and route size warnings to a refactor
-Status: needs-triage
+Status: done
 Blocked by: none
 ---
 
@@ -33,10 +33,27 @@ The harness owns one size limit: files per folder, under `structure` in `.seed/c
 
 ## Acceptance criteria
 
-- [ ] `implement.md` Re-planning states that a folder this Issue takes past its limit is split inside the Issue, opening no new Issue; the move goes first when foreseeable; Built names the split; and a split needing a design choice the conventions leave open is a stop.
-- [ ] `seedling.md`'s findings section routes a folder over its limit before the Issue to a suggested split Issue, and forbids reformatting or moving code to meet a limit.
-- [ ] `check-structure` counts a folder's direct entries at the merge-base and at HEAD, warns on a folder the branch takes past its limit, and prints a note for a folder already over; a test covers a folder that grows by one file per branch, warning on the branch that crosses the limit and noting on the next.
-- [ ] `review.md` step 5 and `issue-tracker.md`'s close bullet say a warning blocks and a note never does.
-- [ ] `review-standards.md` holds the anti-gaming rule, unasked exemptions included, as a blocking baseline a finding can quote, with its fixed fix verdict.
-- [ ] `remember.md`'s capture-worthiness test rejects a lesson whose Do satisfies a check without fixing its cause.
-- [ ] The Structural Conventions template in `document-architecture.md` says a structural warning is resolved by a split, never by reformatting or an unasked exemption.
+- [x] `implement.md` Re-planning states that a folder this Issue takes past its limit is split inside the Issue, opening no new Issue; the move goes first when foreseeable; Built names the split; and a split needing a design choice the conventions leave open is a stop.
+- [x] `seedling.md`'s findings section routes a folder over its limit before the Issue to a suggested split Issue, and forbids reformatting or moving code to meet a limit.
+- [x] `check-structure` counts a folder's direct entries at the merge-base and at HEAD, warns on a folder the branch takes past its limit, and prints a note for a folder already over; a test covers a folder that grows by one file per branch, warning on the branch that crosses the limit and noting on the next.
+- [x] `review.md` step 5 and `issue-tracker.md`'s close bullet say a warning blocks and a note never does.
+- [x] `review-standards.md` holds the anti-gaming rule, unasked exemptions included, as a blocking baseline a finding can quote, with its fixed fix verdict.
+- [x] `remember.md`'s capture-worthiness test rejects a lesson whose Do satisfies a check without fixing its cause.
+- [x] The Structural Conventions template in `document-architecture.md` says a structural warning is resolved by a split, never by reformatting or an unasked exemption.
+
+## Built
+
+- No new files. `structuralFindings()` in `scripts/gate/structure/structure.mjs` returns `{ warnings, notes }`; it takes `baseEntries(folder)` (a folder's direct entries at the merge-base) and `exists(path)` as callbacks, so the module stays pure. A folder's count after the branch is its merge-base entries plus the first path segment of each file added beneath it, kept only if on disk, so a split into subfolders lowers it and a deletion drops out.
+- Placement decision: only folders the branch adds a file directly to are judged; a parent that gains a new subfolder is not. A note never sets the exit code.
+- `check-structure.mjs` lists base entries with `git ls-tree -z --name-only <merge-base> -- <folder>/`, one folder at a time, and prints `structure warning:` and `structure note:` lines, each kind with its own closing instruction.
+- The size-limit rule lives in `review-standards.md` (`## Size-limit rule`, Standards item (d)); `review.md`'s Severity list names it as quotable Standards evidence.
+- The findings rule's source is `docs/instructions.md`; `.claude/rules/seedling.md` is regenerated from it by `seed.mjs rules`.
+- Kept current with the check: `ARCHITECTURE.md` Structural Conventions and `reference/architecture.md`'s Flat dumps line describe the entry count; `implement.md` step 7 carries a note to the end report.
+- Lesson 8ef6a133 applied: `scripts/lib/*-presence.test.mjs` and `rules.test.mjs` pass (93 of 93) after the doc rewording; `bin/sync.integration.test.mjs` renders seedling.md from its source rather than pinning text.
+- Lesson 9b444efc applied: the added lines' only hits for the transition words are "Restructure now" and "on disk now", both runtime state.
+- Lesson 0c669153 applied: the new git read is narrowed to one folder's direct entries, bounded by that folder rather than the repo; it passes no `maxBuffer` and no test feeds it 1 MB, since its output cannot approach the limit.
+
+## Trackbacks
+
+- The first run of the new "groups an over-limit folder into subfolders" test failed in its own setup: `git mv` refuses a destination folder that does not exist, so the test creates `reads/` and `writes/` first.
+- The first `seed.mjs close` refused: the Built section's edit had matched two places in the Issue and was not applied.

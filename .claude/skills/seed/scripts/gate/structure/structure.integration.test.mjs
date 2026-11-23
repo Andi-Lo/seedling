@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DEFAULT_CONFIG } from '../config.mjs';
-import { structuralWarnings } from './structure.mjs';
+import { structuralFindings } from './structure.mjs';
 
 const seedEntry = path.resolve(import.meta.dirname, '..', '..', 'seed.mjs');
 const CONFIG_PATH = '.seed/config.json';
@@ -79,14 +79,43 @@ test('a folder the branch added more than 7 files to warns, naming the folder, c
   withRepo({ onBranch: numbered('src/lib', 8) }, (repo) => {
     assert.match(
       check(repo),
-      /structure warning: src\/lib holds 8 files added on this branch \(limit 7\)/,
+      /structure warning: src\/lib holds 8 entries \(limit 7\), past it on this branch/,
     );
   });
 });
 
-test('files already on the default branch do not count toward a folder’s limit', () => {
-  withRepo({ onDefault: numbered('src/lib', 10), onBranch: ['src/lib/one-more.mjs'] }, (repo) => {
-    assert.match(check(repo), /no structural warnings/);
+test('a folder growing by one file per branch warns on the branch that crosses its limit, and notes on the next', () => {
+  withRepo({ onDefault: numbered('src/lib', 7), onBranch: ['src/lib/eighth.mjs'] }, (repo) => {
+    const output = check(repo);
+    assert.match(
+      output,
+      /structure warning: src\/lib holds 8 entries \(limit 7\), past it on this branch/,
+    );
+    assert.doesNotMatch(output, /structure note:/);
+  });
+
+  withRepo({ onDefault: numbered('src/lib', 8), onBranch: ['src/lib/ninth.mjs'] }, (repo) => {
+    const output = check(repo);
+    assert.match(output, /no structural warnings/);
+    assert.match(
+      output,
+      /structure note: src\/lib holds 9 entries \(limit 7\), already past it at the merge-base with 8/,
+    );
+    assert.match(output, /a note never blocks/);
+  });
+});
+
+test('a branch that groups an over-limit folder into subfolders clears it', () => {
+  withRepo({ onDefault: numbered('src/lib', 8) }, (repo) => {
+    for (const subfolder of ['reads', 'writes']) mkdirSync(path.join(repo, 'src/lib', subfolder));
+    for (const [index, file] of numbered('src/lib', 8).entries()) {
+      git(['mv', file, `src/lib/${index < 4 ? 'reads' : 'writes'}/${path.basename(file)}`], repo);
+    }
+    writeFiles(repo, ['src/lib/index.mjs']);
+    commitAll(repo, 'Group by sub-concern');
+    const output = check(repo);
+    assert.match(output, /no structural warnings/);
+    assert.doesNotMatch(output, /structure note:/);
   });
 });
 
@@ -95,7 +124,7 @@ test('uncommitted files count, staged or untracked, so the check reads work in p
     writeFiles(repo, numbered('src/lib', 4));
     git(['add', '-A'], repo);
     writeFiles(repo, ['src/lib/a.mjs', 'src/lib/b.mjs', 'src/lib/c.mjs', 'src/lib/d.mjs']);
-    assert.match(check(repo), /src\/lib holds 8 files/);
+    assert.match(check(repo), /src\/lib holds 8 entries/);
   });
 });
 
@@ -106,12 +135,12 @@ test('a per-folder override raises that folder’s limit and leaves the default 
     (repo) => {
       const output = check(repo);
       assert.doesNotMatch(output, /src\/lib holds/);
-      assert.match(output, /src\/other holds 8 files added on this branch \(limit 7\)/);
+      assert.match(output, /src\/other holds 8 entries \(limit 7\)/);
     },
   );
 
   withRepo({ config, onBranch: numbered('src/lib', 11) }, (repo) => {
-    assert.match(check(repo), /src\/lib holds 11 files added on this branch \(limit 10\)/);
+    assert.match(check(repo), /src\/lib holds 11 entries \(limit 10\)/);
   });
 });
 
@@ -133,7 +162,7 @@ test('an exempt glob silences every folder beneath it, and only those', () => {
     (repo) => {
       const output = check(repo);
       assert.doesNotMatch(output, /src\/generated/);
-      assert.match(output, /src\/lib holds 8 files/);
+      assert.match(output, /src\/lib holds 8 entries/);
     },
   );
 });
@@ -174,10 +203,12 @@ test('an exemption without a reason silences nothing and is itself reported', ()
 
 test('the default exemptions cover the Seed bundle in a consumer', () => {
   const addedFiles = Array.from({ length: 9 }, (_, n) => `.claude/skills/seed/docs/doc-${n}.md`);
-  const warnings = structuralWarnings({
+  const findings = structuralFindings({
     addedFiles,
+    baseEntries: () => Array.from({ length: 12 }, (_, n) => `old-${n}.md`),
+    exists: () => true,
     defaultBranchTopLevel: ['.claude'],
     config: DEFAULT_CONFIG.structure,
   });
-  assert.deepEqual(warnings, []);
+  assert.deepEqual(findings, { warnings: [], notes: [] });
 });

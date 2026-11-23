@@ -28,7 +28,7 @@ Apply the [deletion test](codebase-design.md#principles) to anything you suspect
 The same walk surveys **placement drift** against the Structural Conventions:
 
 - **Files outside their area**: a module whose concern belongs to another area's row.
-- **Flat dumps**: a folder past its convention's limit, its files not grouped by sub-concern. `seed.mjs check-structure` counts a branch; this survey covers the whole tree.
+- **Flat dumps**: a folder past its convention's limit, its files not grouped by sub-concern. `seed.mjs check-structure` counts the folders a branch adds to; this survey covers the whole tree.
 - **Junk drawers**: a folder named for a kind of file (`utils/`, `helpers/`, `lib/`, `misc/`) or holding unrelated concerns, where the conventions group by feature.
 
 ### 2. Present candidates as an HTML report

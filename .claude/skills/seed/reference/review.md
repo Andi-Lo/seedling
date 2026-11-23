@@ -17,7 +17,7 @@ Every finding is blocking or advisory.
   - Correctness requirement: the quoted line from the spec or Issue that the diff leaves unmet or gets wrong.
   - Architecture: the broken convention, quoted from the architecture document or the spec's Placement or Seams.
   - Structural check: the warning line.
-  - Standards: the broken rule, quoted from a documented repo standard or from [code-comments](code-comments.md).
+  - Standards: the broken rule, quoted from a documented repo standard, from [code-comments](code-comments.md), or from the [size-limit rule](review-standards.md#size-limit-rule).
 - **Advisory** — anything without that evidence. It cannot stop the landing and needs no verification.
 
 Code-comments findings are always blocking, unless a documented repo standard explicitly endorses the flagged code; then the finding is dropped.
@@ -80,7 +80,7 @@ Give each sub-agent the diff command, the commit list, and pointers, never paste
 
 Sub-agents inherit the session's model; never pin one.
 
-Meanwhile the session runs `seed.mjs check-structure` itself. Every unresolved warning is a **blocking** finding. Only restructuring or an exemption with a reason in the check's configuration resolves a warning.
+Meanwhile the session runs `seed.mjs check-structure` itself. Every unresolved warning is a **blocking** finding. Only restructuring, or an exemption the user asked for with a reason in the check's configuration, resolves a warning. A note never blocks: it names a folder already past its limit at the merge-base, and the end report suggests a split Issue for it.
 
 Where the host has no sub-agents, run the axes inline, in sequence (Correctness, Standards, then Architecture): two passes, or three with Architecture. Each pass reads only what its brief points at and writes its findings down before the next begins.
 

@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 /* eslint-disable */
-// Prints the structural check's warnings for the current branch. Never fails on a warning: work
-// in progress may pass through an over-limit state, and the Batch review is where one blocks.
+// Prints the structural check's warnings and notes for the current branch. Never fails on
+// either: work in progress may pass through an over-limit state, and the Batch review is where a
+// warning blocks. A note marks a folder that was past its limit before the branch began.
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { defaultBranch, git, repoRoot } from '../../tracker/git.mjs';
 import { CONSUMER_CONFIG_PATH, readConsumerConfig } from '../config.mjs';
-import { structuralWarnings } from './structure.mjs';
+import { structuralFindings } from './structure.mjs';
 
 function fail(message) {
   console.error(`seed:check-structure: ${message}`);
@@ -13,6 +16,15 @@ function fail(message) {
 
 function lines(output) {
   return output.split('\n').filter(Boolean);
+}
+
+// One folder's direct entries, never the whole tree, so the output stays small in any repo.
+function entriesAt(commit, folder, root) {
+  const pathspec = folder === '.' ? [] : ['--', `${folder}/`];
+  return git(['ls-tree', '-z', '--name-only', commit, ...pathspec], root)
+    .split('\0')
+    .filter(Boolean)
+    .map((entryPath) => entryPath.slice(entryPath.lastIndexOf('/') + 1));
 }
 
 // Added files are those committed or staged since the merge-base, plus untracked ones, so the
@@ -26,24 +38,33 @@ async function main() {
     return fail('could not determine the default branch (no origin/HEAD, main, or master)');
 
   const mergeBase = git(['merge-base', base, 'HEAD'], root).trim();
-  const warnings = structuralWarnings({
+  const { warnings, notes } = structuralFindings({
     addedFiles: [
       ...lines(git(['diff', '--name-only', '--no-renames', '--diff-filter=A', mergeBase], root)),
       ...lines(git(['ls-files', '--others', '--exclude-standard'], root)),
     ],
+    baseEntries: (folder) => entriesAt(mergeBase, folder, root),
+    exists: (relativePath) => existsSync(path.join(root, relativePath)),
     defaultBranchTopLevel: lines(git(['ls-tree', '-d', '--name-only', base], root)),
     config: readConsumerConfig(root).structure,
   });
 
   if (warnings.length === 0) {
     console.log(`structure: no structural warnings against ${base}`);
-    return;
+  } else {
+    for (const warning of warnings) console.log(`structure warning: ${warning}`);
+    console.log(
+      'structure: resolve each warning before the Batch lands — split the folder by sub-concern, ' +
+        `or exempt it with a reason under "structure" in ${CONSUMER_CONFIG_PATH} when the user asks.`,
+    );
   }
-  for (const warning of warnings) console.log(`structure warning: ${warning}`);
-  console.log(
-    'structure: resolve each before the Batch lands — restructure, or exempt the folder with a ' +
-      `reason under "structure" in ${CONSUMER_CONFIG_PATH}.`,
-  );
+  if (notes.length > 0) {
+    for (const note of notes) console.log(`structure note: ${note}`);
+    console.log(
+      'structure: a note never blocks — suggest a split Issue for each in the end report, and ' +
+        'never reformat or shuffle files to get under the limit.',
+    );
+  }
 }
 
 await main();

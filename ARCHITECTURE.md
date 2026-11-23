@@ -71,7 +71,7 @@ _Component view of seedling's own repository: what ships (the bundle, through th
 
 ## Structural Conventions
 
-The limits — how many files a branch may add to one folder, and which folders are exempt — live under `structure` in **Consumer config**, [`.seed/config.json`](.seed/config.json), with defaults in the bundle. `npm run seed:check-structure` warns when a branch crosses them, `seed:close` prints its warnings, and the Batch review blocks on any left standing. An exemption carries its reason there. The conventions below say how each area groups its files and what to do when a folder outgrows its limit.
+The limits — how many entries, files and subfolders alike, one folder may hold, and which folders are exempt — live under `structure` in **Consumer config**, [`.seed/config.json`](.seed/config.json), with defaults in the bundle. `npm run seed:check-structure` warns when a branch takes a folder past its limit and notes a folder the branch adds to that was already past it; `seed:close` prints both, and the Batch review blocks on any warning left standing, never on a note. An exemption carries its reason there. The conventions below say how each area groups its files and what to do when a folder outgrows its limit.
 
 ### The Seed bundle
 
