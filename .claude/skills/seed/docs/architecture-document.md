@@ -10,7 +10,7 @@ When creating an architecture document, use the configured destination, or root 
 
 ## The ADR directory
 
-Resolve `docs.adr` from `.seed/config.json` the same way. An override must be a non-empty string naming a directory path relative to the repository root and within it. If the configured directory is missing or the override is invalid, stop with a configuration error naming the key and path; use the configured path rather than falling back or searching for another directory. Without an override, read the default `docs/adr/` only if it exists; otherwise continue without ADRs.
+Resolve `docs.adr` from `.seed/config.json` if that config exists. An override must be a non-empty string naming a directory path relative to the repository root and within it. If the configured directory is missing or the override is invalid, stop with a configuration error naming the key and path; use the configured path rather than falling back or searching for another directory. Without an override, read the default `docs/adr/` only if it exists; otherwise continue without ADRs.
 
 When writing the first ADR, create the configured directory, or the default `docs/adr/` without an override.
 
