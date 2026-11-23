@@ -28,12 +28,13 @@ function ancestorsBelowRoot(folder) {
 }
 
 // The folders whose entries the branch grew: each added file's own folder, and each ancestor
-// below the root that gains a new subfolder from it.
+// that gains a new subfolder from it. The root is never one: tool configuration crowds nearly
+// every repository root past any limit, and the new-top-level-folder warning guards it.
 function foldersGrown(addedFiles, baseEntries) {
   const grown = new Set();
   for (const filePath of addedFiles) {
     const folder = folderOf(filePath);
-    grown.add(folder);
+    if (folder !== '.') grown.add(folder);
     for (const ancestor of ancestorsBelowRoot(folder)) {
       const entry = filePath.slice(ancestor.length + 1).split('/')[0];
       if (!baseEntries(ancestor).includes(entry)) grown.add(ancestor);

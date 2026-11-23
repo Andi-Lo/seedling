@@ -138,6 +138,15 @@ test('a case-only rename counts once on a case-insensitive filesystem', (t) => {
   });
 });
 
+test('the repository root is never judged by its entry count', () => {
+  const rootFiles = Array.from({ length: 9 }, (_, n) => `config-${n}.json`);
+  withRepo({ onDefault: rootFiles.slice(0, 5), onBranch: rootFiles.slice(5) }, (repo) => {
+    const output = check(repo);
+    assert.match(output, /no structural warnings/);
+    assert.doesNotMatch(output, /structure note:/);
+  });
+});
+
 test('a branch that groups an over-limit folder into subfolders clears it', () => {
   withRepo({ onDefault: numbered('src/lib', 8) }, (repo) => {
     for (const subfolder of ['reads', 'writes']) mkdirSync(path.join(repo, 'src/lib', subfolder));
