@@ -64,7 +64,7 @@ The `🛑` report gives **where we stand** (Issue number and title), **what happ
 
 Split an Issue or add a prerequisite without asking when the work would not exist without the spec ([the rule](../docs/issue-tracker.md#does-this-need-a-ticket)): `seed.mjs new-issue` takes the next free number, `--blocks` names the Issues it gates. Record it in the discovering Issue's Built section and the end report. Anything else is a finding for the user.
 
-Split a file or folder this Issue takes past its size limit inside this Issue, never in a new one: a session holds one claim, and `seed.mjs close` withholds every path dirty before its claim. When the crossing shows before coding, move first, then build: files grouped by sub-concern, no behaviour change, test assertions unchanged. Built names the split, so the Batch review can confirm the move changed no behaviour. A split whose sub-concern or name the conventions leave open is a stop.
+Split a file or folder this Issue takes past its size limit inside this Issue, never in a new one: a session holds one claim, and `seed.mjs close` withholds every path dirty before its claim. When the crossing shows before coding, move first, then build: files grouped by sub-concern, no behaviour change, test assertions unchanged, only import paths moving. Built names the split, so the Batch review can confirm the move changed no behaviour. A split whose sub-concern or name the conventions leave open is a stop.
 
 ## Delegation
 
