@@ -53,7 +53,7 @@ function memoized(lookup) {
 // A folder's entries are its direct children, files and subfolders alike, so grouping files
 // into sub-concern folders lowers the count.
 function entriesAfterBranch({ folder, addedFiles, baseEntries, exists }) {
-  const prefix = folder === '.' ? '' : `${folder}/`;
+  const prefix = joinPath(folder, '');
   const candidates = new Set(baseEntries(folder));
   for (const filePath of addedFiles) {
     if (filePath.startsWith(prefix)) candidates.add(filePath.slice(prefix.length).split('/')[0]);
