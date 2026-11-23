@@ -9,8 +9,6 @@
   "files": [
     "bin/seedling.mjs",
     "bin/sync.mjs",
-    "bin/migrate/migrate.mjs",
-    "bin/migrate/v4.mjs",
     ".claude/skills/seed",
     "!**/*.test.mjs"
   ],

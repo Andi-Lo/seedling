@@ -19,7 +19,7 @@ flowchart LR
     Agent -->|hook events| Hooks[Frozen hook block or Host shim]
     Hooks --> Bundle
     Bundle -->|reads and writes| Data[.seed/ consumer data]
-    Installer[Installer: sync, migrate] -->|writes wholesale| Bundle
+    Installer[Installer: sync] -->|writes wholesale| Bundle
     Installer -->|creates once| Data
 ```
 
@@ -61,7 +61,7 @@ flowchart TB
 _Component view of seedling's own repository: what ships (the bundle, through the installer) and what never does._
 
 - **The Seed bundle** has one source at `.claude/skills/seed/`. Sync copies it to each selected Host's skill path and rewrites paths at that boundary. Its router is the `/seed` Skill; agents, hooks, and people reach its code through `scripts/seed.mjs <command>`.
-- **The installer** exposes `sync` and `migrate` through the `bin/` entry, run by `npx -y github:Andi-Lo/seedling#<tag>`. It is never copied into a project, and `migrate`'s knowledge of v4 sits in one frozen data table inside it.
+- **The installer** exposes `sync` through the `bin/` entry, run by `npx -y github:Andi-Lo/seedling#<tag>`. It is never copied into a project.
 - **Seedling-written paths outside the bundle** depend on the selected Host. Claude uses `.claude/rules/seedling.md` and the **Frozen hook block**. Pi uses `.pi/APPEND_SYSTEM.md` and `.pi/extensions/seed/index.js`. The rules share one source in the bundle.
 - **The Host shim** lives in the bundle's `scripts/pi/` feature. The discovered JavaScript entry loads its unbuilt `.mjs` source and supplies Pi's Bash factory. Pure functions translate events and dispatcher answers; the shim runs the dispatcher in a subprocess. Bash and dispatcher calls carry the same `SEED_SESSION_ID`.
 - **Command discovery** registers `/seed` during pi's interactive session startup. Completions read the router's Commands table. Print, JSON, and RPC modes retain an input alias; `/skill:seed` works in every mode.
@@ -100,7 +100,7 @@ Seedling never writes `package.json`, `.gitignore`, `.gitattributes`, lint or fo
 
 | Area                                                      | Holds                                                                        | Grouped by                                                 | When it grows                                                                                                                                       |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bin/` and the installer                                  | `sync`, `migrate`, and `migrate`'s frozen v4 table                           | Apart from the bundle, which it copies                     | `migrate` and its table stay isolated, so v6 deletes them in one move.                                                                              |
+| `bin/` and the installer                                  | The `seedling` entry and `sync`                                              | Apart from the bundle, which it copies                     | A new installer command gets its own module beside `sync.mjs`.                                                                                      |
 | Tests                                                     | Bundle tests beside the code they test; installer tests beside the installer | Beside their subject                                       | A check that reads seedling's own repository — its README, ADRs, or Harness docs — never sits in the bundle, because the files it reads never ship. |
 | `scripts/`, `scripts/lib/`                                | Maintainer npm scripts, such as `release`, `reap`, and `bump-consumers`      | Entry in `scripts/`; its logic and tests in `scripts/lib/` | A new maintainer script follows the same split.                                                                                                     |
 | `.seed/issues/`, `.seed/memory/`                          | Seedling's own tracker data and memory log                                   | As in any consumer                                         | Same as consumer paths.                                                                                                                             |

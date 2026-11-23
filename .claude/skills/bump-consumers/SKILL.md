@@ -14,7 +14,7 @@ Everything this skill does stays local: no push, no pull request, no permission 
 
 Run `npm run bump-consumers -- --dry-run` with the tag, if one was given.
 
-- **The list is missing or empty** (the script prints `No consumers listed`): offer to fill it. List the folders beside the seedling checkout that hold `.claude/skills/seed/VERSION`, `.pi/skills/seed/VERSION`, or a `seedling` dependency in `package.json`, and keep one checkout per `origin` URL (`git remote get-url origin`), skipping later clones of the same remote. Show the list; on the maintainer's yes, write it as a JSON array of absolute paths to `consumers.json` in the main seedling checkout the hint names, then run the dry run again.
+- **The list is missing or empty** (the script prints `No consumers listed`): offer to fill it. List the folders beside the seedling checkout that hold `.claude/skills/seed/VERSION` or `.pi/skills/seed/VERSION`, and keep one checkout per `origin` URL (`git remote get-url origin`), skipping later clones of the same remote. Show the list; on the maintainer's yes, write it as a JSON array of absolute paths to `consumers.json` in the main seedling checkout the hint names, then run the dry run again.
 - **A consumer reports `failed`** because its folder is unreachable from this session: name the folder and tell the maintainer to add it to `additionalDirectories` in seedling's `.claude/settings.local.json`. Do not edit that file.
 
 Show the dry run's lines and continue.
@@ -30,11 +30,10 @@ Run `npm run bump-consumers` with the same tag. Each consumer ends on one line w
 | `failed`          | Report the error; do not retry.         |
 | `branch-left`     | Step 3, one subagent for this consumer. |
 | `pin-drift`       | Step 3, one subagent for this consumer. |
-| `needs-migrate`   | Step 3, one subagent for this consumer. |
 
 ## 3. Settle what the script left
 
-Give each consumer from the table's last three rows its own subagent, run in parallel. Brief each with the consumer's path, its summary line, the tag, and the rules below. Without subagents, work the consumers in sequence.
+Give each consumer from the table's last two rows its own subagent, run in parallel. Brief each with the consumer's path, its summary line, the tag, and the rules below. Without subagents, work the consumers in sequence.
 
 **`branch-left`**, by reason:
 
@@ -45,13 +44,11 @@ Give each consumer from the table's last three rows its own subagent, run in par
 
 **`pin-drift`**: the consumer's `seed:sync` names a Host that had no installed bundle, so the bump branch adds that Host. Report the choice — keep the new Host and merge the branch, or drop the flag from `seed:sync` and re-run the bump — with a recommendation: drop the flag unless the consumer's own docs or config use that Host.
 
-**`needs-migrate`**: the consumer runs seedling v4. Create `seedling/<tag>` from the default branch, run `npx -y github:Andi-Lo/seedling#<tag> migrate --write` there, and commit `Migrate seedling to <tag>`. Never merge it. Report every `review` line migrate printed, each with a recommendation.
-
 ## 4. Report
 
 End with one report:
 
 - **Merged** — each consumer to push, with `git -C <path> push`.
-- **Settled by the agent** — each rebase and fast-forward, and each migration branch created.
+- **Settled by the agent** — each rebase and fast-forward.
 - **Decisions for the maintainer** — each remaining consumer with the question, the options, and a recommendation.
 - **Warnings** — each `validate` warning and each held-back `seedling/v*` branch from the summary lines.

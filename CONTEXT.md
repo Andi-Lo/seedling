@@ -134,13 +134,6 @@ _Avoid_: Agent doc, template doc — neither says who owns it, which is the only
 The consumer's own additions to a Harness doc's topic, at the mirrored path `docs/agents/<name>.md` — same filename, consumer-owned, never shipped, optional. `.claude/rules/seedling.md` names the pairing once, generically; a Harness doc never names its Project doc.
 _Avoid_: Local doc, override — a Project doc extends, it does not replace; the Harness doc still applies in full.
 
-**Removed**:
-The outcome for a marker-recorded v4 harness file whose content still matches its marker hash: `migrate` deletes it. The only bytes it deletes are bytes v4 provably wrote.
-
-**Orphaned**:
-The outcome for a marker-recorded v4 harness file whose content differs from its marker hash: `migrate` never deletes it and reports it for the consumer to move or delete.
-_Avoid_: Stale, leftover — both suggest the file is junk; an orphaned file holds a consumer edit that has not been moved yet.
-
 ## Relationships (ownership)
 
 - Every **Harness doc** has at most one **Project doc**, found by filename mirror alone; the rules file routes to both and the Harness doc knows nothing of it.
@@ -211,4 +204,3 @@ _Avoid_: Gate steps file — the file holds more than gate steps.
 - **Sync** writes each selected **Host**'s **Seed bundle** and generated rules, plus its **Host shim** or the **Frozen hook block**. It creates missing consumer paths, **Consumer config** included, once and never writes them again.
 - A **Host shim** and the **Frozen hook block** connect different **Hosts** to the same hook dispatcher; neither defines a second implementation of its checks.
 - The **Frozen hook block** is the only **Shared file** seedling writes.
-- `migrate` reports a v4 harness file as **Removed** or **Orphaned**, never both.

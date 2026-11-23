@@ -15,7 +15,6 @@ const HOST_BUNDLES = {
 const PIN = /(github:Andi-Lo\/seedling#)([^\s"]+)/;
 const SEED_SYNC_LINE = /("seed:sync"\s*:\s*")([^"]*)(")/;
 const REPORT_OUTCOMES = ['wrote', 'created', 'removed'];
-const BYTE_ORDER_MARK = new RegExp(`^${String.fromCharCode(0xfeff)}`);
 
 // The main checkout owns the gitignored list, so every worktree of seedling reads the same one.
 export function mainCheckout(cwd) {
@@ -77,24 +76,11 @@ function installedState(checkout, ref) {
     const content = showAt(checkout, ref, `${bundle}/VERSION`);
     if (content !== null) versions[host] = content.trim();
   }
-  const packageJson = showAt(checkout, ref, 'package.json');
-  let v4 = false;
-  if (packageJson !== null) {
-    let pkg;
-    try {
-      // npm accepts a byte-order mark that JSON.parse rejects.
-      pkg = JSON.parse(packageJson.replace(BYTE_ORDER_MARK, ''));
-    } catch {
-      throw new Error(`package.json on ${ref} is not valid JSON`);
-    }
-    v4 = Boolean(pkg.dependencies?.seedling ?? pkg.devDependencies?.seedling);
-  }
   return {
     versions,
     hosts: Object.keys(versions),
     version: versions.claude ?? versions.pi ?? null,
-    packageJson,
-    v4: v4 && Object.keys(versions).length === 0,
+    packageJson: showAt(checkout, ref, 'package.json'),
   };
 }
 
@@ -198,7 +184,6 @@ function planConsumer({ checkout, tag }) {
   const plan = { base, baseSha, branch, installed, warnings, done: null };
   const done = (status, extra) => ({ ...plan, done: outcome(status, warnings, extra) });
 
-  if (installed.v4) return done('needs-migrate', { reason: 'seedling v4 is installed' });
   if (installed.version === null) throw new Error('no seedling bundle VERSION file found');
   if (Object.values(installed.versions).every((version) => version === tag)) {
     return done('already-current');
@@ -254,7 +239,7 @@ function cleanUp(checkout, worktree, branch, committed, warnings) {
 
 /**
  * Brings one consumer checkout to `tag` and returns `{ status, reason, warnings, counts, branch }`.
- * Status is one of `merged`, `already-current`, `branch-left`, `pin-drift`, `needs-migrate`.
+ * Status is one of `merged`, `already-current`, `branch-left`, `pin-drift`.
  * Throws when the checkout has no bundle VERSION file, the tag is older than what is installed,
  * or a git or sync step fails; `bumpAll` turns that into a `failed` outcome.
  * `fallbackSync(worktree, tag, hosts)` syncs a consumer with no `seed:sync` pin; tests replace
