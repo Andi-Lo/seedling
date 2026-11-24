@@ -1,7 +1,7 @@
 {
   "name": "seedling",
   "private": true,
-  "version": "5.2.2",
+  "version": "6.0.0",
   "type": "module",
   "bin": {
     "seedling": "./bin/seedling.mjs"
