@@ -79,7 +79,7 @@ test('a folder the branch added more than 7 files to warns, naming the folder, c
   withRepo({ onBranch: numbered('src/lib', 8) }, (repo) => {
     assert.match(
       check(repo),
-      /structure warning: src\/lib holds 8 entries \(limit 7\), past it on this branch/,
+      /structure warning: src\/lib holds 8 files \(limit 7\), past it on this branch/,
     );
   });
 });
@@ -89,7 +89,7 @@ test('a folder growing by one file per branch warns on the branch that crosses i
     const output = check(repo);
     assert.match(
       output,
-      /structure warning: src\/lib holds 8 entries \(limit 7\), past it on this branch/,
+      /structure warning: src\/lib holds 8 files \(limit 7\), past it on this branch/,
     );
     assert.doesNotMatch(output, /structure note:/);
   });
@@ -99,18 +99,15 @@ test('a folder growing by one file per branch warns on the branch that crosses i
     assert.match(output, /no structural warnings/);
     assert.match(
       output,
-      /structure note: src\/lib holds 9 entries \(limit 7\), already past it at the merge-base with 8/,
+      /structure note: src\/lib holds 9 files \(limit 7\), already past it at the merge-base with 8/,
     );
     assert.match(output, /a note never blocks/);
   });
 });
 
-test('a new subfolder that takes a folder past its limit warns', () => {
+test('a new subfolder never counts toward its parent’s limit', () => {
   withRepo({ onDefault: numbered('src/lib', 7), onBranch: ['src/lib/sub/x.mjs'] }, (repo) => {
-    assert.match(
-      check(repo),
-      /structure warning: src\/lib holds 8 entries \(limit 7\), past it on this branch/,
-    );
+    assert.match(check(repo), /no structural warnings/);
   });
 });
 
@@ -120,7 +117,7 @@ test('a file with a non-ASCII name counts toward its folder', () => {
     const output = check(repo);
     assert.match(
       output,
-      /structure warning: src\/lib holds 8 entries \(limit 7\), past it on this branch/,
+      /structure warning: src\/lib holds 8 files \(limit 7\), past it on this branch/,
     );
     assert.doesNotMatch(output, /new top-level folder/);
   });
@@ -134,11 +131,11 @@ test('a case-only rename counts once on a case-insensitive filesystem', (t) => {
     }
     git(['mv', 'src/lib/file-1.mjs', 'src/lib/File-1.mjs'], repo);
     writeFiles(repo, ['src/lib/eighth.mjs']);
-    assert.match(check(repo), /src\/lib holds 8 entries/);
+    assert.match(check(repo), /src\/lib holds 8 files/);
   });
 });
 
-test('the repository root is never judged by its entry count', () => {
+test('the repository root is never judged by its file count', () => {
   const rootFiles = Array.from({ length: 9 }, (_, n) => `config-${n}.json`);
   withRepo({ onDefault: rootFiles.slice(0, 5), onBranch: rootFiles.slice(5) }, (repo) => {
     const output = check(repo);
@@ -166,7 +163,7 @@ test('uncommitted files count, staged or untracked, so the check reads work in p
     writeFiles(repo, numbered('src/lib', 4));
     git(['add', '-A'], repo);
     writeFiles(repo, ['src/lib/a.mjs', 'src/lib/b.mjs', 'src/lib/c.mjs', 'src/lib/d.mjs']);
-    assert.match(check(repo), /src\/lib holds 8 entries/);
+    assert.match(check(repo), /src\/lib holds 8 files/);
   });
 });
 
@@ -177,12 +174,12 @@ test('a per-folder override raises that folder’s limit and leaves the default 
     (repo) => {
       const output = check(repo);
       assert.doesNotMatch(output, /src\/lib holds/);
-      assert.match(output, /src\/other holds 8 entries \(limit 7\)/);
+      assert.match(output, /src\/other holds 8 files \(limit 7\)/);
     },
   );
 
   withRepo({ config, onBranch: numbered('src/lib', 11) }, (repo) => {
-    assert.match(check(repo), /src\/lib holds 11 entries \(limit 10\)/);
+    assert.match(check(repo), /src\/lib holds 11 files \(limit 10\)/);
   });
 });
 
@@ -204,7 +201,7 @@ test('an exempt glob silences every folder beneath it, and only those', () => {
     (repo) => {
       const output = check(repo);
       assert.doesNotMatch(output, /src\/generated/);
-      assert.match(output, /src\/lib holds 8 entries/);
+      assert.match(output, /src\/lib holds 8 files/);
     },
   );
 });
@@ -247,7 +244,7 @@ test('the default exemptions cover the Seed bundle in a consumer', () => {
   const addedFiles = Array.from({ length: 9 }, (_, n) => `.claude/skills/seed/docs/doc-${n}.md`);
   const findings = structuralFindings({
     addedFiles,
-    baseEntries: (folder) =>
+    baseFiles: (folder) =>
       folder === '.claude/skills/seed/docs'
         ? Array.from({ length: 12 }, (_, n) => `old-${n}.md`)
         : [],

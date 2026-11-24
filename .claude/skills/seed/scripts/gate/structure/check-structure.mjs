@@ -20,12 +20,14 @@ function paths(output) {
   return output.split('\0').filter(Boolean);
 }
 
-// One folder's direct entries, never the whole tree, so the output stays small in any repo.
-function entriesAt(commit, folder, root) {
+// One folder's direct files, never the whole tree, so the output stays small in any repo. Each
+// record reads `<mode> <type> <object>\t<path>`; only blobs are files.
+function filesAt(commit, folder, root) {
   const pathspec = folder === '.' ? [] : ['--', `${folder}/`];
-  return paths(git(['ls-tree', '-z', '--name-only', commit, ...pathspec], root)).map((entryPath) =>
-    entryPath.slice(entryPath.lastIndexOf('/') + 1),
-  );
+  return paths(git(['ls-tree', '-z', commit, ...pathspec], root))
+    .map((record) => record.split('\t'))
+    .filter(([meta]) => meta.split(' ')[1] === 'blob')
+    .map(([, filePath]) => filePath.slice(filePath.lastIndexOf('/') + 1));
 }
 
 // Added files are those committed or staged since the merge-base, plus untracked ones, so the
@@ -56,7 +58,7 @@ async function main() {
       ),
       ...paths(git(['ls-files', '-z', '--others', '--exclude-standard'], root)),
     ],
-    baseEntries: (folder) => entriesAt(mergeBase, folder, root),
+    baseFiles: (folder) => filesAt(mergeBase, folder, root),
     exists: (relativePath) =>
       namesOnDisk(path.dirname(relativePath)).has(path.basename(relativePath)),
     defaultBranchTopLevel: paths(git(['ls-tree', '-z', '-d', '--name-only', base], root)),

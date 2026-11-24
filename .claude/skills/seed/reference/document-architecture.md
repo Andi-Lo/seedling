@@ -114,7 +114,7 @@ For each area of the codebase (a top-level folder, or a major subfolder):
   - what it holds and how its files are grouped (by feature, by kind, by layer);
   - when a folder has grown enough that it must group its files by sub-concern,
     and how those sub-folders are named.
-Don't restate the numbers: the entry limit per folder and the exempt folders live under
+Don't restate the numbers: the file limit per folder and the exempt folders live under
 `structure` in .seed/config.json, and `seed.mjs check-structure` warns
 when a branch takes a folder past its limit. Link that file here; name why each exemption exists.
 State that a split resolves a structural warning; reformatting and an exemption the user
