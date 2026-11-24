@@ -36,16 +36,34 @@ export function mergeConsumerConfig(fileConfig = {}) {
   );
 }
 
-export function readConsumerConfig(root) {
+export function readConsumerConfigFile(root) {
   const file = path.join(root, CONSUMER_CONFIG_PATH);
-  if (!existsSync(file)) return mergeConsumerConfig();
-  let parsed;
+  if (!existsSync(file)) return {};
   try {
-    parsed = JSON.parse(readFileSync(file, 'utf8'));
+    return JSON.parse(readFileSync(file, 'utf8'));
   } catch (error) {
     throw new Error(`${CONSUMER_CONFIG_PATH} is not valid JSON: ${error.message}`, {
       cause: error,
     });
   }
-  return mergeConsumerConfig(parsed);
+}
+
+export function readConsumerConfig(root) {
+  return mergeConsumerConfig(readConsumerConfigFile(root));
+}
+
+// Agents resolve these per docs/architecture-document.md; no script reads them, so a misspelt
+// key would otherwise be ignored without a word.
+const DOCS_KEYS = ['architecture', 'adr'];
+
+export function unknownDocsKeyWarnings(fileConfig) {
+  if (typeof fileConfig !== 'object' || !fileConfig || !('docs' in fileConfig)) return [];
+  const { docs } = fileConfig;
+  const known = DOCS_KEYS.map((key) => `docs.${key}`).join(' and ');
+  if (!docs || typeof docs !== 'object' || Array.isArray(docs)) {
+    return [`docs must be an object; Seedling reads ${known}.`];
+  }
+  return Object.keys(docs)
+    .filter((key) => !DOCS_KEYS.includes(key))
+    .map((key) => `docs.${key} is not a key Seedling reads; it reads ${known}.`);
 }

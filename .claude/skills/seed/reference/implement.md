@@ -8,7 +8,7 @@ A **Batch** is the Issues one worktree's branch carries to one PR: one start gat
 
 ## Read once
 
-Before the gate, read the spec in full, every Issue in the Batch, the [ledger entries](../docs/issue-tracker.md#the-built-section) of the spec's done Issues, the [architecture document](../docs/architecture-document.md) if present, `CONTEXT.md` if present, and the ADRs that touch the area. Read them once per Batch.
+Before the gate, read the spec in full, every Issue in the Batch, the [ledger entries](../docs/issue-tracker.md#the-built-section) of the spec's done Issues, and the [architecture sources](../docs/architecture-document.md) that are present: the architecture document, `CONTEXT.md`, the ADRs that touch the area, and the nested instruction files of the folders the Batch will write in. Read them once per Batch.
 
 With memory on, the session starts with the Lesson catalog. When it did not arrive — a Host without hooks — run `seed.mjs lesson`. Run `seed.mjs lesson <id8>` for each lesson whose catalog line fits the Batch.
 
@@ -68,11 +68,11 @@ Split a file or folder this Issue takes past its size limit inside this Issue, n
 
 ## Delegation
 
-The main session builds. Delegate only noisy work — broad searches, large reads, wide mechanical changes — or a large self-contained Issue, and only where the host has subagents; otherwise do that work inline, in sequence. Pass pointers, not prose: the Issue path, the resolved architecture document path or explicit absence, the Batch's one-sentence goal, and the earlier ledger entries. Run parallel work only in separate worktrees on disjoint areas. Pin no model.
+The main session builds. Delegate only noisy work — broad searches, large reads, wide mechanical changes — or a large self-contained Issue, and only where the host has subagents; otherwise do that work inline, in sequence. Pass pointers, not prose: the Issue path, each architecture source's resolved path or explicit absence, the Batch's one-sentence goal, and the earlier ledger entries. Run parallel work only in separate worktrees on disjoint areas. Pin no model.
 
 ## The Batch review
 
-Once every Issue is terminal, post `🔎 Batch review` and run `/seed review <merge-base>` once over the whole diff, `<merge-base>` being the merge-base with the default branch. Add the `architecture` argument when the Batch holds two or more Issues. Leave the working tree alone while its axes run.
+Once every Issue is terminal, post `🔎 Batch review` and run `/seed review <merge-base>` once over the whole diff, `<merge-base>` being the merge-base with the default branch. Leave the working tree alone while its axes run.
 
 Act on the [verdicts](review.md#verdicts) in this order:
 
@@ -109,7 +109,8 @@ Post `🏁 Batch complete` (or the `🛑` report on a halt), then:
 - the branch and its commits;
 - each Issue's outcome — plain `done` closes counted, anything else named;
 - every Issue added or split by re-planning;
+- an `Axes:` line naming every review axis that ran and, when Architecture was skipped, the reason its decision line gives;
 - the review's findings, one line each — `<axis> · <severity> · <finding> → <verdict>: <commit | reason | question and recommendation | suggested Issue>` — with per-axis counts;
 - out-of-scope findings for the user's decision, issue verdicts among them;
 - `Lessons` — one line per Trackback: `→ recorded as <route>`, `not recorded because <reason>`, or `→ missed lesson <id8>: sharpened its <When | Do and Check>`, or one line saying the Batch had no Trackbacks; then one line naming the lessons applied in the Batch by short id, or none. On a halt, `Trackbacks so far` replaces `Lessons`;
-- a PR description — what changed, why, and how it was verified, drawn from the Built sections, led by every open ask under its own heading — following [clean-english](clean-english.md).
+- a PR description — what changed, why, and how it was verified, drawn from the Built sections, led by every open ask under its own heading, carrying the `Axes:` line — following [clean-english](clean-english.md).

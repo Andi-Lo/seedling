@@ -8,6 +8,11 @@ import {
   validateIssueFrontmatter,
   validateSpecFrontmatter,
 } from '../tracker.mjs';
+import {
+  CONSUMER_CONFIG_PATH,
+  readConsumerConfigFile,
+  unknownDocsKeyWarnings,
+} from '../../gate/config.mjs';
 
 function main() {
   const checkColonRule = process.argv.includes('--strict');
@@ -57,6 +62,8 @@ function main() {
     }
   }
 
+  warnOnUnknownDocsKeys();
+
   const fileCount = issueFiles.length + specFiles.length;
   if (errorCount > 0) {
     console.error(`\n${errorCount} frontmatter error(s) across ${fileCount} file(s).`);
@@ -65,6 +72,20 @@ function main() {
   }
 
   console.log(`${fileCount} file(s) validated, no frontmatter errors.`);
+}
+
+// A warning, never an error: the tracker is sound either way. An unreadable config is left to
+// the gate, which reports it by name.
+function warnOnUnknownDocsKeys() {
+  let fileConfig;
+  try {
+    fileConfig = readConsumerConfigFile(process.cwd());
+  } catch {
+    return;
+  }
+  for (const warning of unknownDocsKeyWarnings(fileConfig)) {
+    console.warn(`${CONSUMER_CONFIG_PATH}: warning: ${warning}`);
+  }
 }
 
 main();

@@ -7,6 +7,11 @@ import path from 'node:path';
 import { appendClosureNote, setFrontmatterStatus } from '../tracker.mjs';
 import { resolveTicket } from '../ticket.mjs';
 import { runGate } from '../../gate/run-gate.mjs';
+import {
+  CONSUMER_CONFIG_PATH,
+  readConsumerConfigFile,
+  unknownDocsKeyWarnings,
+} from '../../gate/config.mjs';
 import { catalogLine } from '../../memory/recall/catalog.mjs';
 import { SHORT_ID_LENGTH } from '../../memory/digest.mjs';
 import { readRecall, shownForTicket } from '../../memory/recall/recall.mjs';
@@ -258,6 +263,18 @@ function main() {
   }
 
   printStructuralCheck(root);
+  printConfigWarnings(root);
+}
+
+// The gate hides a passing step's output, so validate's warning reaches a session only here.
+function printConfigWarnings(root) {
+  try {
+    for (const warning of unknownDocsKeyWarnings(readConsumerConfigFile(root))) {
+      console.log(`${CONSUMER_CONFIG_PATH}: warning: ${warning}`);
+    }
+  } catch {
+    // The gate has already reported an unreadable config by name.
+  }
 }
 
 // Reads nothing while memory is inactive, so showings recorded before it was turned off never

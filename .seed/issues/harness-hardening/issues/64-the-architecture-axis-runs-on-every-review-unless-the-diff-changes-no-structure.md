@@ -1,6 +1,6 @@
 ---
 Title: The Architecture axis runs on every review unless the diff changes no structure
-Status: ready-for-agent
+Status: done
 Blocked by: 63
 ---
 
@@ -41,8 +41,21 @@ The axis runs by default instead, and the reviewing session may skip it for one 
 
 ## Acceptance criteria
 
-- [ ] `review.md` step 2 runs the Architecture axis unless the diff changes no structure. It decides after step 3, names the command and the structural statuses `A`, `D` and `R`, excludes paths under `.seed/`, counts any change to the resolved architecture document, and states that a small diff, a docs-only change or a single Issue is no reason to skip.
-- [ ] `review.md` step 2 runs the axis when a ledger Built section or `Ticket:` commit body names a split, move, new export or new seam, and when the caller passes `architecture`.
-- [ ] `## Architecture` opens with one of the four decision lines, and the end report and PR description in `implement.md` carry the `Axes:` line.
-- [ ] `implement.md` no longer passes `architecture` by Issue count; `review.md`'s axes list and `SKILL.md`'s router line describe the default-on axis.
-- [ ] `scripts/lib/batch-review-presence.test.mjs` anchors the skip rule, and `implement-batch-presence.test.mjs` no longer anchors the two-Issue sentence.
+- [x] `review.md` step 2 runs the Architecture axis unless the diff changes no structure. It decides after step 3, names the command and the structural statuses `A`, `D` and `R`, excludes paths under `.seed/`, counts any change to the resolved architecture document, and states that a small diff, a docs-only change or a single Issue is no reason to skip.
+- [x] `review.md` step 2 runs the axis when a ledger Built section or `Ticket:` commit body names a split, move, new export or new seam, and when the caller passes `architecture`.
+- [x] `## Architecture` opens with one of the four decision lines, and the end report and PR description in `implement.md` carry the `Axes:` line.
+- [x] `implement.md` no longer passes `architecture` by Issue count; `review.md`'s axes list and `SKILL.md`'s router line describe the default-on axis.
+- [x] `scripts/lib/batch-review-presence.test.mjs` anchors the skip rule, and `implement-batch-presence.test.mjs` no longer anchors the two-Issue sentence.
+
+## Built
+
+- No new files. `review.md` step 2 is headed "Architecture: on unless the diff changes no structure" and takes the first rule that holds: requested, structural paths, opted in by the ledger, skipped. A rename prints with a score (`R100`), which the rule names so a status match reads the first letter.
+- Placement decision: the decision line goes under `## Architecture`, which step 8 always prints, since it already carries the structural warnings when the axis is skipped.
+- Kept current: `review.md`'s axes list, step 5's Architecture brief ("unless step 2 skipped it"), and the no-sub-agent fallback ("three passes, or two when step 2 skips Architecture"); `implement.md`'s end report gains the `Axes:` line, and its PR description carries it; `SKILL.md`'s router line; `README.md`'s close step, which named the two-Issue rule too.
+- Presence tests: `batch-review-presence.test.mjs` anchors the skip rule, the opt-in, the force-on, the four decision lines, and step 8's opening line; `implement-batch-presence.test.mjs` asserts the Batch review names no Issue count and anchors the `Axes:` line; `subagent-fallback-presence.test.mjs` anchors the reworded pass count.
+- Lesson 8ef6a133 applied: `scripts/lib/*-presence.test.mjs` pass 94 of 94 after the rewording, and `bin/*.test.mjs` pins none of the reworded phrases.
+- Lesson 9b444efc applied: the added lines carry no transition word.
+
+## Trackbacks
+
+- The first presence run failed: `subagent-fallback-presence.test.mjs` pinned "two passes, or three with Architecture", a sentence the Issue did not list among the stale references.

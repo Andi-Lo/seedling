@@ -14,14 +14,14 @@ When none holds, say so: a good README may suffice.
 
 ## Step 2: Scope it
 
-- One system gets one document. Resolve its destination, and the creation rule for a missing file, with [Architecture document](../docs/architecture-document.md).
+- One system gets one document. Resolve its destination, and the creation rule for a missing file, with [Architecture document](../docs/architecture-document.md#the-architecture-document).
 - A multi-context repo (`CONTEXT-MAP.md` at the root, see [domain-modeling](domain-modeling.md#single-vs-multi-context-repos)) gets one root overview that links each context. A context gets its own document only when its architecture is genuinely independent: own deployment, own datastore, and own team.
 - Serve each stakeholder through the template's reading-path note, never a separate document.
 
 ## Step 3: Gather facts, don't invent them
 
 - Map entry points, major components and services, external dependencies and integrations, data flow, and deployment and runtime topology with the Explore agent, or by reading directly in a small project.
-- Link `CONTEXT.md` for domain terms and the ADRs in `docs/adr/` for decisions, when they exist; never restate them.
+- Link `CONTEXT.md` for domain terms and the ADRs for decisions, each resolved per [Architecture sources](../docs/architecture-document.md), when they exist; never restate them. Fold a nested `AGENTS.md` or `CLAUDE.md`'s folder rule into Structural Conventions by linking it.
 - Fold an existing README architecture section into the document and trim the README to a link.
 - Map how each area groups its files and where a folder has grown flat. This becomes Structural Conventions, which `seed.mjs check-structure` (configured under `structure` in `.seed/config.json`) and the Batch review hold placement to.
 - Ask the user only what code cannot reveal: why an alternative lost, what is out of scope, what hurts today, where the architecture is headed.
@@ -129,13 +129,13 @@ did not ask for never do.
 
 <!--
 The handful of decisions that would confuse a newcomer if left unexplained, or that
-were genuinely contested. One row per decision. If docs/adr/ exists, link the ADR
+were genuinely contested. One row per decision. If the project keeps ADRs, link the ADR
 instead of repeating its reasoning — this table is an index, not a duplicate.
 -->
 
 | Decision                         | Why                                  | Alternatives considered | Reference                                          |
 | -------------------------------- | ------------------------------------ | ----------------------- | -------------------------------------------------- |
-| e.g. Event-sourced order history | Needed full audit trail for disputes | CRUD + audit log table  | ADR-0001 (`docs/adr/0001-event-sourced-orders.md`) |
+| e.g. Event-sourced order history | Needed full audit trail for disputes | CRUD + audit log table  | ADR-0001 (`<ADR directory>/0001-event-sourced-orders.md`) |
 
 ## Cross-Cutting Concerns
 

@@ -3,8 +3,8 @@
 Surface two kinds of architectural friction, for testability and AI-navigability: **deepening opportunities**, refactors that turn shallow modules into deep ones, and **placement drift**, files that sit where the project's own conventions say they should not.
 
 - The [codebase-design](codebase-design.md) method supplies the vocabulary (**module**, **interface**, **depth**, **seam**, **adapter**, **leverage**, **locality**) and principles. Use its terms exactly in every suggestion.
-- `CONTEXT.md` names the domain concepts that make good seams. ADRs in `docs/adr/` record decisions this command does not re-litigate.
-- The architecture document's Structural Conventions, written by the [document-architecture](document-architecture.md) method, say how each area groups its files and when a folder must split. Resolve its path per [Architecture document](../docs/architecture-document.md). Judge placement drift against these conventions only, never your own taste. With no conventions written, say so in the report and recommend writing them before judging placement.
+- `CONTEXT.md` names the domain concepts that make good seams. The ADRs record decisions this command does not re-litigate.
+- The architecture document's Structural Conventions, written by the [document-architecture](document-architecture.md) method, say how each area groups its files and when a folder must split. A nested `AGENTS.md` or `CLAUDE.md` may state a folder rule of its own. Resolve the architecture document, the ADR directory, and the nested instruction files per [Architecture sources](../docs/architecture-document.md). Judge placement drift against these conventions and folder rules only, never your own taste. With no conventions written, say so in the report and recommend writing them before judging placement.
 
 ## Process
 
@@ -15,7 +15,7 @@ Scope before you scan, and weight recently changed code: deepening pays off in f
 - If the user named a direction (a module, a subsystem, a pain point), take it.
 - Otherwise, find the hot spots, files and areas that keep recurring, in a long stretch of `git log --oneline`, and look there first. If the changes scatter with no clear hot spot, widen the net.
 
-Read `CONTEXT.md` and the area's ADRs first. Then spawn a sub-agent to walk the codebase organically, passing the resolved architecture document path or explicit absence. It notes friction:
+Read `CONTEXT.md` and the area's ADRs first. Then spawn a sub-agent to walk the codebase organically, passing each architecture source's resolved path or explicit absence. It notes friction:
 
 - one concept that needs bouncing between many small modules;
 - **shallow** modules, with an interface nearly as complex as the implementation;

@@ -22,7 +22,7 @@ Pick the tier from how the user described the idea; ask if it is unclear. Block 
 
 Where the host has subagents, start a **background agent** (`general-purpose`, since it needs `Write`; not a read-only `Explore` agent) and keep working. Where the host lets you pick its model, give it the faster tier (Claude Code: `model: sonnet`). Give it the brief below verbatim, filling in the idea, tier, and slug. Otherwise follow the brief yourself, inline, in sequence, and report to the user per step 3.
 
-Resolve the architecture document using [Architecture document](../docs/architecture-document.md); include its path or explicit absence in the brief.
+Resolve the architecture document and the ADR directory using [Architecture sources](../docs/architecture-document.md); include each path or explicit absence in the brief.
 
 <agent-brief>
 
@@ -32,8 +32,9 @@ You are drafting a first-cut {{spec for a feature idea / ticket for an addition 
 **Tier:** <spec | ticket>
 **Feature slug:** <slug>
 **Architecture document:** <resolved path | absent; use the project's evident grouping>
+**ADR directory:** <resolved path | absent>
 
-1. **Read domain context first.** Read `CONTEXT.md` (or `CONTEXT-MAP.md` plus the relevant per-context `CONTEXT.md`) and any `docs/adr/` records on this area, per `.claude/skills/seed/docs/domain.md`. Use the glossary's terms; invent no synonyms. **Ticket tier only:** also read `.seed/issues/<slug>/spec.md` in full and every file under `.seed/issues/<slug>/issues/`. The ticket must fit the spec's `## Approach` and respect its `## Out of Scope`. If the idea falls inside Out of Scope, state that conflict as the first line of your report back.
+1. **Read domain context first.** Read `CONTEXT.md` (or `CONTEXT-MAP.md` plus the relevant per-context `CONTEXT.md`) and any ADR on this area in the ADR directory above, per `.claude/skills/seed/docs/domain.md`, plus each `AGENTS.md` or `CLAUDE.md` in the folders the idea touches and their ancestors. Use the glossary's terms; invent no synonyms. **Ticket tier only:** also read `.seed/issues/<slug>/spec.md` in full and every file under `.seed/issues/<slug>/issues/`. The ticket must fit the spec's `## Approach` and respect its `## Out of Scope`. If the idea falls inside Out of Scope, state that conflict as the first line of your report back.
 
 2. **Explore before assuming.** Find entry points, similar features, and the modules this idea touches. Ground every claim in a real file, symbol, or pattern. If the area is greenfield, say so. Note whether the repo groups code by feature or by kind, for step 5's placement.
 

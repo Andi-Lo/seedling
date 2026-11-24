@@ -237,6 +237,22 @@ test('seed-close prints the structural check’s warnings and still closes', () 
   }
 });
 
+test('seed-close prints a docs key Seedling does not read and still closes', () => {
+  const repo = makeRepo();
+  try {
+    run('start', [TICKET], repo);
+    writeFileSync(
+      path.join(repo, '.seed', 'config.json'),
+      JSON.stringify({ docs: { ADR: 'docs/adr/*.md' } }),
+    );
+    const output = run('close', [TICKET], repo);
+    assert.match(output, /Closed demo #01/);
+    assert.match(output, /docs\.ADR is not a key Seedling reads; it reads docs\.architecture/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
 test('seed-close reports a clean structure in one line', () => {
   const repo = makeRepo();
   try {

@@ -4,7 +4,7 @@ Build and sharpen the project's domain model while you design: challenge terms, 
 
 ## File structure
 
-The single- and multi-context layouts are in [domain](../docs/domain.md). Create files only when you have something to write: `CONTEXT.md` when the first term resolves, `docs/adr/` when the first ADR is needed.
+The single- and multi-context layouts are in [domain](../docs/domain.md). Create files only when you have something to write: `CONTEXT.md` when the first term resolves, the ADR directory when the first ADR is needed.
 
 ## During the session
 
@@ -83,7 +83,7 @@ Which applies: a `CONTEXT-MAP.md` means multiple contexts, read it to find them;
 
 ## ADR Format
 
-ADRs live in `docs/adr/`, numbered sequentially (`0001-slug.md`, `0002-slug.md`): scan for the highest number and add one. Create `docs/adr/` with the first ADR.
+ADRs live in the ADR directory, resolved per [Architecture sources](../docs/architecture-document.md#the-adr-directory), numbered sequentially (`0001-slug.md`, `0002-slug.md`): scan for the highest number and add one. Create the directory with the first ADR.
 
 ```md
 # {Short title of the decision}

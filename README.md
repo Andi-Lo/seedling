@@ -27,7 +27,7 @@ flowchart LR
 - **grill** — `/seed grill` interviews you about the idea against `CONTEXT.md` and the ADRs, then `/seed spec` writes the spec. Not sure of the domain yet? `/seed explore` drafts a spec for you to react to; `/seed spike` builds the idea unattended so you can judge the result instead.
 - **tickets** — `/seed tickets` cuts the spec into tracer-bullet Issues, each declaring what blocks it.
 - **implement** — in a worktree, `/seed implement <spec>` shows one start gate, then claims, builds and closes each Issue in dependency order.
-- **close** — `seed.mjs close` checks every acceptance criterion and the Built section, runs the gate, and commits. After the last Issue, `/seed review` reviews the Batch's diff on Correctness and Standards, plus Architecture for a Batch of two or more Issues, and gives every finding a verdict; the Batch then applies every fix, blocking findings through `/seed fix`.
+- **close** — `seed.mjs close` checks every acceptance criterion and the Built section, runs the gate, and commits. After the last Issue, `/seed review` reviews the Batch's diff on Correctness and Standards, plus Architecture unless the diff changes no structure, and gives every finding a verdict; the Batch then applies every fix, blocking findings through `/seed fix`.
 
 Grill, spec and tickets are conversations: the agent asks, you decide. Keep them in one window. Implement and close are the agent working, you reviewing.
 
@@ -120,17 +120,25 @@ The report names each host's paths, starting with `wrote`, `created` or `removed
 
 Because `sync` replaces the bundle, don't edit it. Put project settings in `.seed/config.json`, project additions to a harness doc in `docs/agents/<name>.md` next to the bundle's `<name>.md`, and your instructions in `CLAUDE.md`. Project additions are optional; `docs/agents/` may be absent.
 
-To use an architecture document outside the default root `ARCHITECTURE.md`, add `docs.architecture` to your existing `.seed/config.json`, keeping your other settings:
+Workflow commands and the Batch review's Architecture axis read your architecture from four sources:
+
+- the architecture document, root `ARCHITECTURE.md` by default;
+- the ADR directory, `docs/adr/` by default;
+- each `AGENTS.md` or `CLAUDE.md` in a folder the work touches, or in any folder above it;
+- `CONTEXT.md`, for domain terms.
+
+A quoted convention from the document, a quoted decision line from an ADR, or a quoted rule from a nested `AGENTS.md` or `CLAUDE.md` can block a review. To keep the document or the ADRs elsewhere, add `docs.architecture` or `docs.adr` to your existing `.seed/config.json`, keeping your other settings:
 
 ```json
 {
   "docs": {
-    "architecture": "docs/architecture.md"
+    "architecture": "docs/architecture.md",
+    "adr": "docs/decisions"
   }
 }
 ```
 
-The path is relative to the repository root and may use any directory or filename, including a root file such as `architecture.md`. Workflow commands read the configured file and report a configuration error if it is missing or the setting is invalid. Without an override, they read root `ARCHITECTURE.md` if present and otherwise continue without architecture guidance. The document-architecture method uses the same destination and may create it when missing.
+`docs.architecture` names a file and `docs.adr` a directory, each relative to the repository root, with any name. Workflow commands read the configured path and report a configuration error if it is missing or the setting is invalid. Without an override, they read the default if present and otherwise continue without it. The document-architecture method writes to the same destination and may create it when missing. `seed.mjs validate` and `seed.mjs close` warn about any other `docs` key, such as a misspelt `docs.ADR`. `.claude/skills/seed/docs/architecture-document.md` holds the full rule.
 
 ## Structure
 
@@ -148,7 +156,7 @@ A Claude installation gives you this structure. A pi installation substitutes th
 │   ├── memory/             # the agent-memory log
 │   └── .local/             # INDEX.md, sessions and caches; ignores itself
 ├── CONTEXT.md              # domain glossary, ready for your domain wording
-└── docs/adr/               # architecture decision records
+└── docs/adr/               # architecture decision records; docs.adr can move them
 ```
 
 ## Releasing
