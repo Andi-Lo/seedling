@@ -92,7 +92,7 @@ Collect each Issue's [ledger entry](../docs/issue-tracker.md#the-built-section),
 
 With no widening the axis keeps the review's fixed point, diff, commit list and ledger.
 
-`/seed review feature <slug> [<sha>]` reads the named Feature, which is the spec source and the only Feature. A `<sha>` replaces the derived fixed point and skips the guard. A Feature that is an Area, or has no `State:`, has no derived fixed point: refuse without a `<sha>` and ask for one. The path scope has no review diff to add, so it is the `Ticket:` commits' paths alone.
+`/seed review feature <slug> [<sha>]` reads the named Feature, which is the spec source and the only Feature. It has no review fixed point, so the Feature's fixed point is always the parent of its first `Ticket:` commit. A `<sha>` replaces the derived fixed point and skips the guard. A Feature that is an Area, or has no `State:`, has no derived fixed point: refuse without a `<sha>` and ask for one. The path scope has no review diff to add, so it is the `Ticket:` commits' paths alone.
 
 ### 4. Identify the standards sources
 
