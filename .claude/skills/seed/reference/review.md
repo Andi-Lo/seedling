@@ -12,7 +12,7 @@ The session runs the **structural check** (`seed.mjs check-structure`) itself in
 
 Every finding is blocking or advisory.
 
-- **Blocking** — the Batch cannot land until `/seed fix` resolves it. It needs its axis's evidence:
+- **Blocking** — the Batch cannot land until it is fixed. It needs its axis's evidence:
   - Correctness bug: a proposed reproducer — the existing test file it belongs in, the test source, and the expected failure. It makes the finding a **blocking candidate** ([Verdicts](#verdicts)).
   - Correctness requirement: the quoted line from the spec or Issue that the diff leaves unmet or gets wrong.
   - Architecture: the broken convention, quoted from a source resolved per [Architecture sources](../docs/architecture-document.md) or from the spec's Placement or Seams: a convention from the architecture document, the line of an ADR that states its decision, or a rule from a nested `AGENTS.md` or `CLAUDE.md`.
