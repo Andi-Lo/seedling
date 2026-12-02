@@ -1,6 +1,6 @@
 # /seed fix — the gap between implement and done
 
-`/seed fix "<verbose bug description>"` resolves **one defect** at its root cause and records it where [the findings fork](#the-findings-fork) says. A review's blocking candidate adds its reproducer block. Each further defect takes its own invocation. Never open a fresh grill → spec → tickets round or invent tracker machinery.
+`/seed fix "<verbose bug description>"` resolves **one defect** at its root cause and records it where [the findings fork](#the-findings-fork) says. A review's blocking candidate adds its reproducer block. A Batch review sends `/seed fix` only a finding whose fix changes behaviour, a Correctness finding among them; every other fix lands in the Batch's bulk commits ([implement](implement.md#the-batch-review)). Each further defect takes its own invocation. Never open a fresh grill → spec → tickets round or invent tracker machinery.
 
 ## 0 — Situate
 
@@ -64,7 +64,7 @@ Re-run the command, interaction, or scenario from the bug description to prove t
 
 Standalone, take the root-cause trace and weigh it against the [capture-worthiness test](remember.md#1--apply-the-capture-worthiness-test) before committing, and `/seed remember` it if it clears the bar.
 
-Called from a Batch review, weigh nothing: write a `Trackbacks:` line in the commit body naming the blocking finding and any wrong first attempt, and a `Lesson <id8> applied: <the evidence its Check names>` line for each lesson that changed what the fix did, a `Lesson <id8> wrong: <why>` line for each Shown lesson whose content was false for it, no line for one that did not fit it, and leave the verdict to the Batch's Lesson sweep ([implement](implement.md#the-lesson-sweep)). A receipt carries these in its `## Trackbacks` section instead.
+Called from a Batch review, weigh nothing: write a `Trackbacks:` line in the commit body naming the finding and any wrong first attempt, and a `Lesson <id8> applied: <the evidence its Check names>` line for each lesson that changed what the fix did, a `Lesson <id8> wrong: <why>` line for each Shown lesson whose content was false for it, no line for one that did not fit it, and leave the verdict to the Batch's Lesson sweep ([implement](implement.md#the-lesson-sweep)). A receipt carries these in its `## Trackbacks` section instead.
 
 Commit per the step-2 route; a receipt closes through `seed.mjs close <ticket path>`, which runs the gate itself. For any other commit, run `seed.mjs gate` in a call of its own first, read its output, then commit: the gate does not run at a commit.
 

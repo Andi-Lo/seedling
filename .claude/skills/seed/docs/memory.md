@@ -102,7 +102,7 @@ own judgment, never unattended and never as a routine close step. It owns the ca
 to `CONTEXT.md` or an ADR, and the entry's type.
 
 - **In a Batch**, the agent records **Trackbacks** in an Issue's `## Trackbacks` section or a fix
-  commit's `Trackbacks:` line. The **Lesson sweep** judges them after the review and routes each to
+  commit's `Trackbacks:` line, never a Batch review's bulk commit, which writes none. The **Lesson sweep** judges them after the review and routes each to
   the log (when `active` or `local`), `CONTEXT.md`, an ADR, or a suggested Issue
   ([implement](../reference/implement.md#the-lesson-sweep)).
 - **Outside a Batch**, `/seed fix` asks the full four-part test after a verified fix. At a guardrail

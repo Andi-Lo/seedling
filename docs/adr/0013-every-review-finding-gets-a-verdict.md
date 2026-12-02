@@ -53,3 +53,8 @@ dropped by default.
   review, which decides whether it halts.
 - A Batch PR now carries commits nobody asked for by name: each is one Finding's fix, linked from
   the end report.
+- **Narrowed (2026-12-03):** a Batch routes a fix by whether it changes behaviour, never by the
+  finding's severity. `/seed fix` takes a behaviour-changing fix, blocking or advisory. Every other
+  fix, blocking or advisory, lands in one commit per originating Issue that lists each finding it
+  fixes and writes no `Trackbacks:` line, so a run of comment findings hands the Lesson sweep no
+  Trackback. This replaces "each is one Finding's fix" above for those fixes.

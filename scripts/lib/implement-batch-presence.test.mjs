@@ -154,11 +154,38 @@ test('/implement runs the Batch review once, leaves the Architecture decision to
   assert.doesNotMatch(read(IMPLEMENT), /ask me if you should hand over/i);
 });
 
-test('/implement applies every fix verdict before the Lesson sweep, one commit per finding', () => {
+test('/implement routes a fix by whether it changes behaviour, not by severity', () => {
   const body = requireSection(IMPLEMENT, '## The Batch review');
-  assert.match(body, /every other \*\*fix\*\* verdict, one commit per finding/);
-  assert.match(body, /changes behaviour goes through `\/seed fix`/);
+  assert.match(body, /The route follows the fix, never the severity/);
+  assert.match(
+    body,
+    /Fix every finding whose fix changes behaviour, blocking or advisory, through `\/seed fix`/,
+  );
+  assert.match(body, /Every Correctness finding is one/);
   assert.match(body, /assertions unchanged/);
+  assert.doesNotMatch(body, /Fix every \*\*blocking\*\* finding through/);
+});
+
+test('/implement applies every other fix in one plain commit per Issue, with no Trackbacks: line', () => {
+  const body = requireSection(IMPLEMENT, '## The Batch review');
+  assert.match(
+    body,
+    /every other \*\*fix\*\* verdict, blocking or advisory, in bulk: one plain commit per originating Issue/,
+  );
+  assert.match(body, /that Issue's `Ticket:` trailer and a body that lists every finding it fixes/);
+  assert.match(body, /A bulk commit writes no `Trackbacks:` line/);
+  assert.match(body, /the end report lists each finding with its verdict and commit/);
+  assert.match(body, /A blocking finding still has to be fixed before the Batch lands/);
+  assert.match(body, /A bulk commit that fails the gate is fixed in place/);
+  assert.match(body, /a finding whose fix needs an assertion changed leaves the commit/);
+  assert.match(
+    body,
+    /the rule applies to that finding's fix, never to the rest of its bulk commit/,
+  );
+});
+
+test('/implement applies every fix verdict before the Lesson sweep', () => {
+  const body = requireSection(IMPLEMENT, '## The Batch review');
   assert.match(body, /the review does not run again/);
   assert.match(body, /Turn a fix you cannot complete into an \*\*ask\*\*/);
   assert.match(body, /list its Trackback with the ask/);
