@@ -17,7 +17,7 @@ Link the tutorial at the installed tag: read the tag from `.claude/skills/seed/V
    - **Yes** → **`/seed spec`**, then **`/seed tickets`** to split it into tracer-bullet Issues, each declaring its **blocking edges** (layout in `.claude/skills/seed/docs/issue-tracker.md`). Then **`/seed implement <spec-path>`** works them as one **Batch**: one **start gate**, each Issue from claim to close, one review per Batch.
    - **No** → **`/seed implement`** in the same context window; a single Issue is a Batch of one.
 
-   [implement](implement.md) holds the start gate, review and fix flow, Lesson sweep, and landing; its tests follow [testing](testing.md). Run **`/seed review`** alone to review a branch or PR against a fixed point, or **`/seed review feature <slug>`** to judge an Effort's architecture over its whole history.
+   [implement](implement.md) holds the start gate, review and fix flow, Lesson sweep, and landing; its tests follow [testing](testing.md). Run **`/seed review`** alone to review a branch or PR against a fixed point, or **`/seed review feature <slug>`** to judge an Effort's architecture across Batches.
 
 ### Context hygiene
 

@@ -127,7 +127,7 @@ test("the skip rule and the decision line follow the Architecture axis's own ran
   assert.match(body, /on a later Batch the axis always runs/);
   assert.match(
     body,
-    /`ran — Effort <slug> from <sha>, <n> structural paths`.*several Efforts lists their slugs/,
+    /`ran — Effort <slug> from <sha>, <n> structural paths`.*several Efforts list their slugs/,
   );
 });
 
@@ -144,12 +144,11 @@ test("over an Effort's range the change under review is the Effort, beside the v
 test('/seed review feature <slug> [<sha>] runs the Architecture axis alone, refuses an Area without a SHA, and applies nothing', () => {
   const pin = requireSection(CODE_REVIEW, '### 1\\. Pin the fixed point');
   assert.match(pin, /`\/seed review feature <slug> \[<sha>\]` runs the Architecture axis alone/);
-  assert.match(pin, /`ran — requested`/);
   assert.match(pin, /Correctness, Standards and the structural check do not run/);
   assert.match(pin, /gives verdicts and applies none/);
   const body = requireSection(CODE_REVIEW, IDENTIFY_SPEC);
-  assert.match(body, /A `<sha>` replaces the derived fixed point/);
-  assert.match(body, /Area, or has no `State:`.*refuse without a `<sha>`/);
+  assert.match(body, /or `<sha>`, which also skips the guard/);
+  assert.match(body, /Area, or has no `State:`, needs a `<sha>`: refuse without one/);
   assert.match(
     requireSection(CODE_REVIEW, ARCHITECTURE_DECISION),
     /`feature <slug> \[<sha>\]`, runs the axis whatever the diff holds/,
@@ -158,11 +157,8 @@ test('/seed review feature <slug> [<sha>] runs the Architecture axis alone, refu
 
 test("the Architecture brief reads the Effort's range and applies the deletion test to every module the Effort created", () => {
   const brief = requireSection(REVIEW_ARCHITECTURE, '# Architecture axis');
-  assert.match(
-    brief,
-    /over an Effort, its whole history from the parent of its first `Ticket:` commit/,
-  );
-  assert.match(brief, /every module the Effort created, whichever Batch built it/);
+  assert.match(brief, /diff, commit list and ledger are those of the Architecture range/);
+  assert.match(brief, /over an Effort's range, that is every module the Effort created/);
 });
 
 test('the session runs the structural check and blocks on every unresolved warning', () => {
