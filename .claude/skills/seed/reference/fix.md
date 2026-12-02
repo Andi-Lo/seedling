@@ -66,7 +66,7 @@ Standalone, take the root-cause trace and weigh it against the [capture-worthine
 
 Called from a Batch review, weigh nothing: write a `Trackbacks:` line in the commit body naming the finding and any wrong first attempt, and a `Lesson <id8> applied: <the evidence its Check names>` line for each lesson that changed what the fix did, a `Lesson <id8> wrong: <why>` line for each Shown lesson whose content was false for it, no line for one that did not fit it, and leave the verdict to the Batch's Lesson sweep ([implement](implement.md#the-lesson-sweep)). A receipt carries these in its `## Trackbacks` section instead.
 
-Commit per the step-2 route; a receipt closes through `seed.mjs close <ticket path>`, which runs the gate itself. For any other commit, run `seed.mjs gate` in a call of its own first, read its output, then commit: the gate does not run at a commit.
+Commit per the step-2 route; a receipt closes through `seed.mjs close <ticket path>`, which runs the gate itself. For any other commit, run `seed.mjs gate` in a call of its own first, read its output, then commit in the next call: the gate does not run at a commit, and a hook denies a `git commit` chained after any command but `git add` and the inspection commands.
 
 A post-close commit joins that ticket's ledger entry ([the Built section](../docs/issue-tracker.md#the-built-section)), so its commit body states the fix in Built terms: each file it created with the convention it follows, and each entry point, seam, or rule it added or changed, or one line saying it changed none.
 

@@ -23,8 +23,8 @@ const PRINTERS = new Set(['echo', 'printf']);
 const ASSIGNMENT = /^[A-Za-z_]\w*=/;
 const WORD_END = /[ \t\r\n;&|<>()]/;
 
-function emptySegment(pipedFrom) {
-  return { words: [], redirects: [], inputs: [], heredocs: [], hereStrings: [], pipedFrom };
+function emptySegment(pipedFrom, nested) {
+  return { words: [], redirects: [], inputs: [], heredocs: [], hereStrings: [], pipedFrom, nested };
 }
 
 function isEmpty(segment) {
@@ -36,7 +36,9 @@ function isEmpty(segment) {
   );
 }
 
-function parseSegments(source) {
+// Shared with the commit-chain guard. A segment inside `$(...)` or backticks carries
+// `nested: true`; it is listed before the segment whose word holds it.
+export function parseSegments(source) {
   const segments = [];
   let pos = 0;
 
@@ -199,13 +201,14 @@ function parseSegments(source) {
   }
 
   function parseList(terminator) {
-    let segment = emptySegment(null);
+    const nested = terminator !== null;
+    let segment = emptySegment(null, nested);
     let pending = [];
     let depth = 0;
     const end = (piped) => {
       const finished = segment;
       if (!isEmpty(finished)) segments.push(finished);
-      segment = emptySegment(piped ? finished : null);
+      segment = emptySegment(piped ? finished : null, nested);
     };
     while (pos < source.length) {
       const ch = source[pos];
@@ -263,7 +266,7 @@ function parseSegments(source) {
   return segments;
 }
 
-function commandOf(segment) {
+export function commandOf(segment) {
   const { words } = segment;
   let index = 0;
   while (

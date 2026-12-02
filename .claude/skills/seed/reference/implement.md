@@ -74,7 +74,7 @@ The main session builds. Delegate only noisy work — broad searches, large read
 
 Once every Issue is terminal, post `🔎 Batch review` and run `/seed review <merge-base>` once over the whole diff, `<merge-base>` being the merge-base with the default branch. Leave the working tree alone while its axes run.
 
-The gate runs when `seed.mjs close` runs and when a turn ends, never at a commit. Before each commit made outside `seed.mjs close` — a review fix, a `/seed fix` commit, the Lesson sweep's — run `seed.mjs gate` in a call of its own, read its output, then commit.
+The gate runs when `seed.mjs close` runs and when a turn ends, never at a commit. Before each commit made outside `seed.mjs close` — a review fix, a `/seed fix` commit, the Lesson sweep's — run `seed.mjs gate` in a call of its own, read its output, then commit in the next call: a hook denies a `git commit` chained after any command but `git add` and the inspection commands.
 
 Act on the [verdicts](review.md#verdicts) in this order. The route follows the fix, never the severity: a fix whose existing tests pass with their assertions unchanged changes no behaviour.
 

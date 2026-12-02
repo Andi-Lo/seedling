@@ -8,7 +8,7 @@ export const DEFAULT_CONFIG = {
   gate: { steps: [] },
   commentRatio: { minRunLines: 6, ratio: 3, exemptFiles: [] },
   setup: { steps: [] },
-  guards: { bashFileWrite: true },
+  guards: { bashFileWrite: true, commitChain: true },
   structure: {
     defaultLimit: 7,
     folderLimits: {},

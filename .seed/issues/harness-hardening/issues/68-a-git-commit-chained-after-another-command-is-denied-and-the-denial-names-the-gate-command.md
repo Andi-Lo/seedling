@@ -1,6 +1,6 @@
 ---
 Title: A git commit chained after another command is denied, and the denial names the gate command
-Status: ready-for-agent
+Status: done
 Blocked by: 65
 ---
 
@@ -20,11 +20,21 @@ The hook carries a switch like the file-write guard's: `guards.commitChain` in `
 
 ## Acceptance criteria
 
-- [ ] A Bash call whose command runs a `git commit` after a segment that is not an allowed git staging or inspection command is denied; the reason names `seed.mjs gate`, says to run it in a call of its own, and quotes the offending earlier segment.
-- [ ] `git add -A && git commit -m x`, a bare `git commit`, `git status && git commit`, and a `cd <dir> && git commit` pass.
-- [ ] `npm run lint; git commit`, `npm test | tail -5 && git commit`, and `node --test file && git commit` are denied.
-- [ ] `git commit` inside a quoted message, a heredoc body or an `echo` argument does not trigger the hook.
-- [ ] The splitter is the file-write guard's, exported and shared; a test of both guards still passes.
-- [ ] `guards.commitChain: false` in `.seed/config.json` turns the hook off.
-- [ ] A test through the hook dispatcher covers a denial, a pass and the off switch; `seed.mjs close`'s own commits, made by a child process, are not affected.
-- [ ] `quality-gate-hooks.md` lists the hook, its allowed-segment rule and the misses above; `implement.md` and `fix.md` no longer tell the agent to chain its checks into a commit.
+- [x] A Bash call whose command runs a `git commit` after a segment that is not an allowed git staging or inspection command is denied; the reason names `seed.mjs gate`, says to run it in a call of its own, and quotes the offending earlier segment.
+- [x] `git add -A && git commit -m x`, a bare `git commit`, `git status && git commit`, and a `cd <dir> && git commit` pass.
+- [x] `npm run lint; git commit`, `npm test | tail -5 && git commit`, and `node --test file && git commit` are denied.
+- [x] `git commit` inside a quoted message, a heredoc body or an `echo` argument does not trigger the hook.
+- [x] The splitter is the file-write guard's, exported and shared; a test of both guards still passes.
+- [x] `guards.commitChain: false` in `.seed/config.json` turns the hook off.
+- [x] A test through the hook dispatcher covers a denial, a pass and the off switch; `seed.mjs close`'s own commits, made by a child process, are not affected.
+- [x] `quality-gate-hooks.md` lists the hook, its allowed-segment rule and the misses above; `implement.md` and `fix.md` no longer tell the agent to chain its checks into a commit.
+
+## Built
+
+- `scripts/hooks/guards/commit-chain-guard.mjs` — `planCommitChainGuard(command)`, a pure decision beside the other Bash guards. It reads the command with the file-write guard's splitter, drops segments nested in `$(...)` or backticks, and denies a top-level `git commit` that has an earlier segment other than `git add`, `status`, `diff`, `log`, `rm`, `mv`, `restore --staged` or `cd`. The reason quotes the first offending segment and names `node .claude/skills/seed/scripts/seed.mjs gate` in a call of its own. A commit's own message feeder (`echo`, `printf` or `cat` piped into it) and an earlier commit are not offenders. `git commit` is read as `git` with `commit` as its first argument, so `git -c k=v commit` and `git -C dir commit` go unseen, as the docs say.
+- `scripts/hooks/guards/commit-chain-guard.test.mjs` — the denials and passes the Issue lists, plus the heredoc and `$(cat <<EOF …)` message forms, a commit named in an `echo`, a quoted string, a heredoc body or a `--grep`, a later commit after a check, and the documented misses.
+- `scripts/hooks/guards/bash-file-write-guard.mjs` — exports `parseSegments` and `commandOf`, and tags each segment inside a command substitution `nested: true`. Without the tag the standard `git commit -m "$(cat <<'EOF' …)"` form reads as a `cat` before the commit. The file-write guard's own tests pass unchanged.
+- `scripts/gate/config.mjs` — `guards.commitChain` defaults to `true`; the one-level merge keeps it on when a project sets only `bashFileWrite`. `scripts/hooks/registry.mjs` registers the guard after the file-write guard.
+- `hooks/dispatch.integration.test.mjs` — a denial, two passes and the off switch through `seed.mjs hook PreToolUse`, including that turning off `bashFileWrite` leaves this guard on. `seed.mjs close`'s own commits run in a child process the hook never sees, and the ritual tests that close an Issue pass.
+- Docs: `quality-gate-hooks.md` lists the hook, its allowed segments, the misses and the switch; `implement.md` and `fix.md` name the denial beside `seed.mjs gate`.
+- Structural note: `hooks/guards/` holds 10 files, past its limit of 7 and already at 8 at the merge-base; this Issue added two and did not split the folder.
