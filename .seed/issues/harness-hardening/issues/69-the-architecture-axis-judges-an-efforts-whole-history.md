@@ -1,6 +1,6 @@
 ---
 Title: The Architecture axis judges an Effort's whole history
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -47,11 +47,23 @@ The Architecture axis therefore takes a wider range than the other axes. This is
 
 ## Acceptance criteria
 
-- [ ] `review.md` gives the Architecture axis the parent of the Effort's first `Ticket:` commit as its fixed point when the spec source is an Effort with a `Ticket:` commit before the review's fixed point, and keeps the review's fixed point for Correctness, Standards, an Area, and a diff with no Feature.
-- [ ] The axis's diff and commit list are scoped to the paths outside `.seed/` that the Effort's `Ticket:` commits touched, plus the review's own diff; a Batch spanning several Efforts uses the earliest fixed point and the union of paths.
-- [ ] Step 2's skip rule evaluates the axis's own range, and the decision line and the `Axes:` line name the Effort and its fixed point.
-- [ ] The Architecture sub-agent receives the ledger entries of every Issue of the Effort in the range, in close order.
-- [ ] The review stops and names the Issue when a `done` Issue of the Effort has no `Ticket:` commit in the range.
-- [ ] `review.md` states, beside the verdicts, that over an Effort's range the change under review is the Effort.
-- [ ] `/seed review feature <slug> [<sha>]` runs the Architecture axis alone over the Effort's range, refuses an Area without a SHA, and applies no verdicts.
-- [ ] The presence tests anchor each rule, and `node --test scripts/lib/*-presence.test.mjs bin/sync.integration.test.mjs` passes.
+- [x] `review.md` gives the Architecture axis the parent of the Effort's first `Ticket:` commit as its fixed point when the spec source is an Effort with a `Ticket:` commit before the review's fixed point, and keeps the review's fixed point for Correctness, Standards, an Area, and a diff with no Feature.
+- [x] The axis's diff and commit list are scoped to the paths outside `.seed/` that the Effort's `Ticket:` commits touched, plus the review's own diff; a Batch spanning several Efforts uses the earliest fixed point and the union of paths.
+- [x] Step 2's skip rule evaluates the axis's own range, and the decision line and the `Axes:` line name the Effort and its fixed point.
+- [x] The Architecture sub-agent receives the ledger entries of every Issue of the Effort in the range, in close order.
+- [x] The review stops and names the Issue when a `done` Issue of the Effort has no `Ticket:` commit in the range.
+- [x] `review.md` states, beside the verdicts, that over an Effort's range the change under review is the Effort.
+- [x] `/seed review feature <slug> [<sha>]` runs the Architecture axis alone over the Effort's range, refuses an Area without a SHA, and applies no verdicts.
+- [x] The presence tests anchor each rule, and `node --test scripts/lib/*-presence.test.mjs bin/sync.integration.test.mjs` passes.
+
+## Built
+
+- No file created. The rules live in existing files, which keep their placement: the reference files stay flat under `reference/`, and the presence tests stay beside the others in `scripts/lib/`.
+- `reference/review.md`:
+  - Step 3 gains "The Architecture range", the derivation of the axis's fixed point, the lost-trailer guard, the path scope and the ledger. Step 1 gains the `feature <slug> [<sha>]` form. Step 2's skip rule and decision line name the axis's own range, with a new `ran — Effort <slug> from <sha>, <n> structural paths` line. Step 5 hands the Architecture sub-agent its own diff command, commit list and ledger. A sentence beside the verdicts says the Effort is the change under review over its range.
+  - Choices the Issue left open: a Batch spanning several Efforts takes the earliest fixed point, found by ancestry, and the union of their paths. `feature <slug>` with a SHA skips the guard, since the user named the fixed point. The standalone form runs no structural check, which judges a branch's diff. A Feature with no `State:` is treated as an Area.
+- `reference/review-architecture.md`: the brief points at the Architecture range's diff, commits and ledger, and runs the deletion test over every module the Effort created.
+- `reference/implement.md`: the end report's `Axes:` line names the Effort and its fixed point. `reference/help.md` and `README.md` name `/seed review feature <slug>`.
+- Seams: the `feature <slug> [<sha>]` argument of `/seed review`. No `seed.mjs` subcommand, per the Issue and ADR 0007.
+- Presence tests: `batch-review-presence.test.mjs` anchors each rule, and `implement-batch-presence.test.mjs` anchors the `Axes:` line. The existing decision-line test now accepts the reworded `Requested` rule.
+- Lesson cdf984a6 applied: `node --test scripts/lib/*-presence.test.mjs bin/sync.integration.test.mjs` ran after rewording and passed, 132 tests.

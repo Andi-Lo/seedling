@@ -109,7 +109,7 @@ Post `🏁 Batch complete` (or the `🛑` report on a halt), then:
 - the branch and its commits;
 - each Issue's outcome — plain `done` closes counted, anything else named;
 - every Issue added or split by re-planning;
-- an `Axes:` line naming every review axis that ran and, when Architecture was skipped, the reason its decision line gives;
+- an `Axes:` line naming every review axis that ran and, when Architecture was skipped, the reason its decision line gives, and, when it ran over an Effort's range, that Effort and its fixed point;
 - the review's findings, one line each — `<axis> · <severity> · <finding> → <verdict>: <commit | reason | question and recommendation | suggested Issue>` — with per-axis counts;
 - out-of-scope findings for the user's decision, issue verdicts among them;
 - `Lessons` — one line per Trackback: `→ recorded as <route>`, `not recorded because <reason>`, or `→ missed lesson <id8>: sharpened its <When | Do and Check>`, or one line saying the Batch had no Trackbacks; then one line naming the lessons applied in the Batch by short id, or none. On a halt, `Trackbacks so far` replaces `Lessons`;

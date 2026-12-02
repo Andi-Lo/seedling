@@ -4,7 +4,7 @@ Reviews the diff from a fixed point to `HEAD` along separate axes, each run by i
 
 - **Correctness** — does the code do what the spec and its Issues asked, without bugs? Brief: [Correctness axis](review-correctness.md).
 - **Standards** — does the code follow the repo's documented standards, the smell baseline, the code-comments rules, and the size-limit rule? Brief: [Standards axis](review-standards.md).
-- **Architecture** — does the change follow the conventions, decisions, and folder rules the architecture sources state, and the Built sections? Brief: [Architecture axis](review-architecture.md). Runs unless step 2 skips it, which it does only for a diff that changes no structure.
+- **Architecture** — does the change follow the conventions, decisions, and folder rules the architecture sources state, and the Built sections? Brief: [Architecture axis](review-architecture.md). Runs unless step 2 skips it, which it does only for a diff that changes no structure. Over an Effort it reads a wider range than the other axes ([step 3](#3-identify-the-spec-source)).
 
 The session runs the **structural check** (`seed.mjs check-structure`) itself in step 5.
 
@@ -35,6 +35,8 @@ Every finding gets exactly one verdict, independent of its severity.
 - **ask** — a design choice the spec and conventions leave open: the options and a recommended answer.
 - **issue** — a problem that would exist without the change under review: a suggested Issue title, routed through the findings fork in `.claude/rules/seedling.md`. Run `seed.mjs new-issue` only once the user agrees.
 
+Over an Effort's range the change under review is the Effort: a module the Effort created gets a fix, and what predates the range gets an issue. A fix that restructures a module carries the `Ticket:` trailer of the Issue whose Built section names it.
+
 **The default is fix.** A fix that would trip one of [implement](implement.md#stop-conditions)'s stop conditions (a file outside the spec's area, an interface change, an open design choice) is an ask instead; a blocking finding stays fix, and the Batch halts on that stop condition.
 
 **A Correctness suspicion without a reproducer is an ask**, carrying what was tried and a recommended next step. It is a false positive only with the `file:line` that handles it or a passing test that targets it. It becomes a fix only once you propose a reproducer yourself, which makes it a blocking candidate. Failing to write one is no evidence that the bug is absent.
@@ -45,7 +47,9 @@ Every finding gets exactly one verdict, independent of its severity.
 
 ### 1. Pin the fixed point
 
-The fixed point is the user's argument other than `architecture`: a SHA, branch, tag, or `HEAD~5`. If there is none, ask. A Batch passes its branch's merge-base with the default branch.
+The fixed point is the user's argument other than `architecture` and `feature <slug> [<sha>]`: a SHA, branch, tag, or `HEAD~5`. If there is none, ask. A Batch passes its branch's merge-base with the default branch.
+
+`/seed review feature <slug> [<sha>]` runs the Architecture axis alone over an Effort's range ([step 3](#3-identify-the-spec-source)), with no review fixed point and no diff command below. Correctness, Standards and the structural check do not run. Like every standalone review, it gives verdicts and applies none.
 
 The diff command is `git diff <fixed-point>...HEAD`; the commit list is `git log <fixed-point>..HEAD --oneline`. Stop here if `git rev-parse <fixed-point>` fails or the diff is empty.
 
@@ -53,16 +57,17 @@ The review reads committed work only. While the axes run, nobody writes to the w
 
 ### 2. Architecture: on unless the diff changes no structure
 
-The Architecture axis runs by default. Decide whether it runs once step 3 has collected the ledger, taking the first rule that holds:
+The Architecture axis runs by default. Decide whether it runs once step 3 has collected the ledger and the axis's range, taking the first rule that holds:
 
-1. **Requested.** The argument `architecture` runs the axis whatever the diff holds.
-2. **Structural paths.** Run `git diff --name-status --find-renames <fixed-point>...HEAD`. A path is structural when its status is `A` (added), `D` (deleted) or `R` (renamed or moved, printed with a score such as `R100`), and the path, or either path of a rename, lies outside `.seed/`. The resolved architecture document ([Architecture sources](../docs/architecture-document.md)) is structural whatever its status. Any structural path runs the axis.
+1. **Requested.** The argument `architecture`, or `feature <slug> [<sha>]`, runs the axis whatever the diff holds.
+2. **Structural paths.** Run `git diff --name-status --find-renames <fixed-point>...HEAD` over the axis's own range ([step 3](#3-identify-the-spec-source)). Over an Effort's range its modules are added paths, so on a later Batch the axis always runs. A path is structural when its status is `A` (added), `D` (deleted) or `R` (renamed or moved, printed with a score such as `R100`), and the path, or either path of a rename, lies outside `.seed/`. The resolved architecture document ([Architecture sources](../docs/architecture-document.md)) is structural whatever its status. Any structural path runs the axis.
 3. **Opted in by the ledger.** A Built section or `Ticket:` commit body in the ledger that names a split, a move, a new export or a new seam runs the axis.
 4. **Skipped.** With none of these, skip the axis. A diff whose every path outside `.seed/` is `M` (modified) or `T` (type changed) is the one reason: a small diff, a docs-only change or a single Issue is no reason to skip.
 
 The decision is the first line under `## Architecture`, one of:
 
 - `ran — <n> structural paths`
+- `ran — Effort <slug> from <sha>, <n> structural paths`, over an Effort's range: `<sha>` is the axis's fixed point, and several Efforts list their slugs
 - `ran — opted in: <Issue>: <quoted Built line>`
 - `ran — requested`
 - `skipped — no structural change: <the command> lists <n> paths, all M or T, or under .seed/`
@@ -78,13 +83,24 @@ Find the spec, in this order:
 
 Collect each Issue's [ledger entry](../docs/issue-tracker.md#the-built-section), in close order: its `## Built` section plus the later commits carrying its `Ticket:` trailer (`git log --grep='Ticket: <issue path>' <fixed-point>..HEAD`).
 
+**The Architecture range.** Correctness and Standards read the review's fixed point. The Architecture axis reads an Effort's whole history, since a module an earlier Batch created sits before a later Batch's fixed point and no later review would judge it. For each Feature the spec source names whose `spec.md` carries `State: effort`:
+
+1. **Fixed point.** The first line of `git log --reverse --format=%h --grep='Ticket: .seed/issues/<slug>/'` is the Feature's first `Ticket:` commit. When `git log <fixed-point>..HEAD` does not list it, the Feature's fixed point is its parent, `<sha>~1`; otherwise this is the Effort's first Batch and nothing widens. A Feature with `State: area`, or none, keeps the review's fixed point. Several Efforts take the earliest of theirs.
+2. **Guard.** Every `done` Issue of the Feature needs a `Ticket:` commit in `<axis-fixed-point>..HEAD`, found with the ledger's grep. Stop and name the first Issue that has none: a squash or rewrite dropped its trailer and would move the fixed point forward unseen. `feature <slug> <sha>` goes on.
+3. **Path scope.** The axis judges the paths outside `.seed/` that the Feature's `Ticket:` commits touched, from `git log --name-only --format= --grep='Ticket: .seed/issues/<slug>/' <axis-fixed-point>..HEAD`, plus the paths of the review's own diff; unrelated work in the range stays out. Several Efforts take the union. The diff command is `git diff <axis-fixed-point>...HEAD -- <paths>`, the commit list `git log <axis-fixed-point>..HEAD --oneline -- <paths>`.
+4. **Ledger.** The Architecture ledger holds every Issue of the Feature with a `Ticket:` commit in `<axis-fixed-point>..HEAD`, in close order.
+
+With no widening the axis keeps the review's fixed point, diff, commit list and ledger.
+
+`/seed review feature <slug> [<sha>]` takes the named Feature as the only Feature and the spec source. Its fixed point is the parent of the Feature's first `Ticket:` commit, or `<sha>`, which also skips the guard. A Feature that is an Area, or has no `State:`, needs a `<sha>`: refuse without one. With no review diff to add, its path scope is the `Ticket:` commits' paths alone.
+
 ### 4. Identify the standards sources
 
 Any file that documents how to write code, such as `CODING_STANDARDS.md`, `CONTRIBUTING.md`, or `.claude/rules/`.
 
 ### 5. Spawn every axis, in parallel
 
-Give each sub-agent the diff command, the commit list, and pointers, never pasted text. End each brief with: "Label every finding **blocking** or **advisory** per [review](review.md#severity), with the evidence a blocking finding needs, and attach a proposed change shaped as a **fix** verdict ([review](review.md#verdicts)). One line per finding, no preamble."
+Give each sub-agent the diff command, the commit list, and pointers, never pasted text. The Architecture sub-agent gets its own range's diff command, commit list and ledger ([step 3](#3-identify-the-spec-source)). End each brief with: "Label every finding **blocking** or **advisory** per [review](review.md#severity), with the evidence a blocking finding needs, and attach a proposed change shaped as a **fix** verdict ([review](review.md#verdicts)). One line per finding, no preamble."
 
 - **Correctness** — [review-correctness](review-correctness.md), [testing](testing.md), the spec, the Issues, and their ledger entries.
 - **Standards** — [review-standards](review-standards.md), [testing](testing.md), [code-comments](code-comments.md), and the standards sources.
