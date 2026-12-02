@@ -299,6 +299,19 @@ test('PostToolUse honours a comment-ratio exemption from .seed/config.json', () 
     assert.deepEqual(decision, {});
   }));
 
+test('PostToolUse blocks a TypeScript comment essay, and SEED_SKIP_COMMENT_GATE=1 bypasses it', () =>
+  withRepo((repo) => {
+    const file = path.join(repo, 'essay.ts');
+    const essay = Array.from({ length: 13 }, (_, i) => `// line ${i} of a long essay`).join('\n');
+    writeFileSync(
+      file,
+      `// header\nimport {} from "x";\n\n${essay}\nexport const x: number = 1;\n`,
+    );
+    const payload = { tool_name: 'Write', tool_input: { file_path: file, content: 'x' } };
+    assert.equal(hookTwice(repo, 'PostToolUse', payload).decision, 'block');
+    assert.deepEqual(hook(repo, 'PostToolUse', payload, { SEED_SKIP_COMMENT_GATE: '1' }), {});
+  }));
+
 test('PostToolUse blocks the edit that sets Status: done while a criterion is unchecked', () =>
   withRepo((repo) => {
     const ticketPath = path.join(repo, TICKET);
