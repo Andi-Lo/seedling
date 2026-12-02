@@ -49,3 +49,13 @@ How a Batch runs — the start gate, stop conditions, re-planning, delegation, l
 - **Plan an idea unattended and build it** (`/orchestrate`'s idea mode) — reshaped into the Spike.
   Planning unattended skips the grill, so it is acceptable only when the result is judged instead,
   on a branch that can be thrown away.
+
+## Consequences
+
+- **Narrowed (2026-12-02):** in a Batch review of an Effort, the Architecture axis judges the
+  Effort's whole history, from the parent of its first `Ticket:` commit, while Correctness and
+  Standards keep the merge-base. Modules an earlier Batch created sit before a later Batch's
+  merge-base, so no Batch review would judge them again. One review per Batch still holds: a
+  separate Feature-level pass would re-read the Batch's diff, which the wider range already
+  contains. An Area keeps the merge-base, since its Issues build no single design. Decided in
+  harness-hardening Issue 69.

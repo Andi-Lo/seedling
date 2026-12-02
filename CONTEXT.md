@@ -156,9 +156,14 @@ _Avoid_: Progress log, ledger file — there is no separate file; the ledger is 
 One problem a review axis reports, carrying a severity — blocking or advisory — and exactly one verdict: fix, leave, ask, or issue.
 _Avoid_: Triage — that word belongs to `/seed triage` and its Issue statuses.
 
+**Feature review**:
+The Architecture axis's range over an **Effort**'s whole history: from the parent of its first `Ticket:` commit, scoped to the paths its `Ticket:` commits touched. Inside a **Batch** review it replaces the merge-base for that axis alone; on its own it runs as `/seed review feature <slug>`.
+_Avoid_: Final review, second review — it runs inside every Batch review of an Effort, not as a pass of its own at the end.
+
 ## Relationships (workflow)
 
 - A **Batch** gets exactly one review, before its PR, however many sessions it took.
+- In a **Batch** review of an **Effort**, the Architecture axis is a **Feature review**; for an **Area** it keeps the merge-base.
 - Every **Finding** gets exactly one verdict, as every **Trackback** gets one in the **Lesson sweep**.
 - Every closed **Issue** in a **Batch** carries a **Built section**; a **Closure note** stays rare and separate.
 - A **Spike** is a **Batch** whose **Spec** and **Issues** never reach the default branch unless it is kept.
