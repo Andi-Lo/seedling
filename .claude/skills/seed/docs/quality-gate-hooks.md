@@ -1,6 +1,6 @@
 # Quality gate hooks
 
-Claude Code hooks enforce formatting, linting and the quality gate; no git pre-commit hook or CI does. `seed close` runs the same gate before it commits and refuses to commit when a step fails.
+Claude Code hooks enforce formatting, linting and the quality gate; no git pre-commit hook or CI does. The gate runs at two moments: the `Stop` hook runs it at the end of a turn, and `seed close` runs it before it commits and refuses to commit when a step fails. A commit made by hand in between, such as a review fix or a `/seed fix` commit, meets no gate: run `seed.mjs gate` in a call of its own before it, read its output, then commit.
 
 ## The dispatcher
 
@@ -32,6 +32,8 @@ Each hook's decision logic is a pure, unit-tested function beside the registry. 
 The gate runs the built-in checks, `seed.mjs validate` and `seed.mjs validate-memory` (listed by `builtInSteps()` in `.claude/skills/seed/scripts/gate/run-gate.mjs`), then the consumer's `gate.steps` from `.seed/config.json`, in order, stopping at the first failure. On a failure it returns `{"decision": "block", "reason": "<that step's own output>"}`. Seedling's own config adds `seed.mjs check-bundle`; a consumer's gate leaves it out, since **Sync** overwrites a consumer's bundle, but it still runs by hand or as a consumer step.
 
 Exception: when `.seed/.local/sessions.json` holds a **live foreign claim** — another session's binding with no `closedAt` — the gate reports the failure once as a `systemMessage` naming that ticket instead of blocking. A subagent working in its parent's worktree would otherwise fail the parent's gate.
+
+`seed.mjs gate` runs the same gate at the `Stop` moment — the same `runGate` call, so `on`, `skipIfUnchanged` and `SEED_SKIP_BUILT_IN_GATE_STEPS` behave as they do at a turn's end, and a step marked `"on": ["close"]` stays off it. It prints a failing step's name and whole output and exits non-zero; on a pass it exits 0. It is the check an agent runs before a commit made outside `seed.mjs close`, because it needs no knowledge of the project's lint and type-check commands and has no output to trim.
 
 A step is `{ "name", "command", "skipIfUnchanged"?, "on"? }`.
 

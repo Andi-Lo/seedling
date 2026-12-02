@@ -1,6 +1,6 @@
 ---
 Title: A gate command runs the gate in one call, and the docs say when the gate runs
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -18,9 +18,21 @@ Decided against, after review: a hook that runs the gate on every `git commit`. 
 
 ## Acceptance criteria
 
-- [ ] `seed.mjs gate` runs the built-in checks and the project's gate steps that run at the Stop moment, prints a failure's step name and output untrimmed, and exits 0 on a pass and non-zero on a failure.
-- [ ] It honours the project's step settings (`on`, `skipIfUnchanged`) and `SEED_SKIP_BUILT_IN_GATE_STEPS` exactly as the Stop hook does, because it shares the Stop hook's code path.
-- [ ] A test runs it in a scratch repository with a passing and a failing step.
-- [ ] `implement.md` no longer says the gate runs on every commit, and `implement.md` and `fix.md` name `seed.mjs gate`, run in its own call, as the check before a commit made outside `seed.mjs close`.
-- [ ] `quality-gate-hooks.md` lists the command and states the two moments the gate runs.
-- [ ] The router's command list in `seed.mjs`'s usage line names `gate`.
+- [x] `seed.mjs gate` runs the built-in checks and the project's gate steps that run at the Stop moment, prints a failure's step name and output untrimmed, and exits 0 on a pass and non-zero on a failure.
+- [x] It honours the project's step settings (`on`, `skipIfUnchanged`) and `SEED_SKIP_BUILT_IN_GATE_STEPS` exactly as the Stop hook does, because it shares the Stop hook's code path.
+- [x] A test runs it in a scratch repository with a passing and a failing step.
+- [x] `implement.md` no longer says the gate runs on every commit, and `implement.md` and `fix.md` name `seed.mjs gate`, run in its own call, as the check before a commit made outside `seed.mjs close`.
+- [x] `quality-gate-hooks.md` lists the command and states the two moments the gate runs.
+- [x] The router's command list in `seed.mjs`'s usage line names `gate`.
+
+## Built
+
+- `scripts/gate/gate-command.mjs` — the `seed.mjs gate` entry, beside `run-gate.mjs` in the gate feature folder. It calls `runGate(root, { moment: 'stop' })`, the Stop hook's own call, and formats a failure with `buildGateFailureDecision`, so a timeout reads as a timeout and the output is whole. It resolves the root with `resolveGateCwd`, as the Stop hook does. Exit code 0 on a pass, 1 on a failure.
+- `scripts/gate/gate-command.integration.test.mjs` — runs the real entry in a scratch repository from the ritual fixture: a pass, a failure with 300 lines of output, a stop at the first failure, an `on: ["close"]` step skipped, `skipIfUnchanged` honoured, and the built-in checks run or skipped by `SEED_SKIP_BUILT_IN_GATE_STEPS`. It is an integration test because it runs a command end to end.
+- `seed.mjs` — registers `gate`; the usage line takes its names from the command table.
+- Docs: `quality-gate-hooks.md` states the two moments and describes the command; `implement.md` says the gate runs at `close` and at a turn's end, never at a commit, and sends every commit outside `close` through `seed.mjs gate` in its own call; `fix.md` step 6 says the same, and step 5 points at the command.
+- Lesson cdf984a6 applied: `node --test scripts/lib/*-presence.test.mjs bin/sync.integration.test.mjs` passed 125 of 125 after the rewording. The first run failed on `implement-batch-presence.test.mjs`, which pins "the review does not run again" in lower case.
+
+## Trackbacks
+
+- The first presence run failed: my rewording capitalised a phrase `implement-batch-presence.test.mjs` pins in lower case.

@@ -21,6 +21,7 @@ const COMMANDS = {
   hook: 'hooks/hook.mjs',
   'check-structure': 'gate/structure/check-structure.mjs',
   'check-bundle': 'gate/contract/check-bundle.mjs',
+  gate: 'gate/gate-command.mjs',
   rules: 'instructions/write-rules.mjs',
 };
 

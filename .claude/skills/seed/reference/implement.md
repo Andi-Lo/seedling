@@ -74,11 +74,13 @@ The main session builds. Delegate only noisy work — broad searches, large read
 
 Once every Issue is terminal, post `🔎 Batch review` and run `/seed review <merge-base>` once over the whole diff, `<merge-base>` being the merge-base with the default branch. Leave the working tree alone while its axes run.
 
+The gate runs when `seed.mjs close` runs and when a turn ends, never at a commit. Before each commit made outside `seed.mjs close` — a review fix, a `/seed fix` commit, the Lesson sweep's — run `seed.mjs gate` in a call of its own, read its output, then commit.
+
 Act on the [verdicts](review.md#verdicts) in this order:
 
 1. Fix every **blocking** finding through `/seed fix`, one invocation each. A Correctness candidate passes its reproducer to `/seed fix` as the failing test; a candidate whose reproducer passes is dropped as a false positive, never a halt. Each fix records a `Trackbacks:` line in its commit body ([fix](fix.md#6--verify-and-commit)).
 2. Resolve every structural warning by restructuring or by an exemption with a reason in the structural check's configuration.
-3. Apply every other **fix** verdict, one commit per finding. A fix that changes behaviour goes through `/seed fix`, its `Trackbacks:` line naming the finding. A fix whose existing tests pass with their assertions unchanged is a plain commit with the originating Issue's `Ticket:` trailer and a body in Built terms. A fix that needs an assertion changed changes behaviour. The gate runs on every commit; the review does not run again.
+3. Apply every other **fix** verdict, one commit per finding. A fix that changes behaviour goes through `/seed fix`, its `Trackbacks:` line naming the finding. A fix whose existing tests pass with their assertions unchanged is a plain commit with the originating Issue's `Ticket:` trailer and a body in Built terms. A fix that needs an assertion changed changes behaviour. Each commit follows `seed.mjs gate`; the review does not run again.
 4. Turn a fix you cannot complete into an **ask** carrying what was found, and list its Trackback with the ask. Discard a plain fix that fails the gate twice, reverting it if committed. A `/seed fix` on an advisory finding that hits a [guardrail](fix.md#guardrails--stop-instead-of-grinding) has already ended.
 5. Carry every **ask** to the end report and the PR description, and every **issue** verdict to the end report's out-of-scope findings.
 
