@@ -59,7 +59,7 @@ test('Architecture runs unless git shows no added, deleted or renamed path outsi
 
 test('the ledger opts the axis in, the argument forces it on, and the decision opens ## Architecture', () => {
   const body = requireSection(CODE_REVIEW, ARCHITECTURE_DECISION);
-  assert.match(body, /argument `architecture` runs the axis whatever the diff holds/);
+  assert.match(body, /argument `architecture`, or .*, runs the axis whatever the diff holds/);
   assert.match(
     body,
     /Built section or `Ticket:` commit body.*names a split, a move, a new export or a new seam/,
@@ -76,6 +76,93 @@ test('the ledger opts the axis in, the argument forces it on, and the decision o
     requireSection(CODE_REVIEW, '### 8\\. Aggregate'),
     /`## Architecture` always appears: it opens with step 2's decision line/,
   );
+});
+
+const IDENTIFY_SPEC = '### 3\\. Identify the spec source';
+
+test("the Architecture axis starts at the parent of an Effort's first Ticket commit, the other axes at the review's fixed point", () => {
+  const body = requireSection(CODE_REVIEW, IDENTIFY_SPEC);
+  assert.match(body, /Correctness and Standards read the review's fixed point/);
+  assert.match(body, /`State: effort`/);
+  assert.match(
+    body,
+    /first line of `git log --reverse --format=%h --grep='Ticket: \.seed\/issues\/<slug>\/'`/,
+  );
+  assert.match(body, /does not list it.*parent, `<sha>~1`/);
+  assert.match(body, /first Batch/);
+  assert.match(body, /`State: area`, or none, keeps the review's fixed point/);
+  assert.match(body, /earliest of theirs/);
+  assert.doesNotMatch(body, /\| head/);
+});
+
+test("the Architecture axis scopes its diff and commits to the Effort's Ticket-commit paths plus the review's own diff", () => {
+  const body = requireSection(CODE_REVIEW, IDENTIFY_SPEC);
+  assert.match(
+    body,
+    /`git log --name-only --format= --grep='Ticket: \.seed\/issues\/<slug>\/' <axis-fixed-point>\.\.HEAD`/,
+  );
+  assert.match(body, /plus the paths of the review's own diff/);
+  assert.match(body, /union/);
+  assert.match(body, /`git diff <axis-fixed-point>\.\.\.HEAD -- <paths>`/);
+  assert.match(body, /`git log <axis-fixed-point>\.\.HEAD --oneline -- <paths>`/);
+  assert.match(
+    requireSection(CODE_REVIEW, '### 5\\. Spawn every axis, in parallel'),
+    /Architecture sub-agent gets its own range's diff command, commit list and ledger/,
+  );
+});
+
+test('the Architecture ledger holds every Issue of the Effort in its range, and a done Issue without a Ticket commit stops the review', () => {
+  const body = requireSection(CODE_REVIEW, IDENTIFY_SPEC);
+  assert.match(
+    body,
+    /ledger holds every Issue of the Feature with a `Ticket:` commit in `<axis-fixed-point>\.\.HEAD`, in close order/,
+  );
+  assert.match(body, /Every `done` Issue of the Feature needs a `Ticket:` commit/);
+  assert.match(body, /Stop and name the first Issue that has none/);
+});
+
+test("the skip rule and the decision line follow the Architecture axis's own range", () => {
+  const body = requireSection(CODE_REVIEW, ARCHITECTURE_DECISION);
+  assert.match(body, /over the axis's own range/);
+  assert.match(body, /on a later Batch the axis always runs/);
+  assert.match(
+    body,
+    /`ran — Effort <slug> from <sha>, <n> structural paths`.*several Efforts lists their slugs/,
+  );
+});
+
+test("over an Effort's range the change under review is the Effort, beside the verdicts", () => {
+  const body = requireSection(CODE_REVIEW, '## Verdicts');
+  assert.match(body, /the change under review is the Effort/);
+  assert.match(
+    body,
+    /a module the Effort created gets a fix, and what predates the range gets an issue/,
+  );
+  assert.match(body, /carries the `Ticket:` trailer of the Issue whose Built section names it/);
+});
+
+test('/seed review feature <slug> [<sha>] runs the Architecture axis alone, refuses an Area without a SHA, and applies nothing', () => {
+  const pin = requireSection(CODE_REVIEW, '### 1\\. Pin the fixed point');
+  assert.match(pin, /`\/seed review feature <slug> \[<sha>\]` runs the Architecture axis alone/);
+  assert.match(pin, /`ran — requested`/);
+  assert.match(pin, /Correctness, Standards and the structural check do not run/);
+  assert.match(pin, /gives verdicts and applies none/);
+  const body = requireSection(CODE_REVIEW, IDENTIFY_SPEC);
+  assert.match(body, /A `<sha>` replaces the derived fixed point/);
+  assert.match(body, /Area, or has no `State:`.*refuse without a `<sha>`/);
+  assert.match(
+    requireSection(CODE_REVIEW, ARCHITECTURE_DECISION),
+    /`feature <slug> \[<sha>\]`, runs the axis whatever the diff holds/,
+  );
+});
+
+test("the Architecture brief reads the Effort's range and applies the deletion test to every module the Effort created", () => {
+  const brief = requireSection(REVIEW_ARCHITECTURE, '# Architecture axis');
+  assert.match(
+    brief,
+    /over an Effort, its whole history from the parent of its first `Ticket:` commit/,
+  );
+  assert.match(brief, /every module the Effort created, whichever Batch built it/);
 });
 
 test('the session runs the structural check and blocks on every unresolved warning', () => {

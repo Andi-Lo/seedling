@@ -27,7 +27,7 @@ flowchart LR
 - **grill** — `/seed grill` interviews you about the idea against `CONTEXT.md` and the ADRs, then `/seed spec` writes the spec. Not sure of the domain yet? `/seed explore` drafts a spec for you to react to; `/seed spike` builds the idea unattended so you can judge the result instead.
 - **tickets** — `/seed tickets` cuts the spec into tracer-bullet Issues, each declaring what blocks it.
 - **implement** — in a worktree, `/seed implement <spec>` shows one start gate, then claims, builds and closes each Issue in dependency order.
-- **close** — `seed.mjs close` checks every acceptance criterion and the Built section, runs the gate, and commits. After the last Issue, `/seed review` reviews the Batch's diff on Correctness and Standards, plus Architecture unless the diff changes no structure, and gives every finding a verdict; the Batch then applies every fix, blocking findings through `/seed fix`.
+- **close** — `seed.mjs close` checks every acceptance criterion and the Built section, runs the gate, and commits. After the last Issue, `/seed review` reviews the Batch's diff on Correctness and Standards, plus Architecture unless the diff changes no structure (over an Effort's whole history, not only the Batch), and gives every finding a verdict; the Batch then applies every fix, blocking findings through `/seed fix`.
 
 Grill, spec and tickets are conversations: the agent asks, you decide. Keep them in one window. Implement and close are the agent working, you reviewing.
 
@@ -45,6 +45,7 @@ Grill, spec and tickets are conversations: the agent asks, you decide. Keep them
 | Record something you found but aren't fixing now    | a `seed.mjs new-issue` receipt, then move on            |
 | Fix something that doesn't work as intended         | `/seed fix "<bug description>"`, pre- or post-close     |
 | Review a branch or PR                               | `/seed review <fixed point>`                            |
+| Judge an Effort's architecture over its history     | `/seed review feature <slug>`                           |
 | Keep a lesson the next session shouldn't re-pay for | `/seed remember`, once memory is active                 |
 | Abandon an Issue                                    | `seed.mjs close <path> --status wontfix`                |
 | Handle incoming bugs and requests you didn't write  | `/seed triage`                                          |

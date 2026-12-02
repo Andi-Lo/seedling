@@ -188,6 +188,10 @@ test('the end report and the PR description carry the Axes line', () => {
     /an `Axes:` line naming every review axis that ran.*when Architecture was skipped/,
   );
   assert.match(report, /PR description.*carrying the `Axes:` line/);
+  assert.match(
+    report,
+    /Architecture ran over an Effort's range, the line names the Effort and its fixed point/,
+  );
 });
 
 test('/implement states the re-planning, delegation, and landing rules', () => {
