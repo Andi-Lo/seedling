@@ -1,6 +1,6 @@
 ---
 Title: Split hooks/guards by sub-concern, which holds 10 files past its limit of 7
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -17,7 +17,14 @@ Move files only: no behaviour change, test assertions unchanged, only import pat
 
 ## Acceptance criteria
 
-- [ ] `hooks/guards/` holds no code file directly; `guards/bash/` and `guards/edits/` hold the ten files as listed.
-- [ ] `seed.mjs check-structure` reports no structural note for `hooks/guards/`.
-- [ ] No test assertion changed; every test file in the moved folders passes unchanged apart from its import paths.
-- [ ] `registry.mjs` and every doc or test that names a guard's path point at the new location, and the presence, parity and sync tests pass.
+- [x] `hooks/guards/` holds no code file directly; `guards/bash/` and `guards/edits/` hold the ten files as listed.
+- [x] `seed.mjs check-structure` reports no structural note for `hooks/guards/`.
+- [x] No test assertion changed; every test file in the moved folders passes unchanged apart from its import paths.
+- [x] `registry.mjs` and every doc or test that names a guard's path point at the new location, and the presence, parity and sync tests pass.
+
+## Built
+
+- `scripts/hooks/guards/` now holds `bash/` (`bash-file-write-guard`, `commit-chain-guard`, `unbounded-find-guard`, each with its test) and `edits/` (`env-block`, `ticket-creation-guard`, each with its test). The moves ran through `git mv`, so history follows each file.
+- Only import paths changed: `env-block.mjs` and `ticket-creation-guard.mjs` reach `tracker/tracker.mjs` through `../../../`, and `registry.mjs` imports the five guards from their new folders. `commit-chain-guard.mjs` still imports the splitter from the sibling `bash-file-write-guard.mjs`. No test assertion changed.
+- No doc and no structural exemption names a guard path: `quality-gate-hooks.md` and `ARCHITECTURE.md` name the guards by title, and `.seed/config.json` exempts no folder. `seed.mjs check-structure` reports no warning.
+- The moved, dispatcher, presence and sync tests pass (122 of 122).
