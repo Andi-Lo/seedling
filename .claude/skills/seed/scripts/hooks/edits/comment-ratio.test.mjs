@@ -101,6 +101,126 @@ test('scores a *.test.mjs file under the same rule, no exemption', () => {
   assert.equal(plan.block, true);
 });
 
+const TS_EXTENSIONS = ['ts', 'tsx', 'mts', 'cts'];
+
+function lineComments(count) {
+  return Array.from({ length: count }, (_, i) => `// explanation line ${i}`).join('\n');
+}
+
+function blockComment(count) {
+  const body = Array.from({ length: count - 2 }, (_, i) => ` * explanation line ${i}`);
+  return ['/**', ...body, ' */'].join('\n');
+}
+
+// The ownership header and the run under test are two runs, since the first run is exempt.
+function withHeader(run, code) {
+  return `// header\nimport {} from 'x';\n\n${run}\n${code}\n`;
+}
+
+test('an essay over a one-line export blocks in every TypeScript extension with the .js reason shape', () => {
+  const content = withHeader(lineComments(13), 'export const x: number = 1;');
+  for (const extension of ['js', ...TS_EXTENSIONS]) {
+    const plan = planCommentRatioGate(`lib/essay.${extension}`, content, CONFIG);
+    assert.equal(plan.block, true, extension);
+    assert.match(plan.reason, /^lib\/essay\.\w+:4-16: 13 comment lines over 1 lines of code$/);
+  }
+});
+
+test('a JSDoc block over a typed function scores the function body as its code', () => {
+  const typed = [
+    'export function f(a: { n: number }, b: string): Array<{ y: string }> {',
+    '  const out: Array<{ y: string }> = [];',
+    '  out.push({ y: b });',
+    '  return out;',
+    '}',
+  ].join('\n');
+  const untyped = [
+    'export function f(a, b) {',
+    '  const out = [];',
+    '  out.push({ y: b });',
+    '  return out;',
+    '}',
+  ].join('\n');
+  for (const count of [7, 20]) {
+    const ts = planCommentRatioGate('lib/f.ts', withHeader(blockComment(count), typed), CONFIG);
+    const js = planCommentRatioGate('lib/f.js', withHeader(blockComment(count), untyped), CONFIG);
+    assert.equal(ts.block, js.block, `${count} lines`);
+    assert.equal(ts.block, count === 20);
+  }
+});
+
+test('a comment above a decorator scores the decorated class as its code', () => {
+  const decorated = [
+    '@Component({',
+    "  selector: 'x',",
+    '})',
+    'export class Foo {',
+    '  y = 1;',
+    '}',
+  ].join('\n');
+  const essay = planCommentRatioGate('lib/foo.ts', withHeader(lineComments(20), decorated), CONFIG);
+  assert.equal(essay.block, true);
+  assert.match(essay.reason, /20 comment lines over 6 lines of code/);
+  const why = planCommentRatioGate('lib/foo.ts', withHeader(lineComments(7), decorated), CONFIG);
+  assert.equal(why.block, false);
+});
+
+test('a comment above overload signatures scores the signatures and the implementation', () => {
+  const overloaded = [
+    'export function f(a: string): string;',
+    'export function f(a: number): number;',
+    'export function f(a: unknown): unknown {',
+    '  return a;',
+    '}',
+  ].join('\n');
+  const plan = planCommentRatioGate('lib/f.ts', withHeader(lineComments(16), overloaded), CONFIG);
+  assert.equal(plan.block, true);
+  assert.match(plan.reason, /16 comment lines over 5 lines of code/);
+  const why = planCommentRatioGate('lib/f.ts', withHeader(lineComments(10), overloaded), CONFIG);
+  assert.equal(why.block, false);
+});
+
+test('a block comment inside a type literal scores as the same comment inside an object literal', () => {
+  const run = blockComment(10);
+  const typeLiteral = withHeader(
+    '',
+    `export type Options = {\n${run}\n  retries: number;\n  delay: number;\n};`,
+  );
+  const objectLiteral = withHeader(
+    '',
+    `export const options = {\n${run}\n  retries: 1,\n  delay: 2,\n};`,
+  );
+  const ts = planCommentRatioGate('lib/options.ts', typeLiteral, CONFIG);
+  const js = planCommentRatioGate('lib/options.js', objectLiteral, CONFIG);
+  assert.equal(js.block, true);
+  assert.equal(ts.block, js.block);
+  assert.match(ts.reason, /10 comment lines over 3 lines of code/);
+});
+
+test('a JSX comment in a .tsx file is not a comment run over a one-line expression', () => {
+  const jsxLines = (comment) =>
+    `export const A = () => (\n  <div>\n${comment}\n    <Item />\n  </div>\n);`;
+  const longJsxComment = ['    {/*', ...Array(8).fill('     * why this item is here'), '     */}'];
+  const singleLines = Array(8).fill('    {/* why this item is here */}');
+  for (const comment of [longJsxComment.join('\n'), singleLines.join('\n')]) {
+    const plan = planCommentRatioGate('ui/a.tsx', withHeader('', jsxLines(comment)), CONFIG);
+    assert.equal(plan.block, false);
+  }
+});
+
+test('a // essay in a .tsx file still blocks', () => {
+  const content = withHeader(lineComments(13), 'export const A = () => <div />;');
+  assert.equal(planCommentRatioGate('ui/a.tsx', content, CONFIG).block, true);
+});
+
+test('a TypeScript file in exemptFiles is exempt, relative or absolute', () => {
+  const content = withHeader(lineComments(13), 'export const x: number = 1;');
+  const config = { ...CONFIG, exemptFiles: ['lib/essay.ts'] };
+  assert.equal(planCommentRatioGate('lib/essay.ts', content, config).block, false);
+  assert.equal(planCommentRatioGate('C:\\repo\\lib\\essay.ts', content, config).block, false);
+  assert.equal(planCommentRatioGate('lib/other.ts', content, config).block, true);
+});
+
 test('sweep: every .mjs under .claude/, plus the 78e382f blob', () => {
   const files = walkMjs('.claude');
   const blocked = [];

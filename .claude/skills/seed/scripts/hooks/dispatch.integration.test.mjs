@@ -241,6 +241,45 @@ test('PreToolUse lets a heredoc into a file through when .seed/config.json turns
     assert.deepEqual(hookTwice(repo, 'PreToolUse', payload), {});
   }));
 
+test('PreToolUse denies a commit chained after a check, and names the gate command', () =>
+  withRepo((repo) => {
+    const decision = hookTwice(repo, 'PreToolUse', {
+      tool_name: 'Bash',
+      tool_input: { command: 'npm run lint; git commit -m x' },
+    });
+    assert.equal(decision.hookSpecificOutput.permissionDecision, 'deny');
+    assert.match(decision.hookSpecificOutput.permissionDecisionReason, /seed\.mjs gate/);
+    assert.match(decision.hookSpecificOutput.permissionDecisionReason, /`npm run lint`/);
+  }));
+
+test('PreToolUse passes a commit after staging, and a commit alone', () =>
+  withRepo((repo) => {
+    for (const command of ['git add -A && git commit -m x', 'git commit -m x']) {
+      assert.deepEqual(
+        hookTwice(repo, 'PreToolUse', { tool_name: 'Bash', tool_input: { command } }),
+        {},
+      );
+    }
+  }));
+
+test('PreToolUse lets a chained commit through when guards.commitChain is false', () =>
+  withRepo((repo) => {
+    const payload = { tool_name: 'Bash', tool_input: { command: 'npm run lint; git commit -m x' } };
+    writeFileSync(
+      path.join(repo, '.seed', 'config.json'),
+      JSON.stringify({ guards: { bashFileWrite: false } }),
+    );
+    assert.equal(
+      hookTwice(repo, 'PreToolUse', payload).hookSpecificOutput.permissionDecision,
+      'deny',
+    );
+    writeFileSync(
+      path.join(repo, '.seed', 'config.json'),
+      JSON.stringify({ guards: { commitChain: false } }),
+    );
+    assert.deepEqual(hookTwice(repo, 'PreToolUse', payload), {});
+  }));
+
 test('PreToolUse trims a noisy test command, keeping the rest of the tool input', () =>
   withRepo((repo) => {
     const decision = hookTwice(repo, 'PreToolUse', {
@@ -297,6 +336,19 @@ test('PostToolUse honours a comment-ratio exemption from .seed/config.json', () 
       tool_input: { file_path: file, content: 'x' },
     });
     assert.deepEqual(decision, {});
+  }));
+
+test('PostToolUse blocks a TypeScript comment essay, and SEED_SKIP_COMMENT_GATE=1 bypasses it', () =>
+  withRepo((repo) => {
+    const file = path.join(repo, 'essay.ts');
+    const essay = Array.from({ length: 13 }, (_, i) => `// line ${i} of a long essay`).join('\n');
+    writeFileSync(
+      file,
+      `// header\nimport {} from "x";\n\n${essay}\nexport const x: number = 1;\n`,
+    );
+    const payload = { tool_name: 'Write', tool_input: { file_path: file, content: 'x' } };
+    assert.equal(hookTwice(repo, 'PostToolUse', payload).decision, 'block');
+    assert.deepEqual(hook(repo, 'PostToolUse', payload, { SEED_SKIP_COMMENT_GATE: '1' }), {});
   }));
 
 test('PostToolUse blocks the edit that sets Status: done while a criterion is unchecked', () =>

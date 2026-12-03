@@ -1,6 +1,6 @@
 ---
 Title: Review findings that change no behaviour are fixed in one commit per Issue, outside /seed fix
-Status: ready-for-agent
+Status: done
 Blocked by: none
 ---
 
@@ -23,10 +23,19 @@ Out of scope: the review's severities and its Standards rules stay as they are. 
 
 ## Acceptance criteria
 
-- [ ] `implement`'s review steps route a finding to `/seed fix` when its fix changes behaviour, by the existing assertions-unchanged test, and only then; severity no longer decides the route.
-- [ ] `implement` says every fix verdict that changes no behaviour, blocking or advisory, lands in one plain commit per originating Issue, with that Issue's `Ticket:` trailer and a body listing each finding fixed.
-- [ ] `implement` says a bulk commit writes no `Trackbacks:` line, and the end report still lists each such finding with its verdict and the commit that fixed it.
-- [ ] `implement` says what happens when a bulk commit fails the gate, and when one of its findings turns out to need an assertion changed.
-- [ ] `fix` no longer implies every blocking review finding reaches it; its review-called path covers only findings whose fix changes behaviour.
-- [ ] The Lesson sweep's gather step and `memory.md`'s Trackback description stay true: a Trackback comes from an Issue's `## Trackbacks` section or a `/seed fix` commit, never from a bulk commit.
-- [ ] The presence tests that pin the old routing are updated to the new wording, and the presence tests and the sync test pass.
+- [x] `implement`'s review steps route a finding to `/seed fix` when its fix changes behaviour, by the existing assertions-unchanged test, and only then; severity no longer decides the route.
+- [x] `implement` says every fix verdict that changes no behaviour, blocking or advisory, lands in one plain commit per originating Issue, with that Issue's `Ticket:` trailer and a body listing each finding fixed.
+- [x] `implement` says a bulk commit writes no `Trackbacks:` line, and the end report still lists each such finding with its verdict and the commit that fixed it.
+- [x] `implement` says what happens when a bulk commit fails the gate, and when one of its findings turns out to need an assertion changed.
+- [x] `fix` no longer implies every blocking review finding reaches it; its review-called path covers only findings whose fix changes behaviour.
+- [x] The Lesson sweep's gather step and `memory.md`'s Trackback description stay true: a Trackback comes from an Issue's `## Trackbacks` section or a `/seed fix` commit, never from a bulk commit.
+- [x] The presence tests that pin the old routing are updated to the new wording, and the presence tests and the sync test pass.
+
+## Built
+
+- No new files. `implement.md`'s Batch review steps 1, 3 and 4 route by the fix: a fix that changes behaviour (every Correctness finding, any fix needing an assertion changed) goes through `/seed fix`, blocking or advisory; every other fix, blocking or advisory, lands in one plain commit per originating Issue with that Issue's `Ticket:` trailer, a body listing each finding fixed, and no `Trackbacks:` line. Step 3 says a blocking finding still blocks landing until fixed, what a gate failure in a bulk commit does, and when a finding leaves the commit for `/seed fix`; step 4 scopes the discard rule to the finding's fix.
+- `fix.md` says a Batch review sends it only behaviour-changing findings, and its step 6 names "the finding", not "the blocking finding", in the `Trackbacks:` line. `memory.md` says a Batch review's bulk commit writes no Trackback. `issue-tracker.md` and `README.md` name the bulk commit beside `/seed fix`.
+- The Lesson sweep's gather step needed no change: it reads `Trackbacks:` lines and a bulk commit carries none. The end report already lists each finding with its verdict and commit. `CONTEXT.md` and the Trackback list in step 6 name "a blocking review finding" as a Trackback for an Issue's own work, which stays true.
+- ADR 0013 gains a dated note narrowing "each is one Finding's fix" for behaviour-preserving fixes.
+- Presence tests: `implement-batch-presence.test.mjs` replaces the "one commit per finding" test with two (the route follows the fix; the bulk commit's shape, gate failure and assertion-changed exits); `lesson-sweep-presence.test.mjs` anchors the `fix.md` and `memory.md` lines.
+- Lesson cdf984a6 applied: `node --test scripts/lib/*-presence.test.mjs scripts/lib/*parity.test.mjs bin/sync.integration.test.mjs` passed 141 of 141 after the rewording.

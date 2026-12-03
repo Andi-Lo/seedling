@@ -183,6 +183,17 @@ test('the end report names a missed lesson and what was sharpened', () => {
   assert.match(body, /`→ missed lesson <id8>: sharpened its <When \| Do and Check>`/);
 });
 
+test('/seed fix takes only a behaviour-changing finding from a Batch review, and a bulk commit is no Trackback source', () => {
+  assert.match(
+    read(FIX),
+    /A Batch review sends `\/seed fix` only a finding whose fix changes behaviour/,
+  );
+  assert.match(
+    read('.claude/skills/seed/docs/memory.md'),
+    /never a Batch review's bulk commit, which writes none/,
+  );
+});
+
 test('the end report names the lessons applied in the Batch', () => {
   const body = requireSection(IMPLEMENT, '## The end report');
   assert.match(body, /one line naming the lessons applied in the Batch/);

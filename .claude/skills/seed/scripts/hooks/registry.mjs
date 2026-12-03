@@ -25,10 +25,11 @@ import { planSeedNewIssueContext } from './bash/new-issue-context.mjs';
 import { shouldRegenIndexAfterCommand } from './bash/regen-index-after-merge.mjs';
 import { planCommentRatioGate } from './edits/comment-ratio.mjs';
 import { planFormatAndIndex, runBestEffortStep } from './edits/format-and-index.mjs';
-import { planBashFileWriteGuard } from './guards/bash-file-write-guard.mjs';
-import { planEnvBlock } from './guards/env-block.mjs';
-import { planTicketCreationGuard } from './guards/ticket-creation-guard.mjs';
-import { planUnboundedFindGuard } from './guards/unbounded-find-guard.mjs';
+import { planBashFileWriteGuard } from './guards/bash/bash-file-write-guard.mjs';
+import { planCommitChainGuard } from './guards/bash/commit-chain-guard.mjs';
+import { planUnboundedFindGuard } from './guards/bash/unbounded-find-guard.mjs';
+import { planEnvBlock } from './guards/edits/env-block.mjs';
+import { planTicketCreationGuard } from './guards/edits/ticket-creation-guard.mjs';
 import { installDependencies } from './session/install-dependencies.mjs';
 import { dependencyOwnerRoot, planSessionStart } from './session/session-start.mjs';
 
@@ -232,6 +233,16 @@ export const HOOKS = [
     run: (event) => {
       if (readConsumerConfig(event.root).guards.bashFileWrite === false) return null;
       const plan = planBashFileWriteGuard(event.toolInput.command);
+      return plan.deny ? deny(plan.reason) : null;
+    },
+  },
+  {
+    name: 'commit-chain guard',
+    events: ['PreToolUse'],
+    tools: /^Bash$/,
+    run: (event) => {
+      if (readConsumerConfig(event.root).guards.commitChain === false) return null;
+      const plan = planCommitChainGuard(event.toolInput.command);
       return plan.deny ? deny(plan.reason) : null;
     },
   },

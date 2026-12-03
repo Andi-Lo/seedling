@@ -72,7 +72,7 @@ A ticket closing `done` carries a `## Built` section after `## Acceptance criter
 - any placement decision, with its reason;
 - `Lesson <id8> applied: <the evidence its Check names>` for each lesson that changed the work, and `Lesson <id8> wrong: <why>` for each Shown lesson whose content was false for it, by the catalog's short id. A Shown lesson that did not fit the work needs no line. `seed.mjs close` lists the lessons shown for the ticket that carry neither line, and commits anyway.
 
-The Built section stays as it was at close. A later fix, typically through `/seed fix` from the Batch review, commits with the ticket's `Ticket:` trailer and states its change in Built terms in the commit body. A ticket's ledger entry is its Built section plus the later commits carrying its `Ticket:` trailer (`git log --grep='Ticket: <ticket path>'`). A Batch's ledger is its tickets' entries in close order.
+The Built section stays as it was at close. A later fix, through `/seed fix` or a Batch review's bulk commit, commits with the ticket's `Ticket:` trailer and states its change in Built terms in the commit body. A ticket's ledger entry is its Built section plus the later commits carrying its `Ticket:` trailer (`git log --grep='Ticket: <ticket path>'`). A Batch's ledger is its tickets' entries in close order.
 
 ## Does this need a ticket?
 
