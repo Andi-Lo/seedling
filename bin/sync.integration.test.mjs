@@ -21,6 +21,9 @@ const BUNDLE = '.claude/skills/seed';
 const PI_BUNDLE = '.pi/skills/seed';
 const PI_RULES = '.pi/APPEND_SYSTEM.md';
 const PI_SHIM = '.pi/extensions/seed/index.js';
+const GOOGLE_BUNDLE = '.agents/skills/seed';
+const GOOGLE_RULES = '.agents/rules/seedling.md';
+const GOOGLE_HOOKS = '.agents/hooks.json';
 const OWNED = [BUNDLE, '.claude/rules/seedling.md', '.claude/settings.json'];
 
 function scratch(files = {}) {
@@ -345,13 +348,19 @@ test('host flags pick the hosts, and no flag means --claude', () => {
   assert.deepEqual(parseHostFlags([]), ['claude']);
   assert.deepEqual(parseHostFlags(['--claude']), ['claude']);
   assert.deepEqual(parseHostFlags(['--pi']), ['pi']);
+  assert.deepEqual(parseHostFlags(['--google']), ['google']);
   assert.deepEqual(parseHostFlags(['--claude', '--pi']), ['claude', 'pi']);
-  assert.deepEqual(parseHostFlags(['--pi', '--claude', '--pi']), ['pi', 'claude']);
+  assert.deepEqual(parseHostFlags(['--claude', '--google']), ['claude', 'google']);
+  assert.deepEqual(parseHostFlags(['--pi', '--claude', '--google', '--pi']), [
+    'pi',
+    'claude',
+    'google',
+  ]);
 });
 
 test('an unknown flag or argument is refused with the valid flags named', () => {
-  for (const args of [['--cursor'], ['--pi', '--bogus'], ['pi']]) {
-    assert.throws(() => parseHostFlags(args), /--claude.*--pi/, args.join(' '));
+  for (const args of [['--cursor'], ['--pi', '--bogus'], ['pi'], ['google']]) {
+    assert.throws(() => parseHostFlags(args), /--claude.*--pi.*--google/, args.join(' '));
   }
 });
 
@@ -555,5 +564,151 @@ test('the command installs at the git root when run from a subdirectory', () => 
     });
     assert.ok(existsSync(path.join(dir, BUNDLE, 'VERSION')));
     assert.ok(!existsSync(path.join(dir, 'sub', '.claude')));
+  });
+});
+
+test('--google writes the .agents bundle copy, always_on rules, hooks.json, and shared consumer paths', () => {
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir, hosts: ['google'] });
+    const bundle = Object.keys(sourceBundle()).map((file) => `${GOOGLE_BUNDLE}/${file}`);
+    assert.deepEqual(
+      Object.keys(snapshot(dir)).sort(),
+      [...bundle, GOOGLE_RULES, GOOGLE_HOOKS, ...consumerPaths()].sort(),
+    );
+    assert.equal(read(dir, `${GOOGLE_BUNDLE}/VERSION`), read(sourceRoot, `${BUNDLE}/VERSION`));
+    assert.deepEqual(underPrefix(snapshot(dir), '.claude'), []);
+    assert.deepEqual(underPrefix(snapshot(dir), '.pi'), []);
+  });
+});
+
+test('a --google-only install names no .claude path in any file and includes Antigravity rule frontmatter', () => {
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir, hosts: ['google'] });
+    const files = snapshot(dir);
+    const strays = Object.entries(files)
+      .filter(([, content]) => content.includes('.claude'))
+      .map(([file]) => file);
+    assert.deepEqual(strays, []);
+    assert.match(files[GOOGLE_RULES], /^---\ntrigger: always_on\ndescription: /);
+    assert.match(files[GOOGLE_RULES], /node \.agents\/skills\/seed\/scripts\/seed\.mjs start/);
+    assert.match(files[`${GOOGLE_BUNDLE}/scripts/google/hook.mjs`], /\.agents\/skills\/seed/);
+
+    const expectedRules = files[GOOGLE_RULES];
+    execFileSync('node', [path.join(dir, GOOGLE_BUNDLE, 'scripts', 'seed.mjs'), 'rules'], {
+      cwd: dir,
+    });
+    assert.equal(read(dir, GOOGLE_RULES), expectedRules);
+  });
+});
+
+test('--google merges only its seedling entry in .agents/hooks.json, keeps user files, and rejects invalid hooks.json', () => {
+  const own = {
+    '.agents/skills/mine/SKILL.md': '# mine\n',
+    '.agents/rules/mine.md': '---\ntrigger: always_on\n---\n# mine\n',
+    '.agents/hooks.json': `${JSON.stringify(
+      {
+        'my-linter': {
+          PostToolUse: [
+            { matcher: 'run_command', hooks: [{ type: 'command', command: 'echo hi' }] },
+          ],
+        },
+        seedling: { Stop: [{ type: 'command', command: 'stale' }] },
+      },
+      null,
+      2,
+    )}\n`,
+    'AGENTS.md': '# Mine\n',
+    'GEMINI.md': '# Gemini\n',
+  };
+  withScratch(own, (dir) => {
+    sync({ sourceRoot, targetDir: dir, hosts: ['google'] });
+    const hooks = JSON.parse(read(dir, GOOGLE_HOOKS));
+    assert.deepEqual(hooks['my-linter'], JSON.parse(own['.agents/hooks.json'])['my-linter']);
+    assert.deepEqual(Object.keys(hooks.seedling).sort(), [
+      'PostToolUse',
+      'PreToolUse',
+      'SessionStart',
+      'Stop',
+    ]);
+    assert.equal(
+      hooks.seedling.SessionStart[0].command,
+      'node ./skills/seed/scripts/seed.mjs google-hook SessionStart',
+    );
+    assert.equal(read(dir, '.agents/skills/mine/SKILL.md'), '# mine\n');
+    assert.equal(read(dir, 'AGENTS.md'), '# Mine\n');
+    assert.equal(read(dir, 'GEMINI.md'), '# Gemini\n');
+    assert.deepEqual(sync({ sourceRoot, targetDir: dir, hosts: ['google'] }), []);
+  });
+
+  for (const malformed of ['{ nope', 'null', '[]']) {
+    withScratch({ '.agents/hooks.json': malformed }, (dir) => {
+      const before = snapshot(dir);
+      assert.throws(() => sync({ sourceRoot, targetDir: dir, hosts: ['google'] }), /hooks\.json/);
+      assert.deepEqual(snapshot(dir), before);
+    });
+  }
+});
+
+test('the installed .agents/hooks.json commands run from .agents/ and enforce PreToolUse and Stop', () => {
+  withScratch({}, (dir) => {
+    execFileSync('git', ['init', '-q'], { cwd: dir });
+    sync({ sourceRoot, targetDir: dir, hosts: ['google'] });
+    const hooks = JSON.parse(read(dir, GOOGLE_HOOKS)).seedling;
+    const agentsDir = path.join(dir, '.agents');
+
+    const preOut = execSync(hooks.PreToolUse[0].hooks[0].command, {
+      cwd: agentsDir,
+      input: JSON.stringify({
+        hookEventName: 'PreToolUse',
+        conversationId: 'c1',
+        rootConversationId: 'c1',
+        cwd: dir,
+        workspacePaths: [dir],
+        toolCall: {
+          id: 't1',
+          name: 'edit_file',
+          args: { Path: path.join(dir, '.env'), Target: 'A', Replacement: 'B' },
+        },
+      }),
+      encoding: 'utf8',
+    });
+    assert.equal(JSON.parse(preOut).decision, 'deny');
+
+    const stopOut = execSync(hooks.Stop[0].command, {
+      cwd: agentsDir,
+      input: JSON.stringify({
+        hookEventName: 'Stop',
+        conversationId: 'c1',
+        rootConversationId: 'c1',
+        cwd: dir,
+        workspacePaths: [dir],
+        executionNum: 0,
+        terminationReason: 'NO_TOOL_CALL',
+        fullyIdle: true,
+        continuationActive: false,
+      }),
+      encoding: 'utf8',
+    });
+    assert.deepEqual(JSON.parse(stopOut), { decision: 'allow' });
+  });
+});
+
+test('--claude --google writes both hosts and CLI sync --google installs at the git root', () => {
+  withScratch({}, (dir) => {
+    sync({ sourceRoot, targetDir: dir, hosts: ['claude', 'google'] });
+    assert.ok(existsSync(path.join(dir, BUNDLE, 'VERSION')));
+    assert.ok(existsSync(path.join(dir, GOOGLE_BUNDLE, 'VERSION')));
+    assert.ok(existsSync(path.join(dir, '.claude/settings.json')));
+    assert.ok(existsSync(path.join(dir, GOOGLE_HOOKS)));
+  });
+
+  withScratch({ 'a.txt': 'a\n' }, (dir) => {
+    execFileSync('git', ['init', '-q'], { cwd: dir });
+    execFileSync('node', [path.join(sourceRoot, 'bin', 'seedling.mjs'), 'sync', '--google'], {
+      cwd: dir,
+    });
+    assert.ok(existsSync(path.join(dir, GOOGLE_BUNDLE, 'VERSION')));
+    assert.ok(existsSync(path.join(dir, GOOGLE_HOOKS)));
+    assert.ok(!existsSync(path.join(dir, '.claude')));
   });
 });

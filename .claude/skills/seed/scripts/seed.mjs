@@ -19,6 +19,7 @@ const COMMANDS = {
   lesson: 'memory/lesson.mjs',
   'check-ticket': 'tracker/validate/check-ticket.mjs',
   hook: 'hooks/hook.mjs',
+  'google-hook': 'google/hook.mjs',
   'check-structure': 'gate/structure/check-structure.mjs',
   'check-bundle': 'gate/contract/check-bundle.mjs',
   gate: 'gate/gate-command.mjs',

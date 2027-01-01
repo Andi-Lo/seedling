@@ -10,11 +10,11 @@ This document describes the v5 layout that [ADR 0010](docs/adr/0010-seedling-wri
 
 ## Context and Scope
 
-Seedling is an agent workflow and a markdown issue tracker that installs into other repositories. A developer works through a Host — Claude Code, GitHub Copilot, or pi — to grill a plan, write a spec, cut Issues, work them as a Batch, review, and land. Its domain terms (**Seed bundle**, **Sync**, **Batch**, **Built section**, **Consumer config**, …) are defined in [CONTEXT.md](CONTEXT.md) and are used here without redefinition.
+Seedling is an agent workflow and a markdown issue tracker that installs into other repositories. A developer works through a Host — Claude Code, GitHub Copilot, pi, or Google Antigravity — to grill a plan, write a spec, cut Issues, work them as a Batch, review, and land. Its domain terms (**Seed bundle**, **Sync**, **Batch**, **Built section**, **Consumer config**, …) are defined in [CONTEXT.md](CONTEXT.md) and are used here without redefinition.
 
 ```mermaid
 flowchart LR
-    Dev[Developer] --> Agent[Host: Claude Code / Copilot / pi]
+    Dev[Developer] --> Agent[Host: Claude Code / Copilot / pi / Google Antigravity]
     Agent -->|/seed command| Bundle[Seed bundle]
     Agent -->|hook events| Hooks[Frozen hook block or Host shim]
     Hooks --> Bundle
@@ -37,7 +37,7 @@ _System context: one consumer repository with seedling installed. The installer 
 
 **Non-goals**
 
-- Merging into files the consumer also edits. The **Frozen hook block** in `.claude/settings.json` is the one exception, because Claude Code reads hooks from nowhere else.
+- Merging into files the consumer also edits. The **Frozen hook block** in `.claude/settings.json` and the `seedling` entry in `.agents/hooks.json` are the two exceptions, because Claude Code and Google Antigravity read workspace hooks from nowhere else.
 - A build step, a generated bundle, or a mirror of the Skill source.
 - A separately installed plugin or pi package, or publishing to the npm registry. The pi Host shim ships as committed source through `sync --pi`.
 - A general Skill library shipped to consumers. Skills outside the workflow leave seedling; a maintainer-only project skill stays in its own folder and never ships.
@@ -55,15 +55,15 @@ flowchart TB
         end
         Maint[maintainer tooling, tests, tracker data, ADRs]
     end
-    Inst -->|sync copies minus tests and rewrites host paths| ConsumerBundle[consumer .claude/skills/seed/ or .pi/skills/seed/]
+    Inst -->|sync copies minus tests and rewrites host paths| ConsumerBundle[consumer .claude/, .pi/, or .agents/ skills/seed/]
 ```
 
 _Component view of seedling's own repository: what ships (the bundle, through the installer) and what never does._
 
 - **The Seed bundle** has one source at `.claude/skills/seed/`. Sync copies it to each selected Host's skill path and rewrites paths at that boundary. Its router is the `/seed` Skill; agents, hooks, and people reach its code through `scripts/seed.mjs <command>`.
 - **The installer** exposes `sync` through the `bin/` entry, run by `npx -y github:Andi-Lo/seedling#<tag>`. It is never copied into a project.
-- **Seedling-written paths outside the bundle** depend on the selected Host. Claude uses `.claude/rules/seedling.md` and the **Frozen hook block**. Pi uses `.pi/APPEND_SYSTEM.md` and `.pi/extensions/seed/index.js`. The rules share one source in the bundle.
-- **The Host shim** lives in the bundle's `scripts/pi/` feature. The discovered JavaScript entry loads its unbuilt `.mjs` source and supplies Pi's Bash factory. Pure functions translate events and dispatcher answers; the shim runs the dispatcher in a subprocess. Bash and dispatcher calls carry the same `SEED_SESSION_ID`.
+- **Seedling-written paths outside the bundle** depend on the selected Host. Claude uses `.claude/rules/seedling.md` and the **Frozen hook block**. Pi uses `.pi/APPEND_SYSTEM.md` and `.pi/extensions/seed/index.js`. Google Antigravity uses `.agents/rules/seedling.md` (with `trigger: always_on` frontmatter) and the `seedling` entry in `.agents/hooks.json`. The rules share one source in the bundle.
+- **The Host shims** live in the bundle's `scripts/pi/` and `scripts/google/` features. For pi, the discovered JavaScript entry loads its unbuilt `.mjs` source, supplies Pi's Bash factory, and passes `SEED_SESSION_ID` to Bash and dispatcher calls. For Google Antigravity, `.agents/hooks.json` runs `seed.mjs google-hook <Event>`, whose pure translator converts Antigravity's camelCase payloads and tool names into the dispatcher's Claude-shaped contract and converts answers back.
 - **Command discovery** registers `/seed` during pi's interactive session startup. Completions read the router's Commands table. Print, JSON, and RPC modes retain an input alias; `/skill:seed` works in every mode.
 - **Hook portability** keeps checks in the dispatcher, not in host-specific copies or tracker `start` and `close`. A failing Stop gate requests at most two continuations per turn. `close` runs the same gate even when a Host has no hooks. With no subagents, the workflow runs inline and reviews its axes sequentially.
 - **Consumer paths** are created once by `sync` and never written again: `.seed/issues/`, `.seed/memory/`, **Consumer config** (`.seed/config.json`), `.seed/.local/` with its own `.gitignore`, the nested `.seed/.gitattributes`, `CONTEXT.md`, and `docs/adr/`.
@@ -75,13 +75,13 @@ The limits — how many direct files one folder may hold (its subfolders never c
 
 ### The Seed bundle
 
-| Area                   | Holds                                                                                                                                                                                                                                                                                                 | Grouped by                                                                          | When it grows                                                                                                                                                                 |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.claude/skills/seed/` | `SKILL.md` (the router and the shared tracker conventions), `VERSION`, the vendored Skills' `LICENSE`, and the folders below                                                                                                                                                                          | Fixed shape from ADR 0011                                                           | Nothing else goes at this level.                                                                                                                                              |
-| `reference/`           | One file per **Seed command** and one per method the commands load, each named after it, plus branch files: one path of a command or method that only one outcome or one sub-agent reads, named `<parent>-<branch>.md` after the command or method file that links to it from the point that takes it | Flat, one file per command, method, or branch                                       | Stays flat by design: the router's command table is its index, and each branch file hangs off a listed file. It needs an exemption with that reason once it passes the limit. |
-| `docs/`                | The Harness docs, one file per topic                                                                                                                                                                                                                                                                  | Flat, by topic                                                                      | Stays flat: a consumer's Project doc is found by mirroring the filename at `docs/agents/<name>.md`.                                                                           |
-| `scripts/`             | `seed.mjs`, the one entry point, and one folder per feature                                                                                                                                                                                                                                           | By feature: `tracker/`, `memory/`, `gate/`, `hooks/`, `ui/`, `instructions/`, `pi/` | A new feature gets its own folder beside these. No folder groups by location or kind, such as `lib/` or `utils/`.                                                             |
-| `scripts/<feature>/`   | That feature's code, its tests beside it as `*.test.mjs`, and its vendored libraries (`ui/` only)                                                                                                                                                                                                     | By module, test beside module                                                       | Past the limit, group by sub-concern (for example `tracker/close/`), named after the concern, never after a kind of file.                                                     |
+| Area                   | Holds                                                                                                                                                                                                                                                                                                 | Grouped by                                                                                     | When it grows                                                                                                                                                                 |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.claude/skills/seed/` | `SKILL.md` (the router and the shared tracker conventions), `VERSION`, the vendored Skills' `LICENSE`, and the folders below                                                                                                                                                                          | Fixed shape from ADR 0011                                                                      | Nothing else goes at this level.                                                                                                                                              |
+| `reference/`           | One file per **Seed command** and one per method the commands load, each named after it, plus branch files: one path of a command or method that only one outcome or one sub-agent reads, named `<parent>-<branch>.md` after the command or method file that links to it from the point that takes it | Flat, one file per command, method, or branch                                                  | Stays flat by design: the router's command table is its index, and each branch file hangs off a listed file. It needs an exemption with that reason once it passes the limit. |
+| `docs/`                | The Harness docs, one file per topic                                                                                                                                                                                                                                                                  | Flat, by topic                                                                                 | Stays flat: a consumer's Project doc is found by mirroring the filename at `docs/agents/<name>.md`.                                                                           |
+| `scripts/`             | `seed.mjs`, the one entry point, and one folder per feature                                                                                                                                                                                                                                           | By feature: `tracker/`, `memory/`, `gate/`, `hooks/`, `ui/`, `instructions/`, `pi/`, `google/` | A new feature gets its own folder beside these. No folder groups by location or kind, such as `lib/` or `utils/`.                                                             |
+| `scripts/<feature>/`   | That feature's code, its tests beside it as `*.test.mjs`, and its vendored libraries (`ui/` only)                                                                                                                                                                                                     | By module, test beside module                                                                  | Past the limit, group by sub-concern (for example `tracker/close/`), named after the concern, never after a kind of file.                                                     |
 
 Every code file in the bundle starts with an `eslint-disable` header. The core has no third-party runtime dependency; the Host shim receives Pi's API from the discovered extension entry. Code resolves the consumer repository root from the working directory, not from its own file location. Bundle resources, such as the router used for completions, resolve relative to their module. `sync` copies the bundle without its `*.test.mjs` files.
 
@@ -94,7 +94,7 @@ Every code file in the bundle starts with an `eslint-disable` header. The core h
 | `.seed/.local/`                | Session bindings, the gate cache, `INDEX.md`, the UI's data file            | Flat, machine-local, ignored by its own `.gitignore` | Never committed, so never counted.                             |
 | `CONTEXT.md`, `docs/adr/`      | The consumer's glossary and decisions                                       | The consumer's own                                   | Seedling creates them once and never writes them again.        |
 
-Seedling never writes `package.json`, `.gitignore`, `.gitattributes`, lint or format configuration, `.nvmrc`, `CLAUDE.md`, `AGENTS.md`, or `.github/copilot-instructions.md`.
+Seedling never writes `package.json`, `.gitignore`, `.gitattributes`, lint or format configuration, `.nvmrc`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, or `.github/copilot-instructions.md`.
 
 ### Maintainer-only
 
@@ -113,7 +113,7 @@ A test file declares its tier by name. An integration test exercises a real boun
 
 Two checks and review keep the names true. `test-tiers.test.mjs` fails when a fast file names a command entry point as a path, directly or through a shared fixture. `npm run test:scripts:fast` holds each fast file to a 10 s budget and fails one over it with a message to rename it or speed it up. Whether git is a test's subject or its fixture is a judgement for review. `npm run test:scripts:integration` runs the integration tier, and `npm run test:scripts` runs both. `scripts/lib/test-tiers.mjs` computes both lists from the names.
 
-Source outside `.claude/skills/seed/` and the installer is maintainer-only. Sync generates the host-specific entries and rules named above; the `.pi/` bundle is an installed copy, not a second source tree.
+Source outside `.claude/skills/seed/` and the installer is maintainer-only. Sync generates the host-specific entries and rules named above; the `.pi/` and `.agents/` bundles are installed copies, not second source trees.
 
 ## Key Decisions
 
@@ -127,7 +127,7 @@ Source outside `.claude/skills/seed/` and the installer is maintainer-only. Sync
 
 ## Cross-Cutting Concerns
 
-- **Portability:** the core needs only `node`; each Host supplies its own runtime and shell tools. The hook dispatcher normalises Claude-shaped and Copilot-shaped payloads and finds the repository from the payload's working directory. Pi's Host shim supplies Claude-shaped payloads. Host selection leaves model and credential selection to the Host.
+- **Portability:** the core needs only `node`; each Host supplies its own runtime and shell tools. The hook dispatcher normalises Claude-shaped and Copilot-shaped payloads and finds the repository from the payload's working directory. Pi's and Google Antigravity's Host shims supply Claude-shaped payloads. Host selection leaves model and credential selection to the Host.
 - **Idempotency:** every hook gives the same decision and side effects when run twice, and running `sync` twice with one tag changes nothing.
 - **Version pinning:** the tag passed to `sync` is the pin, recorded in the bundle's `VERSION`. There is no lockfile and no auto-update.
 - **Formatting and lint in consumers:** a consumer's tools may scan the bundle. Each code file's `eslint-disable` header keeps lint quiet, and a formatter rewrite is lost on the next `sync`.
