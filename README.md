@@ -59,7 +59,7 @@ The Batch's start/close details live in [the tracker doc](.claude/skills/seed/do
 
 - Node.js 22+ (required by the tracker UI's live-reload, which relies on recursive `fs.watch` — reliable on Linux only from Node 22 onward)
 - git
-- A Host: [Claude Code](https://claude.com/claude-code), GitHub Copilot, or [pi](https://github.com/earendil-works/pi). Pi also requires Bash for Seedling's shell commands.
+- A Host: [Claude Code](https://claude.com/claude-code), GitHub Copilot, [pi](https://github.com/earendil-works/pi), or [Google Antigravity](https://antigravity.google). Pi also requires Bash for Seedling's shell commands.
 
 ### Adding seedling to a project
 
@@ -107,6 +107,26 @@ Seedling requires no subagent extension. If your Host has subagents, the workflo
 
 To install both Hosts, use `sync --claude --pi`. Their copies share `.seed/` tracker data and use distinct session identities. Re-running the same command with the same tag changes nothing. Use `node .pi/skills/seed/scripts/seed.mjs <command>` for direct CLI calls from a pi installation.
 
+### Using Google Antigravity
+
+Select the Google Antigravity Host when you install or update:
+
+```bash
+npx -y github:Andi-Lo/seedling#<vX.X.X> sync --google
+```
+
+This writes only these Seedling-owned paths under `.agents/`:
+
+- `.agents/skills/seed/` — the Seed bundle, with its paths rewritten for `.agents/` and its release tag in `VERSION`. Antigravity discovers it automatically and exposes `/seed <command>`.
+- `.agents/rules/seedling.md` — the always-on rules (`trigger: always_on`), generated from the same source as the Claude and pi rules.
+- The `seedling` entry in `.agents/hooks.json` — registers `SessionStart`, `PreToolUse`, `PostToolUse`, and `Stop` through `seed.mjs google-hook <Event>`. Your own hook definitions in `.agents/hooks.json` stay untouched.
+
+Sync leaves your other `.agents/skills/`, `.agents/rules/`, `AGENTS.md`, `GEMINI.md`, and `CLAUDE.md` alone; a `--google`-only run writes nothing under `.claude/` or `.pi/`. Trust the workspace when Antigravity prompts so project hooks can run.
+
+`seed.mjs google-hook` translates Antigravity's camelCase payloads and tool names (`run_command`, `read_file`, `write_file`, `edit_file`, plus legacy IDE tool names) into Seedling's existing hook dispatcher and returns Antigravity's expected JSON responses. A failing Stop gate requests at most two continuations per user turn, then prints the failing output to stderr and lets Antigravity settle. `seed.mjs close` still refuses work that fails the gate.
+
+Host flags combine freely (`sync --claude --google`, `sync --pi --google`, or all three); all installed Hosts share `.seed/` tracker data. Use `node .agents/skills/seed/scripts/seed.mjs <command>` for direct CLI calls from a Google Antigravity installation.
+
 ### Updating later
 
 Re-run `sync` with the new tag:
@@ -115,9 +135,9 @@ Re-run `sync` with the new tag:
 npx -y github:Andi-Lo/seedling#<vX.X.X> sync
 ```
 
-Use the same host flags you installed with: `--pi`, `--claude`, or both. With no flag, only the Claude installation updates.
+Use the same host flags you installed with: `--claude`, `--pi`, `--google`, or any combination. With no flag, only the Claude installation updates.
 
-The report names each host's paths, starting with `wrote`, `created` or `removed`, or reads `Already up to date.` When Claude is selected, a `.claude/settings.json` that is not valid JSON stops the run before anything is written.
+The report names each host's paths, starting with `wrote`, `created` or `removed`, or reads `Already up to date.` When Claude or Google is selected, an invalid `.claude/settings.json` or `.agents/hooks.json` stops the run before anything is written.
 
 Because `sync` replaces the bundle, don't edit it. Put project settings in `.seed/config.json`, project additions to a harness doc in `docs/agents/<name>.md` next to the bundle's `<name>.md`, and your instructions in `CLAUDE.md`. Project additions are optional; `docs/agents/` may be absent.
 
@@ -143,7 +163,7 @@ A quoted convention from the document, a quoted decision line from an ADR, or a 
 
 ## Structure
 
-A Claude installation gives you this structure. A pi installation substitutes the `.pi/` paths listed in [Using pi](#using-pi); `.seed/` and the domain docs are shared.
+A Claude installation gives you this structure. A pi installation substitutes the `.pi/` paths listed in [Using pi](#using-pi), and a Google Antigravity installation substitutes the `.agents/` paths listed in [Using Google Antigravity](#using-google-antigravity); `.seed/` and the domain docs are shared.
 
 ```
 .

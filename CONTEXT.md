@@ -181,15 +181,15 @@ One subcommand of the **Seed bundle**, invoked as `/seed <command>` and defined 
 _Avoid_: Skill — in v5 the bundle is the one shipped Skill, and its commands are not Skills of their own.
 
 **Shared file**:
-A path that both seedling and the consumer would write. Seedling writes none, except the **Frozen hook block**.
+A path that both seedling and the consumer would write. Seedling writes none, except the **Frozen hook block** in `.claude/settings.json` and the `seedling` entry in `.agents/hooks.json`.
 _Avoid_: Merge file — merging is what v5 stops doing.
 
 **Host**:
-An agent harness that runs the Seedling workflow, such as Claude Code, GitHub Copilot, or pi.
+An agent harness that runs the Seedling workflow, such as Claude Code, GitHub Copilot, pi, or Google Antigravity.
 _Avoid_: Provider, model — those name the services and models a Host uses, not the harness.
 
 **Host shim**:
-The adapter between a **Host**'s events and the **Seed bundle**'s hook dispatcher. Pi uses a Host shim; Claude Code and Copilot use the **Frozen hook block**.
+The adapter between a **Host**'s events and the **Seed bundle**'s hook dispatcher. Pi and Google Antigravity use a Host shim; Claude Code and Copilot use the **Frozen hook block**.
 _Avoid_: Plugin — a Host shim names the adapter's role, not its distribution channel.
 
 **Frozen hook block**:
@@ -208,4 +208,4 @@ _Avoid_: Gate steps file — the file holds more than gate steps.
 - A **Seed bundle** holds exactly one reference per **Seed command**.
 - **Sync** writes each selected **Host**'s **Seed bundle** and generated rules, plus its **Host shim** or the **Frozen hook block**. It creates missing consumer paths, **Consumer config** included, once and never writes them again.
 - A **Host shim** and the **Frozen hook block** connect different **Hosts** to the same hook dispatcher; neither defines a second implementation of its checks.
-- The **Frozen hook block** is the only **Shared file** seedling writes.
+- The **Frozen hook block** (`.claude/settings.json`) and the `seedling` entry in `.agents/hooks.json` are the only **Shared files** seedling writes.

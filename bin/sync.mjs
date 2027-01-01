@@ -8,9 +8,14 @@ import {
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
+import {
+  GOOGLE_HOOK_EVENTS,
+  GOOGLE_TOOL_MATCHER,
+} from '../.claude/skills/seed/scripts/google/translate.mjs';
 import { HOOK_EVENTS } from '../.claude/skills/seed/scripts/hooks/dispatch.mjs';
 import {
   CLAUDE_RULES_PATH,
+  GOOGLE_RULES_FRONTMATTER,
   renderRules,
 } from '../.claude/skills/seed/scripts/instructions/rules.mjs';
 
@@ -25,6 +30,13 @@ const SKIPPED_BUNDLE_FILES = /(\.test\.mjs|^\.DS_Store)$/;
 const PI_BUNDLE_PATH = '.pi/skills/seed';
 const PI_RULES_PATH = '.pi/APPEND_SYSTEM.md';
 const HOOK_REGISTRATION = "the host's hook registration";
+
+const GOOGLE_BUNDLE_PATH = '.agents/skills/seed';
+const GOOGLE_RULES_PATH = '.agents/rules/seedling.md';
+const GOOGLE_HOOKS_PATH = '.agents/hooks.json';
+const GOOGLE_HOOK_KEY = 'seedling';
+const GOOGLE_HOOK_COMMAND_PREFIX = 'node ./skills/seed/scripts/seed.mjs google-hook ';
+const GOOGLE_MATCHED_EVENTS = new Set(['PreToolUse', 'PostToolUse']);
 
 // The source tree is the Claude copy. Another host's copy is the same bundle with each entry of
 // `rewrites` substituted, in order. A substitution reaches only a path written as one literal, so
@@ -52,6 +64,20 @@ const HOSTS = {
     ],
     writesHookBlock: false,
     extensionPath: '.pi/extensions/seed/index.js',
+  },
+  google: {
+    bundlePath: GOOGLE_BUNDLE_PATH,
+    rulesPath: GOOGLE_RULES_PATH,
+    rulesFrontmatter: GOOGLE_RULES_FRONTMATTER,
+    rewrites: [
+      [BUNDLE_PATH, GOOGLE_BUNDLE_PATH],
+      [CLAUDE_RULES_PATH, GOOGLE_RULES_PATH],
+      ['.claude/rules/', '.agents/rules/'],
+      [SETTINGS_PATH, GOOGLE_HOOKS_PATH],
+      [' (`.claude/worktrees/<slug>/`)', ''],
+    ],
+    writesHookBlock: false,
+    writesGoogleHooks: true,
   },
 };
 const DEFAULT_HOSTS = ['claude'];
@@ -85,6 +111,21 @@ function frozenHookEntries() {
       const hook = { type: 'command', command: `${HOOK_COMMAND_PREFIX}${event}` };
       if (HOOK_TIMEOUTS[event]) hook.timeout = HOOK_TIMEOUTS[event];
       return [event, { hooks: [hook] }];
+    }),
+  );
+}
+
+function googleHookEntry() {
+  return Object.fromEntries(
+    GOOGLE_HOOK_EVENTS.map((event) => {
+      const hook = { type: 'command', command: `${GOOGLE_HOOK_COMMAND_PREFIX}${event}` };
+      if (HOOK_TIMEOUTS[event]) hook.timeout = HOOK_TIMEOUTS[event];
+      return [
+        event,
+        GOOGLE_MATCHED_EVENTS.has(event)
+          ? [{ matcher: GOOGLE_TOOL_MATCHER, hooks: [hook] }]
+          : [hook],
+      ];
     }),
   );
 }
@@ -154,7 +195,10 @@ function syncRules(sourceRoot, targetDir, host, report) {
     path.join(sourceRoot, BUNDLE_PATH, 'docs', 'instructions.md'),
     'utf8',
   );
-  const rendered = withRewrites(Buffer.from(renderRules(source)), host.rewrites).toString();
+  const rendered = withRewrites(
+    Buffer.from(`${host.rulesFrontmatter ?? ''}${renderRules(source)}`),
+    host.rewrites,
+  ).toString();
   const file = path.join(targetDir, host.rulesPath);
   if (readIfPresent(file)?.toString('utf8') === rendered) return;
   writeFileMakingDirs(file, rendered);
@@ -187,28 +231,35 @@ function withFrozenHookBlock(settings) {
   return { ...settings, hooks };
 }
 
-// Reads and validates before any write, so a settings file seedling cannot merge into leaves the
+// Reads and validates before any write, so a shared JSON file seedling cannot merge into leaves the
 // project untouched.
-function planSettings(targetDir) {
-  const raw = readIfPresent(path.join(targetDir, SETTINGS_PATH));
+function planJsonFile(targetDir, filePath, transform) {
+  const raw = readIfPresent(path.join(targetDir, filePath));
   let current = {};
   if (raw !== null) {
     try {
       current = JSON.parse(raw);
     } catch (error) {
-      throw new Error(`${SETTINGS_PATH} is not valid JSON: ${error.message}`, { cause: error });
+      throw new Error(`${filePath} is not valid JSON: ${error.message}`, { cause: error });
     }
   }
-  return { exists: raw !== null, current, next: withFrozenHookBlock(current) };
+  return { filePath, exists: raw !== null, current, next: transform(current) };
 }
 
-function syncHookBlock(targetDir, plan, report) {
+function syncJsonFile(targetDir, plan, report) {
   if (plan.exists && JSON.stringify(plan.next) === JSON.stringify(plan.current)) return;
   writeFileMakingDirs(
-    path.join(targetDir, SETTINGS_PATH),
+    path.join(targetDir, plan.filePath),
     `${JSON.stringify(plan.next, null, 2)}\n`,
   );
-  report.push({ outcome: plan.exists ? 'wrote' : 'created', path: SETTINGS_PATH });
+  report.push({ outcome: plan.exists ? 'wrote' : 'created', path: plan.filePath });
+}
+
+function withGoogleHookEntry(hooks) {
+  if (hooks === null || typeof hooks !== 'object' || Array.isArray(hooks)) {
+    throw new Error(`${GOOGLE_HOOKS_PATH} must be a JSON object`);
+  }
+  return { ...hooks, [GOOGLE_HOOK_KEY]: googleHookEntry() };
 }
 
 function createConsumerPaths(targetDir, bundlePath, report) {
@@ -244,12 +295,13 @@ export function parseHostFlags(args) {
  * default) and returns one `{ outcome, path }` entry per path `wrote`, `created`, or `removed`; an
  * empty array means the project was already current.
  *
- * `hosts` names the hosts to install, `claude` and `pi`; it defaults to `['claude']`. For each it
- * replaces that host's bundle copy and rules file. Only `claude` also replaces seedling's hook
- * entries in `.claude/settings.json`. Missing consumer paths are created without ever rewriting
- * them. A bundle copy is skipped when `targetDir` already holds the source bundle itself. Throws
- * before writing anything on an unknown host, or, for `claude`, when `.claude/settings.json` is
- * not valid JSON or has a shape the hook block cannot merge into.
+ * `hosts` names the hosts to install (`claude`, `pi`, `google`); it defaults to `['claude']`. For
+ * each it replaces that host's bundle copy and rules file. `claude` also replaces seedling's hook
+ * entries in `.claude/settings.json`, `pi` writes its extension entry, and `google` replaces the
+ * `seedling` entry in `.agents/hooks.json`. Missing consumer paths are created without ever
+ * rewriting them. A bundle copy is skipped when `targetDir` already holds the source bundle itself.
+ * Throws before writing anything on an unknown host, or when a host's shared hook JSON file is not
+ * valid JSON or has a shape seedling cannot merge into.
  */
 export function sync({ sourceRoot = packageRoot, targetDir, hosts = DEFAULT_HOSTS }) {
   const unknown = hosts.find((host) => !Object.hasOwn(HOSTS, host));
@@ -261,7 +313,12 @@ export function sync({ sourceRoot = packageRoot, targetDir, hosts = DEFAULT_HOST
   const selected = [...new Set(hosts.length > 0 ? hosts : DEFAULT_HOSTS)].map(
     (name) => HOSTS[name],
   );
-  const settings = selected.some((host) => host.writesHookBlock) ? planSettings(targetDir) : null;
+  const settings = selected.some((host) => host.writesHookBlock)
+    ? planJsonFile(targetDir, SETTINGS_PATH, withFrozenHookBlock)
+    : null;
+  const googleHooks = selected.some((host) => host.writesGoogleHooks)
+    ? planJsonFile(targetDir, GOOGLE_HOOKS_PATH, withGoogleHookEntry)
+    : null;
   const report = [];
   for (const host of selected) {
     if (!isSelf(sourceRoot, targetDir, host)) syncBundle(sourceRoot, targetDir, host, report);
@@ -279,7 +336,8 @@ export function sync({ sourceRoot = packageRoot, targetDir, hosts = DEFAULT_HOST
       }
     }
   }
-  if (settings) syncHookBlock(targetDir, settings, report);
+  if (settings) syncJsonFile(targetDir, settings, report);
+  if (googleHooks) syncJsonFile(targetDir, googleHooks, report);
   createConsumerPaths(targetDir, selected[0].bundlePath, report);
   return report;
 }

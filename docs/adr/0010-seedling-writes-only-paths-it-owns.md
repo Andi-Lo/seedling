@@ -87,6 +87,26 @@ build step ([ADR 0011](0011-the-workflow-ships-as-one-seed-skill-bundle.md)). Pr
 necessary: a policy that blocks pi extensions also blocks the shim. Supporting that policy is
 outside this channel's scope.
 
+## Google Antigravity Host amendment — 2027-01-01
+
+Sync also accepts `--google`, combinable with `--claude` and `--pi`. A `--google`-only run writes
+nothing under `.claude/` or `.pi/`. It writes these paths under `.agents/`:
+
+- `.agents/skills/seed/` — the same source bundle, with paths rewritten at the copy boundary and
+  tests omitted. Antigravity exposes `/seed` from `SKILL.md` automatically.
+- `.agents/rules/seedling.md` — the always-on rules generated from the same short source, prefixed
+  with Antigravity's required `trigger: always_on` YAML frontmatter.
+- The `seedling` top-level entry in `.agents/hooks.json` — registers `SessionStart`, `PreToolUse`,
+  `PostToolUse`, and `Stop` through `node ./skills/seed/scripts/seed.mjs google-hook <Event>`,
+  leaving every other top-level hook entry untouched.
+
+Like `.claude/settings.json`, `.agents/hooks.json` is a shared file where seedling owns only its
+named entry, and an invalid JSON file stops `sync` before any write. Seedling never writes
+`AGENTS.md` or `GEMINI.md`. The `google-hook` Host shim translates Antigravity's camelCase payloads
+and tool names into the existing dispatcher's Claude-shaped contract, stashes `PreToolUse`
+additional context for `PostToolUse`'s `overwriteResult`, and caps `Stop` continuations at two per
+turn.
+
 ## Consequences
 
 - This supersedes [ADR 0001](0001-distribution-via-git-url-dependency.md) and [ADR
